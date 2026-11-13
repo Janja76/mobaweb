@@ -1,0 +1,321 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// Backup = one password-protected file with everything that makes "your site
+// yours": the identity key (ownership of the site and its name), the inbox
+// key, settings, data collections, messages and the last published version.
+// Neighbours' copies are not included (they come back by themselves).
+//
+// File: "MOBA-BACKUP-1\n" | salt(16) | nonce(12) | AES-256-GCM(zip)
+// Key:  PBKDF2-SHA256(password, salt, 600 000 rounds)
+
+const (
+	backupMagic  = "MOBA-BACKUP-1\n"
+	backupRounds = 600_000
+	ownSiteFile  = "own-site.tar.gz"
+	restoreDir   = ".restore" // suffix of the staging folder
+)
+
+type BackupMeta struct {
+	App     string `json:"app"`
+	Version string `json:"version"`
+	Site    string `json:"site"`
+	Name    string `json:"name,omitempty"`
+	Created int64  `json:"created"`
+}
+
+func backupKey(password string, salt []byte) ([]byte, error) {
+	return pbkdf2.Key(sha256.New, password, salt, backupRounds, 32)
+}
+
+func encryptBackup(password string, plain []byte) ([]byte, error) {
+	salt := make([]byte, 16)
+	rand.Read(salt)
+	key, err := backupKey(password, salt)
+	if err != nil {
+		return nil, err
+	}
+	block, _ := aes.NewCipher(key)
+	gcm, _ := cipher.NewGCM(block)
+	nonce := make([]byte, gcm.NonceSize())
+	rand.Read(nonce)
+	out := append([]byte(backupMagic), salt...)
+	out = append(out, nonce...)
+	return gcm.Seal(out, nonce, plain, []byte(backupMagic)), nil
+}
+
+func decryptBackup(password string, blob []byte) ([]byte, error) {
+	if !bytes.HasPrefix(blob, []byte(backupMagic)) {
+		return nil, errors.New("ovo nije Moba rezervna kopija")
+	}
+	rest := blob[len(backupMagic):]
+	if len(rest) < 16+12+16 {
+		return nil, errors.New("fajl je oštećen")
+	}
+	key, err := backupKey(password, rest[:16])
+	if err != nil {
+		return nil, err
+	}
+	block, _ := aes.NewCipher(key)
+	gcm, _ := cipher.NewGCM(block)
+	plain, err := gcm.Open(nil, rest[16:28], rest[28:], []byte(backupMagic))
+	if err != nil {
+		return nil, errors.New("pogrešna lozinka ili oštećen fajl")
+	}
+	return plain, nil
+}
+
+// backupFiles: paths inside the data folder that go into a backup.
+func (n *Node) backupFiles() []string {
+	files := []string{"identity.key", "inbox.key", "settings.json", "messages.json", "data/collections.json"}
+	for _, c := range n.data.Collections() {
+		files = append(files, "data/"+c.Name+".json")
+	}
+	return files
+}
+
+func (n *Node) MakeBackup(password string) ([]byte, BackupMeta, error) {
+	n.mu.Lock()
+	meta := BackupMeta{App: "moba", Version: version, Site: n.id.SiteID(), Name: n.settings.Name, Created: time.Now().Unix()}
+	n.saveSettings() // make sure the file on disk is current
+	n.mu.Unlock()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	add := func(name string, b []byte) error {
+		w, err := zw.Create(name)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(b)
+		return err
+	}
+	mb, _ := json.MarshalIndent(meta, "", "  ")
+	add("meta.json", mb)
+	for _, f := range n.backupFiles() {
+		b, err := os.ReadFile(filepath.Join(n.dataDir, filepath.FromSlash(f)))
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return nil, meta, err
+		}
+		if err := add(f, b); err != nil {
+			return nil, meta, err
+		}
+	}
+	if raw, err := n.store.Bundle(n.id.SiteID()); err == nil {
+		add(ownSiteFile, raw)
+	}
+	if err := zw.Close(); err != nil {
+		return nil, meta, err
+	}
+	out, err := encryptBackup(password, buf.Bytes())
+	return out, meta, err
+}
+
+var restoreNameRe = func(name string) bool {
+	switch name {
+	case "meta.json", "identity.key", "inbox.key", "settings.json", "messages.json", ownSiteFile, "data/collections.json":
+		return true
+	}
+	if rest, ok := strings.CutPrefix(name, "data/"); ok {
+		c, ok := strings.CutSuffix(rest, ".json")
+		return ok && collNameRe.MatchString(c)
+	}
+	return false
+}
+
+// StageRestore checks a backup and unpacks it next to the data folder; it is
+// swapped in on the next start (nothing is overwritten while Moba runs).
+func StageRestore(dataDir, password string, blob []byte) (BackupMeta, error) {
+	var meta BackupMeta
+	plain, err := decryptBackup(password, blob)
+	if err != nil {
+		return meta, err
+	}
+	zr, err := zip.NewReader(bytes.NewReader(plain), int64(len(plain)))
+	if err != nil {
+		return meta, errors.New("sadržaj kopije je oštećen")
+	}
+	files := map[string][]byte{}
+	for _, f := range zr.File {
+		if !restoreNameRe(f.Name) || f.UncompressedSize64 > 256<<20 {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return meta, err
+		}
+		b, err := io.ReadAll(io.LimitReader(rc, 256<<20))
+		rc.Close()
+		if err != nil {
+			return meta, err
+		}
+		files[f.Name] = b
+	}
+	if json.Unmarshal(files["meta.json"], &meta) != nil || meta.App != "moba" {
+		return meta, errors.New("kopija nema ispravne podatke")
+	}
+	// the identity key must be valid and match the site in the backup
+	tmpID := filepath.Join(os.TempDir(), fmt.Sprintf("moba-check-%d", time.Now().UnixNano()))
+	os.MkdirAll(tmpID, 0o700)
+	os.WriteFile(filepath.Join(tmpID, "identity.key"), files["identity.key"], 0o600)
+	id, err := loadOrCreateIdentity(tmpID)
+	os.RemoveAll(tmpID)
+	if len(files["identity.key"]) == 0 || err != nil || id.SiteID() != meta.Site {
+		return meta, errors.New("ključ u kopiji nije ispravan")
+	}
+	stage := dataDir + restoreDir
+	os.RemoveAll(stage)
+	for name, b := range files {
+		if name == "meta.json" {
+			continue
+		}
+		p := filepath.Join(stage, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			return meta, err
+		}
+		if err := os.WriteFile(p, b, 0o600); err != nil {
+			return meta, err
+		}
+	}
+	return meta, nil
+}
+
+// applyPendingRestore runs before anything is opened: the current data folder
+// is kept as "<data>-pre-restore-<time>" and the restored one takes its place.
+func applyPendingRestore(dataDir string) (bool, error) {
+	stage := dataDir + restoreDir
+	if _, err := os.Stat(filepath.Join(stage, "identity.key")); err != nil {
+		return false, nil
+	}
+	if _, err := os.Stat(dataDir); err == nil {
+		old := dataDir + "-pre-restore-" + time.Now().Format("2006-01-02-150405")
+		if err := os.Rename(dataDir, old); err != nil {
+			return false, fmt.Errorf("vraćanje kopije: %v", err)
+		}
+	}
+	if err := os.Rename(stage, dataDir); err != nil {
+		return false, fmt.Errorf("vraćanje kopije: %v", err)
+	}
+	return true, nil
+}
+
+// restartSelf starts a fresh Moba and ends this one (after a restore).
+func restartSelf() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	cmd := exec.Command(exe, os.Args[1:]...)
+	cmd.Env = append(os.Environ(), "MOBA_RESTART=1")
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	hideChildWindow(cmd)
+	if cmd.Start() == nil {
+		trayCleanup()
+		os.Exit(0)
+	}
+}
+
+// waitForPort is used by a restarted Moba: the old one needs a moment to exit.
+func waitForPort(addr string) {
+	if os.Getenv("MOBA_RESTART") == "" {
+		return
+	}
+	for i := 0; i < 75; i++ {
+		if l, err := net.Listen("tcp", addr); err == nil {
+			l.Close()
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
+// ---------- panel API ----------
+
+func (n *Node) apiBackup(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	if len([]rune(req.Password)) < 8 {
+		http.Error(w, "lozinka mora imati bar 8 znakova", http.StatusBadRequest)
+		return
+	}
+	b, meta, err := n.MakeBackup(req.Password)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	label := meta.Name
+	if label == "" {
+		label = meta.Site
+	}
+	n.mu.Lock()
+	n.settings.LastBackup = time.Now().Unix()
+	n.saveSettings()
+	n.mu.Unlock()
+	n.logf("napravljena rezervna kopija")
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="moba-%s-%s.moba"`, label, time.Now().Format("2006-01-02")))
+	w.Write(b)
+}
+
+func (n *Node) apiRestore(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Content  string `json:"content"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 400<<20)).Decode(&req); err != nil {
+		http.Error(w, "fajl je prevelik ili neispravan", http.StatusBadRequest)
+		return
+	}
+	blob, err := base64.StdEncoding.DecodeString(req.Content)
+	if err != nil {
+		http.Error(w, "fajl nije stigao", http.StatusBadRequest)
+		return
+	}
+	meta, err := StageRestore(n.dataDir, req.Password, blob)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	n.logf("rezervna kopija je spremna (%s), Moba se ponovo pokreće", meta.Site)
+	writeJSON(w, map[string]any{"ok": true, "site": meta.Site, "name": meta.Name, "created": meta.Created})
+	go func() {
+		time.Sleep(800 * time.Millisecond)
+		restartSelf()
+	}()
+}

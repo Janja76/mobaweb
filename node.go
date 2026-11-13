@@ -1,0 +1,716 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/ecdh"
+	"crypto/ed25519"
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Node runs on your own computer: it serves your site through the tunnel,
+// keeps replicas of neighbours' sites, and offers a local control panel.
+
+type Settings struct {
+	SiteDir       string            `json:"site_dir"`
+	Name          string            `json:"name"`
+	Replicate     bool              `json:"replicate"`
+	ReplicaMB     int64             `json:"replica_mb"`
+	ReplicaMax    int               `json:"replica_max"`
+	LastPublished int64             `json:"last_published"`
+	LastBackup    int64             `json:"last_backup,omitempty"`
+	Gateway       string            `json:"gateway"`
+	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
+	LanGateway    bool              `json:"lan_gateway"`
+	LanIP         string            `json:"lan_ip,omitempty"`
+	FormLinks     map[string]string `json:"form_links,omitempty"` // "page.html#2" → "_forms/kontakt" | "_data/porudzbine"
+	Mail          MailSettings      `json:"mail"`
+}
+
+type Node struct {
+	id      *Identity
+	inbox   *ecdh.PrivateKey
+	msgs    *MessageStore
+	data    *DataStore
+	dataDir string
+	store   *Store
+	// OnMessage is called for every new form submission (tray notification).
+	OnMessage func(Submission)
+	// Local is the test gateway started by a double-click (nil otherwise).
+	Local  *LocalGateway
+	client *http.Client
+
+	mu             sync.Mutex
+	settings       Settings
+	republishTimer *time.Timer
+	latest         string // newer Moba release announced by the gateway
+	download       string
+	refused        bool // the gateway refused this (outdated) version
+	replMu         sync.Mutex
+	fc             *frameConn
+	connected      bool
+	publicURL      string
+	lastErr        string
+	log            []string
+}
+
+type nodeConfig struct {
+	dataDir, gateway, panel string
+	gatewayExplicit         bool // -gateway was given on the command line
+	replicate               bool
+	maxSiteMB               int64
+}
+
+func newNode(cfg nodeConfig) (*Node, error) {
+	restored, err := applyPendingRestore(cfg.dataDir)
+	if err != nil {
+		return nil, err
+	}
+	id, err := loadOrCreateIdentity(cfg.dataDir)
+	if err != nil {
+		return nil, err
+	}
+	st, err := openStore(filepath.Join(cfg.dataDir, "store"), cfg.maxSiteMB<<20)
+	if err != nil {
+		return nil, err
+	}
+	ik, err := loadOrCreateInboxKey(cfg.dataDir)
+	if err != nil {
+		return nil, err
+	}
+	// a restored backup carries the last published version of the site
+	ownFile := filepath.Join(cfg.dataDir, ownSiteFile)
+	if raw, err := os.ReadFile(ownFile); err == nil {
+		if _, err := st.Put(raw); err == nil || errors.Is(err, errStale) {
+			os.Remove(ownFile)
+		}
+	}
+	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st,
+		client: &http.Client{Timeout: 5 * time.Minute}}
+	n.settings = Settings{Replicate: cfg.replicate, ReplicaMB: 500, ReplicaMax: 20}
+	if b, err := os.ReadFile(filepath.Join(cfg.dataDir, "settings.json")); err == nil {
+		json.Unmarshal(b, &n.settings)
+	}
+	switch {
+	case cfg.gatewayExplicit:
+		n.settings.Gateway = trimSlash(cfg.gateway)
+		n.saveSettings()
+	case brand.Gateway != "" && !n.settings.GatewayCustom:
+		// managed copy: always follow the built-in gateway (also after it changes)
+		if n.settings.Gateway != brand.Gateway {
+			n.settings.Gateway = brand.Gateway
+			n.saveSettings()
+		}
+	case n.settings.Gateway == "":
+		n.settings.Gateway = trimSlash(cfg.gateway)
+		n.saveSettings()
+	}
+	if restored {
+		n.logf("vraćeno iz rezervne kopije: %s", id.SiteID())
+	}
+	return n, nil
+}
+
+func trimSlash(s string) string {
+	for len(s) > 0 && s[len(s)-1] == '/' {
+		s = s[:len(s)-1]
+	}
+	return s
+}
+
+func (n *Node) saveSettings() {
+	b, _ := json.MarshalIndent(n.settings, "", "  ")
+	os.WriteFile(filepath.Join(n.dataDir, "settings.json"), b, 0o600)
+}
+
+func (n *Node) logf(format string, a ...any) {
+	msg := fmt.Sprintf(format, a...)
+	log.Print(msg)
+	n.mu.Lock()
+	n.log = append(n.log, time.Now().Format("15:04:05")+"  "+msg)
+	if len(n.log) > 50 {
+		n.log = n.log[len(n.log)-50:]
+	}
+	n.mu.Unlock()
+}
+
+func runNode(cfg nodeConfig) error {
+	n, err := newNode(cfg)
+	if err != nil {
+		return err
+	}
+	return n.Run(cfg.panel)
+}
+
+func (n *Node) Run(panel string) error {
+	n.logf("identitet: %s, kapija: %s", n.id.SiteID(), n.gw())
+	go n.tunnelLoop()
+	go n.replicationLoop()
+	return n.servePanel(panel)
+}
+
+// gw is the current gateway address (it can be changed from the panel).
+func (n *Node) gw() string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.settings.Gateway
+}
+
+// SetGateway switches to another gateway without a restart.
+func (n *Node) SetGateway(addr string) error {
+	addr = trimSlash(strings.TrimSpace(addr))
+	if addr == "" && brand.Gateway != "" {
+		addr = brand.Gateway // empty = back to the built-in gateway
+	}
+	u, err := url.Parse(addr)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" {
+		return errors.New("adresa kapije mora biti oblika https://domen.rs ili http://192.168.1.10:8080")
+	}
+	n.mu.Lock()
+	custom := brand.Gateway != "" && addr != brand.Gateway
+	if n.settings.Gateway == addr && n.settings.GatewayCustom == custom {
+		n.mu.Unlock()
+		return nil
+	}
+	n.settings.Gateway = addr
+	n.settings.GatewayCustom = custom
+	n.saveSettings()
+	fc := n.fc
+	n.publicURL = ""
+	n.mu.Unlock()
+	n.logf("nova kapija: %s", addr)
+	if fc != nil {
+		fc.Close() // tunnelLoop reconnects to the new address
+	}
+	return nil
+}
+
+// ---------- publishing ----------
+
+// sourceDir: the site folder, or — if it no longer exists (e.g. a backup was
+// restored on another computer) — the files of the last published version.
+func (n *Node) sourceDir() (string, bool) {
+	n.mu.Lock()
+	dir := n.settings.SiteDir
+	n.mu.Unlock()
+	if dir != "" {
+		if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+			return dir, true
+		}
+	}
+	if st := n.store.Get(n.id.SiteID()); st != nil {
+		return filepath.Join(st.Dir, "files"), false
+	}
+	return "", false
+}
+
+func (n *Node) Publish(dir string) (*Manifest, error) {
+	return n.publish(dir, true)
+}
+
+func (n *Node) publish(dir string, remember bool) (*Manifest, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	raw, m, err := buildBundle(n.id, base64.StdEncoding.EncodeToString(n.inbox.PublicKey().Bytes()), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.formTransform())
+	if err != nil {
+		return nil, err
+	}
+	if _, err := n.store.Put(raw); err != nil {
+		return nil, err
+	}
+	n.mu.Lock()
+	if remember {
+		n.settings.SiteDir = abs
+	}
+	n.settings.LastPublished = m.Version
+	n.saveSettings()
+	n.mu.Unlock()
+	n.logf("objavljena nova verzija: %d fajlova, %d KB", len(m.Files), (m.TotalSize()+1023)/1024)
+	if err := n.uploadOwn(); err != nil {
+		n.logf("kapija još nije primila verziju: %v", err)
+	}
+	return m, nil
+}
+
+// uploadOwn sends our current bundle to the gateway (it caches and lists it).
+func (n *Node) uploadOwn() error {
+	raw, err := n.store.Bundle(n.id.SiteID())
+	if err != nil {
+		return nil // nothing published yet
+	}
+	resp, err := n.client.Post(n.gw()+"/_moba/api/publish", "application/gzip", bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusConflict || resp.StatusCode == http.StatusOK {
+		return nil
+	}
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 500))
+	return fmt.Errorf("kapija: %s", bytes.TrimSpace(b))
+}
+
+// ---------- names ----------
+
+// ClaimName asks the gateway to bind a readable name to our key.
+func (n *Node) ClaimName(name string) (string, error) {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if err := checkName(name); err != nil {
+		return "", err
+	}
+	b, _ := json.Marshal(signNameClaim(n.id, name))
+	resp, err := n.client.Post(n.gw()+"/_moba/api/name", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode != http.StatusOK {
+		return "", errors.New(string(bytes.TrimSpace(body)))
+	}
+	var res struct {
+		URL string `json:"url"`
+	}
+	json.Unmarshal(body, &res)
+	n.mu.Lock()
+	n.settings.Name = name
+	n.saveSettings()
+	if res.URL != "" {
+		n.publicURL = res.URL
+	}
+	n.mu.Unlock()
+	return res.URL, nil
+}
+
+// CheckName asks the gateway whether a name is free.
+func (n *Node) CheckName(name string) (map[string]any, error) {
+	resp, err := n.client.Get(n.gw() + "/_moba/api/name/" + url.PathEscape(strings.ToLower(strings.TrimSpace(name))))
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var res map[string]any
+	return res, json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&res)
+}
+
+// ---------- tunnel ----------
+
+func (n *Node) tunnelLoop() {
+	backoff := time.Second
+	for {
+		start := time.Now()
+		err := n.runTunnelSafe()
+		n.mu.Lock()
+		n.connected, n.fc = false, nil
+		if err != nil {
+			n.lastErr = err.Error()
+		}
+		n.mu.Unlock()
+		if err != nil {
+			n.logf("tunel prekinut: %v", err)
+		}
+		if time.Since(start) > time.Minute {
+			backoff = time.Second
+		}
+		n.mu.Lock()
+		refused := n.refused
+		n.mu.Unlock()
+		if refused { // outdated: retrying quickly would not help
+			backoff = 10 * time.Minute
+		}
+		time.Sleep(backoff)
+		if backoff < 30*time.Second {
+			backoff *= 2
+		}
+	}
+}
+
+func dialGateway(raw string) (net.Conn, *bufio.Reader, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, nil, err
+	}
+	host := u.Host
+	var c net.Conn
+	d := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}
+	switch u.Scheme {
+	case "https":
+		if u.Port() == "" {
+			host += ":443"
+		}
+		c, err = tls.DialWithDialer(d, "tcp", host, &tls.Config{ServerName: u.Hostname()})
+	case "http":
+		if u.Port() == "" {
+			host += ":80"
+		}
+		c, err = d.Dial("tcp", host)
+	default:
+		return nil, nil, errors.New("adresa kapije mora početi sa http:// ili https://")
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	req := fmt.Sprintf("GET %s/_moba/tunnel HTTP/1.1\r\nHost: %s\r\nUpgrade: %s\r\nConnection: Upgrade\r\n\r\n", u.Path, u.Host, tunnelProto)
+	if _, err := c.Write([]byte(req)); err != nil {
+		c.Close()
+		return nil, nil, err
+	}
+	br := bufio.NewReader(c)
+	resp, err := http.ReadResponse(br, nil)
+	if err != nil {
+		c.Close()
+		return nil, nil, err
+	}
+	if resp.StatusCode != http.StatusSwitchingProtocols {
+		c.Close()
+		return nil, nil, fmt.Errorf("kapija je odgovorila %s", resp.Status)
+	}
+	return c, br, nil
+}
+
+func (n *Node) runTunnel() error {
+	c, br, err := dialGateway(n.gw())
+	if err != nil {
+		return err
+	}
+	fc := newFrameConn(c, br)
+	defer fc.Close()
+
+	t, _, p, err := fc.read()
+	if err != nil || t != fChallenge {
+		return errors.New("kapija nije poslala izazov")
+	}
+	var ch Challenge
+	if err := json.Unmarshal(p, &ch); err != nil {
+		return err
+	}
+	sig := ed25519.Sign(n.id.Priv, append([]byte(tunnelProto+"\n"), ch.Nonce...))
+	hb, _ := json.Marshal(Hello{PubKey: n.id.PubB64(), Sig: base64.StdEncoding.EncodeToString(sig),
+		Replicas: n.replicaList(), Agent: "moba/" + version, Proto: protocolVersion, Version: version})
+	if err := fc.write(fHello, 0, hb); err != nil {
+		return err
+	}
+	n.mu.Lock()
+	n.latest, n.download = "", ""
+	if newerVersion(ch.Latest, version) {
+		n.latest, n.download = ch.Latest, ch.Download
+	}
+	n.mu.Unlock()
+	t, _, p, err = fc.read()
+	if err == nil && t == fRefused {
+		var rf Refusal
+		json.Unmarshal(p, &rf)
+		n.mu.Lock()
+		n.refused = true
+		if rf.Download != "" {
+			n.download = rf.Download
+		}
+		n.mu.Unlock()
+		return errors.New(rf.Message)
+	}
+	if err != nil || t != fWelcome {
+		return errors.New("kapija nije prihvatila čvor")
+	}
+	n.mu.Lock()
+	n.refused = false
+	n.mu.Unlock()
+	var wl Welcome
+	json.Unmarshal(p, &wl)
+	n.mu.Lock()
+	n.fc, n.connected, n.publicURL, n.lastErr = fc, true, wl.URL, ""
+	n.mu.Unlock()
+	n.logf("povezan sa kapijom, javna adresa: %s", wl.URL)
+	go func() {
+		if err := n.uploadOwn(); err != nil {
+			n.logf("slanje sajta kapiji: %v", err)
+		}
+		go n.replicateOnce()
+		n.mu.Lock()
+		name := n.settings.Name
+		n.mu.Unlock()
+		if name != "" {
+			if _, err := n.ClaimName(name); err != nil {
+				n.logf("ime %q: %v", name, err)
+			}
+		}
+	}()
+
+	stop := make(chan struct{})
+	defer close(stop)
+	go func() {
+		tk := time.NewTicker(pingInterval)
+		defer tk.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-tk.C:
+				if fc.write(fPing, 0, nil) != nil {
+					return
+				}
+			}
+		}
+	}()
+	for {
+		t, id, p, err := fc.read()
+		if err != nil {
+			return err
+		}
+		switch t {
+		case fRequest:
+			go n.handleTunnelRequest(fc, id, p)
+		case fInbox:
+			go n.handleInbox(fc, p)
+		case fUpdated:
+			go n.replicateOnce()
+		case fWelcome: // e.g. after a name was claimed
+			var w Welcome
+			if json.Unmarshal(p, &w) == nil && w.URL != "" {
+				n.mu.Lock()
+				n.publicURL = w.URL
+				n.mu.Unlock()
+			}
+		}
+	}
+}
+
+// handleInbox decrypts a form submission, stores it, then acknowledges it so
+// the gateway can delete its sealed copy.
+func (n *Node) handleInbox(fc *frameConn, p []byte) {
+	defer guard("prijem poruke")
+	var f InboxFrame
+	if json.Unmarshal(p, &f) != nil {
+		return
+	}
+	plain, err := openFromInbox(n.inbox, f.Blob)
+	if err != nil {
+		n.logf("poruka %s se ne može dešifrovati: %v", f.ID, err)
+		return
+	}
+	var s Submission
+	if json.Unmarshal(plain, &s) != nil || s.Site != n.id.SiteID() {
+		return
+	}
+	s.ID, s.Read = f.ID, false
+	if s.Collection != "" {
+		n.handleDataSubmission(fc, f.ID, s)
+		return
+	}
+	added, err := n.msgs.Add(s)
+	if err != nil {
+		n.logf("poruka nije sačuvana: %v", err)
+		return
+	}
+	if added {
+		n.logf("nova poruka sa forme „%s“", s.Form)
+		go n.notifyMail(s)
+		if n.OnMessage != nil {
+			go func() { defer guard("obaveštenje"); n.OnMessage(s) }()
+		}
+	}
+	fc.write(fInboxAck, 0, []byte(f.ID))
+}
+
+func (n *Node) handleDataSubmission(fc *frameConn, msgID string, s Submission) {
+	defer guard("prijem stavke")
+	data := map[string]string{}
+	for k, v := range s.Fields {
+		data[k] = strings.Join(v, ", ")
+	}
+	added, mode, err := n.data.AddFromVisitor(s.Collection, msgID, s.Time, data)
+	if err != nil {
+		n.logf("stavka za „%s“ odbijena: %v", s.Collection, err)
+	} else if added {
+		what := "nova stavka"
+		if mode == modeModerated {
+			what = "nova stavka čeka odobrenje"
+		}
+		n.logf("%s u „%s“", what, s.Collection)
+		go n.notifyMail(s)
+		if n.OnMessage != nil {
+			go func() { defer guard("obaveštenje"); n.OnMessage(s) }()
+		}
+	}
+	// ack even when rejected: re-delivering a bad record would never succeed
+	fc.write(fInboxAck, 0, []byte(msgID))
+}
+
+func (n *Node) handleTunnelRequest(fc *frameConn, id uint32, p []byte) {
+	defer guard("zahtev posetioca")
+	rec := httptest.NewRecorder()
+	req, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(p)))
+	if err != nil {
+		http.Error(rec, "loš zahtev", http.StatusBadRequest)
+	} else {
+		site := req.Header.Get("X-Moba-Site")
+		if site == "" {
+			site = n.id.SiteID()
+		}
+		n.store.ServeSite(rec, req, site, req.URL.Path)
+	}
+	res := rec.Result()
+	res.ContentLength = int64(rec.Body.Len())
+	res.Header.Del("Transfer-Encoding")
+	var buf bytes.Buffer
+	res.Write(&buf)
+	fc.write(fResponse, id, buf.Bytes())
+}
+
+// ---------- replication ("komšije") ----------
+
+func (n *Node) replicaList() []string {
+	var out []string
+	for _, st := range n.store.List() {
+		if st.Manifest.Site != n.id.SiteID() {
+			out = append(out, st.Manifest.Site)
+		}
+	}
+	return out
+}
+
+func (n *Node) announce() {
+	n.mu.Lock()
+	fc := n.fc
+	n.mu.Unlock()
+	if fc == nil {
+		return
+	}
+	b, _ := json.Marshal(Announce{Replicas: n.replicaList()})
+	fc.write(fAnnounce, 0, b)
+}
+
+func (n *Node) replicationLoop() {
+	time.Sleep(3 * time.Second)
+	for {
+		if err := n.replicateOnce(); err != nil {
+			n.logf("replikacija: %v", err)
+		}
+		time.Sleep(60 * time.Second)
+	}
+}
+
+func (n *Node) replicateOnce() error {
+	defer guard("replikacija")
+	n.replMu.Lock()
+	defer n.replMu.Unlock()
+	n.mu.Lock()
+	s := n.settings
+	n.mu.Unlock()
+	own := n.id.SiteID()
+	if !s.Replicate {
+		changed := false
+		for _, site := range n.replicaList() {
+			n.store.Remove(site)
+			changed = true
+		}
+		if changed {
+			n.logf("čuvanje tuđih sajtova isključeno, kopije obrisane")
+			n.announce()
+		}
+		return nil
+	}
+	resp, err := n.client.Get(n.gw() + "/_moba/api/catalog")
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	var cat []CatalogEntry
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&cat); err != nil {
+		return err
+	}
+	// The catalog is sorted by fewest holders first: help the least protected sites.
+	var used int64
+	count := 0
+	for _, st := range n.store.List() {
+		if st.Manifest.Site != own {
+			used += st.BundleSize
+			count++
+		}
+	}
+	changed := false
+	for _, e := range cat {
+		if e.Site == own {
+			continue
+		}
+		have := n.store.Get(e.Site)
+		if have != nil && have.Manifest.Version >= e.Version {
+			continue
+		}
+		if have == nil && (count >= s.ReplicaMax || used+e.Size > s.ReplicaMB<<20) {
+			continue
+		}
+		r, err := n.client.Get(n.gw() + "/_moba/api/bundle/" + url.PathEscape(e.Site))
+		if err != nil {
+			continue
+		}
+		raw, err := io.ReadAll(io.LimitReader(r.Body, n.store.maxBytes+(2<<20)))
+		r.Body.Close()
+		if err != nil {
+			continue
+		}
+		m, err := n.store.Put(raw) // fully verified: signature + every hash
+		if err != nil {
+			n.logf("odbijena kopija %s: %v", e.Site, err)
+			continue
+		}
+		if have == nil {
+			used += int64(len(raw))
+			count++
+		}
+		changed = true
+		n.logf("čuvam kopiju sajta %s (verzija %d)", m.Site, m.Version)
+	}
+	if changed {
+		n.announce()
+	}
+	return nil
+}
+
+// newerVersion reports whether a ("0.8.1") is a newer release than b ("0.7.0").
+func newerVersion(a, b string) bool {
+	if a == "" {
+		return false
+	}
+	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < 3; i++ {
+		var x, y int
+		if i < len(pa) {
+			x, _ = strconv.Atoi(pa[i])
+		}
+		if i < len(pb) {
+			y, _ = strconv.Atoi(pb[i])
+		}
+		if x != y {
+			return x > y
+		}
+	}
+	return false
+}
+
+func (n *Node) runTunnelSafe() (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			guardLog("tunel", r)
+			err = fmt.Errorf("interna greška u tunelu")
+		}
+	}()
+	return n.runTunnel()
+}

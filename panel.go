@@ -1,0 +1,768 @@
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+// The panel listens only on localhost. POSTs require a custom header, which a
+// foreign web page cannot send without a CORS preflight we never answer, and the
+// Host check blocks DNS-rebinding attacks.
+
+func (n *Node) servePanel(addr string) error {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
+		w.Write([]byte(panelHTML))
+	})
+	mux.HandleFunc("/api/status", n.apiStatus)
+	mux.HandleFunc("/api/publish", n.apiPublish)
+	mux.HandleFunc("/api/settings", n.apiSettings)
+	mux.HandleFunc("/api/name", n.apiName)
+	mux.HandleFunc("/api/pickdir", n.apiPickDir)
+	mux.HandleFunc("/api/messages", n.apiMessages)
+	mux.HandleFunc("/api/messages.csv", n.apiMessagesCSV)
+	mux.HandleFunc("/api/gateway", n.apiGateway)
+	mux.HandleFunc("/api/lan", n.apiLAN)
+	mux.HandleFunc("/api/scan", n.apiScan)
+	mux.HandleFunc("/api/backup", n.apiBackup)
+	mux.HandleFunc("/api/restore", n.apiRestore)
+	mux.HandleFunc("/api/formlink", n.apiFormLink)
+	mux.HandleFunc("/api/import", n.apiImport)
+	mux.HandleFunc("/api/data", n.apiData)
+	mux.HandleFunc("/api/data/", n.apiData)
+	mux.HandleFunc("/api/mail", n.apiMail)
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = r.Host
+		}
+		if host != "127.0.0.1" && host != "localhost" && host != "[::1]" && host != "::1" {
+			http.Error(w, "panel je dostupan samo lokalno", http.StatusForbidden)
+			return
+		}
+		if r.Method == http.MethodPost && r.Header.Get("X-Moba-Panel") != "1" {
+			http.Error(w, "zabranjeno", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+	log.Printf("panel: http://%s/", addr)
+	waitForPort(addr)
+	return http.ListenAndServe(addr, h)
+}
+
+func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
+	own := n.id.SiteID()
+	type rep struct {
+		Site    string `json:"site"`
+		Version int64  `json:"version"`
+		KB      int64  `json:"kb"`
+	}
+	var reps []rep
+	var ownInfo map[string]any
+	for _, st := range n.store.List() {
+		if st.Manifest.Site == own {
+			ownInfo = map[string]any{"version": st.Manifest.Version, "files": len(st.Manifest.Files),
+				"kb": (st.Manifest.TotalSize() + 1023) / 1024}
+			continue
+		}
+		reps = append(reps, rep{st.Manifest.Site, st.Manifest.Version, (st.BundleSize + 1023) / 1024})
+	}
+	_, unread := n.msgs.List()
+	var local any
+	if n.Local != nil {
+		lan, u := n.Local.Status()
+		local = map[string]any{"lan": lan, "url": u, "ips": lanCandidates()}
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	writeJSON(w, map[string]any{
+		"unread": unread,
+		"latest": n.latest, "download": n.download, "refused": n.refused,
+		"local_gw": local,
+		"site":     own, "gateway": n.settings.Gateway, "connected": n.connected, "url": n.publicURL,
+		"last_error": n.lastErr, "settings": n.publicSettings(), "own": ownInfo, "replicas": reps,
+		"log": n.log, "version": version,
+		"brand": map[string]any{"product": brand.Product, "support": brand.Support, "managed": brand.Gateway != "", "gateway": brand.Gateway},
+	})
+}
+
+func (n *Node) apiPublish(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Dir string `json:"dir"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	dir := strings.TrimSpace(req.Dir)
+	if dir == "" {
+		n.mu.Lock()
+		dir = n.settings.SiteDir
+		n.mu.Unlock()
+	}
+	if dir == "" {
+		http.Error(w, "upiši putanju do foldera sa sajtom", http.StatusBadRequest)
+		return
+	}
+	m, err := n.Publish(dir)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, map[string]any{"version": m.Version, "files": len(m.Files)})
+}
+
+var pickBusy sync.Mutex
+
+func (n *Node) apiPickDir(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	if !pickBusy.TryLock() {
+		http.Error(w, "prozor za izbor foldera je već otvoren", http.StatusConflict)
+		return
+	}
+	defer pickBusy.Unlock()
+	n.mu.Lock()
+	start := n.settings.SiteDir
+	n.mu.Unlock()
+	dir, err := pickDir(start)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	res := map[string]any{"dir": dir}
+	if dir != "" {
+		if _, err := os.Stat(filepath.Join(dir, "index.html")); err != nil {
+			res["warning"] = "u ovom folderu nema index.html"
+		}
+	}
+	writeJSON(w, res)
+}
+
+func (n *Node) apiMessages(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		list, unread := n.msgs.List()
+		if list == nil {
+			list = []Submission{}
+		}
+		writeJSON(w, map[string]any{"messages": list, "unread": unread})
+	case http.MethodPost:
+		var req struct {
+			Action string `json:"action"`
+			ID     string `json:"id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "loš zahtev", http.StatusBadRequest)
+			return
+		}
+		var err error
+		switch req.Action {
+		case "read_all":
+			err = n.msgs.MarkAllRead()
+		case "delete":
+			err = n.msgs.Delete(req.ID)
+		default:
+			http.Error(w, "nepoznata akcija", http.StatusBadRequest)
+			return
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	default:
+		http.Error(w, "GET ili POST", http.StatusMethodNotAllowed)
+	}
+}
+
+func (n *Node) apiGateway(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Gateway string `json:"gateway"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	if err := n.SetGateway(req.Gateway); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+func (n *Node) apiLAN(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	if n.Local == nil {
+		http.Error(w, "probna kapija nije pokrenuta iz Mobe", http.StatusBadRequest)
+		return
+	}
+	var req struct {
+		On bool   `json:"on"`
+		IP string `json:"ip"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	if err := n.Local.SetLAN(req.On, req.IP); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	n.mu.Lock()
+	n.settings.LanGateway = req.On
+	if req.IP != "" {
+		n.settings.LanIP = req.IP
+	}
+	n.saveSettings()
+	fc := n.fc
+	n.mu.Unlock()
+	if fc != nil {
+		fc.Close() // reconnect so the gateway sends the new public address
+	}
+	_, u := n.Local.Status()
+	writeJSON(w, map[string]any{"ok": true, "url": u})
+}
+
+func (n *Node) apiMail(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		MailSettings
+		Test bool `json:"test"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	if err := n.SetMail(req.MailSettings); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if req.Test {
+		n.mu.Lock()
+		m := n.settings.Mail
+		n.mu.Unlock()
+		if m.Host == "" || m.To == "" {
+			http.Error(w, "upiši SMTP server i adresu primaoca", http.StatusBadRequest)
+			return
+		}
+		if err := sendMail(m, "Moba: probni mejl", "Ako vidiš ovu poruku, obaveštenja rade.\n", ""); err != nil {
+			http.Error(w, "slanje nije uspelo: "+err.Error(), http.StatusBadGateway)
+			return
+		}
+	}
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+func (n *Node) apiName(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		res, err := n.CheckName(r.URL.Query().Get("name"))
+		if err != nil {
+			http.Error(w, "kapija nije dostupna", http.StatusBadGateway)
+			return
+		}
+		writeJSON(w, res)
+	case http.MethodPost:
+		var req struct {
+			Name string `json:"name"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "loš zahtev", http.StatusBadRequest)
+			return
+		}
+		u, err := n.ClaimName(req.Name)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		n.logf("ime je tvoje: %s", u)
+		writeJSON(w, map[string]any{"url": u})
+	default:
+		http.Error(w, "GET ili POST", http.StatusMethodNotAllowed)
+	}
+}
+
+func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Replicate *bool  `json:"replicate"`
+		ReplicaMB *int64 `json:"replica_mb"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	n.mu.Lock()
+	if req.Replicate != nil {
+		n.settings.Replicate = *req.Replicate
+	}
+	if req.ReplicaMB != nil && *req.ReplicaMB >= 10 && *req.ReplicaMB <= 1<<20 {
+		n.settings.ReplicaMB = *req.ReplicaMB
+	}
+	n.saveSettings()
+	n.mu.Unlock()
+	go n.replicateOnce()
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+const panelHTML = `<!doctype html><html lang="sr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Moba</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#2b2622;--muted:#8a8077;--fire:#d9582b;--ok:#2f8f4e;--line:#ece5dc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+header h1{font-size:26px;margin:0}.dot{width:10px;height:10px;border-radius:50%;background:#bbb;display:inline-block;margin-right:6px}
+.dot.on{background:var(--ok)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+.url{font-size:18px;word-break:break-all}a{color:var(--fire)}
+[hidden]{display:none!important}
+input:not([type=checkbox]):not([type=radio]){width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fffdfa}
+button{background:var(--fire);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}button.ghost{background:#fff;color:var(--fire);border:1px solid var(--fire);white-space:nowrap}.row{display:flex;gap:10px;align-items:center}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.stat{font-size:28px;font-weight:700}.log{font:12px/1.6 ui-monospace,Menlo,monospace;color:#5a524b;max-height:220px;overflow:auto;white-space:pre-wrap}
+.nav{display:flex;gap:6px;margin:-8px 0 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.nav button{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;font-weight:600}
+.nav button.on{color:var(--fire);border-bottom-color:var(--fire)}.nav .badge{margin-left:4px}
+.sec{font-weight:600;margin:14px 0 6px}.prop{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fffdfa}
+.prop .hint,.hint{font-size:13px;color:var(--muted);margin-top:6px}.ok{color:var(--ok);font-size:14px}.warn{background:#fff6ec;border:1px solid #f3d9bd;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.msg{margin-top:10px;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tab{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.tab.on{border-color:var(--fire);color:var(--fire)}.tab .badge{margin-left:6px}.sub{background:#fffdfa;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fffdfa}
+.tbl{border-collapse:collapse;width:100%;font-size:14px}.tbl th,.tbl td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{color:var(--muted);font-weight:500}.tbl tr.pend{background:#fff6ec}.tbl tr.new td:first-child{border-left:3px solid var(--fire)}
+.tbl td.act{white-space:nowrap;text-align:right}.tbl td.act button{margin-left:8px}
+.badge{background:var(--fire);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;letter-spacing:0;vertical-align:middle}
+.badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
+.m .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.m dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}
+.m dt{color:var(--muted)}.m dd{margin:0;white-space:pre-wrap;word-break:break-word}.x{background:none;color:var(--muted);padding:0;font-weight:400}.err{color:#b3261e}ul{padding-left:18px;margin:6px 0}
+</style></head><body><main>
+<header><span style="font-size:32px">🤝</span><div><h1 id="prod">Moba</h1><div class="muted" id="sub">…</div></div><a id="support" hidden target="_blank" rel="noopener" style="margin-left:auto;font-size:14px">Pomoć i podrška</a></header>
+<div id="updBox" class="warn" hidden style="margin:-6px 0 18px"></div>
+<nav class="nav" id="nav">
+<button data-t="home" class="on">Početna</button>
+<button data-t="data">Podaci <span id="navData" class="badge"></span></button>
+<button data-t="msgs">Poruke i mejl <span id="navMsgs" class="badge"></span></button>
+</nav>
+
+<section id="t-home">
+<div class="card"><h2>Tvoj sajt</h2>
+<div class="url" id="url">—</div>
+<div class="muted" id="ownInfo" style="margin-top:6px"></div>
+<div class="row" style="margin-top:14px"><input type="text" id="dir" placeholder="Putanja do foldera sa sajtom, npr. C:\Sajtovi\latica"><button id="pick" class="ghost">Izaberi…</button><button id="pub">Objavi</button></div>
+<div class="msg" id="pubMsg"></div></div>
+
+<div class="card"><h2>Ime sajta</h2>
+<div class="row"><input type="text" id="name" placeholder="npr. latica" maxlength="32" autocomplete="off"><button id="claim">Zauzmi</button></div>
+<div class="msg muted" id="nameMsg">Izaberi čitljivo ime umesto ID-ja. Ko prvi zauzme, njegovo je.</div></div>
+
+<div class="grid">
+<div class="card"><h2>Kapija</h2><div id="gw"></div><div class="muted" id="gwErr"></div>
+<div id="lanBox" hidden style="margin-top:12px"><label class="row"><input type="checkbox" id="lanOn"> Dostupno u kućnoj mreži (telefon i drugi računari na istom WiFi-ju)</label>
+<div class="row" id="lanIpRow" hidden style="margin-top:6px"><span class="muted" style="font-size:13px;white-space:nowrap">Adresa računara:</span><select id="lanIp" style="max-width:220px"></select></div>
+<div class="muted" id="lanInfo" style="font-size:13px;margin-top:4px"></div></div>
+<details id="gwAdv" style="margin-top:12px"><summary class="muted" id="gwAdvSum">Napredno: druga kapija</summary>
+<div class="row" style="margin-top:10px"><input type="text" id="gwIn" placeholder="https://domen.rs ili http://192.168.1.10:8080"><button id="gwSave" class="ghost">Poveži</button></div>
+<div class="row" style="margin-top:8px"><button id="gwReset" class="x" hidden>Vrati podrazumevanu kapiju</button></div>
+<div class="muted hint" id="gwAdvHint" hidden>Ovo menjaj samo ako znaš šta radiš. Ime sajta važi na kapiji na kojoj je zauzeto.</div></details>
+<div class="msg" id="gwMsg"></div></div>
+<div class="card"><h2>Komšije</h2>
+<label class="row"><input type="checkbox" id="rep"> Čuvaj kopije tuđih sajtova</label>
+<div class="row" style="margin-top:10px"><span class="muted">Prostor (MB)</span><input type="number" id="mb" min="10" style="max-width:120px"><button id="save">Sačuvaj</button></div>
+<div style="margin-top:12px"><span class="stat" id="repCount">0</span> <span class="muted">sajtova čuvaš za druge</span><ul id="repList"></ul></div></div>
+</div>
+
+<div class="card"><h2>Rezervna kopija</h2>
+<div id="bkInfo" style="font-size:14px"></div>
+<div class="grid" style="gap:10px;margin-top:10px"><input type="password" id="bkPass" placeholder="Lozinka za kopiju (bar 8 znakova)" autocomplete="new-password"><input type="password" id="bkPass2" placeholder="Ponovi lozinku" autocomplete="new-password"></div>
+<div class="row" style="margin-top:10px"><button id="bkMake">Preuzmi rezervnu kopiju</button></div>
+<div class="msg" id="bkMsg"></div>
+<div class="muted hint">Kopija sadrži ključ tvog sajta (vlasništvo nad imenom), podatke, poruke, podešavanja i poslednju objavljenu verziju. Bez ključa niko, pa ni ti, ne može ponovo da objavi sajt pod ovim imenom. Čuvaj kopiju i lozinku van ovog računara, jer se zaboravljena lozinka ne može vratiti.</div>
+<details style="margin-top:12px"><summary class="muted">Vrati iz rezervne kopije</summary>
+<div class="sub" style="margin-top:10px"><input type="file" id="rsFile" accept=".moba">
+<input type="password" id="rsPass" placeholder="Lozinka kopije" style="margin-top:10px" autocomplete="off">
+<div class="row" style="margin-top:10px"><button id="rsGo" class="ghost">Vrati</button></div>
+<div class="msg" id="rsMsg"></div>
+<div class="muted hint">Trenutni podaci na ovom računaru se ne brišu: ostaju sačuvani u folderu „node-pre-restore-…“. Moba se posle vraćanja sama ponovo pokreće.</div></div></details></div>
+
+<div class="card"><h2>Dnevnik</h2><div class="log" id="log"></div></div>
+</section>
+<section id="t-data" hidden>
+<div class="card"><h2>Predlozi sa sajta</h2>
+<div class="row" style="justify-content:space-between"><span class="muted" id="scanHint" style="font-size:14px"></span><button id="scanBtn" class="ghost">Pregledaj sajt ponovo</button></div>
+<div id="scanForms"></div><div id="scanColls"></div><div id="scanWarn"></div></div>
+
+<div class="card"><h2>Podaci (baza) <span id="dataBadge" class="badge"></span></h2>
+<div class="tabs" id="colls"></div>
+<div id="newMenu" class="sub" hidden>
+ <div style="font-weight:600;margin-bottom:8px">Nova kolekcija</div>
+ <div class="row" style="flex-wrap:wrap"><button id="nmTpl" class="ghost">Iz šablona</button><button id="nmImp" class="ghost">Uvoz iz fajla (Excel, CSV, JSON)</button><button id="nmMan" class="x">Ručno (napredno)</button><button id="nmClose" class="x" style="margin-left:auto">Zatvori</button></div>
+ <div id="tplList" hidden style="margin-top:12px"></div>
+</div>
+<div id="impBox" class="sub" hidden>
+ <div style="font-weight:600;margin-bottom:8px" id="impTitle">Uvoz</div>
+ <input type="file" id="impFile" accept=".csv,.txt,.xlsx,.json">
+ <div class="muted" style="font-size:13px;margin-top:4px">Excel (.xlsx, prvi list), CSV (Excel „Sačuvaj kao CSV“, Supabase, WooCommerce) ili JSON. Prvi red su nazivi kolona.</div>
+ <div id="impNew" hidden class="grid" style="gap:10px;margin-top:10px"><input type="text" id="impName" placeholder="Ime kolekcije"><select id="impMode"><option value="public">Javno: uređuješ ti, svi vide</option><option value="private">Privatno: posetioci dodaju, vidiš samo ti</option><option value="moderated">Uz odobrenje</option></select></div>
+ <div id="impPrev" style="margin-top:10px"></div>
+ <label class="row" id="impReplRow" hidden style="margin-top:8px"><input type="checkbox" id="impRepl"> Obriši postojeće stavke pre uvoza</label>
+ <div class="row" style="margin-top:10px"><button id="impGo" hidden>Uvezi</button><button id="impCancel" class="ghost">Odustani</button></div>
+ <div class="msg" id="impMsg"></div>
+</div>
+<div id="snipBox" class="sub" hidden>
+ <div class="row" style="justify-content:space-between"><b id="snipTitle">HTML za sajt</b><span class="row"><button id="snipCopy" class="ghost">Kopiraj</button><button id="snipClose" class="x">Zatvori</button></span></div>
+ <div class="muted" style="font-size:13px;margin:4px 0 8px">Nalepi ovaj blok na stranu gde želiš podatke, pa ga oblikuj po želji. Moba ga posle sama prepozna.</div>
+ <pre class="log" id="snipCode" style="background:#fff;padding:10px;border-radius:8px;border:1px solid var(--line);max-height:320px"></pre>
+</div>
+<div id="newColl" class="sub" hidden>
+ <div class="grid" style="gap:10px"><input type="text" id="cName" placeholder="Ime, npr. proizvodi" maxlength="40">
+ <select id="cMode"><option value="public">Javno: uređuješ ti, svi vide</option><option value="private">Privatno: posetioci dodaju, vidiš samo ti</option><option value="moderated">Uz odobrenje: posetioci dodaju, objavljuje se kad odobriš</option></select>
+ <input type="text" id="cFields" placeholder="Polja, odvojena zarezom: naziv, cena, opis, slika" style="grid-column:1/-1"></div>
+ <div class="row" style="margin-top:10px"><button id="cSave">Sačuvaj kolekciju</button><button id="cCancel" class="ghost">Odustani</button></div>
+ <div class="msg" id="cMsg"></div></div>
+<div id="collView" hidden>
+ <div class="muted" id="cvInfo" style="font-size:14px"></div>
+ <div class="row" style="margin:10px 0;flex-wrap:wrap"><button id="cvEdit" class="ghost">Polja…</button><button id="cvImp" class="ghost">Uvoz</button><button id="cvSnip" class="ghost">HTML za sajt</button><a id="cvCsv" class="muted" style="font-size:14px">Izvoz CSV</a><button id="cvDel" class="x" style="margin-left:auto">Obriši kolekciju</button></div>
+ <div id="editor" class="sub"><div id="edFields" class="grid" style="gap:10px;align-items:start"></div>
+  <div class="row" style="margin-top:10px"><button id="edSave">Dodaj stavku</button><button id="edCancel" class="ghost" hidden>Odustani od izmene</button></div><div class="msg" id="edMsg"></div></div>
+ <div style="overflow-x:auto"><table class="tbl" id="recs"></table></div>
+</div>
+<details style="margin-top:12px"><summary class="muted">Kako da koristim podatke na sajtu?</summary>
+<pre class="log" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;!-- prikaz javne kolekcije --&gt;
+&lt;div id="proizvodi"&gt;&lt;/div&gt;
+&lt;script&gt;
+fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
+  const box = document.getElementById('proizvodi');
+  items.forEach(p =&gt; {
+    const d = document.createElement('div');
+    d.textContent = p.naziv + ' — ' + p.cena + ' din';
+    box.appendChild(d);
+  });
+});
+&lt;/script&gt;
+
+&lt;!-- posetilac dodaje u privatnu kolekciju (npr. porudžbine) --&gt;
+&lt;form action="_data/porudzbine" method="post"&gt;
+  &lt;input name="ime"&gt; &lt;input name="telefon"&gt; &lt;input name="buket"&gt;
+  &lt;input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off"&gt;
+  &lt;input type="hidden" name="_next" value="/hvala.html"&gt;
+  &lt;button&gt;Poruči&lt;/button&gt;
+&lt;/form&gt;</pre>
+<div class="muted" style="font-size:13px">Javni podaci se objavljuju zajedno sa sajtom i rade i kad si offline, jer ih tada služe komšije. Svaka izmena se objavi sama za par sekundi. Privatne kolekcije se nikad ne objavljuju. Posetioci šalju stavke šifrovano, kao poruke sa forme, a JavaScript može da šalje i JSON (<code>fetch('_data/porudzbine', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({...})})</code>).</div></details></div>
+
+</section>
+<section id="t-msgs" hidden>
+<div class="card"><h2>Poruke sa sajta <span id="unread" class="badge"></span></h2>
+<div class="row" style="justify-content:space-between"><span class="muted" id="msgHint"></span><span class="row"><a href="/api/messages.csv" class="muted" style="font-size:14px">Izvoz u Excel (CSV)</a><button id="readAll" class="ghost">Označi sve kao pročitano</button></span></div>
+<div id="msgs"></div>
+<details style="margin-top:12px"><summary class="muted">Kako da dodam formu na sajt?</summary>
+<pre class="log" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;form action="_forms/kontakt" method="post"&gt;
+  &lt;input name="ime" required&gt;
+  &lt;input name="email" type="email"&gt;
+  &lt;textarea name="poruka"&gt;&lt;/textarea&gt;
+  &lt;input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off"&gt;
+  &lt;input type="hidden" name="_next" value="/hvala.html"&gt;
+  &lt;button&gt;Pošalji&lt;/button&gt;
+&lt;/form&gt;</pre>
+<div class="muted" style="font-size:13px">„kontakt“ je ime forme (može ih biti više). <code>_gotcha</code> hvata botove, <code>_next</code> je opciona strana posle slanja. Poruke se šifruju tvojim ključem: kapija ne može da ih pročita, a čuva ih dok ti ne budeš online.</div></details></div>
+
+<div class="card"><h2>Obaveštenje mejlom</h2>
+<label class="row"><input type="checkbox" id="mOn"> Pošalji mi mejl kad stigne nova poruka</label>
+<div class="grid" style="margin-top:10px;gap:10px">
+<input type="text" id="mHost" placeholder="SMTP server, npr. smtp.gmail.com"><input type="number" id="mPort" placeholder="Port (587)">
+<input type="text" id="mUser" placeholder="Korisnik (tvoj mejl)"><input type="password" id="mPass" placeholder="Lozinka aplikacije" autocomplete="new-password">
+<input type="text" id="mTo" placeholder="Šalji na adresu" style="grid-column:1/-1"></div>
+<div class="row" style="margin-top:10px"><button id="mSave">Sačuvaj</button><button id="mTest" class="ghost">Pošalji probni mejl</button></div>
+<div class="msg" id="mMsg"></div>
+<div class="muted" style="font-size:13px;margin-top:6px">Za Gmail: smtp.gmail.com, port 587, a umesto obične lozinke napravi „App password“ u Google nalogu. Lozinka se čuva samo na ovom računaru.</div></div>
+
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function showTab(t){if(!['home','data','msgs'].includes(t))t='home';
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ ['home','data','msgs'].forEach(x=>{$('t-'+x).hidden=x!==t});
+ try{history.replaceState(null,'','#'+t)}catch(e){}}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+showTab(location.hash.slice(1));
+window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+
+function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Moba-Panel':'1'},body:JSON.stringify(b)}).then(async r=>{if(!r.ok)throw new Error((await r.text()).trim());return r.json()})}
+let dirTouched=false,gwTouched=false,mailTouched=false;
+document.addEventListener('input',e=>{if(e.target.id==='gwIn')gwTouched=true;if(['mOn','mHost','mPort','mUser','mPass','mTo'].includes(e.target.id))mailTouched=true});$('dir').addEventListener('input',()=>dirTouched=true);
+let mbTouched=false;$('mb').addEventListener('input',()=>mbTouched=true);
+function txt(el,s){el.textContent=s}
+async function refresh(){
+ try{const s=await (await fetch('/api/status')).json();
+ txt($('sub'),'identitet '+s.site+' · v'+s.version);
+ const u=$('url');u.textContent='';
+ if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');
+ txt($('ownInfo'),s.own?('Objavljeno '+new Date(s.own.version/1e6).toLocaleString('sr-RS')+' · '+s.own.files+' fajlova · '+s.own.kb+' KB'):'Još nisi objavio sajt.');
+ if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
+ if(!nameTouched&&s.settings.name)$('name').value=s.settings.name;
+ if(!gwTouched)$('gwIn').value=s.settings.gateway||'';
+ {const b=s.brand||{};if(b.product){txt($('prod'),b.product);document.title=b.product}
+  if(!b.managed){$('gwAdv').open=true;$('gwAdvSum').hidden=true}
+  $('gwAdvHint').hidden=!b.managed;$('gwReset').hidden=!(b.managed&&s.settings.gateway!==b.gateway);
+  const sp=$('support');if(b.support){sp.hidden=false;sp.href=b.support}else sp.hidden=true}
+ {const b=$('bkInfo');b.textContent='';if(s.settings.last_backup){b.className='ok';b.textContent='✓ Poslednja kopija: '+new Date(s.settings.last_backup*1000).toLocaleString('sr-RS')}else{b.className='warn';b.style.marginTop='0';b.textContent='Još nemaš rezervnu kopiju. Ako ovaj računar otkaže, gubiš ime sajta i podatke.'}}
+ {const u=$('updBox');u.textContent='';if(s.refused||s.latest){u.hidden=false;u.appendChild(mk('b','',s.refused?'Ova verzija Mobe je zastarela. ':('Dostupna je Moba '+s.latest+'. ')));
+  u.appendChild(document.createTextNode(s.refused?'Kapija je odbija dok je ne ažuriraš. ':'Tvoja je '+s.version+'. '));
+  if(s.download&&/^https?:\/\//.test(s.download)){const a=mk('a','','Preuzmi novu verziju');a.href=s.download;a.target='_blank';u.appendChild(a)}}else u.hidden=true}
+ $('lanBox').hidden=!s.local_gw;if(s.local_gw){$('lanOn').checked=s.local_gw.lan;
+  const ips=s.local_gw.ips||[],sel=$('lanIp'),cur=(s.local_gw.url.match(/\/\/([0-9.]+):/)||[])[1]||'';
+  if(sel.dataset.k!==ips.join()+cur){sel.dataset.k=ips.join()+cur;sel.textContent='';ips.forEach(ip=>{const o=document.createElement('option');o.value=o.textContent=ip;if(ip===cur)o.selected=true;sel.appendChild(o)})}
+  $('lanIpRow').hidden=!(s.local_gw.lan&&ips.length>1);if(s.local_gw.lan&&!$('lanInfo').textContent)txt($('lanInfo'),'Na telefonu otvori '+s.local_gw.url+'/s/'+(s.settings.name||'ime-sajta')+'/')}
+ if(!mailTouched){const m=s.settings.mail||{};$('mOn').checked=!!m.enabled;$('mHost').value=m.host||'';$('mPort').value=m.port||'';$('mUser').value=m.user||'';$('mTo').value=m.to||'';$('mPass').placeholder=m.pass_set?'Lozinka je sačuvana (ostavi prazno)':'Lozinka aplikacije'}
+ const g=$('gw');g.textContent='';const d=document.createElement('span');d.className='dot'+(s.connected?' on':'');g.appendChild(d);g.appendChild(document.createTextNode((s.connected?'Povezano · ':'Nije povezano · ')+s.gateway));
+ txt($('gwErr'),s.connected?'':(s.last_error||''));
+ $('rep').checked=s.settings.replicate;if(!mbTouched)$('mb').value=s.settings.replica_mb;
+ const reps=s.replicas||[];txt($('repCount'),reps.length);const ul=$('repList');ul.textContent='';
+ reps.forEach(r=>{const li=document.createElement('li');li.textContent=r.site+' · '+r.kb+' KB';ul.appendChild(li)});
+ txt($('log'),(s.log||[]).slice().reverse().join('\n'));
+ }catch(e){txt($('sub'),'Moba ne odgovara')}
+}
+$('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';txt(m,'Pakujem i potpisujem…');
+ try{const r=await post('/api/publish',{dir:$('dir').value});txt(m,'Objavljeno: '+r.files+' fajlova.');dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};
+$('pick').onclick=async()=>{const b=$('pick'),m=$('pubMsg');b.disabled=true;m.className='msg muted';txt(m,'Izaberi folder u prozoru koji se otvorio…');
+ try{const r=await post('/api/pickdir',{});if(r.dir){$('dir').value=r.dir;dirTouched=true;m.className='msg'+(r.warning?' err':'');txt(m,r.warning?('Pažnja: '+r.warning):'Folder izabran. Klikni Objavi.')}else txt(m,'')}catch(e){m.className='msg err';txt(m,e.message==='Failed to fetch'?'Moba ne odgovara. Proveri crni prozor (da li je zatvoren ili ispisuje grešku).':e.message)}b.disabled=false};
+$('save').onclick=async()=>{await post('/api/settings',{replicate:$('rep').checked,replica_mb:parseInt($('mb').value,10)});mbTouched=false;refresh()};
+$('rep').onchange=()=>$('save').onclick();
+let nameTouched=false,nameTimer=null;
+$('name').addEventListener('input',()=>{nameTouched=true;const v=$('name').value.trim().toLowerCase();const m=$('nameMsg');clearTimeout(nameTimer);
+ if(!v){m.className='msg muted';txt(m,'');return}
+ nameTimer=setTimeout(async()=>{try{const r=await (await fetch('/api/name?name='+encodeURIComponent(v))).json();
+  if(r.name!==$('name').value.trim().toLowerCase())return;
+  m.className='msg'+(r.available?'':' err');txt(m,r.available?'✓ „'+r.name+'“ je slobodno':'✗ '+r.reason)}catch(e){m.className='msg err';txt(m,'Kapija nije dostupna')}},350)});
+$('claim').onclick=async()=>{const m=$('nameMsg'),b=$('claim');b.disabled=true;
+ try{const r=await post('/api/name',{name:$('name').value});m.className='msg';txt(m,'Ime je tvoje: '+r.url);nameTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh()};
+async function loadMsgs(){
+ try{const r=await (await fetch('/api/messages')).json();txt($('unread'),r.unread?String(r.unread):'');txt($('navMsgs'),r.unread?String(r.unread):'');
+ const box=$('msgs');box.textContent='';txt($('msgHint'),r.messages.length?(r.messages.length+' poruka'):'Još nema poruka.');
+ r.messages.slice(0,100).forEach(m=>{const d=document.createElement('div');d.className='m'+(m.read?'':' unread');
+  const meta=document.createElement('div');meta.className='meta';const l=document.createElement('span');
+  l.textContent=new Date(m.time*1000).toLocaleString('sr-RS')+' · forma „'+m.form+'“'+(m.page?(' · '+m.page):'');
+  const x=document.createElement('button');x.className='x';x.textContent='Obriši';x.onclick=async()=>{await post('/api/messages',{action:'delete',id:m.id});loadMsgs()};
+  meta.append(l,x);const dl=document.createElement('dl');
+  Object.keys(m.fields).sort().forEach(k=>{const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=m.fields[k].join(', ');dl.append(dt,dd)});
+  d.append(meta,dl);box.appendChild(d)});
+ }catch(e){}
+}
+$('lanIp').onchange=()=>$('lanOn').onchange();
+$('lanOn').onchange=async()=>{const i=$('lanInfo');i.className='muted';txt(i,'Prebacujem…');
+ try{const r=await post('/api/lan',{on:$('lanOn').checked,ip:$('lanIp').value});txt(i,$('lanOn').checked?('Na telefonu otvori '+r.url+'/s/ime-sajta/ — ako Windows pita za dozvolu, izaberi „Private networks“.'):'Kapija je sada vidljiva samo na ovom računaru.')}catch(e){$('lanOn').checked=!$('lanOn').checked;i.className='msg err';txt(i,e.message)}refresh()};
+$('gwReset').onclick=async()=>{const m=$('gwMsg');try{await post('/api/gateway',{gateway:''});m.className='msg';txt(m,'Vraćam podrazumevanu kapiju…');gwTouched=false}catch(e){m.className='msg err';txt(m,e.message)}refresh()};
+$('gwSave').onclick=async()=>{const m=$('gwMsg');try{await post('/api/gateway',{gateway:$('gwIn').value});m.className='msg';txt(m,'Povezujem se na novu kapiju…');gwTouched=false}catch(e){m.className='msg err';txt(m,e.message)}refresh()};
+function mailBody(test){return{enabled:$('mOn').checked,host:$('mHost').value,port:parseInt($('mPort').value,10)||0,user:$('mUser').value,pass:$('mPass').value,to:$('mTo').value,test}}
+async function mailSend(test){const m=$('mMsg');m.className='msg muted';txt(m,test?'Šaljem probni mejl…':'Čuvam…');
+ try{await post('/api/mail',mailBody(test));m.className='msg';txt(m,test?'Probni mejl je poslat. Proveri sanduče.':'Sačuvano.');$('mPass').value='';mailTouched=false}catch(e){m.className='msg err';txt(m,e.message)}refresh()}
+$('mSave').onclick=()=>mailSend(false);$('mTest').onclick=()=>mailSend(true);
+let curColl=null,collMeta={},editId='';
+const modeTxt={public:'Javno: uređuješ ti, a svi vide na adresi _data/',private:'Privatno: posetioci dodaju preko _data/',moderated:'Uz odobrenje: posetioci dodaju preko _data/'};
+async function loadColls(){
+ let r;try{r=await (await fetch('/api/data')).json()}catch(e){return}
+ const box=$('colls');box.textContent='';collMeta={};let tot=0;
+ r.collections.forEach(c=>{collMeta[c.name]=c;tot+=c.new+c.pending;const b=document.createElement('button');b.className='tab'+(c.name===curColl?' on':'');
+  b.textContent=c.name+' ('+c.count+')';if(c.new||c.pending){const s=document.createElement('span');s.className='badge';s.textContent=String(c.new||c.pending);b.appendChild(s)}
+  b.onclick=()=>openColl(c.name);box.appendChild(b)});
+ const add=document.createElement('button');add.className='tab';add.textContent='+ Nova kolekcija';add.onclick=()=>{$('newMenu').hidden=false;$('tplList').hidden=true;$('newColl').hidden=true;$('impBox').hidden=true};box.appendChild(add);
+ txt($('dataBadge'),tot?String(tot):'');txt($('navData'),tot?String(tot):'');
+ if(curColl&&!collMeta[curColl]){curColl=null;$('collView').hidden=true}
+}
+function showNewColl(c){$('newColl').hidden=false;$('cName').value=c?c.name:'';$('cName').disabled=!!c;$('cMode').value=c?c.mode:'public';$('cFields').value=c?(c.fields||[]).join(', '):'';txt($('cMsg'),'')}
+$('cCancel').onclick=()=>{$('newColl').hidden=true};
+$('cSave').onclick=async()=>{const m=$('cMsg');const nm0=$('cName').value.trim().toLowerCase();
+ if(!$('cName').disabled&&lastScan&&lastScan.scanned&&!lastScan.collections.some(c=>c.name===nm0)&&!confirm('Kolekcija „'+nm0+'“ se ne koristi nigde na sajtu, pa je posetioci neće videti. Napraviti je svejedno?'))return;
+ try{await post('/api/data',{action:'save',name:$('cName').value,mode:$('cMode').value,fields:$('cFields').value.split(',')});
+ $('newColl').hidden=true;const nm=$('cName').value.trim().toLowerCase();await loadColls();openColl(nm)}catch(e){m.className='msg err';txt(m,e.message)}};
+function fieldsOf(c,recs){const f=(c.fields||[]).slice();recs.forEach(r=>Object.keys(r.data).forEach(k=>{if(!f.includes(k))f.push(k)}));return f}
+async function openColl(name){curColl=name;editId='';const c=collMeta[name];if(!c)return;$('collView').hidden=false;$('newColl').hidden=true;
+ txt($('cvInfo'),modeTxt[c.mode]+name+(c.mode==='private'?' (nikad se ne objavljuje)':''));$('cvCsv').href='/api/data/'+encodeURIComponent(name)+'.csv';
+ const r=await (await fetch('/api/data/'+encodeURIComponent(name))).json();const recs=r.records||[];const fields=fieldsOf(c,recs);
+ const ed=$('edFields');ed.textContent='';
+ {fields.forEach(f=>{const i=document.createElement(/opis|poruk|tekst|napomen/i.test(f)?'textarea':'input');i.placeholder=f;i.dataset.f=f;if(i.tagName==='TEXTAREA')i.rows=2;ed.appendChild(i)})}
+ $('editor').hidden=fields.length===0;txt($('edSave'),'Dodaj stavku');$('edCancel').hidden=true;txt($('edMsg'),'');
+ const t=$('recs');t.textContent='';const hr=document.createElement('tr');fields.concat(['']).forEach(f=>{const th=document.createElement('th');th.textContent=f;hr.appendChild(th)});t.appendChild(hr);
+ if(!recs.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=fields.length+1;td.className='muted';td.textContent='Još nema stavki.';tr.appendChild(td);t.appendChild(tr)}
+ recs.forEach(rec=>{const tr=document.createElement('tr');if(rec.pending)tr.className='pend';else if(rec.new)tr.className='new';
+  fields.forEach(f=>{const td=document.createElement('td');td.textContent=rec.data[f]||'';tr.appendChild(td)});
+  const a=document.createElement('td');a.className='act';
+  const btn=(label,fn)=>{const b=document.createElement('button');b.className='x';b.textContent=label;b.onclick=fn;a.appendChild(b)};
+  if(rec.pending)btn('Odobri',async()=>{await post('/api/data/'+encodeURIComponent(name),{action:'approve',id:rec.id});refreshColl()});
+  btn('Izmeni',()=>{editId=rec.id;ed.querySelectorAll('[data-f]').forEach(i=>i.value=rec.data[i.dataset.f]||'');txt($('edSave'),'Sačuvaj izmenu');$('edCancel').hidden=false;$('editor').scrollIntoView({behavior:'smooth',block:'center'})});
+  btn('Obriši',async()=>{if(!confirm('Obrisati ovu stavku?'))return;await post('/api/data/'+encodeURIComponent(name),{action:'delete',id:rec.id});refreshColl()});
+  tr.appendChild(a);t.appendChild(tr)});
+ if(c.new)post('/api/data/'+encodeURIComponent(name),{action:'seen_all'}).then(loadColls);
+ loadColls();
+}
+async function refreshColl(){await loadColls();if(curColl)openColl(curColl)}
+$('edCancel').onclick=()=>openColl(curColl);
+$('edSave').onclick=async()=>{const m=$('edMsg');const data={};$('edFields').querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim()!=='')data[i.dataset.f]=i.value});
+ try{await post('/api/data/'+encodeURIComponent(curColl),{action:'save',id:editId,data});m.className='msg';txt(m,editId?'Izmena sačuvana, objavljujem…':'Stavka dodata, objavljujem…');const keep=m.textContent;await refreshColl();m.className='msg';txt(m,keep)}catch(e){m.className='msg err';txt(m,e.message)}};
+$('cvEdit').onclick=()=>showNewColl(collMeta[curColl]);
+$('cvDel').onclick=async()=>{if(!confirm('Obrisati kolekciju „'+curColl+'“ sa svim stavkama?'))return;await post('/api/data',{action:'delete',name:curColl});curColl=null;$('collView').hidden=true;loadColls()};
+loadColls();setInterval(loadColls,5000);
+
+// ---------- site scan / proposals ----------
+let lastScan=null;
+const modeName={public:'javno',private:'privatno',moderated:'uz odobrenje'};
+function mk(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function smallBtn(label,fn,ghost){const b=mk('button',ghost?'ghost':'',label);b.style.padding='6px 12px';b.style.fontSize='14px';b.onclick=fn;return b}
+async function loadScan(){
+ let s;try{s=await (await fetch('/api/scan')).json()}catch(e){return}
+ lastScan=s;const cols=Object.values(collMeta);
+ const fbox=$('scanForms'),cbox=$('scanColls'),wbox=$('scanWarn');fbox.textContent='';cbox.textContent='';wbox.textContent='';
+ if(!s.scanned){txt($('scanHint'),'Prvo izaberi folder sajta na početnoj strani.');return}
+ txt($('scanHint'),'Moba je pročitala tvoj sajt, a fajlovi su ostali netaknuti.');
+ if(s.forms.length){fbox.appendChild(mk('div','sec','Forme na sajtu'))}
+ s.forms.forEach(f=>{const d=mk('div','prop');
+  const head=mk('div','');head.appendChild(mk('b','',f.page+(f.id?(' · #'+f.id):(' · forma '+f.index))));
+  head.appendChild(mk('span','muted',' — polja: '+(f.fields.length?f.fields.join(', '):'nema polja sa imenom')));d.appendChild(head);
+  const st=mk('div','row');st.style.marginTop='8px';st.style.flexWrap='wrap';
+  const t=f.native||f.target;
+  if(t){const kind=t.startsWith('_data/')?('kolekciju „'+t.slice(6)+'“'):('poruke „'+t.slice(7)+'“ (tab Poruke)');
+   st.appendChild(mk('span','ok','✓ Povezana: šalje u '+kind));
+   if(!f.native)st.appendChild(smallBtn('Prekini vezu',async()=>{await post('/api/formlink',{key:f.key,target:''});loadScan();loadColls()},true));
+   else st.appendChild(mk('span','muted',' (adresa je već u HTML-u)'));
+  }else if(f.fields.length){
+   const nm=mk('input');nm.type='text';nm.value=f.suggest;nm.style.maxWidth='170px';nm.title='ime';st.appendChild(nm);
+   st.appendChild(smallBtn('Poveži kao poruke',async()=>{try{await post('/api/formlink',{key:f.key,target:'_forms/'+nm.value.trim().toLowerCase()});loadScan()}catch(e){alert(e.message)}}));
+   st.appendChild(smallBtn('Poveži kao kolekciju',async()=>{try{await post('/api/formlink',{key:f.key,target:'_data/'+nm.value.trim().toLowerCase(),fields:f.fields});await loadColls();loadScan()}catch(e){alert(e.message)}},true));
+   d.appendChild(st);d.appendChild(mk('div','muted hint','Poruke: stižu u tab Poruke (kontakt, pitanja). Kolekcija: privatna tabela sa CSV izvozom (porudžbine, rezervacije). Tvoj HTML se ne menja, a Moba preusmeri formu tek u objavljenoj kopiji.'));fbox.appendChild(d);return
+  }
+  d.appendChild(st);fbox.appendChild(d)});
+ const used=s.collections;
+ if(used.length)cbox.appendChild(mk('div','sec','Podaci koje sajt koristi'));
+ used.forEach(c=>{const ex=collMeta[c.name];const d=mk('div','prop');
+  const head=mk('div','');head.appendChild(mk('b','',c.name));head.appendChild(mk('span','muted',' — '+modeName[c.mode]+(c.fields.length?(' · polja: '+c.fields.join(', ')):' · polja nisu pronađena u kodu')+' · '+c.pages.join(', ')));d.appendChild(head);
+  const st=mk('div','row');st.style.marginTop='8px';st.style.flexWrap='wrap';
+  if(!ex){st.appendChild(smallBtn('Napravi kolekciju',async()=>{try{await post('/api/data',{action:'save',name:c.name,mode:c.mode,fields:c.fields});await loadColls();loadScan();openColl(c.name)}catch(e){alert(e.message)}}))}
+  else{const miss=c.fields.filter(x=>!(ex.fields||[]).includes(x));
+   if(miss.length)st.appendChild(smallBtn('Dodaj polja: '+miss.join(', '),async()=>{await post('/api/data',{action:'save',name:c.name,mode:ex.mode,fields:(ex.fields||[]).concat(miss)});await loadColls();loadScan()}));
+   else st.appendChild(mk('span','ok','✓ Kolekcija postoji'));
+   if(ex.mode!==c.mode)st.appendChild(mk('span','muted','  (sajt je koristi kao „'+modeName[c.mode]+'“, a podešena je kao „'+modeName[ex.mode]+'“)'))}
+  d.appendChild(st);cbox.appendChild(d)});
+ const unused=cols.filter(c=>!used.some(u=>u.name===c.name));
+ if(unused.length){const w=mk('div','warn','Ne koriste se nigde na sajtu: '+unused.map(c=>c.name).join(', ')+'. Posetioci ih ne vide dok ih sajt ne prikaže ili ne dobije formu za njih (dugme „HTML za sajt“ daje gotov kod).');wbox.appendChild(w)}
+ if(!s.forms.length&&!used.length)fbox.appendChild(mk('div','muted','Na sajtu nema formi ni koda koji koristi podatke. Kolekciju napravi iz šablona ili uvozom, pa uzmi gotov HTML.'));
+}
+$('scanBtn').onclick=()=>loadScan();
+
+// ---------- templates + HTML snippet ----------
+const TPL=[
+ {name:'proizvodi',label:'Proizvodi',mode:'public',fields:['naziv','cena','opis','slika','na_stanju']},
+ {name:'galerija',label:'Galerija',mode:'public',fields:['naslov','slika','opis']},
+ {name:'dogadjaji',label:'Događaji',mode:'public',fields:['naziv','datum','mesto','opis']},
+ {name:'cenovnik',label:'Cenovnik',mode:'public',fields:['usluga','cena','napomena']},
+ {name:'recenzije',label:'Recenzije',mode:'moderated',fields:['ime','tekst','ocena']},
+ {name:'porudzbine',label:'Porudžbine',mode:'private',fields:['ime','telefon','email','poruka']},
+ {name:'rezervacije',label:'Rezervacije',mode:'private',fields:['ime','telefon','datum','vreme','broj_osoba','napomena']}];
+$('nmClose').onclick=()=>{$('newMenu').hidden=true};
+$('nmMan').onclick=()=>{$('newMenu').hidden=true;showNewColl(null)};
+$('nmTpl').onclick=()=>{const l=$('tplList');l.hidden=false;l.textContent='';
+ TPL.forEach(t=>{const b=mk('button','tab',t.label);b.title=modeName[t.mode]+': '+t.fields.join(', ');b.onclick=async()=>{
+  let name=t.name;if(collMeta[name]){name=prompt('Kolekcija „'+name+'“ već postoji. Ime nove kolekcije:',name+'2');if(!name)return}
+  try{await post('/api/data',{action:'save',name:name,mode:t.mode,fields:t.fields});$('newMenu').hidden=true;await loadColls();openColl(name.toLowerCase());showSnippet(name.toLowerCase());loadScan()}catch(e){alert(e.message)}};l.appendChild(b)});
+ l.appendChild(mk('div','muted hint','Posle pravljenja dobijaš gotov HTML koji nalepiš na sajt.'))};
+function isImg(f){return /slika|foto|image|img/i.test(f)}
+function isLong(f){return /opis|poruk|tekst|napomen|komentar/i.test(f)}
+function snippetFor(c){const n=c.name,f=c.fields||[];let out='';
+ if(c.mode!=='private'){
+  out+='<!-- '+n+': prikaz -->\n<div id="'+n+'"></div>\n<script>\nfetch(\'_data/'+n+'\').then(r => r.json()).then(items => {\n  const box = document.getElementById(\''+n+'\');\n  items.forEach(it => {\n    const d = document.createElement(\'div\');\n    d.className = \''+n+'-stavka\';\n';
+  f.forEach((x,i)=>{const v='it[\''+x+'\']';
+   if(isImg(x))out+='    if ('+v+') { const img = document.createElement(\'img\'); img.src = '+v+'; img.alt = \'\'; d.appendChild(img); }\n';
+   else out+='\n    const e'+i+' = document.createElement(\''+(i===0?'h3':'div')+'\');\n    e'+i+'.className = \''+x.replace(/ /g,'-')+'\';\n    e'+i+'.textContent = '+v+' || \'\';\n    d.appendChild(e'+i+');\n'});
+  out+='    box.appendChild(d);\n  });\n});\n<'+'/script>\n';}
+ if(c.mode!=='public'){if(out)out+='\n';
+  out+='<!-- '+n+': forma za posetioce'+(c.mode==='moderated'?' (prikazuje se tek kad odobriš)':'')+' -->\n<form action="_data/'+n+'" method="post">\n';
+  f.forEach(x=>{out+=isLong(x)?'  <textarea name="'+x+'" placeholder="'+x+'"></textarea>\n':'  <input name="'+x+'" placeholder="'+x+'">\n'});
+  out+='  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">\n  <button>Pošalji</button>\n</form>\n'}
+ return out}
+function showSnippet(name){const c=collMeta[name];if(!c)return;txt($('snipTitle'),'HTML za sajt: '+name);$('snipCode').textContent=snippetFor(c);$('snipBox').hidden=false;$('snipBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
+$('snipClose').onclick=()=>{$('snipBox').hidden=true};
+$('snipCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('snipCode').textContent);txt($('snipCopy'),'Kopirano ✓');setTimeout(()=>txt($('snipCopy'),'Kopiraj'),1500)}catch(e){const r=document.createRange();r.selectNodeContents($('snipCode'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}};
+$('cvSnip').onclick=()=>showSnippet(curColl);
+
+// ---------- import ----------
+let imp=null; // {filename, content, cols, create, collection}
+function openImport(create){imp={create:create,collection:create?'':curColl};$('impBox').hidden=false;$('newMenu').hidden=true;$('impFile').value='';$('impPrev').textContent='';$('impGo').hidden=true;txt($('impMsg'),'');
+ $('impNew').hidden=!create;$('impReplRow').hidden=create;$('impRepl').checked=false;txt($('impTitle'),create?'Nova kolekcija iz fajla':('Uvoz u „'+curColl+'“'));$('impBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
+$('nmImp').onclick=()=>openImport(true);$('cvImp').onclick=()=>openImport(false);$('impCancel').onclick=()=>{$('impBox').hidden=true;imp=null};
+$('impFile').onchange=()=>{const file=$('impFile').files[0];if(!file)return;const m=$('impMsg');
+ if(file.size>8*1024*1024){m.className='msg err';txt(m,'Fajl je veći od 8 MB.');return}
+ const fr=new FileReader();fr.onload=async()=>{imp.filename=file.name;imp.content=String(fr.result).split(',')[1]||'';m.className='msg muted';txt(m,'Čitam fajl…');
+  try{const r=await post('/api/import',{filename:imp.filename,content:imp.content,preview:true,collection:imp.create?'':imp.collection});
+   imp.cols=r.columns;if(imp.create&&!$('impName').value)$('impName').value=r.suggest_name||'';txt(m,'');renderPreview(r)}catch(e){m.className='msg err';txt(m,e.message)}};fr.readAsDataURL(file)};
+function renderPreview(r){const box=$('impPrev');box.textContent='';const ex=imp.create?null:collMeta[imp.collection];const fields=ex?(ex.fields||[]):[];
+ box.appendChild(mk('div','muted','Pronađeno '+r.total+' redova. Izaberi u koje polje ide svaka kolona:'));
+ const wrap=mk('div','');wrap.style.overflowX='auto';const t=mk('table','tbl');
+ const h=mk('tr');const m=mk('tr');r.columns.forEach(c=>{h.appendChild(mk('th','',c));const td=mk('td');const sel=mk('select');sel.dataset.col=c;sel.style.minWidth='130px';
+  const opt=(v,l)=>{const o=mk('option','',l);o.value=v;sel.appendChild(o)};opt('','— preskoči —');fields.forEach(f=>opt(f,f));
+  const nf=(r.suggest[c]&&!fields.includes(r.suggest[c]))?r.suggest[c]:'';const cand=nf||(function(){const x=c.replace(/[^\p{L}0-9 _-]+/gu,' ').trim();return x.slice(0,40)})();
+  if(cand&&!fields.includes(cand))opt(cand,'+ novo polje: '+cand);sel.value=r.suggest[c]||'';td.appendChild(sel);m.appendChild(td)});
+ t.appendChild(h);t.appendChild(m);r.sample.forEach(row=>{const tr=mk('tr');row.forEach(v=>tr.appendChild(mk('td','',v.length>60?v.slice(0,60)+'…':v)));t.appendChild(tr)});
+ wrap.appendChild(t);box.appendChild(wrap);txt($('impGo'),'Uvezi '+r.total+' stavki');$('impGo').hidden=false}
+$('impGo').onclick=async()=>{const m=$('impMsg');const mapping={};$('impPrev').querySelectorAll('select[data-col]').forEach(s=>{mapping[s.dataset.col]=s.value});
+ const name=imp.create?$('impName').value.trim().toLowerCase():imp.collection;
+ if(imp.create&&lastScan&&lastScan.scanned&&!lastScan.collections.some(c=>c.name===name)&&!confirm('Kolekcija „'+name+'“ se ne koristi na sajtu. Posle uvoza uzmi „HTML za sajt“ da bi se videla. Nastavi?'))return;
+ if(!imp.create&&$('impRepl').checked&&!confirm('Obrisati sve postojeće stavke u „'+name+'“ i zameniti ih fajlom?'))return;
+ $('impGo').disabled=true;m.className='msg muted';txt(m,'Uvozim…');
+ try{const r=await post('/api/import',{filename:imp.filename,content:imp.content,collection:name,create:imp.create,mode:$('impMode').value,mapping:mapping,replace:$('impRepl').checked});
+  m.className='msg';txt(m,'Uvezeno '+r.imported+' stavki. Objavljujem…');$('impGo').hidden=true;await loadColls();openColl(name);loadScan();setTimeout(()=>{$('impBox').hidden=true},2500)}catch(e){m.className='msg err';txt(m,e.message)}$('impGo').disabled=false};
+loadColls().then(loadScan);
+
+$('bkMake').onclick=async()=>{const m=$('bkMsg'),p1=$('bkPass').value,p2=$('bkPass2').value;
+ if(p1.length<8){m.className='msg err';txt(m,'Lozinka mora imati bar 8 znakova.');return}if(p1!==p2){m.className='msg err';txt(m,'Lozinke se ne poklapaju.');return}
+ $('bkMake').disabled=true;m.className='msg muted';txt(m,'Pravim i šifrujem kopiju…');
+ try{const r=await fetch('/api/backup',{method:'POST',headers:{'Content-Type':'application/json','X-Moba-Panel':'1'},body:JSON.stringify({password:p1})});
+  if(!r.ok)throw new Error((await r.text()).trim());const blob=await r.blob();const cd=r.headers.get('Content-Disposition')||'';const fn=(cd.match(/filename="([^"]+)"/)||[])[1]||'moba.moba';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();
+  m.className='msg';txt(m,'Kopija je preuzeta: '+fn+'. Sačuvaj je van ovog računara (USB, oblak, mejl sebi).');$('bkPass').value='';$('bkPass2').value='';refresh()}
+ catch(e){m.className='msg err';txt(m,e.message)}$('bkMake').disabled=false};
+$('rsGo').onclick=()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.className='msg err';txt(m,'Izaberi .moba fajl.');return}
+ if(!confirm('Vratiti sajt iz ove kopije? Trenutni podaci ostaju sačuvani sa strane, a Moba se ponovo pokreće.'))return;
+ const fr=new FileReader();fr.onload=async()=>{m.className='msg muted';txt(m,'Proveravam kopiju…');$('rsGo').disabled=true;
+  try{const r=await post('/api/restore',{content:String(fr.result).split(',')[1]||'',password:$('rsPass').value});
+   m.className='msg';txt(m,'Kopija sajta '+(r.name||r.site)+' je vraćena. Moba se ponovo pokreće…');
+   let n=0,down=false;const t=setInterval(async()=>{n++;try{const x=await fetch('/api/status');if(x.ok&&(down||n>8)){clearInterval(t);location.reload()}}catch(e){down=true}if(n>60)clearInterval(t)},1000)}
+  catch(e){m.className='msg err';txt(m,e.message);$('rsGo').disabled=false}};fr.readAsDataURL(f)};
+$('readAll').onclick=async()=>{await post('/api/messages',{action:'read_all'});loadMsgs()};
+let lastUnread=-1;
+refresh();loadMsgs();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
+</script></body></html>`
