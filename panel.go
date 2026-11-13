@@ -91,6 +91,7 @@ func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"unread": unread,
 		"latest": n.latest, "download": n.download, "refused": n.refused,
+		"account": n.account, "publish_warn": n.publishWarn,
 		"local_gw": local,
 		"site":     own, "gateway": n.settings.Gateway, "connected": n.connected, "url": n.publicURL,
 		"last_error": n.lastErr, "settings": n.publicSettings(), "own": ownInfo, "replicas": reps,
@@ -126,7 +127,10 @@ func (n *Node) apiPublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	writeJSON(w, map[string]any{"version": m.Version, "files": len(m.Files)})
+	n.mu.Lock()
+	warn := n.publishWarn
+	n.mu.Unlock()
+	writeJSON(w, map[string]any{"version": m.Version, "files": len(m.Files), "warning": warn})
 }
 
 var pickBusy sync.Mutex
@@ -384,6 +388,7 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 <div class="card"><h2>Tvoj sajt</h2>
 <div class="url" id="url">—</div>
 <div class="muted" id="ownInfo" style="margin-top:6px"></div>
+<div id="accInfo" hidden style="margin-top:10px;font-size:14px"></div>
 <div class="row" style="margin-top:14px"><input type="text" id="dir" placeholder="Putanja do foldera sa sajtom, npr. C:\Sajtovi\latica"><button id="pick" class="ghost">Izaberi…</button><button id="pub">Objavi</button></div>
 <div class="msg" id="pubMsg"></div></div>
 
@@ -537,6 +542,20 @@ async function refresh(){
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
  if(!nameTouched&&s.settings.name)$('name').value=s.settings.name;
  if(!gwTouched)$('gwIn').value=s.settings.gateway||'';
+ {const a=s.account,box=$('accInfo');box.textContent='';box.className='';
+  const d=u=>new Date(u*1000).toLocaleDateString('sr-RS'),left=u=>Math.max(0,Math.ceil((u-Date.now()/1000)/86400)),kon=a&&a.contact?(' Kontakt: '+a.contact):'';
+  let t='',cls='muted';
+  if(a){
+   if(a.state==='blocked'){t='Sajt je uklonjen sa kapije.'+kon;cls='warn'}
+   else if(a.state==='pending'){t='Nalog čeka odobrenje operatera kapije. Do tada sajt nije objavljen.'+kon;cls='warn'}
+   else if(a.state==='suspended'){t='Period korišćenja je istekao i sajt je ugašen. Javi se operateru da ga produži.'+kon;cls='warn'}
+   else if(a.state==='grace'){t='Period je istekao '+d(a.until)+'. Sajt radi još do '+d(a.off_at)+', a onda se gasi ako ga operater ne produži.'+kon;cls='warn'}
+   else if(a.exists&&a.status==='trial'){const n=left(a.until);t='Probni period: još '+n+(n===1?' dan':' dana')+' (do '+d(a.until)+'), za sajt do '+a.max_mb+' MB.'+(n<=7?(' Za nastavak se javi operateru.'+kon):'');if(n<=7)cls='warn'}
+   else if(a.exists&&a.until){const n=left(a.until);t='Nalog važi do '+d(a.until)+'.'+(n<=7?(' Još '+n+(n===1?' dan.':' dana.')+kon):'');if(n<=7)cls='warn'}
+   else if(!a.exists&&a.trial)t='Prvom objavom počinje probni period od '+a.trial_days+' dana, za sajt do '+a.trial_mb+' MB.';
+   else if(!a.exists)t='Na ovoj kapiji sajt mora da odobri operater.'+kon;
+  }
+  if(t){box.hidden=false;box.className=cls==='warn'?'warn':'muted';if(cls==='warn')box.style.marginTop='10px';txt(box,t)}else box.hidden=true}
  {const b=s.brand||{};if(b.product){txt($('prod'),b.product);document.title=b.product}
   if(!b.managed){$('gwAdv').open=true;$('gwAdvSum').hidden=true}
   $('gwAdvHint').hidden=!b.managed;$('gwReset').hidden=!(b.managed&&s.settings.gateway!==b.gateway);
@@ -559,7 +578,7 @@ async function refresh(){
  }catch(e){txt($('sub'),'Moba ne odgovara')}
 }
 $('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';txt(m,'Pakujem i potpisujem…');
- try{const r=await post('/api/publish',{dir:$('dir').value});txt(m,'Objavljeno: '+r.files+' fajlova.');dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};
+ try{const r=await post('/api/publish',{dir:$('dir').value});if(r.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+r.warning)}else txt(m,'Objavljeno: '+r.files+' fajlova.');dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};
 $('pick').onclick=async()=>{const b=$('pick'),m=$('pubMsg');b.disabled=true;m.className='msg muted';txt(m,'Izaberi folder u prozoru koji se otvorio…');
  try{const r=await post('/api/pickdir',{});if(r.dir){$('dir').value=r.dir;dirTouched=true;m.className='msg'+(r.warning?' err':'');txt(m,r.warning?('Pažnja: '+r.warning):'Folder izabran. Klikni Objavi.')}else txt(m,'')}catch(e){m.className='msg err';txt(m,e.message==='Failed to fetch'?'Moba ne odgovara. Proveri crni prozor (da li je zatvoren ili ispisuje grešku).':e.message)}b.disabled=false};
 $('save').onclick=async()=>{await post('/api/settings',{replicate:$('rep').checked,replica_mb:parseInt($('mb').value,10)});mbTouched=false;refresh()};

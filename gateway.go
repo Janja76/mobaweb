@@ -40,6 +40,9 @@ type Gateway struct {
 	minProto   int
 	latest     string
 	download   string
+	accounts   *Accounts
+	adminKey   string
+	loginLimit *rateLimiter
 	base       string // public base URL, e.g. https://gw.example.com
 	domain     string // optional: sites served as <site>.<domain>
 
@@ -83,6 +86,17 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		dataDir: cfg.dataDir, trustProxy: cfg.trustProxy, minProto: cfg.minProto, latest: cfg.latest, download: cfg.download, base: strings.TrimRight(cfg.base, "/"), domain: strings.ToLower(cfg.domain),
 		owners: map[string]*session{}, sessions: map[*session]struct{}{},
 	}
+	var existing []string
+	for _, s := range st.List() {
+		existing = append(existing, s.Manifest.Site)
+	}
+	if g.accounts, err = openAccounts(cfg.dataDir, existing); err != nil {
+		return nil, err
+	}
+	if g.adminKey, err = loadAdminKey(cfg.dataDir); err != nil {
+		return nil, err
+	}
+	g.loginLimit = newRateLimiter(8, 10*time.Minute)
 	return g, nil
 }
 
@@ -165,6 +179,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/admin" || strings.HasPrefix(p, "/_moba/admin/"):
+		g.handleAdmin(w, r)
+	case strings.HasPrefix(p, "/_moba/api/account/"):
+		writeJSON(w, g.accountInfo(strings.TrimPrefix(p, "/_moba/api/account/")))
 	case p == "/_moba/api/names":
 		writeJSON(w, g.names.Export())
 	case p == "/_moba/api/catalog":
@@ -420,6 +438,10 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		writeGone(w)
 		return
 	}
+	if g.offline(site) {
+		writeSuspended(w)
+		return
+	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
 	if err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -569,6 +591,17 @@ func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	// verify first, then ask whether this account may publish, and only then store
+	pm, _, err := readBundle(bytes.NewReader(raw), g.store.maxBytes)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if code, err := g.checkPublish(pm, g.clientIP(r)); err != nil {
+		log.Printf("objava odbijena za %s: %v", pm.Site, err)
+		http.Error(w, err.Error(), code)
+		return
+	}
 	m, err := g.store.Put(raw)
 	if err != nil {
 		code := http.StatusBadRequest
@@ -576,11 +609,6 @@ func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
 			code = http.StatusConflict
 		}
 		http.Error(w, err.Error(), code)
-		return
-	}
-	if g.blocked(m.Site) {
-		g.store.Remove(m.Site)
-		http.Error(w, "ovaj sajt je uklonjen sa kapije", http.StatusForbidden)
 		return
 	}
 	log.Printf("objavljen %s (verzija %d, %d fajlova)", m.Site, m.Version, len(m.Files))
@@ -608,7 +636,7 @@ func (g *Gateway) catalog() []CatalogEntry {
 	defer g.mu.RUnlock()
 	out := []CatalogEntry{}
 	for _, st := range g.store.List() {
-		if g.blocked(st.Manifest.Site) {
+		if g.offline(st.Manifest.Site) {
 			continue
 		}
 		e := CatalogEntry{Site: st.Manifest.Site, Version: st.Manifest.Version, Size: st.BundleSize}
@@ -630,7 +658,7 @@ func (g *Gateway) handleCatalog(w http.ResponseWriter, r *http.Request) {
 
 func (g *Gateway) handleBundle(w http.ResponseWriter, r *http.Request, site string) {
 	b, err := g.store.Bundle(site)
-	if err != nil || g.blocked(site) {
+	if err != nil || g.offline(site) {
 		http.NotFound(w, r)
 		return
 	}
