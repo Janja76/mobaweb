@@ -148,6 +148,17 @@ func (r *NameRegistry) Lookup(name string) (string, bool) {
 	return rec.Site, ok
 }
 
+// Release frees the name held by a site (when the operator deletes the account).
+func (r *NameRegistry) Release(site string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if n, ok := r.bySite[site]; ok {
+		delete(r.byName, n)
+		delete(r.bySite, site)
+		r.saveLocked()
+	}
+}
+
 // Export lists every name with its signed claim (for syncing gateways later).
 func (r *NameRegistry) Export() []map[string]any {
 	r.mu.RLock()

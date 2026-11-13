@@ -61,7 +61,9 @@ type Node struct {
 	republishTimer *time.Timer
 	latest         string // newer Moba release announced by the gateway
 	download       string
-	refused        bool // the gateway refused this (outdated) version
+	refused        bool         // the gateway refused this (outdated) version
+	account        *AccountInfo // what the gateway says about our account
+	publishWarn    string       // why the gateway refused the last publish ("" = accepted)
 	replMu         sync.Mutex
 	fc             *frameConn
 	connected      bool
@@ -244,9 +246,18 @@ func (n *Node) publish(dir string, remember bool) (*Manifest, error) {
 	n.saveSettings()
 	n.mu.Unlock()
 	n.logf("objavljena nova verzija: %d fajlova, %d KB", len(m.Files), (m.TotalSize()+1023)/1024)
-	if err := n.uploadOwn(); err != nil {
-		n.logf("kapija još nije primila verziju: %v", err)
+	err = n.uploadOwn()
+	n.mu.Lock()
+	n.publishWarn = ""
+	var ref *refusedError
+	if errors.As(err, &ref) {
+		n.publishWarn = ref.msg
 	}
+	n.mu.Unlock()
+	if err != nil {
+		n.logf("kapija nije primila verziju: %v", err)
+	}
+	go n.refreshAccount()
 	return m, nil
 }
 
@@ -265,7 +276,37 @@ func (n *Node) uploadOwn() error {
 		return nil
 	}
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 500))
-	return fmt.Errorf("kapija: %s", bytes.TrimSpace(b))
+	msg := string(bytes.TrimSpace(b))
+	switch resp.StatusCode {
+	case http.StatusForbidden, http.StatusPaymentRequired, http.StatusRequestEntityTooLarge:
+		return &refusedError{msg: msg}
+	}
+	return fmt.Errorf("kapija: %s", msg)
+}
+
+// refusedError: the gateway understood the publish and said no (account rules).
+type refusedError struct{ msg string }
+
+func (e *refusedError) Error() string { return e.msg }
+
+// refreshAccount asks the gateway about our account (trial, expiry, limits).
+func (n *Node) refreshAccount() {
+	defer guard("stanje naloga")
+	resp, err := n.client.Get(n.gw() + "/_moba/api/account/" + n.id.SiteID())
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+	var info AccountInfo
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 8192)).Decode(&info) != nil {
+		n.mu.Lock()
+		n.account = nil // an older gateway without accounts
+		n.mu.Unlock()
+		return
+	}
+	n.mu.Lock()
+	n.account = &info
+	n.mu.Unlock()
 }
 
 // ---------- names ----------
@@ -442,6 +483,7 @@ func (n *Node) runTunnel() error {
 		if err := n.uploadOwn(); err != nil {
 			n.logf("slanje sajta kapiji: %v", err)
 		}
+		n.refreshAccount()
 		go n.replicateOnce()
 		n.mu.Lock()
 		name := n.settings.Name
@@ -603,6 +645,7 @@ func (n *Node) replicationLoop() {
 		if err := n.replicateOnce(); err != nil {
 			n.logf("replikacija: %v", err)
 		}
+		n.refreshAccount()
 		time.Sleep(60 * time.Second)
 	}
 }

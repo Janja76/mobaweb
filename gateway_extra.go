@@ -88,6 +88,9 @@ func (g *Gateway) blocked(site string) bool {
 	if g.block.Has(site) {
 		return true
 	}
+	if x, ok := g.accounts.Get(site); ok && x.Status == accBlocked {
+		return true
+	}
 	if n := g.names.NameOf(site); n != "" && g.block.Has(n) {
 		return true
 	}
@@ -234,6 +237,10 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 	}
 	if g.blocked(site) {
 		writeGone(w)
+		return
+	}
+	if g.offline(site) {
+		writeSuspended(w)
 		return
 	}
 	if !formNameRe.MatchString(form) {

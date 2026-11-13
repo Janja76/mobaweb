@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const version = "0.8.1"
+const version = "0.9.0"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -112,6 +112,10 @@ func main() {
 		m, err := n.Publish(fs.Arg(0))
 		if err != nil {
 			fatal(err)
+		}
+		if n.publishWarn != "" {
+			fmt.Printf("Kapija nije prihvatila objavu: %s\n", n.publishWarn)
+			os.Exit(2)
 		}
 		fmt.Printf("Objavljeno: %s (%d fajlova)\n", m.Site, len(m.Files))
 	case "id":

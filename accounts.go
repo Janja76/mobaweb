@@ -1,0 +1,526 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Accounts: who may publish through this gateway, until when and how much.
+//
+//   trial    — a new identity: Policy.TrialDays days, up to Policy.TrialMB
+//   active   — approved by the operator (Until = 0 means no time limit)
+//   pending  — waiting for approval (when trials are switched off)
+//   blocked  — removed by the operator
+//
+// When the period ends the site keeps working for Policy.GraceDays more days
+// ("grace"), then it is switched off ("suspended") until the operator extends it.
+
+const (
+	accTrial   = "trial"
+	accActive  = "active"
+	accPending = "pending"
+	accBlocked = "blocked"
+
+	// effective states
+	stOK        = "ok"
+	stGrace     = "grace"
+	stSuspended = "suspended"
+	stPending   = "pending"
+	stBlocked   = "blocked"
+)
+
+type Account struct {
+	Site    string `json:"site"`
+	Status  string `json:"status"`
+	Until   int64  `json:"until"`  // unix; 0 = bez roka
+	MaxMB   int64  `json:"max_mb"` // 0 = ograničenje kapije
+	Created int64  `json:"created"`
+	IP      string `json:"ip,omitempty"` // adresa sa koje je nalog otvoren
+	Note    string `json:"note,omitempty"`
+}
+
+type Policy struct {
+	Trial       bool   `json:"trial"`         // novi korisnici dobijaju probni period
+	TrialDays   int    `json:"trial_days"`    // trajanje probnog perioda
+	TrialMB     int64  `json:"trial_mb"`      // najveći sajt u probnom periodu
+	GraceDays   int    `json:"grace_days"`    // poček posle isteka
+	TrialsPerIP int    `json:"trials_per_ip"` // novih probnih naloga sa jedne adrese za 30 dana
+	Contact     string `json:"contact"`       // kako korisnik stiže do operatera (prikazuje se u panelu)
+}
+
+type Accounts struct {
+	dir string
+	mu  sync.RWMutex
+	acc map[string]*Account
+	pol Policy
+}
+
+func openAccounts(dataDir string, existing []string) (*Accounts, error) {
+	a := &Accounts{dir: dataDir, acc: map[string]*Account{},
+		pol: Policy{Trial: true, TrialDays: 30, TrialMB: 10, GraceDays: 5, TrialsPerIP: 3}}
+	if b, err := os.ReadFile(filepath.Join(dataDir, "policy.json")); err == nil {
+		if err := json.Unmarshal(b, &a.pol); err != nil {
+			return nil, fmt.Errorf("policy.json: %w", err)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(dataDir, "accounts.json"))
+	switch {
+	case err == nil:
+		var list []*Account
+		if err := json.Unmarshal(b, &list); err != nil {
+			return nil, fmt.Errorf("accounts.json: %w", err)
+		}
+		for _, x := range list {
+			a.acc[x.Site] = x
+		}
+	case os.IsNotExist(err):
+		// first start with accounts: sites that are already here stay, without a time limit
+		now := time.Now().Unix()
+		for _, s := range existing {
+			a.acc[s] = &Account{Site: s, Status: accActive, Created: now, Note: "objavljen pre uvođenja naloga"}
+		}
+		if err := a.saveLocked(); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, err
+	}
+	return a, nil
+}
+
+func (a *Accounts) saveLocked() error {
+	list := make([]*Account, 0, len(a.acc))
+	for _, x := range a.acc {
+		list = append(list, x)
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].Created < list[j].Created })
+	return writeJSONFile(filepath.Join(a.dir, "accounts.json"), list)
+}
+
+func (a *Accounts) Policy() Policy {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.pol
+}
+
+func (a *Accounts) SetPolicy(p Policy) error {
+	if p.TrialDays < 1 || p.TrialDays > 3650 || p.TrialMB < 1 || p.TrialMB > 10000 || p.GraceDays < 0 || p.GraceDays > 365 || p.TrialsPerIP < 1 || p.TrialsPerIP > 1000 {
+		return errors.New("vrednosti su van dozvoljenog opsega")
+	}
+	if len(p.Contact) > 200 {
+		return errors.New("kontakt je predugačak")
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.pol = p
+	return writeJSONFile(filepath.Join(a.dir, "policy.json"), p)
+}
+
+func (a *Accounts) Get(site string) (Account, bool) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	x, ok := a.acc[site]
+	if !ok {
+		return Account{}, false
+	}
+	return *x, true
+}
+
+// stateOf: effective state of an account right now.
+func stateOf(x Account, graceDays int, now int64) string {
+	switch x.Status {
+	case accBlocked:
+		return stBlocked
+	case accPending:
+		return stPending
+	}
+	if x.Until == 0 || now <= x.Until {
+		return stOK
+	}
+	if now <= x.Until+int64(graceDays)*86400 {
+		return stGrace
+	}
+	return stSuspended
+}
+
+// State of a site; a site without an account is "ok" (it has nothing published).
+func (a *Accounts) State(site string) string {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	x, ok := a.acc[site]
+	if !ok {
+		return stOK
+	}
+	return stateOf(*x, a.pol.GraceDays, time.Now().Unix())
+}
+
+// Open creates the account at first publish. Returns the account, or an error
+// the user can read.
+func (a *Accounts) Open(site, ip string) (Account, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if x, ok := a.acc[site]; ok {
+		return *x, nil
+	}
+	now := time.Now().Unix()
+	x := &Account{Site: site, Created: now, IP: ip}
+	if a.pol.Trial {
+		n := 0
+		for _, o := range a.acc {
+			if o.IP == ip && ip != "" && now-o.Created < 30*86400 {
+				n++
+			}
+		}
+		if n >= a.pol.TrialsPerIP {
+			return Account{}, errors.New("sa ove adrese je već otvoreno više probnih naloga. Javi se operateru kapije.")
+		}
+		x.Status, x.Until, x.MaxMB = accTrial, now+int64(a.pol.TrialDays)*86400, a.pol.TrialMB
+	} else {
+		x.Status = accPending
+	}
+	a.acc[site] = x
+	return *x, a.saveLocked()
+}
+
+// Update changes an account from the admin page.
+func (a *Accounts) Update(site string, fn func(*Account)) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	x, ok := a.acc[site]
+	if !ok {
+		return errors.New("nalog ne postoji")
+	}
+	fn(x)
+	return a.saveLocked()
+}
+
+func (a *Accounts) Delete(site string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	delete(a.acc, site)
+	return a.saveLocked()
+}
+
+func (a *Accounts) List() []Account {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	out := make([]Account, 0, len(a.acc))
+	for _, x := range a.acc {
+		out = append(out, *x)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Created > out[j].Created })
+	return out
+}
+
+// ---------- what the gateway asks ----------
+
+// offline: the site must not be served or replicated (blocked, suspended, pending).
+func (g *Gateway) offline(site string) bool {
+	if g.blocked(site) {
+		return true
+	}
+	s := g.accounts.State(site)
+	return s == stSuspended || s == stPending
+}
+
+func writeSuspended(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Retry-After", "86400")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Sajt je ugašen</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;padding:0 16px;color:#333"><h1>Sajt je trenutno ugašen</h1><p>Vlasnik sajta treba da produži korišćenje.</p>`)
+}
+
+// AccountInfo is public (by site ID): the owner's panel shows it.
+type AccountInfo struct {
+	Exists    bool   `json:"exists"`
+	Status    string `json:"status"`     // trial / active / pending / blocked
+	State     string `json:"state"`      // ok / grace / suspended / pending / blocked
+	Until     int64  `json:"until"`      // 0 = bez roka
+	OffAt     int64  `json:"off_at"`     // kada se gasi (until + poček), 0 = nikad
+	MaxMB     int64  `json:"max_mb"`     // 0 = ograničenje kapije
+	TrialDays int    `json:"trial_days"` // šta dobija novi korisnik
+	TrialMB   int64  `json:"trial_mb"`
+	Trial     bool   `json:"trial"`
+	Contact   string `json:"contact"`
+}
+
+func (g *Gateway) accountInfo(site string) AccountInfo {
+	p := g.accounts.Policy()
+	info := AccountInfo{TrialDays: p.TrialDays, TrialMB: p.TrialMB, Trial: p.Trial, Contact: p.Contact}
+	x, ok := g.accounts.Get(site)
+	if !ok {
+		info.State = stOK
+		return info
+	}
+	info.Exists, info.Status, info.Until, info.MaxMB = true, x.Status, x.Until, x.MaxMB
+	info.State = stateOf(x, p.GraceDays, time.Now().Unix())
+	if g.blocked(site) {
+		info.State = stBlocked
+	}
+	if x.Until != 0 {
+		info.OffAt = x.Until + int64(p.GraceDays)*86400
+	}
+	return info
+}
+
+// checkPublish decides whether this bundle may be published.
+func (g *Gateway) checkPublish(m *Manifest, ip string) (int, error) {
+	if g.blocked(m.Site) {
+		return http.StatusForbidden, errors.New("ovaj sajt je uklonjen sa kapije")
+	}
+	x, err := g.accounts.Open(m.Site, ip)
+	if err != nil {
+		return http.StatusForbidden, err
+	}
+	p := g.accounts.Policy()
+	contact := ""
+	if p.Contact != "" {
+		contact = " Kontakt: " + p.Contact
+	}
+	switch stateOf(x, p.GraceDays, time.Now().Unix()) {
+	case stBlocked:
+		return http.StatusForbidden, errors.New("ovaj sajt je uklonjen sa kapije")
+	case stPending:
+		return http.StatusForbidden, errors.New("nalog čeka odobrenje operatera kapije." + contact)
+	case stSuspended:
+		return http.StatusPaymentRequired, errors.New("period korišćenja je istekao i sajt je ugašen. Javi se operateru da ga produži." + contact)
+	}
+	if x.MaxMB > 0 && m.TotalSize() > x.MaxMB<<20 {
+		return http.StatusRequestEntityTooLarge, fmt.Errorf("sajt ima %.1f MB, a tvoj nalog dozvoljava do %d MB.%s", float64(m.TotalSize())/(1<<20), x.MaxMB, contact)
+	}
+	return 0, nil
+}
+
+// ---------- admin ----------
+
+// The admin key is a random string in <data>/admin.key (readable only by the
+// gateway's user). Whoever knows it can sign in at /_moba/admin.
+func loadAdminKey(dataDir string) (string, error) {
+	p := filepath.Join(dataDir, "admin.key")
+	if b, err := os.ReadFile(p); err == nil {
+		if k := strings.TrimSpace(string(b)); len(k) >= 20 {
+			return k, nil
+		}
+	}
+	buf := make([]byte, 18)
+	rand.Read(buf)
+	k := b32.EncodeToString(buf)
+	if err := os.WriteFile(p, []byte(k+"\n"), 0o600); err != nil {
+		return "", err
+	}
+	log.Printf("napravljen ključ za upravljanje: %s", p)
+	return k, nil
+}
+
+func (g *Gateway) adminCookie() string {
+	h := sha256.Sum256([]byte("moba-admin-v1\n" + g.adminKey))
+	return hex.EncodeToString(h[:])
+}
+
+func (g *Gateway) isAdmin(r *http.Request) bool {
+	c, err := r.Cookie("moba_admin")
+	if err != nil {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(g.adminCookie())) == 1
+}
+
+func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
+	p := strings.TrimPrefix(r.URL.Path, "/_moba/admin")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	switch {
+	case p == "" || p == "/":
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
+		w.Write([]byte(adminHTML))
+	case p == "/login" && r.Method == http.MethodPost:
+		if !g.loginLimit.Allow(g.clientIP(r)) {
+			http.Error(w, "previše pokušaja, sačekaj 10 minuta", http.StatusTooManyRequests)
+			return
+		}
+		var req struct {
+			Key string `json:"key"`
+		}
+		json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req)
+		if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(req.Key)), []byte(g.adminKey)) != 1 {
+			log.Printf("upravljanje: pogrešan ključ sa %s", g.clientIP(r))
+			http.Error(w, "pogrešan ključ", http.StatusForbidden)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "moba_admin", Value: g.adminCookie(), Path: "/_moba/admin", HttpOnly: true,
+			Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteStrictMode, MaxAge: 30 * 86400})
+		writeJSON(w, map[string]any{"ok": true})
+	case p == "/logout" && r.Method == http.MethodPost:
+		http.SetCookie(w, &http.Cookie{Name: "moba_admin", Value: "", Path: "/_moba/admin", MaxAge: -1})
+		writeJSON(w, map[string]any{"ok": true})
+	default:
+		if !g.isAdmin(r) {
+			http.Error(w, "prijavi se", http.StatusUnauthorized)
+			return
+		}
+		if r.Method == http.MethodPost && r.Header.Get("X-Moba-Admin") != "1" {
+			http.Error(w, "zabranjeno", http.StatusForbidden)
+			return
+		}
+		switch p {
+		case "/state":
+			g.adminState(w)
+		case "/account":
+			g.adminAccount(w, r)
+		case "/policy":
+			g.adminPolicy(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	}
+}
+
+func (g *Gateway) adminState(w http.ResponseWriter) {
+	pol := g.accounts.Policy()
+	now := time.Now().Unix()
+	type row struct {
+		Account
+		Name   string `json:"name"`
+		URL    string `json:"url"`
+		State  string `json:"state"`
+		OffAt  int64  `json:"off_at"`
+		KB     int64  `json:"kb"`
+		Online bool   `json:"online"`
+		Queued int    `json:"queued"`
+	}
+	rows := []row{}
+	g.mu.RLock()
+	for _, x := range g.accounts.List() {
+		r := row{Account: x, Name: g.names.NameOf(x.Site), URL: g.siteURL(x.Site), State: stateOf(x, pol.GraceDays, now), Queued: g.queuedCount(x.Site)}
+		if g.blocked(x.Site) {
+			r.State = stBlocked
+		}
+		if x.Until != 0 {
+			r.OffAt = x.Until + int64(pol.GraceDays)*86400
+		}
+		if st := g.store.Get(x.Site); st != nil {
+			r.KB = (st.Manifest.TotalSize() + 1023) / 1024
+		}
+		_, r.Online = g.owners[x.Site]
+		rows = append(rows, r)
+	}
+	nodes := len(g.sessions)
+	g.mu.RUnlock()
+	writeJSON(w, map[string]any{"accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase()})
+}
+
+func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Site   string  `json:"site"`
+		Action string  `json:"action"` // approve / block / unblock / delete / edit
+		Months int     `json:"months"` // approve: 0 = bez roka
+		Until  *int64  `json:"until"`  // edit: tačan datum (unix), 0 = bez roka
+		MaxMB  *int64  `json:"max_mb"`
+		Note   *string `json:"note"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	if !siteIDRe.MatchString(req.Site) {
+		http.Error(w, "nepoznat sajt", http.StatusBadRequest)
+		return
+	}
+	var err error
+	now := time.Now()
+	switch req.Action {
+	case "approve":
+		if req.Months < 0 || req.Months > 120 {
+			http.Error(w, "broj meseci nije ispravan", http.StatusBadRequest)
+			return
+		}
+		err = g.accounts.Update(req.Site, func(x *Account) {
+			x.Status = accActive
+			if req.Months == 0 {
+				x.Until = 0
+			} else {
+				from := now
+				if x.Until > now.Unix() { // produženje se nadovezuje na preostalo vreme
+					from = time.Unix(x.Until, 0)
+				}
+				x.Until = from.AddDate(0, req.Months, 0).Unix()
+			}
+			if req.MaxMB != nil && *req.MaxMB >= 0 {
+				x.MaxMB = *req.MaxMB
+			}
+		})
+	case "block":
+		err = g.accounts.Update(req.Site, func(x *Account) { x.Status = accBlocked })
+	case "unblock":
+		err = g.accounts.Update(req.Site, func(x *Account) { x.Status = accActive })
+	case "edit":
+		err = g.accounts.Update(req.Site, func(x *Account) {
+			if req.Until != nil && *req.Until >= 0 {
+				x.Until = *req.Until
+			}
+			if req.MaxMB != nil && *req.MaxMB >= 0 && *req.MaxMB <= 100000 {
+				x.MaxMB = *req.MaxMB
+			}
+			if req.Note != nil && len(*req.Note) <= 500 {
+				x.Note = *req.Note
+			}
+		})
+	case "delete":
+		g.store.Remove(req.Site)
+		g.names.Release(req.Site)
+		os.RemoveAll(g.inboxDir(req.Site))
+		err = g.accounts.Delete(req.Site)
+		g.mu.RLock()
+		if s := g.owners[req.Site]; s != nil {
+			s.fc.Close()
+		}
+		g.mu.RUnlock()
+	default:
+		http.Error(w, "nepoznata akcija", http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	log.Printf("upravljanje: %s %s", req.Action, req.Site)
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+func (g *Gateway) adminPolicy(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var p Policy
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&p); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	p.Contact = strings.TrimSpace(p.Contact)
+	if err := g.accounts.SetPolicy(p); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
+}
