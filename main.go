@@ -1,0 +1,255 @@
+package main
+
+import (
+	"bufio"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"time"
+)
+
+const version = "0.8.1"
+
+const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
+
+Bez komande (dupli klik): pokreće lokalnu kapiju i čvor i otvara panel.
+
+Komande:
+  moba node     pokreće čvor na tvom kompjuteru (tunel + panel + komšije)
+  moba gateway  pokreće kapiju na serveru sa javnom IP adresom
+  moba publish  objavljuje folder sa sajtom (jednokratno, bez panela)
+  moba id       ispisuje identitet (ime sajta) ovog čvora
+
+Primeri:
+  moba gateway -listen :8080 -public http://moj-server.rs:8080
+  moba node -gateway http://moj-server.rs:8080
+  moba publish -gateway http://moj-server.rs:8080 ./moj-sajt
+
+Pokreni "moba <komanda> -h" za sve opcije.
+`
+
+func defaultDataDir(name string) string {
+	if d, err := os.UserConfigDir(); err == nil {
+		dir := filepath.Join(d, "moba", name)
+		// The project was called Hearth before: move old data over once.
+		old := filepath.Join(d, "hearth", name)
+		if _, err := os.Stat(dir); os.IsNotExist(err) {
+			if _, err := os.Stat(old); err == nil {
+				os.MkdirAll(filepath.Dir(dir), 0o700)
+				if os.Rename(old, dir) == nil {
+					log.Printf("podaci prebačeni iz %s", old)
+				}
+			}
+		}
+		return dir
+	}
+	return filepath.Join(".", ".moba-"+name)
+}
+
+func main() {
+	log.SetFlags(log.Ltime)
+	loadBrand()
+	if len(os.Args) < 2 {
+		runStart(false)
+		return
+	}
+	if os.Args[1] == "--tray" { // started with Windows: stay quietly in the tray
+		runStart(true)
+		return
+	}
+	cmd, args := os.Args[1], os.Args[2:]
+	switch cmd {
+	case "help", "-h", "--help", "/?":
+		fmt.Print(usage)
+	case "gateway":
+		fs := flag.NewFlagSet("gateway", flag.ExitOnError)
+		listen := fs.String("listen", ":8080", "adresa na kojoj kapija sluša")
+		data := fs.String("data", defaultDataDir("gateway"), "folder za podatke kapije")
+		public := fs.String("public", "http://localhost:8080", "javna adresa kapije (kako je vide posetioci)")
+		domain := fs.String("domain", "", "opciono: domen za adrese tipa <sajt>.<domen> (treba wildcard DNS)")
+		maxMB := fs.Int64("max-site-mb", defaultMaxSiteMB, "najveća dozvoljena veličina sajta u MB")
+		trust := fs.Bool("trust-proxy", false, "kapija je iza Caddy/nginx: IP posetioca čitaj iz X-Forwarded-For")
+		minProto := fs.Int("min-protocol", 1, "najstarija verzija protokola čvora koja se prihvata")
+		latest := fs.String("latest", version, "najnovija verzija Mobe (čvorovi sa starijom vide obaveštenje)")
+		download := fs.String("download", "", "adresa sa koje se preuzima nova verzija Mobe")
+		fs.Parse(args)
+		fatal(runGateway(gwConfig{listen: *listen, dataDir: *data, base: *public, domain: *domain, maxSiteMB: *maxMB, trustProxy: *trust,
+			minProto: *minProto, latest: *latest, download: *download}))
+	case "node":
+		fs := flag.NewFlagSet("node", flag.ExitOnError)
+		gw := fs.String("gateway", cliDefaultGateway(), "adresa kapije")
+		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")
+		panel := fs.String("panel", "127.0.0.1:7777", "adresa lokalnog panela")
+		rep := fs.Bool("replicate", true, "čuvaj kopije tuđih sajtova (pri prvom pokretanju)")
+		maxMB := fs.Int64("max-site-mb", defaultMaxSiteMB, "najveća veličina jednog sajta u MB")
+		fs.Parse(args)
+		explicit := false
+		fs.Visit(func(f *flag.Flag) {
+			if f.Name == "gateway" {
+				explicit = true
+			}
+		})
+		fatal(runNode(nodeConfig{dataDir: *data, gateway: *gw, gatewayExplicit: explicit, panel: *panel, replicate: *rep, maxSiteMB: *maxMB}))
+	case "publish":
+		fs := flag.NewFlagSet("publish", flag.ExitOnError)
+		gw := fs.String("gateway", cliDefaultGateway(), "adresa kapije")
+		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")
+		fs.Parse(args)
+		if fs.NArg() != 1 {
+			fatal("navedi folder sa sajtom: moba publish <folder>")
+		}
+		n, err := newNode(nodeConfig{dataDir: *data, gateway: *gw, maxSiteMB: defaultMaxSiteMB})
+		if err != nil {
+			fatal(err)
+		}
+		m, err := n.Publish(fs.Arg(0))
+		if err != nil {
+			fatal(err)
+		}
+		fmt.Printf("Objavljeno: %s (%d fajlova)\n", m.Site, len(m.Files))
+	case "id":
+		fs := flag.NewFlagSet("id", flag.ExitOnError)
+		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")
+		fs.Parse(args)
+		id, err := loadOrCreateIdentity(*data)
+		if err != nil {
+			fatal(err)
+		}
+		fmt.Println(id.SiteID())
+	default:
+		fmt.Print(usage)
+		os.Exit(1)
+	}
+}
+
+// guiMode: started by double-click with the console hidden; errors go to a dialog.
+var guiMode bool
+
+// fatal prints the error and keeps it visible: a dialog in tray mode, or a
+// "press Enter" pause when a double-clicked console would otherwise vanish.
+func fatal(v ...any) {
+	log.Print(v...)
+	if guiMode {
+		showError(fmt.Sprint(v...))
+	} else if runtime.GOOS == "windows" {
+		fmt.Print("\nPritisni Enter za zatvaranje...")
+		bufio.NewReader(os.Stdin).ReadString('\n')
+	}
+	os.Exit(1)
+}
+
+func portFree(addr string) bool {
+	l, err := net.Listen("tcp", addr)
+	if err != nil {
+		return false
+	}
+	l.Close()
+	return true
+}
+
+func isLocalGateway(addr string) bool {
+	u, err := url.Parse(addr)
+	if err != nil {
+		return false
+	}
+	h := u.Hostname()
+	return (h == "127.0.0.1" || h == "localhost") && u.Port() == "8080"
+}
+
+// setupLogFile mirrors the log into <config>/moba/moba.log (kept under ~5 MB).
+func setupLogFile(toConsole bool) string {
+	dir := filepath.Dir(defaultDataDir("node"))
+	os.MkdirAll(dir, 0o700)
+	p := filepath.Join(dir, "moba.log")
+	if fi, err := os.Stat(p); err == nil && fi.Size() > 5<<20 {
+		os.Rename(p, p+".old")
+	}
+	f, err := os.OpenFile(p, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return ""
+	}
+	if toConsole {
+		log.SetOutput(io.MultiWriter(os.Stderr, f))
+	} else {
+		log.SetOutput(f)
+	}
+	return p
+}
+
+// runStart is what a double-click does: node + panel, plus a local test
+// gateway when no real gateway is configured. On Windows it lives in the tray.
+func runStart(quiet bool) {
+	panel := "127.0.0.1:7777"
+	panelURL := "http://" + panel + "/"
+	waitForPort(panel) // after a restore the previous Moba is still closing
+	waitForPort("127.0.0.1:8080")
+	if l, err := net.Listen("tcp", panel); err != nil {
+		openBrowser(panelURL) // already running: just show the panel
+		time.Sleep(time.Second)
+		return
+	} else {
+		l.Close()
+	}
+	guiMode = hideConsoleIfOwned()
+	logPath := setupLogFile(!guiMode)
+	setupCrashLog(defaultDataDir("node"))
+	log.Printf("%s %s", brand.Product, version)
+
+	n, err := newNode(nodeConfig{dataDir: defaultDataDir("node"), gateway: "http://127.0.0.1:8080",
+		panel: panel, replicate: true, maxSiteMB: defaultMaxSiteMB})
+	if err != nil {
+		fatal(err)
+	}
+	if isLocalGateway(n.gw()) && portFree("127.0.0.1:8080") && portFree("0.0.0.0:8080") {
+		n.mu.Lock()
+		lan, ip := n.settings.LanGateway, n.settings.LanIP
+		n.mu.Unlock()
+		lg, err := startLocalGateway(defaultDataDir("gateway"), lan, ip)
+		if err != nil {
+			fatal(err)
+		}
+		n.Local = lg
+	}
+	if notify, ok := startTray(panelURL, brand.Product+" — tvoj sajt radi", nil); ok {
+		n.OnMessage = func(s Submission) {
+			notify("Nova poruka sa sajta", "Forma „"+s.Form+"“ — klikni da otvoriš panel.")
+		}
+	}
+	if !guiMode {
+		fmt.Println("🤝 " + brand.Product + " " + version)
+		fmt.Println("")
+		fmt.Println("  Panel:  " + panelURL)
+		fmt.Println("  Ne zatvaraj ovaj prozor dok program treba da radi.")
+		if logPath != "" {
+			fmt.Println("  Log:    " + logPath)
+		}
+		fmt.Println("")
+	}
+	go func() {
+		time.Sleep(1200 * time.Millisecond)
+		if !quiet {
+			openBrowser(panelURL)
+		}
+	}()
+	fatal(n.Run(panel))
+}
+
+func openBrowser(u string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+	case "darwin":
+		cmd = exec.Command("open", u)
+	default:
+		cmd = exec.Command("xdg-open", u)
+	}
+	cmd.Start()
+}

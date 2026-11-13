@@ -1,0 +1,675 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html/template"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Gateway is a node with a public IP. It accepts tunnels from nodes, keeps a
+// verified cache of every published site, and routes visitors:
+//   owner online → owner;  else a neighbour holding a replica (checked against
+//   the signed manifest);  else its own cache.
+
+type Gateway struct {
+	store      *Store
+	names      *NameRegistry
+	baseMu     sync.RWMutex
+	block      *Blocklist
+	formLimit  *rateLimiter
+	dataDir    string
+	trustProxy bool
+	minProto   int
+	latest     string
+	download   string
+	base       string // public base URL, e.g. https://gw.example.com
+	domain     string // optional: sites served as <site>.<domain>
+
+	mu       sync.RWMutex
+	owners   map[string]*session   // site → owner's session
+	sessions map[*session]struct{} // all connected nodes
+}
+
+type session struct {
+	fc       *frameConn
+	site     string
+	remote   string
+	since    time.Time
+	agent    string
+	mu       sync.Mutex
+	replicas map[string]bool
+	pending  map[uint32]chan []byte
+	nextID   atomic.Uint32
+	closed   chan struct{}
+}
+
+type gwConfig struct {
+	listen, dataDir, base, domain string
+	maxSiteMB                     int64
+	trustProxy                    bool
+	minProto                      int
+	latest, download              string
+}
+
+func newGateway(cfg gwConfig) (*Gateway, error) {
+	st, err := openStore(cfg.dataDir+"/cache", cfg.maxSiteMB<<20)
+	if err != nil {
+		return nil, err
+	}
+	names, err := openNames(cfg.dataDir)
+	if err != nil {
+		return nil, err
+	}
+	g := &Gateway{
+		store: st, names: names, block: newBlocklist(cfg.dataDir), formLimit: newRateLimiter(10, 10*time.Minute),
+		dataDir: cfg.dataDir, trustProxy: cfg.trustProxy, minProto: cfg.minProto, latest: cfg.latest, download: cfg.download, base: strings.TrimRight(cfg.base, "/"), domain: strings.ToLower(cfg.domain),
+		owners: map[string]*session{}, sessions: map[*session]struct{}{},
+	}
+	return g, nil
+}
+
+func runGateway(cfg gwConfig) error {
+	g, err := newGateway(cfg)
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Addr: cfg.listen, Handler: g, ReadHeaderTimeout: 15 * time.Second}
+	log.Printf("Moba kapija sluša na %s (javna adresa %s)", cfg.listen, g.getBase())
+	return srv.ListenAndServe()
+}
+
+func (g *Gateway) getBase() string {
+	g.baseMu.RLock()
+	defer g.baseMu.RUnlock()
+	return g.base
+}
+
+func (g *Gateway) setBase(b string) {
+	g.baseMu.Lock()
+	g.base = strings.TrimRight(b, "/")
+	g.baseMu.Unlock()
+}
+
+// resolve turns a label from the URL (a readable name or a raw site ID) into a site ID.
+func (g *Gateway) resolve(label string) string {
+	label = strings.ToLower(label)
+	if site, ok := g.names.Lookup(label); ok {
+		return site
+	}
+	return label
+}
+
+func (g *Gateway) siteURL(site string) string {
+	label := site
+	if n := g.names.NameOf(site); n != "" {
+		label = n
+	}
+	if g.domain != "" {
+		scheme := "https"
+		if strings.HasPrefix(g.getBase(), "http://") {
+			scheme = "http"
+		}
+		port := ""
+		if u, err := url.Parse(g.getBase()); err == nil && u.Port() != "" {
+			port = ":" + u.Port()
+		}
+		return fmt.Sprintf("%s://%s.%s%s/", scheme, label, g.domain, port)
+	}
+	return g.getBase() + "/s/" + label + "/"
+}
+
+func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Subdomain mode: <site>.<domain>
+	if g.domain != "" {
+		host := strings.ToLower(r.Host)
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		if strings.HasSuffix(host, "."+g.domain) {
+			site := strings.TrimSuffix(host, "."+g.domain)
+			if !strings.Contains(site, ".") {
+				if f, ok := strings.CutPrefix(r.URL.Path, "/_forms/"); ok {
+					g.handleForm(w, r, g.resolve(site), f)
+					return
+				}
+				if c, ok := strings.CutPrefix(r.URL.Path, "/_data/"); ok {
+					g.handleData(w, r, g.resolve(site), c)
+					return
+				}
+				g.serveSite(w, r, g.resolve(site), r.URL.Path)
+				return
+			}
+		}
+	}
+	p := r.URL.Path
+	switch {
+	case p == "/_moba/tunnel":
+		g.handleTunnel(w, r)
+	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
+		g.handlePublish(w, r)
+	case p == "/_moba/api/names":
+		writeJSON(w, g.names.Export())
+	case p == "/_moba/api/catalog":
+		g.handleCatalog(w, r)
+	case p == "/_moba/api/name" && r.Method == http.MethodPost:
+		g.handleClaimName(w, r)
+	case strings.HasPrefix(p, "/_moba/api/name/"):
+		g.handleCheckName(w, r, strings.TrimPrefix(p, "/_moba/api/name/"))
+	case strings.HasPrefix(p, "/_moba/api/bundle/"):
+		g.handleBundle(w, r, strings.TrimPrefix(p, "/_moba/api/bundle/"))
+	case strings.HasPrefix(p, "/_data/"):
+		// path mode, absolute "/_data/x" from a page: find the site from the Referer
+		if site := g.siteFromReferer(r); site != "" {
+			g.handleData(w, r, site, strings.TrimPrefix(p, "/_data/"))
+			return
+		}
+		http.NotFound(w, r)
+	case strings.HasPrefix(p, "/_forms/"):
+		// path mode, form on a page with an absolute action: find the site from the Referer
+		if site := g.siteFromReferer(r); site != "" {
+			g.handleForm(w, r, site, strings.TrimPrefix(p, "/_forms/"))
+			return
+		}
+		http.NotFound(w, r)
+	case p == "/" || p == "/_moba/" || p == "/_moba":
+		g.handleStatus(w, r)
+	case strings.HasPrefix(p, "/s/"):
+		rest := strings.TrimPrefix(p, "/s/")
+		site, sub, found := strings.Cut(rest, "/")
+		if !found {
+			http.Redirect(w, r, "/s/"+site+"/", http.StatusMovedPermanently)
+			return
+		}
+		if f, ok := strings.CutPrefix(sub, "_forms/"); ok {
+			g.handleForm(w, r, g.resolve(site), f)
+			return
+		}
+		if c, ok := strings.CutPrefix(sub, "_data/"); ok {
+			g.handleData(w, r, g.resolve(site), c)
+			return
+		}
+		g.serveSite(w, r, g.resolve(site), "/"+sub)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+// ---------- tunnel ----------
+
+func (g *Gateway) handleTunnel(w http.ResponseWriter, r *http.Request) {
+	if !strings.EqualFold(r.Header.Get("Upgrade"), tunnelProto) {
+		http.Error(w, "očekujem Upgrade: "+tunnelProto, http.StatusBadRequest)
+		return
+	}
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		http.Error(w, "hijack nije podržan", http.StatusInternalServerError)
+		return
+	}
+	conn, brw, err := hj.Hijack()
+	if err != nil {
+		return
+	}
+	brw.WriteString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: " + tunnelProto + "\r\nConnection: Upgrade\r\n\r\n")
+	if err := brw.Flush(); err != nil {
+		conn.Close()
+		return
+	}
+	fc := newFrameConn(conn, brw.Reader)
+	s, err := g.handshake(fc, r.RemoteAddr)
+	if err != nil {
+		log.Printf("tunel %s odbijen: %v", r.RemoteAddr, err)
+		fc.Close()
+		return
+	}
+	g.register(s)
+	go g.deliver(s.site)
+	log.Printf("čvor %s povezan (%s), kopije: %d", s.site, s.remote, len(s.replicas))
+	g.readLoop(s)
+	g.unregister(s)
+	log.Printf("čvor %s otišao", s.site)
+}
+
+func (g *Gateway) handshake(fc *frameConn, remote string) (*session, error) {
+	nonce := make([]byte, 32)
+	rand.Read(nonce)
+	ch, _ := json.Marshal(Challenge{Nonce: nonce, Base: g.getBase(), Domain: g.domain,
+		Proto: protocolVersion, Latest: g.latest, Download: g.download})
+	if err := fc.write(fChallenge, 0, ch); err != nil {
+		return nil, err
+	}
+	t, _, p, err := fc.read()
+	if err != nil {
+		return nil, err
+	}
+	if t != fHello {
+		return nil, errors.New("očekivan hello")
+	}
+	var h Hello
+	if err := json.Unmarshal(p, &h); err != nil {
+		return nil, err
+	}
+	pub, err := decodePub(h.PubKey)
+	if err != nil {
+		return nil, err
+	}
+	sig, _ := base64.StdEncoding.DecodeString(h.Sig)
+	if !ed25519.Verify(pub, append([]byte(tunnelProto+"\n"), nonce...), sig) {
+		return nil, errors.New("potpis za tunel nije ispravan")
+	}
+	if h.Proto < g.minProto || h.Proto > protocolVersion {
+		msg := "Ova verzija Mobe više ne radi sa kapijom. Preuzmi novu verziju."
+		if h.Proto > protocolVersion {
+			msg = "Kapija je starija od tvoje Mobe. Javi operateru kapije da je ažurira."
+		}
+		rb, _ := json.Marshal(Refusal{Message: msg, Download: g.download})
+		fc.write(fRefused, 0, rb)
+		return nil, fmt.Errorf("odbijen protokol %d (%s)", h.Proto, h.Version)
+	}
+	s := &session{
+		fc: fc, site: siteIDFromPub(pub), remote: remote, since: time.Now(), agent: h.Agent,
+		replicas: map[string]bool{}, pending: map[uint32]chan []byte{}, closed: make(chan struct{}),
+	}
+	for _, r := range h.Replicas {
+		if len(s.replicas) < 1000 {
+			s.replicas[r] = true
+		}
+	}
+	wb, _ := json.Marshal(Welcome{Site: s.site, URL: g.siteURL(s.site)})
+	return s, fc.write(fWelcome, 0, wb)
+}
+
+func (g *Gateway) register(s *session) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if old := g.owners[s.site]; old != nil {
+		old.fc.Close() // newest connection of the same identity wins
+	}
+	g.owners[s.site] = s
+	g.sessions[s] = struct{}{}
+}
+
+func (g *Gateway) unregister(s *session) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.owners[s.site] == s {
+		delete(g.owners, s.site)
+	}
+	delete(g.sessions, s)
+}
+
+func (g *Gateway) readLoop(s *session) {
+	defer close(s.closed)
+	defer s.fc.Close()
+	for {
+		t, id, p, err := s.fc.read()
+		if err != nil {
+			return
+		}
+		switch t {
+		case fResponse:
+			s.mu.Lock()
+			ch := s.pending[id]
+			delete(s.pending, id)
+			s.mu.Unlock()
+			if ch != nil {
+				ch <- p
+			}
+		case fAnnounce:
+			var a Announce
+			if json.Unmarshal(p, &a) == nil {
+				s.mu.Lock()
+				s.replicas = map[string]bool{}
+				for _, r := range a.Replicas {
+					if len(s.replicas) < 1000 {
+						s.replicas[r] = true
+					}
+				}
+				s.mu.Unlock()
+			}
+		case fPing:
+			s.fc.write(fPong, id, nil)
+		case fInboxAck:
+			g.ack(s, string(p))
+		}
+	}
+}
+
+func (s *session) hasReplica(site string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.replicas[site]
+}
+
+// roundTrip forwards one HTTP request over the tunnel.
+func (s *session) roundTrip(r *http.Request, body []byte, site, urlPath string, stripConditional bool) (*http.Response, error) {
+	u := urlPath
+	if r.URL.RawQuery != "" {
+		u += "?" + r.URL.RawQuery
+	}
+	out, err := http.NewRequest(r.Method, u, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	for k, v := range r.Header {
+		if hopHeader(k) {
+			continue
+		}
+		out.Header[k] = v
+	}
+	if stripConditional {
+		out.Header.Del("If-None-Match")
+		out.Header.Del("If-Modified-Since")
+		out.Header.Del("Range")
+	}
+	out.Header.Set("X-Moba-Site", site)
+	out.Host = "moba"
+	var buf bytes.Buffer
+	if err := out.Write(&buf); err != nil {
+		return nil, err
+	}
+	id := s.nextID.Add(1)
+	ch := make(chan []byte, 1)
+	s.mu.Lock()
+	s.pending[id] = ch
+	s.mu.Unlock()
+	defer func() { s.mu.Lock(); delete(s.pending, id); s.mu.Unlock() }()
+	if err := s.fc.write(fRequest, id, buf.Bytes()); err != nil {
+		return nil, err
+	}
+	select {
+	case p := <-ch:
+		return http.ReadResponse(bufio.NewReader(bytes.NewReader(p)), out)
+	case <-s.closed:
+		return nil, errors.New("čvor se odvezao")
+	case <-time.After(20 * time.Second):
+		return nil, errors.New("čvor ne odgovara")
+	}
+}
+
+func hopHeader(k string) bool {
+	switch http.CanonicalHeaderKey(k) {
+	case "Connection", "Keep-Alive", "Proxy-Connection", "Transfer-Encoding", "Upgrade", "Te", "Trailer", "X-Moba-Site":
+		return true
+	}
+	return false
+}
+
+// ---------- routing ----------
+
+func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPath string) {
+	if g.blocked(site) {
+		writeGone(w)
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
+	if err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	g.mu.RLock()
+	owner := g.owners[site]
+	var holders []*session
+	for s := range g.sessions {
+		if s != owner && s.hasReplica(site) {
+			holders = append(holders, s)
+		}
+	}
+	g.mu.RUnlock()
+
+	// 1) the owner's own computer
+	if owner != nil {
+		if resp, err := owner.roundTrip(r, body, site, urlPath, false); err == nil {
+			writeResp(w, resp, "owner")
+			return
+		}
+	}
+	cached := g.store.Get(site)
+	// 2) a neighbour's replica — accepted only if it matches the signed manifest
+	if cached != nil && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		rel, ok := resolvePath(cached.Manifest, urlPath)
+		for _, h := range shuffle(holders) {
+			if !ok || r.Method != http.MethodGet {
+				break
+			}
+			resp, err := h.roundTrip(r, nil, site, urlPath, true)
+			if err != nil {
+				continue
+			}
+			b, err := io.ReadAll(io.LimitReader(resp.Body, cached.Manifest.Files[rel].Size+1))
+			resp.Body.Close()
+			if err != nil || resp.StatusCode != http.StatusOK {
+				continue
+			}
+			sum := sha256.Sum256(b)
+			if hex.EncodeToString(sum[:]) != cached.Manifest.Files[rel].SHA256 {
+				log.Printf("UPOZORENJE: čvor %s je vratio izmenjen sadržaj za %s/%s", h.site, site, rel)
+				continue
+			}
+			copyHeaders(w.Header(), resp.Header)
+			w.Header().Set("X-Moba-Served-By", "neighbour:"+h.site)
+			w.WriteHeader(http.StatusOK)
+			w.Write(b)
+			return
+		}
+	}
+	// 3) the gateway's own verified cache
+	if cached != nil {
+		w.Header().Set("X-Moba-Served-By", "gateway-cache")
+		g.store.ServeSite(w, r, site, urlPath)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if !siteIDRe.MatchString(site) {
+		// Not a registered name and not a site ID: this site does not exist.
+		w.WriteHeader(http.StatusNotFound)
+		fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Ne postoji</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;color:#333"><h1>Ovaj sajt ne postoji</h1><p>Na ovoj kapiji nema sajta sa tim imenom.</p>`)
+		return
+	}
+	// The site exists but nobody can serve it right now. 503 + Retry-After tells
+	// search engines "temporary, come back later" instead of "deleted".
+	w.Header().Set("Retry-After", "600")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Privremeno nedostupno</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;color:#333"><h1>Sajt je privremeno nedostupan</h1><p>Vlasnik je trenutno offline, a nijedan čvor nema kopiju. Pokušaj ponovo malo kasnije.</p>`)
+}
+
+func (g *Gateway) handleClaimName(w http.ResponseWriter, r *http.Request) {
+	var c NameClaim
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&c); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	if pub, err := decodePub(c.PubKey); err == nil && (g.blocked(siteIDFromPub(pub)) || g.block.Has(c.Name)) {
+		http.Error(w, "zabranjeno", http.StatusForbidden)
+		return
+	}
+	name, err := g.names.Claim(c)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	pub, _ := decodePub(c.PubKey)
+	site := siteIDFromPub(pub)
+	log.Printf("ime %q → %s", name, site)
+	// Tell a connected owner its new public address.
+	g.mu.RLock()
+	if s := g.owners[site]; s != nil {
+		wb, _ := json.Marshal(Welcome{Site: site, URL: g.siteURL(site)})
+		s.fc.write(fWelcome, 0, wb)
+	}
+	g.mu.RUnlock()
+	writeJSON(w, map[string]any{"name": name, "site": site, "url": g.siteURL(site)})
+}
+
+func (g *Gateway) handleCheckName(w http.ResponseWriter, r *http.Request, name string) {
+	name = strings.ToLower(name)
+	res := map[string]any{"name": name}
+	if err := checkName(name); err != nil {
+		res["available"], res["reason"] = false, err.Error()
+	} else if site, ok := g.names.Lookup(name); ok {
+		res["available"], res["site"], res["reason"] = false, site, "ime je već zauzeto"
+	} else {
+		res["available"] = true
+	}
+	writeJSON(w, res)
+}
+
+func writeResp(w http.ResponseWriter, resp *http.Response, by string) {
+	defer resp.Body.Close()
+	copyHeaders(w.Header(), resp.Header)
+	w.Header().Set("X-Moba-Served-By", by)
+	w.WriteHeader(resp.StatusCode)
+	io.Copy(w, resp.Body)
+}
+
+func copyHeaders(dst, src http.Header) {
+	for k, v := range src {
+		if hopHeader(k) || http.CanonicalHeaderKey(k) == "Content-Length" {
+			continue
+		}
+		dst[k] = v
+	}
+}
+
+func shuffle(in []*session) []*session {
+	out := append([]*session(nil), in...)
+	for i := len(out) - 1; i > 0; i-- {
+		var b [1]byte
+		rand.Read(b[:])
+		j := int(b[0]) % (i + 1)
+		out[i], out[j] = out[j], out[i]
+	}
+	return out
+}
+
+// ---------- API ----------
+
+func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
+	raw, err := io.ReadAll(io.LimitReader(r.Body, g.store.maxBytes+(2<<20)))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	m, err := g.store.Put(raw)
+	if err != nil {
+		code := http.StatusBadRequest
+		if errors.Is(err, errStale) {
+			code = http.StatusConflict
+		}
+		http.Error(w, err.Error(), code)
+		return
+	}
+	if g.blocked(m.Site) {
+		g.store.Remove(m.Site)
+		http.Error(w, "ovaj sajt je uklonjen sa kapije", http.StatusForbidden)
+		return
+	}
+	log.Printf("objavljen %s (verzija %d, %d fajlova)", m.Site, m.Version, len(m.Files))
+	// tell neighbours holding a copy to fetch the new version right away
+	g.mu.RLock()
+	for s := range g.sessions {
+		if s.site != m.Site && s.hasReplica(m.Site) {
+			go s.fc.write(fUpdated, 0, []byte(m.Site))
+		}
+	}
+	g.mu.RUnlock()
+	writeJSON(w, map[string]any{"site": m.Site, "version": m.Version, "url": g.siteURL(m.Site)})
+}
+
+type CatalogEntry struct {
+	Site    string `json:"site"`
+	Version int64  `json:"version"`
+	Size    int64  `json:"size"`
+	Holders int    `json:"holders"`
+	Online  bool   `json:"owner_online"`
+}
+
+func (g *Gateway) catalog() []CatalogEntry {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	out := []CatalogEntry{}
+	for _, st := range g.store.List() {
+		if g.blocked(st.Manifest.Site) {
+			continue
+		}
+		e := CatalogEntry{Site: st.Manifest.Site, Version: st.Manifest.Version, Size: st.BundleSize}
+		_, e.Online = g.owners[e.Site]
+		for s := range g.sessions {
+			if s.hasReplica(e.Site) {
+				e.Holders++
+			}
+		}
+		out = append(out, e)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Holders < out[j].Holders })
+	return out
+}
+
+func (g *Gateway) handleCatalog(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, g.catalog())
+}
+
+func (g *Gateway) handleBundle(w http.ResponseWriter, r *http.Request, site string) {
+	b, err := g.store.Bundle(site)
+	if err != nil || g.blocked(site) {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	w.Write(b)
+}
+
+var statusTpl = template.Must(template.New("s").Parse(`<!doctype html><html lang="sr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Moba kapija</title>
+<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 16px;color:#222}
+h1{margin-bottom:4px}.muted{color:#777}table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{text-align:left;padding:8px;border-bottom:1px solid #eee;font-size:14px}.on{color:#1a7f37}.off{color:#b35900}</style>
+<h1>🤝 Moba kapija</h1><p class="muted">{{.Base}} · povezanih čvorova: {{.Nodes}}</p>
+<table><tr><th>Sajt</th><th>Vlasnik</th><th>Kopije kod komšija</th><th>Poruke čekaju</th><th>Veličina</th></tr>
+{{range .Sites}}<tr><td><a href="{{.URL}}">{{if .Name}}{{.Name}}{{else}}{{.Site}}{{end}}</a></td>
+<td>{{if .Online}}<span class="on">online</span>{{else}}<span class="off">offline</span>{{end}}</td>
+ <td>{{.Holders}}</td><td>{{.Queued}}</td><td>{{.KB}} KB</td></tr>{{else}}<tr><td colspan="5" class="muted">Još nema objavljenih sajtova.</td></tr>{{end}}
+</table>`))
+
+func (g *Gateway) handleStatus(w http.ResponseWriter, r *http.Request) {
+	type row struct {
+		CatalogEntry
+		URL    string
+		Name   string
+		KB     int64
+		Queued int
+	}
+	var rows []row
+	for _, e := range g.catalog() {
+		rows = append(rows, row{e, g.siteURL(e.Site), g.names.NameOf(e.Site), (e.Size + 1023) / 1024, g.queuedCount(e.Site)})
+	}
+	g.mu.RLock()
+	n := len(g.sessions)
+	g.mu.RUnlock()
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	statusTpl.Execute(w, map[string]any{"Base": g.getBase(), "Nodes": n, "Sites": rows})
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(v)
+}

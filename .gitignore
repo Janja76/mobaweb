@@ -1,0 +1,10 @@
+bin/
+*.exe
+/moba
+/moba-*
+*.zip
+*.mobakopija
+*.mobakapija
+identity.key
+inbox.key
+admin.key

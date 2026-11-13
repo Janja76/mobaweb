@@ -1,0 +1,201 @@
+package main
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/ecdh"
+	"crypto/hkdf"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+)
+
+// Form submissions are encrypted by the gateway to the site owner's inbox key
+// (X25519, published in the signed manifest). The gateway queues the sealed
+// message and delivers it when the owner is online. Only the owner can read it.
+
+const inboxInfo = "moba-inbox-v1"
+
+func loadOrCreateInboxKey(dataDir string) (*ecdh.PrivateKey, error) {
+	path := filepath.Join(dataDir, "inbox.key")
+	if b, err := os.ReadFile(path); err == nil {
+		raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(b)))
+		if err != nil {
+			return nil, errors.New("inbox.key je oštećen")
+		}
+		return ecdh.X25519().NewPrivateKey(raw)
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	k, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(path, []byte(base64.StdEncoding.EncodeToString(k.Bytes())+"\n"), 0o600); err != nil {
+		return nil, err
+	}
+	return k, nil
+}
+
+func inboxAEAD(shared, ephPub, recipPub []byte) (cipher.AEAD, error) {
+	salt := append(append([]byte{}, ephPub...), recipPub...)
+	key, err := hkdf.Key(sha256.New, shared, salt, inboxInfo, 32)
+	if err != nil {
+		return nil, err
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(block)
+}
+
+// sealForInbox: ephemeralPub(32) | nonce(12) | AES-256-GCM ciphertext.
+func sealForInbox(recipB64 string, plain []byte) ([]byte, error) {
+	rb, err := base64.StdEncoding.DecodeString(recipB64)
+	if err != nil {
+		return nil, err
+	}
+	recip, err := ecdh.X25519().NewPublicKey(rb)
+	if err != nil {
+		return nil, err
+	}
+	eph, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	shared, err := eph.ECDH(recip)
+	if err != nil {
+		return nil, err
+	}
+	aead, err := inboxAEAD(shared, eph.PublicKey().Bytes(), rb)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, aead.NonceSize())
+	rand.Read(nonce)
+	out := append(eph.PublicKey().Bytes(), nonce...)
+	return aead.Seal(out, nonce, plain, nil), nil
+}
+
+func openFromInbox(priv *ecdh.PrivateKey, blob []byte) ([]byte, error) {
+	if len(blob) < 32+12+16 {
+		return nil, errors.New("poruka je prekratka")
+	}
+	ephPub, err := ecdh.X25519().NewPublicKey(blob[:32])
+	if err != nil {
+		return nil, err
+	}
+	shared, err := priv.ECDH(ephPub)
+	if err != nil {
+		return nil, err
+	}
+	aead, err := inboxAEAD(shared, blob[:32], priv.PublicKey().Bytes())
+	if err != nil {
+		return nil, err
+	}
+	n := aead.NonceSize()
+	return aead.Open(nil, blob[32:32+n], blob[32+n:], nil)
+}
+
+// Submission is what the owner sees in the panel.
+type Submission struct {
+	ID     string              `json:"id"`
+	Site   string              `json:"site"`
+	Form   string              `json:"form"`
+	Page   string              `json:"page,omitempty"`
+	Time   int64               `json:"time"`
+	Fields map[string][]string `json:"fields"`
+	// Collection is set when the visitor wrote to a data collection (POST /_data/<name>).
+	Collection string `json:"collection,omitempty"`
+	Read       bool   `json:"read"`
+}
+
+// InboxFrame is what the gateway sends over the tunnel (fInbox).
+type InboxFrame struct {
+	ID   string `json:"id"`
+	Blob []byte `json:"blob"`
+}
+
+// MessageStore keeps received submissions on the owner's computer.
+type MessageStore struct {
+	path string
+	mu   sync.Mutex
+	msgs []Submission
+}
+
+const maxMessages = 5000
+
+func openMessages(dataDir string) *MessageStore {
+	m := &MessageStore{path: filepath.Join(dataDir, "messages.json")}
+	if b, err := os.ReadFile(m.path); err == nil {
+		json.Unmarshal(b, &m.msgs)
+	}
+	return m
+}
+
+func (m *MessageStore) saveLocked() error {
+	b, _ := json.MarshalIndent(m.msgs, "", " ")
+	tmp := m.path + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, m.path)
+}
+
+// Add stores a message; returns false if it was already stored (re-delivery).
+func (m *MessageStore) Add(s Submission) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, x := range m.msgs {
+		if x.ID == s.ID {
+			return false, nil
+		}
+	}
+	m.msgs = append(m.msgs, s)
+	sort.Slice(m.msgs, func(i, j int) bool { return m.msgs[i].Time < m.msgs[j].Time })
+	if len(m.msgs) > maxMessages {
+		m.msgs = m.msgs[len(m.msgs)-maxMessages:]
+	}
+	return true, m.saveLocked()
+}
+
+func (m *MessageStore) List() (out []Submission, unread int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := len(m.msgs) - 1; i >= 0; i-- {
+		out = append(out, m.msgs[i])
+		if !m.msgs[i].Read {
+			unread++
+		}
+	}
+	return out, unread
+}
+
+func (m *MessageStore) MarkAllRead() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := range m.msgs {
+		m.msgs[i].Read = true
+	}
+	return m.saveLocked()
+}
+
+func (m *MessageStore) Delete(id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, x := range m.msgs {
+		if x.ID == id {
+			m.msgs = append(m.msgs[:i], m.msgs[i+1:]...)
+			return m.saveLocked()
+		}
+	}
+	return nil
+}
