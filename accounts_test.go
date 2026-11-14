@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -64,4 +65,24 @@ func TestTombstoneFloor(t *testing.T) {
 	if got := openTombstones(filepath.Dir(ts.path)).Floor("hx"); got != ts.Floor("hx") {
 		t.Fatal("tombstone was not saved")
 	}
+}
+
+func TestReservedNames(t *testing.T) {
+	for _, n := range []string{"admin", "moba", "janja", "mobaweb", "podrska", "www"} {
+		if checkName(n) == nil {
+			t.Errorf("%q should be reserved", n)
+		}
+	}
+	for _, n := range []string{"cvecara-latica", "pekara-zora", "janja-cvece"} {
+		if err := checkName(n); err != nil {
+			t.Errorf("%q should be free: %v", n, err)
+		}
+	}
+	dir := t.TempDir()
+	extraReserved.path = filepath.Join(dir, "reserved.txt")
+	os.WriteFile(extraReserved.path, []byte("# moja imena\nPekara-Zora\n"), 0o600)
+	if checkName("pekara-zora") == nil {
+		t.Error("name from reserved.txt should be reserved")
+	}
+	extraReserved.path = ""
 }

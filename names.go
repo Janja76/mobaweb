@@ -21,19 +21,71 @@ import (
 
 var nameRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{1,30}[a-z0-9])$`)
 
-var reservedNames = map[string]bool{
-	"www": true, "api": true, "admin": true, "mail": true, "smtp": true, "imap": true, "ftp": true,
-	"ns": true, "ns1": true, "ns2": true, "dns": true, "moba": true, "ognjiste": true, "kapija": true,
-	"gateway": true, "status": true, "panel": true, "app": true, "static": true, "cdn": true,
-	"support": true, "help": true, "abuse": true, "security": true, "root": true, "login": true,
-	"account": true, "billing": true, "test": true, "localhost": true,
+// reservedNames: names nobody can claim — the service itself and its operator,
+// technical names that look official, and names often used to deceive visitors.
+// The operator can add more in <data>/reserved.txt (one name per line).
+var reservedNames = func() map[string]bool {
+	m := map[string]bool{}
+	for _, n := range []string{
+		"about", "abuse", "access", "account", "admin", "administrator", "alpha", "amazon", "analytics",
+		"anonymous", "api", "app", "apple", "assets", "auth", "autoconfig", "autodiscover", "bank", "banka", "beta",
+		"billing", "blog", "cdn", "cenovnik", "cert", "cloud", "console", "contact", "cpanel", "css", "cvor",
+		"dashboard", "data", "default", "demo", "dev", "dns", "docs", "download", "email", "euprava", "example",
+		"facebook", "fajlovi", "faq", "files", "fonts", "forum", "ftp", "gateway", "gmail", "google", "guest",
+		"guide", "hearth", "help", "home", "host", "hosting", "hostmaster", "images", "imap", "img", "index",
+		"info", "instagram", "internal", "intranet", "janja", "kapija", "komsija", "komsije", "kontakt", "korisnik",
+		"legal", "localhost", "login", "logout", "mail", "manage", "media", "microsoft", "moba", "moba-web",
+		"mobaweb", "moderator", "monitor", "mup", "nalog", "netflix", "news", "node", "none", "ns1", "ns2", "null",
+		"oauth", "official", "ognjiste", "onama", "operator", "owner", "panel", "pay", "payment", "paypal",
+		"placanje", "plesk", "pocetna", "podaci", "podrska", "pomoc", "pop", "pop3", "poreska", "posta",
+		"postmaster", "preuzmi", "pricing", "prijava", "primer", "pristup", "privacy", "privatnost", "proba",
+		"probni", "prodavnica", "proxy", "racun", "register", "registracija", "root", "sajt", "secure", "security",
+		"server", "sftp", "shop", "signin", "signup", "sistem", "site", "smtp", "ssh", "ssl", "sso", "staging",
+		"static", "statistika", "stats", "status", "store", "support", "sysadmin", "system", "terms", "test", "tls",
+		"tunel", "tunnel", "undefined", "upload", "upravljanje", "uputstvo", "user", "uslovi", "verified", "vesti",
+		"vlasnik", "vpn", "web", "webmail", "webmaster", "website", "whm", "wiki", "www", "zvanicno",
+	} {
+		m[n] = true
+	}
+	return m
+}()
+
+// extraReserved: names the operator reserved in reserved.txt.
+var extraReserved struct {
+	sync.RWMutex
+	path string
+	m    map[string]bool
+	mod  time.Time
+}
+
+func isReserved(name string) bool {
+	if reservedNames[name] {
+		return true
+	}
+	e := &extraReserved
+	e.Lock()
+	defer e.Unlock()
+	if e.path == "" {
+		return false
+	}
+	if st, err := os.Stat(e.path); err == nil && !st.ModTime().Equal(e.mod) {
+		e.mod, e.m = st.ModTime(), map[string]bool{}
+		if b, err := os.ReadFile(e.path); err == nil {
+			for _, l := range strings.Split(string(b), "\n") {
+				if l = strings.ToLower(strings.TrimSpace(l)); l != "" && !strings.HasPrefix(l, "#") {
+					e.m[l] = true
+				}
+			}
+		}
+	}
+	return e.m[name]
 }
 
 func checkName(name string) error {
 	if !nameRe.MatchString(name) || strings.Contains(name, "--") {
 		return errors.New("ime: 3–32 znaka, samo mala slova a–z, cifre i crtica (ne na početku i kraju)")
 	}
-	if reservedNames[name] {
+	if isReserved(name) {
 		return errors.New("to ime je rezervisano")
 	}
 	if siteIDRe.MatchString(name) {
@@ -103,9 +155,6 @@ func (r *NameRegistry) saveLocked() error {
 // Claim verifies the signed claim and binds the name to the claimant's site.
 func (r *NameRegistry) Claim(c NameClaim) (string, error) {
 	name := strings.ToLower(strings.TrimSpace(c.Name))
-	if err := checkName(name); err != nil {
-		return "", err
-	}
 	pub, err := decodePub(c.PubKey)
 	if err != nil {
 		return "", err
@@ -120,6 +169,12 @@ func (r *NameRegistry) Claim(c NameClaim) (string, error) {
 	site := siteIDFromPub(pub)
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if err := checkName(name); err != nil {
+		// a name that became reserved later stays with the site that already has it
+		if rec, ok := r.byName[name]; !ok || rec.Site != site {
+			return "", err
+		}
+	}
 	if rec, ok := r.byName[name]; ok {
 		if rec.Site == site {
 			if rec.Claim == nil { // record from before 0.7: add the signature now
@@ -196,4 +251,10 @@ func (r *NameRegistry) NameOf(site string) string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return r.bySite[site]
+}
+
+func setReservedFile(dataDir string) {
+	extraReserved.Lock()
+	extraReserved.path = filepath.Join(dataDir, "reserved.txt")
+	extraReserved.Unlock()
 }
