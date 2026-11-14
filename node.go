@@ -688,6 +688,23 @@ func (n *Node) replicateOnce() error {
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&cat); err != nil {
 		return err
 	}
+	// A copy of a site this gateway does not list is of no use to anyone: visitors
+	// only ever reach sites the gateway knows. Typical case: copies left over from
+	// another gateway (a local test), or a site removed before the gateway kept
+	// track of removals. Only after a proper answer — never on a network error.
+	if resp.StatusCode == http.StatusOK {
+		listed := map[string]bool{}
+		for _, e := range cat {
+			listed[e.Site] = true
+		}
+		for _, site := range n.replicaList() {
+			if !listed[site] {
+				n.store.Remove(site)
+				n.logf("sajt %s više nije na ovoj kapiji, kopija obrisana", site)
+				dropped = true
+			}
+		}
+	}
 	// The catalog is sorted by fewest holders first: help the least protected sites.
 	var used int64
 	count := 0
