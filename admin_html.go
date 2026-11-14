@@ -4,66 +4,136 @@ package main
 const adminHTML = `<!doctype html><html lang="sr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Moba kapija: upravljanje</title>
 <style>
-:root{--bg:#f3f5fa;--card:#fff;--ink:#15142b;--muted:#63627c;--line:#dcdfec;--acc:#3b2f6e;--ok:#1f7a4a;--warn:#b25e00;--bad:#b3261e}
+:root{--bg:#f4f5fb;--card:#fff;--ink:#17162e;--ink2:#4b4a66;--muted:#7b7a94;--line:#e4e6f1;--side:#16152f;--side2:#232148;--acc:#4b3fd1;--acc-soft:#ecebfd;--ok:#1f7a4a;--warn:#b25e00;--bad:#b3261e;--series:#2a78d6;--series-soft:#e3eefb;--grid:#eceef6}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:24px;margin:0}h2{font-size:14px;color:var(--muted);margin:0 0 12px;font-weight:600}
-header{display:flex;align-items:center;gap:16px;margin-bottom:20px}header .sp{margin-left:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
-input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-input[type=number]{width:90px}input[type=checkbox]{width:auto}
-button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 14px;background:var(--acc);color:#fff;cursor:pointer}
-button.g{background:#fff;color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}button.d{background:#fff;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
-button.s{padding:5px 10px;font-size:13px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:var(--muted)}.err{color:var(--bad)}
-.stats{display:flex;gap:28px;flex-wrap:wrap}.stats b{font-size:26px;display:block;line-height:1.1}
-table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top;font-size:14px}
-th{color:var(--muted);font-weight:600;border-top:0}td.act{white-space:nowrap;text-align:right}td.act button{margin-left:4px}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}h2{font-size:15px;margin:0;font-weight:650}
+.muted{color:var(--muted)}.err{color:var(--bad)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input,select{font:inherit;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=number]{width:90px}input[type=checkbox]{width:auto;accent-color:var(--acc)}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 16px;background:var(--acc);color:#fff;cursor:pointer}
+button.g{background:#fff;color:var(--acc);box-shadow:inset 0 0 0 1px #cfcdf3}button.d{background:#fff;color:var(--bad);box-shadow:inset 0 0 0 1px #efc9c6}
+button.s{padding:5px 11px;font-size:13px;border-radius:8px}
+
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.side{background:var(--side);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 20px;font-weight:700;font-size:17px}
+.brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,#7c6cf5,#4b3fd1);display:grid;place-items:center;font-style:normal;font-size:15px}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.side nav button{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:none;color:#b9b7d6;font-weight:550;padding:10px 12px;text-align:left}
+.side nav button svg{width:18px;height:18px;flex:none}
+.side nav button:hover{background:var(--side2);color:#fff}
+.side nav button.on{background:var(--acc);color:#fff}
+.side nav .cnt{margin-left:auto;background:#fff;color:var(--side);border-radius:99px;font-size:12px;padding:0 7px;font-weight:700}
+.side .foot{margin-top:auto;padding:12px 8px 0;font-size:12.5px;color:#9a98bb;border-top:1px solid #2c2a55;word-break:break-all}
+.side .foot button{margin-top:10px;width:100%;background:var(--side2);color:#fff}
+.main{padding:26px 30px 60px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}.top .sp{margin-left:auto}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.live i{width:8px;height:8px;border-radius:50%;background:#2fa866}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 2px rgba(23,22,46,.04)}
+.card>header{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap}.card>header .sub{font-size:13px;color:var(--muted)}.card>header .sp{margin-left:auto}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;gap:12px;align-items:center}
+.kpi .ic{width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;flex:none}
+.kpi .ic svg{width:20px;height:20px}
+.kpi.att .ic{background:#fff1dc;color:var(--warn)}
+.kpi b{display:block;font-size:24px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.grid.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+
+.plot{position:relative}.plot svg{display:block;width:100%;height:240px;overflow:visible}
+.plot text{font-size:11.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-12px}
+details.tv{margin-top:8px;font-size:13px}details.tv summary{cursor:pointer;color:var(--muted)}
+details.tv table{margin-top:8px}details.tv td,details.tv th{padding:4px 8px;font-size:13px}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:9px 12px;align-items:center;font-size:14px}
+.bars .lab{color:var(--ink2);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .trk{height:12px;border-radius:4px;background:var(--grid)}.bars .trk i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--series);min-width:2px}
+.bars .trk i.z{background:none;min-width:0}
+.bars .val{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.empty{color:var(--muted);font-size:14px;padding:18px 0}
+.due{list-style:none;margin:0;padding:0}.due li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.due li:first-child{border-top:0}
+.due .when{margin-left:auto;color:var(--muted);text-align:right}.due li>span:first-child{overflow-wrap:anywhere}
+
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:11px 8px;border-top:1px solid var(--line);vertical-align:top;font-size:14px}
+th{color:var(--muted);font-weight:600;border-top:0;font-size:13px}td.act{white-space:nowrap;text-align:right}td.act button,td.act select{margin-left:4px}td.act select{padding:4px 8px;font-size:13px;border-radius:8px}
+td.num{font-variant-numeric:tabular-nums}
 .id{font:12px ui-monospace,Consolas,monospace;color:var(--muted)}
 .b{display:inline-block;white-space:nowrap;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600}
-.b.ok{background:#e3f4ea;color:var(--ok)}.b.trial{background:#e9e6fb;color:var(--acc)}.b.grace{background:#fff1dc;color:var(--warn)}
-.b.suspended,.b.blocked{background:#fde7e5;color:var(--bad)}.b.pending{background:#eceef5;color:var(--muted)}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#c5c7d6;margin-right:6px}.dot.on{background:var(--ok)}
-tr.edit td{background:#fafbff}
-.pol label{display:flex;gap:8px;align-items:center}
-dialog.mdl{border:0;border-radius:14px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(30,20,10,.28);font:inherit}
-dialog.mdl::backdrop{background:rgba(30,24,18,.45)}
+.b.ok{background:#e3f4ea;color:var(--ok)}.b.trial{background:var(--acc-soft);color:var(--acc)}.b.grace{background:#fff1dc;color:var(--warn)}
+.b.suspended,.b.blocked{background:#fde7e5;color:var(--bad)}.b.pending{background:#eceef5;color:var(--ink2)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#c5c7d6;margin-right:6px}.dot.on{background:#2fa866}
+tr.edit td{background:#fafaff}
+.pol label{display:flex;gap:8px;align-items:center}.pol .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 22px}
+.pol .f label{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid,.grid.even{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;padding:12px}.brand{padding-bottom:10px}.side nav{flex-direction:row;overflow-x:auto}.side nav button{white-space:nowrap}.side .foot{display:flex;align-items:center;gap:10px;border-top:0;padding-top:8px}.side .foot button{width:auto;margin:0 0 0 auto}.main{padding:18px 14px 50px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+dialog.mdl{border:0;border-radius:16px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(23,22,46,.3);font:inherit}
+dialog.mdl::backdrop{background:rgba(23,22,46,.5)}
 dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
 dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
 dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
-</style></head><body><main>
+</style></head><body>
 
-<div id="login" class="card" style="max-width:440px;margin:80px auto" hidden>
+<div id="login" class="card" style="max-width:440px;margin:90px auto" hidden>
  <h1 style="margin-bottom:6px">Upravljanje kapijom</h1>
  <p class="muted">Upiši ključ za upravljanje. Na serveru ga prikazuje komanda<br><code>sudo cat /var/lib/moba/admin.key</code></p>
  <div class="row"><input type="password" id="key" placeholder="Ključ" style="flex:1" autocomplete="current-password"><button id="go">Prijavi se</button></div>
  <div class="err" id="lerr" style="margin-top:8px"></div>
 </div>
 
-<div id="app" hidden>
-<header><h1>Moba kapija</h1><span class="muted" id="base"></span><span class="sp"></span><button class="g s" id="out">Odjavi se</button></header>
+<div id="app" class="shell" hidden>
+<aside class="side">
+ <div class="brand"><i>M</i>Moba kapija</div>
+ <nav id="nav">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Pregled</button>
+  <button data-v="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>Sajtovi<span class="cnt" id="navAtt" hidden></span></button>
+  <button data-v="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pravila</button>
+ </nav>
+ <div class="foot"><span id="base"></span><button id="out">Odjavi se</button></div>
+</aside>
 
-<div class="card"><div class="stats" id="stats"></div></div>
+<div class="main">
+<div class="top"><h1 id="ttl">Pregled</h1><span class="live"><i></i><span id="upd"></span></span><span class="sp"></span>
+ <span class="row" id="siteTools" hidden><input type="search" id="q" placeholder="Traži po imenu ili napomeni"><label class="muted row" style="gap:6px"><input type="checkbox" id="onlyAtt"> samo oni koji traže pažnju</label></span></div>
 
-<div class="card pol"><h2>Pravila za nove korisnike</h2>
- <div class="row">
-  <label><input type="checkbox" id="pTrial"> Probni period bez odobrenja</label>
-  <label>traje <input type="number" id="pDays" min="1"> dana</label>
-  <label>do <input type="number" id="pMB" min="1"> MB</label>
-  <label>poček posle isteka <input type="number" id="pGrace" min="0"> dana</label>
-  <label>najviše <input type="number" id="pIP" min="1"> probnih naloga sa iste adrese</label>
+<section id="v-home">
+ <div class="kpis" id="kpis"></div>
+ <div class="grid">
+  <div class="card"><header><h2>Prikazi stranica</h2><span class="sub">po danima, poslednjih 30 dana</span><span class="sp"></span><span class="sub" id="vTot"></span></header>
+   <div class="plot" id="vPlot"></div>
+   <details class="tv"><summary>Prikaži kao tabelu</summary><div id="vTable"></div></details></div>
+  <div class="card"><header><h2>Nalozi po stanju</h2></header><div class="bars" id="stBars"></div></div>
  </div>
- <div class="row" style="margin-top:10px"><label style="flex:1">Kontakt koji korisnici vide <input type="text" id="pContact" style="flex:1" placeholder="npr. podrska@mobaweb.rs ili 06x xxx xxxx" maxlength="200"></label><button id="pSave">Sačuvaj pravila</button><span class="muted" id="pMsg"></span></div>
- <div class="muted" style="font-size:13px;margin-top:8px">Kad je probni period isključen, novi korisnik ne može da objavi sajt dok ga ne odobriš. Poček važi za sve naloge sa rokom.</div>
-</div>
+ <div class="grid even">
+  <div class="card"><header><h2>Najposećeniji sajtovi</h2><span class="sub">prikazi stranica, poslednjih 7 dana</span></header><div id="topSites"></div></div>
+  <div class="card"><header><h2>Rokovi koji ističu</h2><span class="sub">narednih 30 dana</span></header><div id="due"></div></div>
+ </div>
+</section>
 
-<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Sajtovi</h2>
- <span class="row"><input type="text" id="q" placeholder="Traži po imenu ili napomeni"><label class="muted"><input type="checkbox" id="onlyAtt"> samo oni koji traže pažnju</label></span></div>
- <div style="overflow-x:auto"><table id="tbl"></table></div>
+<section id="v-sites" hidden>
+ <div class="card"><div style="overflow-x:auto"><table id="tbl"></table></div></div>
+</section>
+
+<section id="v-rules" hidden>
+ <div class="card pol"><header><h2>Pravila za nove korisnike</h2></header>
+  <div class="f">
+   <label><span>Probni period bez odobrenja</span><input type="checkbox" id="pTrial"></label>
+   <label><span>Probni period traje (dana)</span><input type="number" id="pDays" min="1"></label>
+   <label><span>Najveći sajt u probnom periodu (MB)</span><input type="number" id="pMB" min="1"></label>
+   <label><span>Poček posle isteka (dana)</span><input type="number" id="pGrace" min="0"></label>
+   <label><span>Probnih naloga sa iste adrese</span><input type="number" id="pIP" min="1"></label>
+  </div>
+  <div class="row" style="margin-top:16px"><label style="flex:1;min-width:260px">Kontakt koji korisnici vide <input type="text" id="pContact" style="flex:1" placeholder="npr. podrska@mobaweb.rs ili 06x xxx xxxx" maxlength="200"></label><button id="pSave">Sačuvaj pravila</button><span class="muted" id="pMsg"></span></div>
+  <div class="muted" style="font-size:13px;margin-top:12px">Kad je probni period isključen, novi korisnik ne može da objavi sajt dok ga ne odobriš. Poček važi za sve naloge sa rokom.</div>
+ </div>
+</section>
 </div>
 </div>
-</main>
 <script>
 function modal(text,o){o=o||{};return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl';
  const p=document.createElement('p');p.textContent=text;d.appendChild(p);
@@ -78,26 +148,79 @@ function modal(text,o){o=o||{};return new Promise(res=>{const d=document.createE
 const mAsk=(t,ok)=>modal(t,{ok:ok||'Potvrdi'}),mTell=t=>modal(t,{cancel:false}),mText=(t,v)=>modal(t,{input:v,ok:'Sačuvaj'});
 const $=id=>document.getElementById(id);
 function mk(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const NS='http://www.w3.org/2000/svg';
+function sv(t,at){const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);return e}
 async function api(path,body){const o=body?{method:'POST',headers:{'Content-Type':'application/json','X-Moba-Admin':'1'},body:JSON.stringify(body)}:{};
  const r=await fetch('/_moba/admin/'+path,o);if(r.status===401){show(false);throw new Error('prijavi se')}if(!r.ok)throw new Error((await r.text()).trim());return r.json()}
 function show(inApp){$('login').hidden=inApp;$('app').hidden=!inApp}
 const dt=u=>u?new Date(u*1000).toLocaleDateString('sr-RS'):'bez roka';
+const nf=n=>Number(n).toLocaleString('sr-RS');
+const dayLabel=d=>{const p=d.split('-');return parseInt(p[2],10)+'. '+parseInt(p[1],10)+'.'};
 const stName={ok:'Aktivan',trial:'Probni',grace:'Ističe: poček',suspended:'Ugašen',pending:'Čeka odobrenje',blocked:'Blokiran'};
-let S=null,polTouched=false,openEdit='';
+const ICON={globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',pc:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',bell:'<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',disk:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'};
+let S=null,polTouched=false,openEdit='',view='home';
+const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila'};
+function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ ['home','sites','rules'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render()}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('.pol input').forEach(i=>i.addEventListener('input',()=>polTouched=true));
-function badge(a){const k=a.state==='ok'&&a.status==='trial'?'trial':a.state;return mk('span','b '+k,stName[k]||k)}
+function badge(a){const k=kind(a);return mk('span','b '+k,stName[k]||k)}
+function kind(a){return a.state==='ok'&&a.status==='trial'?'trial':a.state}
 function attention(a){return a.state==='grace'||a.state==='suspended'||a.state==='pending'}
+
+function kpi(icon,val,label,att){const d=mk('div','kpi'+(att?' att':''));const i=mk('div','ic');
+ i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[icon]+'</svg>';
+ const t=mk('div');t.appendChild(mk('b','',val));t.appendChild(mk('span','',label));d.append(i,t);return d}
+function bars(box,items,unit){box.textContent='';const max=Math.max(1,...items.map(x=>x[1]));
+ items.forEach(x=>{const l=mk('div','lab',x[0]);l.title=x[0];const t=mk('div','trk');const i=mk('i',x[1]?'':'z');i.style.width=(x[1]/max*100)+'%';t.appendChild(i);t.title=x[0]+': '+nf(x[1])+(unit?' '+unit:'');box.append(l,t,mk('div','val',nf(x[1])))})}
+function niceMax(m){if(m<=4)return 4;const p=Math.pow(10,Math.floor(Math.log10(m)));const f=m/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+function linePlot(box,data){box.textContent='';const W=Math.max(320,box.clientWidth),H=240,L=40,R=12,T=12,B=26;
+ const s=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Prikazi stranica po danima'});
+ const max=niceMax(Math.max(...data.map(d=>d.n))),n=data.length;
+ const x=i=>L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-v/max);
+ for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);s.appendChild(sv('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:k?'var(--grid)':'#cfd2e3','stroke-width':1}));
+  const t=sv('text',{x:L-8,y:yy+4,'text-anchor':'end'});t.textContent=nf(Math.round(v));s.appendChild(t)}
+ const step=W<520?7:5;data.forEach((d,i)=>{if((n-1-i)%step)return;const t=sv('text',{x:x(i),y:H-6,'text-anchor':i===n-1?'end':'middle'});t.textContent=dayLabel(d.day);s.appendChild(t)});
+ const pts=data.map((d,i)=>x(i).toFixed(1)+','+y(d.n).toFixed(1));
+ s.appendChild(sv('path',{d:'M'+x(0)+','+y(0)+' L'+pts.join(' L')+' L'+x(n-1)+','+y(0)+' Z',fill:'var(--series-soft)'}));
+ s.appendChild(sv('path',{d:'M'+pts.join(' L'),fill:'none',stroke:'var(--series)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ const last=data[n-1];s.appendChild(sv('circle',{cx:x(n-1),cy:y(last.n),r:4,fill:'var(--series)',stroke:'#fff','stroke-width':2}));
+ const ch=sv('line',{y1:T,y2:H-B,stroke:'#9ea2bd','stroke-width':1,visibility:'hidden'}),dotc=sv('circle',{r:5,fill:'var(--series)',stroke:'#fff','stroke-width':2,visibility:'hidden'});
+ s.append(ch,dotc);const tip=mk('div','tip');tip.hidden=true;
+ const hit=sv('rect',{x:L,y:T,width:W-L-R,height:H-T-B,fill:'transparent'});s.appendChild(hit);
+ const move=e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;let i=Math.round((px-L)/((W-L-R)/(n-1)));i=Math.max(0,Math.min(n-1,i));const d=data[i];
+  ch.setAttribute('x1',x(i));ch.setAttribute('x2',x(i));ch.setAttribute('visibility','visible');dotc.setAttribute('cx',x(i));dotc.setAttribute('cy',y(d.n));dotc.setAttribute('visibility','visible');
+  tip.hidden=false;tip.textContent=dayLabel(d.day)+' · '+nf(d.n)+(d.n===1?' prikaz':' prikaza');tip.style.left=Math.max(60,Math.min(r.width-60,x(i)*r.width/W))+'px';tip.style.top=(y(d.n)*r.height/H)+'px'};
+ const out=()=>{ch.setAttribute('visibility','hidden');dotc.setAttribute('visibility','hidden');tip.hidden=true};
+ hit.addEventListener('pointermove',move);hit.addEventListener('pointerleave',out);box.append(s,tip)}
+
+function renderHome(){
+ const A=S.accounts,cnt=f=>A.filter(f).length,V=S.views||[];
+ const today=V.length?V[V.length-1].n:0,kb=A.reduce((s,a)=>s+(a.kb||0),0),att=cnt(attention);
+ const k=$('kpis');k.textContent='';
+ k.append(kpi('globe',nf(A.length),'Sajtova'),kpi('pc',nf(S.nodes),'Povezanih računara'),kpi('bell',nf(att),'Traži pažnju',att>0),kpi('eye',nf(today),'Prikaza danas'),kpi('disk',kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB','Zauzeto na kapiji'));
+ const tot=V.reduce((s,d)=>s+d.n,0);$('vTot').textContent='ukupno '+nf(tot);
+ if(V.length>1)linePlot($('vPlot'),V);
+ const tb=mk('table');const hr=mk('tr');hr.append(mk('th','','Dan'),mk('th','','Prikaza'));tb.appendChild(hr);V.slice().reverse().forEach(d=>{const tr=mk('tr');tr.append(mk('td','',dayLabel(d.day)),mk('td','num',nf(d.n)));tb.appendChild(tr)});$('vTable').textContent='';$('vTable').appendChild(tb);
+ bars($('stBars'),[['Aktivni',cnt(a=>kind(a)==='ok')],['Probni',cnt(a=>kind(a)==='trial')],['U počeku',cnt(a=>a.state==='grace')],['Ugašeni',cnt(a=>a.state==='suspended')],['Čekaju odobrenje',cnt(a=>a.state==='pending')],['Blokirani',cnt(a=>a.state==='blocked')]]);
+ const top=A.filter(a=>a.views7>0).sort((a,b)=>b.views7-a.views7).slice(0,6),ts=$('topSites');ts.textContent='';
+ if(top.length){const b=mk('div','bars');ts.appendChild(b);bars(b,top.map(a=>[a.name||a.site,a.views7]),'prikaza')}else ts.appendChild(mk('div','empty','Još nema poseta u poslednjih 7 dana.'));
+ const due=A.filter(a=>a.until&&a.state!=='blocked'&&a.until<S.now+30*86400).sort((a,b)=>a.until-b.until).slice(0,7),db=$('due');db.textContent='';
+ if(due.length){const ul=mk('ul','due');due.forEach(a=>{const li=mk('li');const d=Math.ceil((a.until-S.now)/86400);
+   li.append(mk('span','',a.name||a.site),badge(a),mk('span','when',d>0?(dt(a.until)+' · još '+d+' d'):('istekao '+dt(a.until)+(a.state==='grace'?' · gasi se '+dt(a.off_at):''))));ul.appendChild(li)});db.appendChild(ul)}
+ else db.appendChild(mk('div','empty','Nijedan nalog ne ističe u narednih 30 dana.'));
+}
 function render(){
- if(!S)return;$('base').textContent=S.base+' · v'+S.version;
- const st=$('stats');st.textContent='';const cnt=k=>S.accounts.filter(k).length;
- [['Sajtova',S.accounts.length],['Povezanih računara',S.nodes],['Probnih',cnt(a=>a.status==='trial'&&a.state==='ok')],['U počeku',cnt(a=>a.state==='grace')],['Ugašenih',cnt(a=>a.state==='suspended')],['Čeka odobrenje',cnt(a=>a.state==='pending')]]
-  .forEach(x=>{const d=mk('div');d.appendChild(mk('b','',String(x[1])));d.appendChild(mk('span','muted',x[0]));st.appendChild(d)});
+ if(!S)return;$('base').textContent=S.base.replace(/^https?:\/\//,'')+' · v'+S.version;
+ $('upd').textContent='osveženo '+new Date().toLocaleTimeString('sr-RS',{hour:'2-digit',minute:'2-digit'});
+ const att=S.accounts.filter(attention).length;$('navAtt').hidden=!att;$('navAtt').textContent=att;
+ if(view==='home')renderHome();
  if(!polTouched){const p=S.policy;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pContact').value=p.contact||''}
- const t=$('tbl');t.textContent='';const h=mk('tr');['Sajt','Stanje','Važi do','Veličina','Napomena',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
+ const t=$('tbl');t.textContent='';const h=mk('tr');['Sajt','Stanje','Važi do','Veličina','Prikaza (7 d)','Napomena',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
  const q=$('q').value.trim().toLowerCase();
  let rows=S.accounts.filter(a=>(!$('onlyAtt').checked||attention(a))&&(!q||(a.name||'').includes(q)||a.site.includes(q)||(a.note||'').toLowerCase().includes(q)));
  rows.sort((a,b)=>(attention(b)-attention(a))||(b.created-a.created));
- if(!rows.length){const tr=mk('tr');const td=mk('td','muted','Nema sajtova za prikaz.');td.colSpan=6;tr.appendChild(td);t.appendChild(tr)}
+ if(!rows.length){const tr=mk('tr');const td=mk('td','muted','Nema sajtova za prikaz.');td.colSpan=7;tr.appendChild(td);t.appendChild(tr)}
  rows.forEach(a=>{const tr=mk('tr');
   const c1=mk('td');const dot=mk('span','dot'+(a.online?' on':''));dot.title=a.online?'vlasnik je povezan':'vlasnik nije povezan';c1.appendChild(dot);
   if(a.kb){const l=mk('a','',a.name||a.site);l.href=a.url;l.target='_blank';l.rel='noopener';c1.appendChild(l)}else c1.appendChild(mk('span','',a.name||'(bez imena)'));
@@ -105,7 +228,7 @@ function render(){
   const c2=mk('td');c2.appendChild(badge(a));tr.appendChild(c2);
   const c3=mk('td','',dt(a.until));if(a.until&&a.state==='grace')c3.appendChild(mk('div','muted','gasi se '+dt(a.off_at)));if(a.until&&a.state==='ok'){const d=Math.ceil((a.until-S.now)/86400);if(d<=7)c3.appendChild(mk('div','muted','još '+d+' d'))}tr.appendChild(c3);
   tr.appendChild(mk('td','',(a.kb>=1024?(a.kb/1024).toFixed(1)+' MB':a.kb+' KB')+(a.max_mb?' / '+a.max_mb+' MB':'')));
-  tr.appendChild(mk('td','',a.note||''));
+  tr.appendChild(mk('td','num',nf(a.views7||0)));tr.appendChild(mk('td','',a.note||''));
   const c6=mk('td','act');const btn=(l,cls,fn)=>{const b=mk('button','s '+cls,l);b.onclick=fn;c6.appendChild(b)};
   const act=async(body,ask)=>{if(ask&&!await mAsk(ask))return;try{await api('account',Object.assign({site:a.site},body));load()}catch(e){mTell(e.message)}};
   if(a.status==='blocked')btn('Odblokiraj','g',()=>act({action:'unblock'}));
@@ -115,12 +238,12 @@ function render(){
   btn('Izmeni','g',()=>{openEdit=openEdit===a.site?'':a.site;render()});
   btn('Obriši','d',()=>act({action:'delete'},'Obrisati nalog, kopiju sajta i ime „'+(a.name||a.site)+'“? Ovo se ne može vratiti.'));
   tr.appendChild(c6);t.appendChild(tr);
-  if(openEdit===a.site){const er=mk('tr','edit');const td=mk('td');td.colSpan=6;const f=mk('div','row');
+  if(openEdit===a.site){const er=mk('tr','edit');const td=mk('td');td.colSpan=7;const f=mk('div','row');
    const d=mk('input');d.type='date';if(a.until){const x=new Date(a.until*1000);d.value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
    const mb=mk('input');mb.type='number';mb.min=0;mb.value=a.max_mb||0;const nt=mk('input');nt.type='text';nt.value=a.note||'';nt.style.flex='1';nt.maxLength=500;nt.placeholder='ime, telefon, da li je platio…';
    f.append(mk('span','muted','Važi do'),d,mk('span','muted','(prazno = bez roka)  Najviše MB'),mb,mk('span','muted','(0 = bez ograničenja)  Napomena'),nt);
-   const sv=mk('button','s','Sačuvaj');sv.onclick=async()=>{try{await api('account',{site:a.site,action:'edit',until:d.value?Math.floor(new Date(d.value+'T23:59:59').getTime()/1000):0,max_mb:parseInt(mb.value,10)||0,note:nt.value});openEdit='';load()}catch(e){mTell(e.message)}};
-   f.appendChild(sv);td.appendChild(f);er.appendChild(td);t.appendChild(er)}
+   const sb=mk('button','s','Sačuvaj');sb.onclick=async()=>{try{await api('account',{site:a.site,action:'edit',until:d.value?Math.floor(new Date(d.value+'T23:59:59').getTime()/1000):0,max_mb:parseInt(mb.value,10)||0,note:nt.value});openEdit='';load()}catch(e){mTell(e.message)}};
+   f.appendChild(sb);td.appendChild(f);er.appendChild(td);t.appendChild(er)}
  });
 }
 async function load(){try{S=await api('state');show(true);render()}catch(e){}}
@@ -131,5 +254,6 @@ $('out').onclick=async()=>{await fetch('/_moba/admin/logout',{method:'POST'});S=
 $('pSave').onclick=async()=>{try{await api('policy',{trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value});
  polTouched=false;$('pMsg').textContent='Sačuvano.';setTimeout(()=>$('pMsg').textContent='',2000);load()}catch(e){$('pMsg').textContent=e.message}};
 $('q').oninput=render;$('onlyAtt').onchange=render;
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S&&view==='home')renderHome()},150)});
 show(false);load();setInterval(()=>{if(!$('app').hidden&&!openEdit)load()},15000);
 </script></body></html>`

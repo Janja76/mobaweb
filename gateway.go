@@ -42,6 +42,7 @@ type Gateway struct {
 	download   string
 	accounts   *Accounts
 	tombs      *Tombstones
+	stats      *Stats
 	adminKey   string
 	loginLimit *rateLimiter
 	base       string // public base URL, e.g. https://gw.example.com
@@ -92,6 +93,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		existing = append(existing, s.Manifest.Site)
 	}
 	g.tombs = openTombstones(cfg.dataDir)
+	g.stats = openStats(cfg.dataDir)
 	if g.accounts, err = openAccounts(cfg.dataDir, existing); err != nil {
 		return nil, err
 	}
@@ -451,6 +453,9 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 	if g.removedNow(site) {
 		writeUnpublished(w)
 		return
+	}
+	if r.Method == http.MethodGet && isPage(urlPath) && g.store.Get(site) != nil {
+		g.stats.Hit(site)
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
 	if err != nil {
