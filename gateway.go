@@ -83,6 +83,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		return nil, err
 	}
 	names, err := openNames(cfg.dataDir)
+	setReservedFile(cfg.dataDir)
 	if err != nil {
 		return nil, err
 	}
