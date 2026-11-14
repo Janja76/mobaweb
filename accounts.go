@@ -61,15 +61,21 @@ type Policy struct {
 	Contact     string `json:"contact"`       // kako korisnik stiže do operatera (prikazuje se u panelu)
 }
 
+const reopenNote = "nalog je ranije obrisan, ponovna objava čeka odobrenje"
+
 type Accounts struct {
 	dir string
 	mu  sync.RWMutex
 	acc map[string]*Account
 	pol Policy
+	// used: every key that ever had an account here. It outlives "Obriši", so a
+	// deleted site that is published again waits for approval instead of
+	// starting a fresh trial.
+	used map[string]int64
 }
 
 func openAccounts(dataDir string, existing []string) (*Accounts, error) {
-	a := &Accounts{dir: dataDir, acc: map[string]*Account{},
+	a := &Accounts{dir: dataDir, acc: map[string]*Account{}, used: map[string]int64{},
 		pol: Policy{Trial: true, TrialDays: 30, TrialMB: 10, GraceDays: 5, TrialsPerIP: 3}}
 	if b, err := os.ReadFile(filepath.Join(dataDir, "policy.json")); err == nil {
 		if err := json.Unmarshal(b, &a.pol); err != nil {
@@ -98,8 +104,24 @@ func openAccounts(dataDir string, existing []string) (*Accounts, error) {
 	default:
 		return nil, err
 	}
+	if b, err := os.ReadFile(a.usedPath()); err == nil {
+		json.Unmarshal(b, &a.used)
+	}
+	grew := false
+	for site, x := range a.acc { // accounts opened before this list existed
+		if a.used[site] == 0 {
+			a.used[site], grew = x.Created, true
+		}
+	}
+	if grew {
+		a.saveUsedLocked()
+	}
 	return a, nil
 }
+
+func (a *Accounts) usedPath() string { return filepath.Join(a.dir, "known-keys.json") }
+
+func (a *Accounts) saveUsedLocked() error { return writeJSONFile(a.usedPath(), a.used) }
 
 func (a *Accounts) saveLocked() error {
 	list := make([]*Account, 0, len(a.acc))
@@ -177,7 +199,11 @@ func (a *Accounts) Open(site, ip string) (Account, error) {
 	}
 	now := time.Now().Unix()
 	x := &Account{Site: site, Created: now, IP: ip}
-	if a.pol.Trial {
+	if a.used[site] != 0 {
+		// this key already had an account that was deleted: no second trial
+		x.Status = accPending
+		x.Note = reopenNote
+	} else if a.pol.Trial {
 		n := 0
 		for _, o := range a.acc {
 			if o.IP == ip && ip != "" && now-o.Created < 30*86400 {
@@ -192,6 +218,10 @@ func (a *Accounts) Open(site, ip string) (Account, error) {
 		x.Status = accPending
 	}
 	a.acc[site] = x
+	if a.used[site] == 0 {
+		a.used[site] = now
+		a.saveUsedLocked()
+	}
 	return *x, a.saveLocked()
 }
 
@@ -456,6 +486,9 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		}
 		err = g.accounts.Update(req.Site, func(x *Account) {
 			x.Status = accActive
+			if x.Note == reopenNote {
+				x.Note = "ranije obrisan, ponovo odobren"
+			}
 			if req.Months == 0 {
 				x.Until = 0
 			} else {

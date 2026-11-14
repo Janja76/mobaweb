@@ -376,6 +376,11 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
 .m .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.m dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}
 .m dt{color:var(--muted)}.m dd{margin:0;white-space:pre-wrap;word-break:break-word}.x{background:none;color:var(--muted);padding:0;font-weight:400}.err{color:#b3261e}ul{padding-left:18px;margin:6px 0}
+dialog.mdl{border:0;border-radius:14px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(30,20,10,.28);font:inherit}
+dialog.mdl::backdrop{background:rgba(30,24,18,.45)}
+dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
+dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
+dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 </style></head><body><main>
 <header><span style="font-size:32px">🤝</span><div><h1 id="prod">Moba</h1><div class="muted" id="sub">…</div></div><a id="support" hidden target="_blank" rel="noopener" style="margin-left:auto;font-size:14px">Pomoć i podrška</a></header>
 <div id="updBox" class="warn" hidden style="margin:-6px 0 18px"></div>
@@ -521,6 +526,17 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 </section>
 </main>
 <script>
+function modal(text,o){o=o||{};return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl';
+ const p=document.createElement('p');p.textContent=text;d.appendChild(p);
+ let inp=null;if(o.input!==undefined){inp=document.createElement('input');inp.type='text';inp.value=o.input;d.appendChild(inp)}
+ const r=document.createElement('div');r.className='mdl-row';
+ const done=v=>{d.close();d.remove();res(v)};
+ if(o.cancel!==false){const c=document.createElement('button');c.className='ghost';c.textContent='Odustani';c.onclick=()=>done(inp?null:false);r.appendChild(c)}
+ const ok=document.createElement('button');ok.textContent=o.ok||'U redu';ok.onclick=()=>done(inp?inp.value:true);r.appendChild(ok);
+ d.appendChild(r);d.addEventListener('cancel',e=>{e.preventDefault();done(inp?null:false)});
+ if(inp)inp.onkeydown=e=>{if(e.key==='Enter')ok.click()};
+ document.body.appendChild(d);d.showModal();(inp||ok).focus();if(inp)inp.select()})}
+const mAsk=(t,ok)=>modal(t,{ok:ok||'Potvrdi'}),mTell=t=>modal(t,{cancel:false}),mText=(t,v)=>modal(t,{input:v,ok:'Sačuvaj'});
 const $=id=>document.getElementById(id);
 function showTab(t){if(!['home','data','msgs'].includes(t))t='home';
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
@@ -581,7 +597,7 @@ async function refresh(){
 }
 $('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';txt(m,'Pakujem i potpisujem…');
  try{const r=await post('/api/publish',{dir:$('dir').value});if(r.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+r.warning)}else txt(m,'Objavljeno: '+r.files+' fajlova.');dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};
-$('unpub').onclick=async()=>{const m=$('pubMsg');if(!confirm('Ukloniti sajt sa mreže?\n\nSajt više neće moći da se otvori, a kopije na kapiji i kod komšija se brišu. Fajlovi, podaci i ime ostaju kod tebe, i sajt možeš ponovo da objaviš kad god želiš.'))return;
+$('unpub').onclick=async()=>{const m=$('pubMsg');if(!await mAsk('Ukloniti sajt sa mreže?\n\nSajt više neće moći da se otvori, a kopije na kapiji i kod komšija se brišu. Fajlovi, podaci i ime ostaju kod tebe, i sajt možeš ponovo da objaviš kad god želiš.','Ukloni sajt'))return;
  try{await post('/api/unpublish',{});m.className='msg';txt(m,'Sajt je uklonjen sa mreže.')}catch(e){m.className='msg err';txt(m,e.message)}refresh()};
 $('pick').onclick=async()=>{const b=$('pick'),m=$('pubMsg');b.disabled=true;m.className='msg muted';txt(m,'Izaberi folder u prozoru koji se otvorio…');
  try{const r=await post('/api/pickdir',{});if(r.dir){$('dir').value=r.dir;dirTouched=true;m.className='msg'+(r.warning?' err':'');txt(m,r.warning?('Pažnja: '+r.warning):'Folder izabran. Klikni Objavi.')}else txt(m,'')}catch(e){m.className='msg err';txt(m,e.message==='Failed to fetch'?'Moba ne odgovara. Proveri crni prozor (da li je zatvoren ili ispisuje grešku).':e.message)}b.disabled=false};
@@ -631,7 +647,7 @@ async function loadColls(){
 function showNewColl(c){$('newColl').hidden=false;$('cName').value=c?c.name:'';$('cName').disabled=!!c;$('cMode').value=c?c.mode:'public';$('cFields').value=c?(c.fields||[]).join(', '):'';txt($('cMsg'),'')}
 $('cCancel').onclick=()=>{$('newColl').hidden=true};
 $('cSave').onclick=async()=>{const m=$('cMsg');const nm0=$('cName').value.trim().toLowerCase();
- if(!$('cName').disabled&&lastScan&&lastScan.scanned&&!lastScan.collections.some(c=>c.name===nm0)&&!confirm('Kolekcija „'+nm0+'“ se ne koristi nigde na sajtu, pa je posetioci neće videti. Napraviti je svejedno?'))return;
+ if(!$('cName').disabled&&lastScan&&lastScan.scanned&&!lastScan.collections.some(c=>c.name===nm0)&&!await mAsk('Kolekcija „'+nm0+'“ se ne koristi nigde na sajtu, pa je posetioci neće videti. Napraviti je svejedno?','Napravi svejedno'))return;
  try{await post('/api/data',{action:'save',name:$('cName').value,mode:$('cMode').value,fields:$('cFields').value.split(',')});
  $('newColl').hidden=true;const nm=$('cName').value.trim().toLowerCase();await loadColls();openColl(nm)}catch(e){m.className='msg err';txt(m,e.message)}};
 function fieldsOf(c,recs){const f=(c.fields||[]).slice();recs.forEach(r=>Object.keys(r.data).forEach(k=>{if(!f.includes(k))f.push(k)}));return f}
@@ -649,7 +665,7 @@ async function openColl(name){curColl=name;editId='';const c=collMeta[name];if(!
   const btn=(label,fn)=>{const b=document.createElement('button');b.className='x';b.textContent=label;b.onclick=fn;a.appendChild(b)};
   if(rec.pending)btn('Odobri',async()=>{await post('/api/data/'+encodeURIComponent(name),{action:'approve',id:rec.id});refreshColl()});
   btn('Izmeni',()=>{editId=rec.id;ed.querySelectorAll('[data-f]').forEach(i=>i.value=rec.data[i.dataset.f]||'');txt($('edSave'),'Sačuvaj izmenu');$('edCancel').hidden=false;$('editor').scrollIntoView({behavior:'smooth',block:'center'})});
-  btn('Obriši',async()=>{if(!confirm('Obrisati ovu stavku?'))return;await post('/api/data/'+encodeURIComponent(name),{action:'delete',id:rec.id});refreshColl()});
+  btn('Obriši',async()=>{if(!await mAsk('Obrisati ovu stavku?','Obriši'))return;await post('/api/data/'+encodeURIComponent(name),{action:'delete',id:rec.id});refreshColl()});
   tr.appendChild(a);t.appendChild(tr)});
  if(c.new)post('/api/data/'+encodeURIComponent(name),{action:'seen_all'}).then(loadColls);
  loadColls();
@@ -659,7 +675,7 @@ $('edCancel').onclick=()=>openColl(curColl);
 $('edSave').onclick=async()=>{const m=$('edMsg');const data={};$('edFields').querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim()!=='')data[i.dataset.f]=i.value});
  try{await post('/api/data/'+encodeURIComponent(curColl),{action:'save',id:editId,data});m.className='msg';txt(m,editId?'Izmena sačuvana, objavljujem…':'Stavka dodata, objavljujem…');const keep=m.textContent;await refreshColl();m.className='msg';txt(m,keep)}catch(e){m.className='msg err';txt(m,e.message)}};
 $('cvEdit').onclick=()=>showNewColl(collMeta[curColl]);
-$('cvDel').onclick=async()=>{if(!confirm('Obrisati kolekciju „'+curColl+'“ sa svim stavkama?'))return;await post('/api/data',{action:'delete',name:curColl});curColl=null;$('collView').hidden=true;loadColls()};
+$('cvDel').onclick=async()=>{if(!await mAsk('Obrisati kolekciju „'+curColl+'“ sa svim stavkama?','Obriši kolekciju'))return;await post('/api/data',{action:'delete',name:curColl});curColl=null;$('collView').hidden=true;loadColls()};
 loadColls();setInterval(loadColls,5000);
 
 // ---------- site scan / proposals ----------
@@ -685,8 +701,8 @@ async function loadScan(){
    else st.appendChild(mk('span','muted',' (adresa je već u HTML-u)'));
   }else if(f.fields.length){
    const nm=mk('input');nm.type='text';nm.value=f.suggest;nm.style.maxWidth='170px';nm.title='ime';st.appendChild(nm);
-   st.appendChild(smallBtn('Poveži kao poruke',async()=>{try{await post('/api/formlink',{key:f.key,target:'_forms/'+nm.value.trim().toLowerCase()});loadScan()}catch(e){alert(e.message)}}));
-   st.appendChild(smallBtn('Poveži kao kolekciju',async()=>{try{await post('/api/formlink',{key:f.key,target:'_data/'+nm.value.trim().toLowerCase(),fields:f.fields});await loadColls();loadScan()}catch(e){alert(e.message)}},true));
+   st.appendChild(smallBtn('Poveži kao poruke',async()=>{try{await post('/api/formlink',{key:f.key,target:'_forms/'+nm.value.trim().toLowerCase()});loadScan()}catch(e){mTell(e.message)}}));
+   st.appendChild(smallBtn('Poveži kao kolekciju',async()=>{try{await post('/api/formlink',{key:f.key,target:'_data/'+nm.value.trim().toLowerCase(),fields:f.fields});await loadColls();loadScan()}catch(e){mTell(e.message)}},true));
    d.appendChild(st);d.appendChild(mk('div','muted hint','Poruke: stižu u tab Poruke (kontakt, pitanja). Kolekcija: privatna tabela sa CSV izvozom (porudžbine, rezervacije). Tvoj HTML se ne menja, a Moba preusmeri formu tek u objavljenoj kopiji.'));fbox.appendChild(d);return
   }
   d.appendChild(st);fbox.appendChild(d)});
@@ -695,7 +711,7 @@ async function loadScan(){
  used.forEach(c=>{const ex=collMeta[c.name];const d=mk('div','prop');
   const head=mk('div','');head.appendChild(mk('b','',c.name));head.appendChild(mk('span','muted',' — '+modeName[c.mode]+(c.fields.length?(' · polja: '+c.fields.join(', ')):' · polja nisu pronađena u kodu')+' · '+c.pages.join(', ')));d.appendChild(head);
   const st=mk('div','row');st.style.marginTop='8px';st.style.flexWrap='wrap';
-  if(!ex){st.appendChild(smallBtn('Napravi kolekciju',async()=>{try{await post('/api/data',{action:'save',name:c.name,mode:c.mode,fields:c.fields});await loadColls();loadScan();openColl(c.name)}catch(e){alert(e.message)}}))}
+  if(!ex){st.appendChild(smallBtn('Napravi kolekciju',async()=>{try{await post('/api/data',{action:'save',name:c.name,mode:c.mode,fields:c.fields});await loadColls();loadScan();openColl(c.name)}catch(e){mTell(e.message)}}))}
   else{const miss=c.fields.filter(x=>!(ex.fields||[]).includes(x));
    if(miss.length)st.appendChild(smallBtn('Dodaj polja: '+miss.join(', '),async()=>{await post('/api/data',{action:'save',name:c.name,mode:ex.mode,fields:(ex.fields||[]).concat(miss)});await loadColls();loadScan()}));
    else st.appendChild(mk('span','ok','✓ Kolekcija postoji'));
@@ -720,8 +736,8 @@ $('nmClose').onclick=()=>{$('newMenu').hidden=true};
 $('nmMan').onclick=()=>{$('newMenu').hidden=true;showNewColl(null)};
 $('nmTpl').onclick=()=>{const l=$('tplList');l.hidden=false;l.textContent='';
  TPL.forEach(t=>{const b=mk('button','tab',t.label);b.title=modeName[t.mode]+': '+t.fields.join(', ');b.onclick=async()=>{
-  let name=t.name;if(collMeta[name]){name=prompt('Kolekcija „'+name+'“ već postoji. Ime nove kolekcije:',name+'2');if(!name)return}
-  try{await post('/api/data',{action:'save',name:name,mode:t.mode,fields:t.fields});$('newMenu').hidden=true;await loadColls();openColl(name.toLowerCase());showSnippet(name.toLowerCase());loadScan()}catch(e){alert(e.message)}};l.appendChild(b)});
+  let name=t.name;if(collMeta[name]){name=await mText('Kolekcija „'+name+'“ već postoji. Ime nove kolekcije:',name+'2');if(!name)return}
+  try{await post('/api/data',{action:'save',name:name,mode:t.mode,fields:t.fields});$('newMenu').hidden=true;await loadColls();openColl(name.toLowerCase());showSnippet(name.toLowerCase());loadScan()}catch(e){mTell(e.message)}};l.appendChild(b)});
  l.appendChild(mk('div','muted hint','Posle pravljenja dobijaš gotov HTML koji nalepiš na sajt.'))};
 function isImg(f){return /slika|foto|image|img/i.test(f)}
 function isLong(f){return /opis|poruk|tekst|napomen|komentar/i.test(f)}
@@ -763,8 +779,8 @@ function renderPreview(r){const box=$('impPrev');box.textContent='';const ex=imp
  wrap.appendChild(t);box.appendChild(wrap);txt($('impGo'),'Uvezi '+r.total+' stavki');$('impGo').hidden=false}
 $('impGo').onclick=async()=>{const m=$('impMsg');const mapping={};$('impPrev').querySelectorAll('select[data-col]').forEach(s=>{mapping[s.dataset.col]=s.value});
  const name=imp.create?$('impName').value.trim().toLowerCase():imp.collection;
- if(imp.create&&lastScan&&lastScan.scanned&&!lastScan.collections.some(c=>c.name===name)&&!confirm('Kolekcija „'+name+'“ se ne koristi na sajtu. Posle uvoza uzmi „HTML za sajt“ da bi se videla. Nastavi?'))return;
- if(!imp.create&&$('impRepl').checked&&!confirm('Obrisati sve postojeće stavke u „'+name+'“ i zameniti ih fajlom?'))return;
+ if(imp.create&&lastScan&&lastScan.scanned&&!lastScan.collections.some(c=>c.name===name)&&!await mAsk('Kolekcija „'+name+'“ se ne koristi na sajtu. Posle uvoza uzmi „HTML za sajt“ da bi se videla. Nastavi?','Nastavi'))return;
+ if(!imp.create&&$('impRepl').checked&&!await mAsk('Obrisati sve postojeće stavke u „'+name+'“ i zameniti ih fajlom?','Zameni stavke'))return;
  $('impGo').disabled=true;m.className='msg muted';txt(m,'Uvozim…');
  try{const r=await post('/api/import',{filename:imp.filename,content:imp.content,collection:name,create:imp.create,mode:$('impMode').value,mapping:mapping,replace:$('impRepl').checked});
   m.className='msg';txt(m,'Uvezeno '+r.imported+' stavki. Objavljujem…');$('impGo').hidden=true;await loadColls();openColl(name);loadScan();setTimeout(()=>{$('impBox').hidden=true},2500)}catch(e){m.className='msg err';txt(m,e.message)}$('impGo').disabled=false};
@@ -778,8 +794,8 @@ $('bkMake').onclick=async()=>{const m=$('bkMsg'),p1=$('bkPass').value,p2=$('bkPa
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();
   m.className='msg';txt(m,'Kopija je preuzeta: '+fn+'. Sačuvaj je van ovog računara (USB, oblak, mejl sebi).');$('bkPass').value='';$('bkPass2').value='';refresh()}
  catch(e){m.className='msg err';txt(m,e.message)}$('bkMake').disabled=false};
-$('rsGo').onclick=()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.className='msg err';txt(m,'Izaberi .moba fajl.');return}
- if(!confirm('Vratiti sajt iz ove kopije? Trenutni podaci ostaju sačuvani sa strane, a Moba se ponovo pokreće.'))return;
+$('rsGo').onclick=async()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.className='msg err';txt(m,'Izaberi .moba fajl.');return}
+ if(!await mAsk('Vratiti sajt iz ove kopije? Trenutni podaci ostaju sačuvani sa strane, a Moba se ponovo pokreće.','Vrati iz kopije'))return;
  const fr=new FileReader();fr.onload=async()=>{m.className='msg muted';txt(m,'Proveravam kopiju…');$('rsGo').disabled=true;
   try{const r=await post('/api/restore',{content:String(fr.result).split(',')[1]||'',password:$('rsPass').value});
    m.className='msg';txt(m,'Kopija sajta '+(r.name||r.site)+' je vraćena. Moba se ponovo pokreće…');

@@ -27,6 +27,11 @@ th{color:var(--muted);font-weight:600;border-top:0}td.act{white-space:nowrap;tex
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#c5c7d6;margin-right:6px}.dot.on{background:var(--ok)}
 tr.edit td{background:#fafbff}
 .pol label{display:flex;gap:8px;align-items:center}
+dialog.mdl{border:0;border-radius:14px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(30,20,10,.28);font:inherit}
+dialog.mdl::backdrop{background:rgba(30,24,18,.45)}
+dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
+dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
+dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 </style></head><body><main>
 
 <div id="login" class="card" style="max-width:440px;margin:80px auto" hidden>
@@ -60,6 +65,17 @@ tr.edit td{background:#fafbff}
 </div>
 </main>
 <script>
+function modal(text,o){o=o||{};return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl';
+ const p=document.createElement('p');p.textContent=text;d.appendChild(p);
+ let inp=null;if(o.input!==undefined){inp=document.createElement('input');inp.type='text';inp.value=o.input;d.appendChild(inp)}
+ const r=document.createElement('div');r.className='mdl-row';
+ const done=v=>{d.close();d.remove();res(v)};
+ if(o.cancel!==false){const c=document.createElement('button');c.className='g';c.textContent='Odustani';c.onclick=()=>done(inp?null:false);r.appendChild(c)}
+ const ok=document.createElement('button');ok.textContent=o.ok||'U redu';ok.onclick=()=>done(inp?inp.value:true);r.appendChild(ok);
+ d.appendChild(r);d.addEventListener('cancel',e=>{e.preventDefault();done(inp?null:false)});
+ if(inp)inp.onkeydown=e=>{if(e.key==='Enter')ok.click()};
+ document.body.appendChild(d);d.showModal();(inp||ok).focus();if(inp)inp.select()})}
+const mAsk=(t,ok)=>modal(t,{ok:ok||'Potvrdi'}),mTell=t=>modal(t,{cancel:false}),mText=(t,v)=>modal(t,{input:v,ok:'Sačuvaj'});
 const $=id=>document.getElementById(id);
 function mk(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 async function api(path,body){const o=body?{method:'POST',headers:{'Content-Type':'application/json','X-Moba-Admin':'1'},body:JSON.stringify(body)}:{};
@@ -91,7 +107,7 @@ function render(){
   tr.appendChild(mk('td','',(a.kb>=1024?(a.kb/1024).toFixed(1)+' MB':a.kb+' KB')+(a.max_mb?' / '+a.max_mb+' MB':'')));
   tr.appendChild(mk('td','',a.note||''));
   const c6=mk('td','act');const btn=(l,cls,fn)=>{const b=mk('button','s '+cls,l);b.onclick=fn;c6.appendChild(b)};
-  const act=async(body,ask)=>{if(ask&&!confirm(ask))return;try{await api('account',Object.assign({site:a.site},body));load()}catch(e){alert(e.message)}};
+  const act=async(body,ask)=>{if(ask&&!await mAsk(ask))return;try{await api('account',Object.assign({site:a.site},body));load()}catch(e){mTell(e.message)}};
   if(a.status==='blocked')btn('Odblokiraj','g',()=>act({action:'unblock'}));
   else{const sel=mk('select');[['','Odobri…'],['1','+ 1 mesec'],['3','+ 3 meseca'],['12','+ 12 meseci'],['0','bez roka']].forEach(o=>{const op=mk('option','',o[1]);op.value=o[0];sel.appendChild(op)});
    sel.onchange=()=>{if(sel.value==='')return;act({action:'approve',months:parseInt(sel.value,10)})};c6.appendChild(sel);
@@ -103,7 +119,7 @@ function render(){
    const d=mk('input');d.type='date';if(a.until){const x=new Date(a.until*1000);d.value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
    const mb=mk('input');mb.type='number';mb.min=0;mb.value=a.max_mb||0;const nt=mk('input');nt.type='text';nt.value=a.note||'';nt.style.flex='1';nt.maxLength=500;nt.placeholder='ime, telefon, da li je platio…';
    f.append(mk('span','muted','Važi do'),d,mk('span','muted','(prazno = bez roka)  Najviše MB'),mb,mk('span','muted','(0 = bez ograničenja)  Napomena'),nt);
-   const sv=mk('button','s','Sačuvaj');sv.onclick=async()=>{try{await api('account',{site:a.site,action:'edit',until:d.value?Math.floor(new Date(d.value+'T23:59:59').getTime()/1000):0,max_mb:parseInt(mb.value,10)||0,note:nt.value});openEdit='';load()}catch(e){alert(e.message)}};
+   const sv=mk('button','s','Sačuvaj');sv.onclick=async()=>{try{await api('account',{site:a.site,action:'edit',until:d.value?Math.floor(new Date(d.value+'T23:59:59').getTime()/1000):0,max_mb:parseInt(mb.value,10)||0,note:nt.value});openEdit='';load()}catch(e){mTell(e.message)}};
    f.appendChild(sv);td.appendChild(f);er.appendChild(td);t.appendChild(er)}
  });
 }
