@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+	"time"
+)
 
 func TestAccountStates(t *testing.T) {
 	now := int64(1_000_000_000)
@@ -44,5 +48,20 @@ func TestAccountStates(t *testing.T) {
 	b, _ := openAccounts(a.dir, nil) // reload
 	if len(b.List()) != 5 {
 		t.Fatalf("not persisted: %d", len(b.List()))
+	}
+}
+
+func TestTombstoneFloor(t *testing.T) {
+	ts := openTombstones(t.TempDir())
+	if ts.Floor("hx") != 0 {
+		t.Fatal("empty floor expected")
+	}
+	before := time.Now().UnixNano()
+	ts.Set("hx")
+	if f := ts.Floor("hx"); f < before {
+		t.Fatalf("floor %d < %d", f, before)
+	}
+	if got := openTombstones(filepath.Dir(ts.path)).Floor("hx"); got != ts.Floor("hx") {
+		t.Fatal("tombstone was not saved")
 	}
 }

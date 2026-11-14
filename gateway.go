@@ -41,6 +41,7 @@ type Gateway struct {
 	latest     string
 	download   string
 	accounts   *Accounts
+	tombs      *Tombstones
 	adminKey   string
 	loginLimit *rateLimiter
 	base       string // public base URL, e.g. https://gw.example.com
@@ -90,6 +91,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	for _, s := range st.List() {
 		existing = append(existing, s.Manifest.Site)
 	}
+	g.tombs = openTombstones(cfg.dataDir)
 	if g.accounts, err = openAccounts(cfg.dataDir, existing); err != nil {
 		return nil, err
 	}
@@ -179,6 +181,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/unpublish" && r.Method == http.MethodPost:
+		g.handleUnpublish(w, r)
+	case p == "/_moba/api/removed":
+		writeJSON(w, map[string]any{"sites": g.removedList()})
 	case p == "/_moba/admin" || strings.HasPrefix(p, "/_moba/admin/"):
 		g.handleAdmin(w, r)
 	case strings.HasPrefix(p, "/_moba/api/account/"):
@@ -442,6 +448,10 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		writeSuspended(w)
 		return
 	}
+	if g.removedNow(site) {
+		writeUnpublished(w)
+		return
+	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
 	if err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -597,6 +607,11 @@ func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if pm.Version <= g.tombs.Floor(pm.Site) {
+		// a copy made before the site was taken down: only a new version brings it back
+		http.Error(w, "sajt je uklonjen sa mreže. Objavi ga ponovo ako želiš da se vrati.", http.StatusGone)
+		return
+	}
 	if code, err := g.checkPublish(pm, g.clientIP(r)); err != nil {
 		log.Printf("objava odbijena za %s: %v", pm.Site, err)
 		http.Error(w, err.Error(), code)
@@ -613,13 +628,7 @@ func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("objavljen %s (verzija %d, %d fajlova)", m.Site, m.Version, len(m.Files))
 	// tell neighbours holding a copy to fetch the new version right away
-	g.mu.RLock()
-	for s := range g.sessions {
-		if s.site != m.Site && s.hasReplica(m.Site) {
-			go s.fc.write(fUpdated, 0, []byte(m.Site))
-		}
-	}
-	g.mu.RUnlock()
+	g.notifyHolders(m.Site)
 	writeJSON(w, map[string]any{"site": m.Site, "version": m.Version, "url": g.siteURL(m.Site)})
 }
 

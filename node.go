@@ -37,6 +37,7 @@ type Settings struct {
 	LastBackup    int64             `json:"last_backup,omitempty"`
 	Gateway       string            `json:"gateway"`
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
+	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
 	LanGateway    bool              `json:"lan_gateway"`
 	LanIP         string            `json:"lan_ip,omitempty"`
 	FormLinks     map[string]string `json:"form_links,omitempty"` // "page.html#2" → "_forms/kontakt" | "_data/porudzbine"
@@ -243,6 +244,7 @@ func (n *Node) publish(dir string, remember bool) (*Manifest, error) {
 		n.settings.SiteDir = abs
 	}
 	n.settings.LastPublished = m.Version
+	n.settings.Unpublished = false
 	n.saveSettings()
 	n.mu.Unlock()
 	n.logf("objavljena nova verzija: %d fajlova, %d KB", len(m.Files), (m.TotalSize()+1023)/1024)
@@ -278,7 +280,10 @@ func (n *Node) uploadOwn() error {
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 500))
 	msg := string(bytes.TrimSpace(b))
 	switch resp.StatusCode {
-	case http.StatusForbidden, http.StatusPaymentRequired, http.StatusRequestEntityTooLarge:
+	case http.StatusForbidden, http.StatusPaymentRequired, http.StatusRequestEntityTooLarge, http.StatusGone:
+		n.mu.Lock()
+		n.publishWarn = msg
+		n.mu.Unlock()
 		return &refusedError{msg: msg}
 	}
 	return fmt.Errorf("kapija: %s", msg)
@@ -670,8 +675,12 @@ func (n *Node) replicateOnce() error {
 		}
 		return nil
 	}
+	dropped := n.dropRemoved()
 	resp, err := n.client.Get(n.gw() + "/_moba/api/catalog")
 	if err != nil {
+		if dropped {
+			n.announce()
+		}
 		return err
 	}
 	defer resp.Body.Close()
@@ -688,7 +697,7 @@ func (n *Node) replicateOnce() error {
 			count++
 		}
 	}
-	changed := false
+	changed := dropped
 	for _, e := range cat {
 		if e.Site == own {
 			continue

@@ -486,9 +486,8 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 			}
 		})
 	case "delete":
-		g.store.Remove(req.Site)
+		g.takeDown(req.Site)
 		g.names.Release(req.Site)
-		os.RemoveAll(g.inboxDir(req.Site))
 		err = g.accounts.Delete(req.Site)
 		g.mu.RLock()
 		if s := g.owners[req.Site]; s != nil {
@@ -504,6 +503,7 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("upravljanje: %s %s", req.Action, req.Site)
+	g.notifyHolders(req.Site) // neighbours drop or re-fetch their copies right away
 	writeJSON(w, map[string]any{"ok": true})
 }
 
