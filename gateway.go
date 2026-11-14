@@ -467,22 +467,36 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 	}
 	g.mu.RUnlock()
 
-	// 1) the owner's own computer
-	if owner != nil {
-		if resp, err := owner.roundTrip(r, body, site, urlPath, false); err == nil {
-			writeResp(w, resp, "owner")
-			return
-		}
-	}
+	// Nothing is served unless the gateway itself accepted a version of the site.
+	// The owner's computer and the neighbours are then only trusted for bytes that
+	// match that signed version — so an owner cannot show a version the gateway
+	// refused (too large, account expired…), and a neighbour cannot alter a page.
 	cached := g.store.Get(site)
-	// 2) a neighbour's replica — accepted only if it matches the signed manifest
-	if cached != nil && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+	if cached != nil && r.Method == http.MethodGet {
+		type source struct {
+			s       *session
+			by      string
+			replica bool
+		}
+		var from []source
+		if owner != nil {
+			from = append(from, source{owner, "owner", false}) // 1) the owner's own computer
+		}
+		for _, h := range shuffle(holders) { // 2) a neighbour's replica
+			from = append(from, source{h, "neighbour:" + h.site, true})
+		}
 		rel, ok := resolvePath(cached.Manifest, urlPath)
-		for _, h := range shuffle(holders) {
-			if !ok || r.Method != http.MethodGet {
+		// ask for the whole file (it has to be checked whole); ranges and
+		// conditional requests are answered here, from the verified bytes
+		up := r.Clone(r.Context())
+		for _, h := range []string{"Range", "If-Range", "If-None-Match", "If-Modified-Since"} {
+			up.Header.Del(h)
+		}
+		for _, src := range from {
+			if !ok {
 				break
 			}
-			resp, err := h.roundTrip(r, nil, site, urlPath, true)
+			resp, err := src.s.roundTrip(up, body, site, urlPath, src.replica)
 			if err != nil {
 				continue
 			}
@@ -493,13 +507,14 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 			}
 			sum := sha256.Sum256(b)
 			if hex.EncodeToString(sum[:]) != cached.Manifest.Files[rel].SHA256 {
-				log.Printf("UPOZORENJE: čvor %s je vratio izmenjen sadržaj za %s/%s", h.site, site, rel)
-				continue
+				if src.replica {
+					log.Printf("UPOZORENJE: čvor %s je vratio izmenjen sadržaj za %s/%s", src.s.site, site, rel)
+				}
+				continue // the owner has a version the gateway has not accepted: serve the accepted one
 			}
 			copyHeaders(w.Header(), resp.Header)
-			w.Header().Set("X-Moba-Served-By", "neighbour:"+h.site)
-			w.WriteHeader(http.StatusOK)
-			w.Write(b)
+			w.Header().Set("X-Moba-Served-By", src.by)
+			http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 			return
 		}
 	}
