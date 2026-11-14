@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+# Builds the mobaweb.rs website in Serbian (root) and English (/en/).
+# Run:  python3 build.py   → writes the .html files next to this script.
+import os, html
+HERE = os.path.dirname(os.path.abspath(__file__))
+YEAR = 2026
+DOMAIN = "mobaweb.rs"
+VER = "0961"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+
+PAGES = {  # key: (sr file, en file)
+    "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
+    "feat": ("mogucnosti.html", "features.html"), "guide": ("uputstvo.html", "guide.html"),
+    "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"),
+}
+NAV = ["home", "how", "feat", "guide", "access"]
+T = {
+ "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Pristup", "terms": "Uslovi korišćenja"},
+        "cta": "Budi online već danas!", "three": "Objavi svoj sajt u tri klika!", "addr": "tvoj-sajt", "menu": "Meni", "top": "Na vrh",
+        "foot": "Moba objavljuje sajt pravo sa tvog računara. Bez zakupa hostinga i bez podešavanja servera.",
+        "f_site": "Sajt", "f_help": "Pomoć", "rights": "Sva prava zadržana.", "contact": "Kontakt i pitanja", "soc": "uskoro"},
+ "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Get access", "terms": "Terms of use"},
+        "cta": "Get online today!", "three": "Publish your site in three clicks!", "addr": "your-site", "menu": "Menu", "top": "Back to top",
+        "foot": "Moba publishes a website straight from your own computer. No hosting plan to rent and no server to set up.",
+        "f_site": "Site", "f_help": "Help", "rights": "All rights reserved.", "contact": "Contact and questions", "soc": "coming soon"},
+}
+I = {  # icons (stroke)
+ "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
+ "pc": '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ "eye": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+ "db": '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+ "cart": '<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+ "link": '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ "bell": '<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',
+ "key": '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',
+ "shop": '<path d="M4 9 5.5 4h13L20 9M4 9v10h16V9M4 9h16M9 19v-6h6v6"/>',
+ "cap": '<path d="m2 9 10-5 10 5-10 5L2 9zM6 11.5V16c2 2 10 2 12 0v-4.5"/>',
+ "code": '<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>',
+ "lock": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ "up": '<path d="M12 19V5M6 11l6-6 6 6"/>', "burger": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+ "gate": '<path d="M5 20V10a7 7 0 0 1 14 0v10M5 20h14"/>',
+}
+def ic(n, extra=""): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"{extra}>{I[n]}</svg>'
+SOC = {  # filled brand-neutral glyphs
+ "Facebook": '<path fill="currentColor" d="M13.5 21v-7.5H16l.5-3h-3V8.6c0-.9.3-1.6 1.7-1.6h1.4V4.3C16.3 4.2 15.4 4 14.3 4 12 4 10.5 5.4 10.5 8v2.500H8v3h2.500V21z"/>',
+ "Instagram": '<rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.7" cy="7.3" r="1.1" fill="currentColor"/>',
+ "YouTube": '<rect x="3" y="6" width="18" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m10.5 9.5 4.5 2.5-4.5 2.500z"/>',
+ "LinkedIn": '<path fill="currentColor" d="M5 9.500h3V19H5zM6.5 5a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.400zM10.5 9.500h2.900v1.300c.5-.9 1.6-1.6 3.1-1.6 2.6 0 3.5 1.6 3.5 4.200V19h-3v-5c0-1.2-.4-2-1.6-2s-1.9.9-1.9 2v5h-3z"/>',
+}
+def social(t):
+    return '<div class="soc">' + "".join(f'<a href="#" aria-label="{n} ({t["soc"]})" title="{n} ({t["soc"]})"><svg viewBox="0 0 24 24" aria-hidden="true">{p}</svg></a>' for n, p in SOC.items()) + '</div>'
+
+def page(lang, key, title, desc, body, hero_canvas=False):
+    t = T[lang]; other = "en" if lang == "sr" else "sr"
+    root = "" if lang == "sr" else "../"          # path to shared files
+    def href(k, l=lang):                           # link from this page to page k in language l
+        f = PAGES[k][0 if l == "sr" else 1]
+        if l == lang: return f
+        return (root + f) if l == "sr" else ("en/" + f)
+    nav = "".join(f'<a href="{href(k)}"{" aria-current=\"page\"" if k == key else ""}>{t["nav"][k]}</a>' for k in NAV)
+    langs = f'<div class="lang" role="group" aria-label="Jezik / Language"><a href="{href(key, "sr")}" lang="sr" hreflang="sr"{" aria-current=\"true\"" if lang == "sr" else ""}>SR</a><a href="{href(key, "en")}" lang="en" hreflang="en"{" aria-current=\"true\"" if lang == "en" else ""}>EN</a></div>'
+    logo = f'<a class="logo" href="{href("home")}"><i>{ic("gate", " style=\"color:#fff\"")}</i>moba</a>'
+    url = f"https://{DOMAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1]
+    alt = f"https://{DOMAIN}/" + ("" if other == "sr" else "en/") + PAGES[key][0 if other == "sr" else 1]
+    return f'''<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
+<link rel="canonical" href="{url}"><link rel="alternate" hreflang="{lang}" href="{url}"><link rel="alternate" hreflang="{other}" href="{alt}">
+<meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f6fe5'/%3E%3Cpath d='M10 24V15a6 6 0 0 1 12 0v9M9 24h14' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{root}moba.css?v={VER}"></head><body>
+<div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span>{social(t)}</div></div>
+<header class="bar"><div class="wrap">{logo}
+ <button class="burger" aria-label="{t["menu"]}" aria-expanded="false">{ic("burger")}</button>
+ <nav class="menu">{nav}{langs}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header>
+<main>
+{body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
+</main>
+<footer><div class="wrap top"><div>{logo}<p>{t["foot"]}</p>{social(t)}</div>
+ <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat"])}</ul></div>
+ <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li></ul></div></div>
+ <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {DOMAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a></span></div></div></footer>
+<button id="up" aria-label="{t["top"]}" title="{t["top"]}">{ic("up")}</button>
+<script src="{root}moba.js?v={VER}" defer></script></body></html>
+'''
+
+def hd(k, h, p="", c=False): return f'<div class="hd{" c" if c else ""}"><span class="k">{k}</span><h2>{h}</h2>{f"<p>{p}</p>" if p else ""}</div>'
+def card(icon, h, p): return f'<div class="card"><div class="ic">{ic(icon)}</div><h3>{h}</h3><p>{p}</p></div>'
+def band(h, p, btn): return f'<section class="band"><div class="wrap"><div class="addr">{{ADDR}}</div><h2>{h}</h2><p>{p}</p><a class="btn" href="{{ACCESS}}">{btn}</a></div></section>'
+def phero(h, p): return f'<section class="page-hero"><div class="wrap"><h1>{h}</h1><p>{p}</p></div></section>'
+def shot(alt): return f'<div class="shot"><div class="chrome"><i></i><i></i><i></i><span>127.0.0.1:7777</span></div><img src="{{ROOT}}img/panel.webp" width="1650" height="960" loading="lazy" alt="{alt}"></div>'
+
+C = {}
+# ------------------------------------------------------------------ HOME
+C["home"] = {
+ "sr": ("Moba: tvoj sajt na internetu, pravo sa tvog računara",
+  "Objavi sajt sa svog računara u tri klika, na adresi tvoj-sajt.mobaweb.rs. Bez zakupa hostinga, bez servera i bez podešavanja.",
+  f'''<section class="hero"><canvas id="net" aria-hidden="true"></canvas><div class="wrap"><div class="txt">
+<div class="pill"><b><em>tvoj-sajt</em>.{DOMAIN}</b>Objavi svoj sajt u tri klika!</div>
+<h1>Tvoj sajt na internetu. Bez hostinga, bez servera, bez muke.</h1>
+<p class="lead">Moba objavljuje folder sa tvog računara kao pravi sajt, sa svojom adresom i HTTPS-om. Trošak je minimalan, podešavanja nema, a sajt radi i kad ti je računar ugašen.</p>
+<div class="cta"><a class="btn" href="{{ACCESS}}">Budi online već danas!</a><a class="btn ghost" href="{{HOW}}">Kako radi</a></div>
+<div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>kapija {DOMAIN}</span><span><i style="background:#8fb8ff"></i>računari u mreži</span><span><i style="background:#6fe0c0"></i>posete sajtovima</span></div>
+</div></div></section>
+<section class="counters" aria-label="Moba u brojevima"><div class="wrap"><div>
+<div class="cnt"><div class="ic">{ic("globe")}</div><div><b data-count="sites">–</b><span>objavljenih sajtova</span></div></div>
+<div class="cnt"><div class="ic">{ic("pc")}</div><div><b data-count="nodes">–</b><span>računara se priključilo mreži</span></div></div>
+<div class="cnt"><div class="ic">{ic("eye")}</div><div><b data-count="views">–</b><span>prikazanih stranica</span></div></div>
+</div></div></section>
+<section class="s"><div class="wrap">{hd("Tri klika", "Od foldera na disku do sajta na internetu", "Ne zakupljuješ hosting, ne koristiš FTP i ne podešavaš ruter. Moba radi i preko običnog kućnog interneta.", True)}
+<div class="g3"><div class="card step"><div class="n">1</div><h3>Izaberi folder sa sajtom</h3><p>Običan folder u kom je index.html. Sajt ostaje kod tebe, na tvom disku.</p></div>
+<div class="card step"><div class="n">2</div><h3>Klikni „Objavi“</h3><p>Moba spakuje sajt, potpiše ga tvojim ključem i pošalje ga u mrežu.</p></div>
+<div class="card step"><div class="n">3</div><h3>Izaberi ime</h3><p>Sajt je odmah na adresi ime.{DOMAIN}, sa HTTPS-om. Ko prvi zauzme ime, njegovo je.</p></div></div></div></section>
+<section class="s alt"><div class="wrap"><div class="g2"><div>{hd("Jedan program", "Sve radiš iz jednog panela na svom računaru")}
+<ul class="ck"><li>Objava sajta i izbor imena</li><li>Poruke sa kontakt formi, šifrovane tvojim ključem</li><li>Ponuda, cenovnik, galerija i porudžbine bez posebne baze</li><li>Rezervna kopija u jednom fajlu pod lozinkom</li></ul>
+<a class="btn line" href="{{FEAT}}">Sve mogućnosti</a></div>{shot("Panel programa Moba sa probnim podacima: adresa sajta, dugme Objavi i izbor imena")}</div></div></section>
+<section class="s"><div class="wrap">{hd("Kome je namenjena", "Za sve kojima treba sajt, a ne još jedan mesečni račun", "", True)}
+<div class="g3">{card("shop", "Male radnje i zanatlije", "Cvećara, frizer, majstor. Sajt sa ponudom i porudžbinama, bez plaćanja klasičnog hostinga.")}{card("cap", "Škole i nastavnici", "Svaki učenik objavi svoj sajt sa svog računara i vidi ga na pravoj adresi, za jedan čas.")}{card("code", "Oni koji prave sajtove", "Statički HTML, CSS i JavaScript, uz forme i podatke bez posebnog servera i baze.")}</div></div></section>
+{band("Budi online već danas!", "Javi se, dobijaš program, biraš folder i objavljuješ. Probni period traje 30 dana.", "Zatraži pristup")}'''),
+ "en": ("Moba: your website online, straight from your own computer",
+  "Publish a website from your own computer in three clicks, at your-site.mobaweb.rs. No hosting plan, no server and nothing to configure.",
+  f'''<section class="hero"><canvas id="net" aria-hidden="true"></canvas><div class="wrap"><div class="txt">
+<div class="pill"><b><em>your-site</em>.{DOMAIN}</b>Publish your site in three clicks!</div>
+<h1>Your website online. No hosting, no server, no hassle.</h1>
+<p class="lead">Moba publishes a folder on your computer as a real website, with its own address and HTTPS. The cost is minimal, there is nothing to configure, and the site stays up when your computer is off.</p>
+<div class="cta"><a class="btn" href="{{ACCESS}}">Get online today!</a><a class="btn ghost" href="{{HOW}}">How it works</a></div>
+<div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>the {DOMAIN} gateway</span><span><i style="background:#8fb8ff"></i>computers in the network</span><span><i style="background:#6fe0c0"></i>visits to sites</span></div>
+</div></div></section>
+<section class="counters" aria-label="Moba in numbers"><div class="wrap"><div>
+<div class="cnt"><div class="ic">{ic("globe")}</div><div><b data-count="sites">–</b><span>published websites</span></div></div>
+<div class="cnt"><div class="ic">{ic("pc")}</div><div><b data-count="nodes">–</b><span>computers have joined the network</span></div></div>
+<div class="cnt"><div class="ic">{ic("eye")}</div><div><b data-count="views">–</b><span>pages shown to visitors</span></div></div>
+</div></div></section>
+<section class="s"><div class="wrap">{hd("Three clicks", "From a folder on your disk to a site on the internet", "You rent no hosting, use no FTP and do not touch your router. Moba works over an ordinary home connection.", True)}
+<div class="g3"><div class="card step"><div class="n">1</div><h3>Choose the site folder</h3><p>A plain folder that contains index.html. The site stays with you, on your own disk.</p></div>
+<div class="card step"><div class="n">2</div><h3>Click “Objavi” (Publish)</h3><p>Moba packs the site, signs it with your key and sends it to the network.</p></div>
+<div class="card step"><div class="n">3</div><h3>Pick a name</h3><p>The site is live at name.{DOMAIN} right away, with HTTPS. Names go to whoever claims them first.</p></div></div></div></section>
+<section class="s alt"><div class="wrap"><div class="g2"><div>{hd("One program", "Everything is done from one panel on your computer")}
+<ul class="ck"><li>Publishing the site and choosing its name</li><li>Messages from contact forms, encrypted with your key</li><li>Products, price lists, galleries and orders without a separate database</li><li>A backup in a single password-protected file</li></ul>
+<a class="btn line" href="{{FEAT}}">All features</a></div>{shot("The Moba panel with sample data: site address, the Publish button and name selection")}</div></div></section>
+<section class="s"><div class="wrap">{hd("Who it is for", "For anyone who needs a website, not another monthly bill", "", True)}
+<div class="g3">{card("shop", "Small shops and trades", "A florist, a hairdresser, a repairman. A site with an offer and orders, without paying for classic hosting.")}{card("cap", "Schools and teachers", "Each pupil publishes a site from their own computer and sees it at a real address within one lesson.")}{card("code", "People who build websites", "Static HTML, CSS and JavaScript, plus forms and data without a separate server or database.")}</div></div></section>
+{band("Get online today!", "Get in touch, receive the program, choose a folder and publish. The trial lasts 30 days.", "Request access")}'''),
+}
+# ------------------------------------------------------------------ HOW
+def flow(a, b, c, n):
+    return f'<div class="flow"><div class="box"><b>{a[0]}</b><span>{a[1]}</span></div><div class="ar">→</div><div class="box g"><b>{b[0]}</b><span>{b[1]}</span></div><div class="ar">→</div><div class="box"><b>{c[0]}</b><span>{c[1]}</span></div></div><div class="flow-n">{n}</div>'
+def faq(items): return "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in items)
+C["how"] = {
+ "sr": ("Kako radi Moba", "Kako sajt sa tvog računara stiže do posetilaca i zašto radi i kad je računar ugašen.",
+  phero("Kako radi", "Tvoj računar objavljuje sajt, kapija ga prikazuje posetiocima, a drugi računari u mreži čuvaju kopiju.") +
+  f'''<section class="s"><div class="wrap">{flow(("Tvoj računar", "Moba spakuje i potpiše sajt"), ("Kapija " + DOMAIN, "daje adresu i HTTPS"), ("Posetioci", "otvaraju običan sajt"), "<b>Komšije.</b> Drugi računari sa Mobom čuvaju kopiju tvog sajta, pa stranice stižu do posetilaca i kad je tvoj računar ugašen.")}</div></section>
+<section class="s alt"><div class="wrap"><div class="g3">{card("gate", "Veza ide od tebe ka kapiji", "Moba sama otvara vezu ka kapiji. Zato ne podešavaš ruter i ne treba ti stalna IP adresa.")}{card("lock", "Svaka verzija je potpisana", "Ključ postoji samo na tvom računaru. Kapija odbacuje svaku stranicu koja se ne poklapa sa potpisom.")}{card("pc", "Komšije čuvaju kopiju", "Tvoj računar čuva tuđe sajtove, a tuđi čuvaju tvoj. Koliko prostora daješ, biraš sam.")}</div></div></section>
+<section class="s"><div class="wrap">{hd("Zašto „moba“", "Stari običaj, nova mreža", "Kad neko zida kuću ili kosi livadu, komšije dođu da pomognu. Sutra on pomaže njima. Tako radi i ova mreža.")}</div></section>
+<section class="s alt"><div class="wrap">{hd("Pitanja", "Šta ljudi najčešće pitaju")}{faq([
+ ("Šta ako mi je računar ugašen?", "Sajt i dalje radi. Stranice šalje neki od računara koji čuvaju tvoju kopiju, a ako su i oni ugašeni, šalje ih kapija. Poruke sa formi čekaju te šifrovane i stižu čim upališ računar."),
+ ("Može li neko da izmeni moj sajt dok ga čuva?", "Ne može neprimećeno. Svaka verzija je potpisana ključem koji postoji samo na tvom računaru, a kapija proverava svaku stranicu pre nego što je pošalje posetiocu."),
+ ("Da li Google vidi ovakav sajt?", "Vidi ga kao svaki drugi. Posetilac i pretraživač dobijaju običnu stranicu preko HTTPS-a, bez instaliranja ičega."),
+ ("Šta moj računar čuva za druge?", "Samo javne stranice tuđih sajtova, u prostoru koji sam odrediš. Tuđe poruke i privatni podaci ne stižu do tebe. Čuvanje možeš da isključiš jednim klikom."),
+ ("Koje sajtove Moba može da objavi?", "Statičke: HTML, CSS, JavaScript i slike. Forme i podaci su ugrađeni. Sajtovi kojima treba PHP ili sopstvena baza na serveru nisu za Mobu."),
+ ("Šta ako izgubim računar?", "Zato postoji rezervna kopija. U njoj je ključ sajta, pa na novom računaru nastavljaš pod istim imenom. Bez kopije ime ne može da se povrati, pa je napravi čim objaviš sajt.")])}</div></section>
+{band("Budi online već danas!", "Probni period traje 30 dana, za sajt do 10 MB.", "Zatraži pristup")}'''),
+ "en": ("How Moba works", "How a site on your own computer reaches visitors, and why it stays up when the computer is off.",
+  phero("How it works", "Your computer publishes the site, the gateway shows it to visitors, and other computers in the network keep a copy.") +
+  f'''<section class="s"><div class="wrap">{flow(("Your computer", "Moba packs and signs the site"), ("The " + DOMAIN + " gateway", "provides the address and HTTPS"), ("Visitors", "open an ordinary website"), "<b>Neighbours.</b> Other computers running Moba keep a copy of your site, so pages reach visitors even when your computer is off.")}</div></section>
+<section class="s alt"><div class="wrap"><div class="g3">{card("gate", "The connection goes from you to the gateway", "Moba opens the connection to the gateway by itself. You do not configure your router and you do not need a fixed IP address.")}{card("lock", "Every version is signed", "The key exists only on your computer. The gateway rejects any page that does not match the signature.")}{card("pc", "Neighbours keep a copy", "Your computer keeps other people's sites and theirs keep yours. You decide how much space you give.")}</div></div></section>
+<section class="s"><div class="wrap">{hd("Why “moba”", "An old custom, a new network", "In Serbian villages, a moba is when neighbours come to help someone build a house or mow a meadow. The next day he helps them. This network works the same way.")}</div></section>
+<section class="s alt"><div class="wrap">{hd("Questions", "What people ask most often")}{faq([
+ ("What if my computer is switched off?", "The site keeps working. Pages are sent by one of the computers that keep your copy, and if those are off too, by the gateway. Form messages wait for you encrypted and arrive as soon as you switch the computer on."),
+ ("Can someone change my site while keeping it?", "Not without being caught. Every version is signed with a key that exists only on your computer, and the gateway checks each page before sending it to a visitor."),
+ ("Does Google see a site like this?", "Like any other site. Visitors and search engines get an ordinary page over HTTPS, with nothing to install."),
+ ("What does my computer keep for others?", "Only the public pages of other sites, within the space you set. Other people's messages and private data never reach you. You can turn this off with one click."),
+ ("Which sites can Moba publish?", "Static ones: HTML, CSS, JavaScript and images. Forms and data are built in. Sites that need PHP or their own server-side database are not a fit for Moba."),
+ ("What if I lose my computer?", "That is what the backup is for. It holds the site key, so you continue under the same name on a new computer. Without a backup the name cannot be recovered, so make one as soon as you publish.")])}</div></section>
+{band("Get online today!", "The trial lasts 30 days, for a site of up to 10 MB.", "Request access")}'''),
+}
+# ------------------------------------------------------------------ FEATURES
+C["feat"] = {
+ "sr": ("Mogućnosti Mobe", "Kontakt forme, podaci za sajt, porudžbine, obaveštenja i rezervna kopija, sve u jednom programu.",
+  phero("Mogućnosti", "Sve što malom sajtu treba, u jednom programu. Ništa od ovoga ne tražiš od trećih servisa.") +
+  f'''<section class="s"><div class="wrap"><div class="g3">{card("mail", "Kontakt forme", "Poruke stižu šifrovane tvojim ključem. Kapija ih čuva dok ti je računar ugašen, a ne može da ih pročita.")}{card("db", "Podaci za sajt", "Proizvodi, cenovnik, galerija, recenzije. Uređuješ ih u panelu, a sajt ih prikazuje i kad si ugašen.")}{card("cart", "Porudžbine i rezervacije", "Posetioci ih šalju formom, a ti ih vidiš u tabeli i izvoziš u Excel.")}{card("link", "Postojeće forme rade odmah", "Moba pročita tvoj sajt, pronađe forme i poveže ih jednim klikom. Tvoj HTML se ne menja.")}{card("bell", "Obaveštenje kad stigne poruka", "Pored sata na računaru i mejlom, ako ga uključiš.")}{card("key", "Rezervna kopija", "Jedan fajl pod lozinkom, sa ključem, podacima i porukama. Sa njim seliš sajt na drugi računar za minut.")}</div></div></section>
+<section class="s alt"><div class="wrap"><div class="g2">{shot("Panel programa Moba sa probnim podacima")}<div>{hd("Panel", "Ovako izgleda Moba na tvom računaru", "Panel se otvara u pretraživaču i vidiš ga samo ti. Na slici su probni podaci.")}
+<ul class="ck"><li>Adresa sajta i stanje objave na vrhu</li><li>Tabovi za podatke i za poruke sa sajta</li><li>Uvoz iz Excel, CSV i JSON fajlova</li><li>Jedan klik za uklanjanje sajta sa mreže</li></ul><a class="btn line" href="{{GUIDE}}">Pročitaj uputstvo</a></div></div></div></section>
+{band("Budi online već danas!", "Javi se, dobijaš program, biraš folder i objavljuješ.", "Zatraži pristup")}'''),
+ "en": ("Moba features", "Contact forms, site data, orders, notifications and backup, all in one program.",
+  phero("Features", "Everything a small site needs, in one program. None of it depends on third-party services.") +
+  f'''<section class="s"><div class="wrap"><div class="g3">{card("mail", "Contact forms", "Messages arrive encrypted with your key. The gateway holds them while your computer is off and cannot read them.")}{card("db", "Site data", "Products, price lists, galleries, reviews. You edit them in the panel and the site shows them even when you are offline.")}{card("cart", "Orders and bookings", "Visitors send them through a form; you see them in a table and export them to Excel.")}{card("link", "Existing forms work right away", "Moba reads your site, finds its forms and connects them with one click. Your HTML is not changed.")}{card("bell", "A notice when a message arrives", "Next to the clock on your computer, and by email if you turn it on.")}{card("key", "Backup", "One password-protected file with the key, data and messages. It moves your site to another computer in a minute.")}</div></div></section>
+<section class="s alt"><div class="wrap"><div class="g2">{shot("The Moba panel with sample data")}<div>{hd("The panel", "This is Moba on your computer", "The panel opens in your browser and only you can see it. The picture shows sample data. The panel is currently in Serbian.")}
+<ul class="ck"><li>Site address and publishing status at the top</li><li>Tabs for data and for messages from the site</li><li>Import from Excel, CSV and JSON files</li><li>One click to take the site off the network</li></ul><a class="btn line" href="{{GUIDE}}">Read the guide</a></div></div></div></section>
+{band("Get online today!", "Get in touch, receive the program, choose a folder and publish.", "Request access")}'''),
+}
+# ------------------------------------------------------------------ GUIDE
+FORM = html.escape('''<form action="_forms/kontakt" method="post">
+  <input name="ime" required>
+  <input name="email" type="email">
+  <textarea name="poruka"></textarea>
+  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button>Pošalji</button>
+</form>''')
+DATA = html.escape('''<div id="ponuda"></div>
+<script>
+fetch('_data/proizvodi').then(r => r.json()).then(items => {
+  items.forEach(p => {
+    const d = document.createElement('div');
+    d.textContent = p.naziv + ', ' + p.cena + ' din';
+    document.getElementById('ponuda').appendChild(d);
+  });
+});
+</script>''')
+C["guide"] = {
+ "sr": ("Uputstvo za Mobu", "Od foldera na disku do sajta sa formom i ponudom, korak po korak.",
+  phero("Uputstvo", "Od foldera na disku do sajta sa formom i ponudom.") + f'''<section class="s"><div class="wrap"><div class="prose">
+<h2>Objavi sajt</h2><ol><li>Pokreni Mobu. Panel se otvara na adresi <code>http://127.0.0.1:7777</code>, a vidiš ga samo ti.</li><li>Na tabu „Početna“ klikni „Izaberi…“ i pokaži folder u kom je <code>index.html</code>.</li><li>Klikni „Objavi“. Posle svake izmene sajta klikni ponovo.</li><li>U kartici „Ime sajta“ upiši ime (mala slova, cifre i crtica) i klikni „Zauzmi“.</li></ol>
+<p>Moba radi dok je ikonica pored sata. Desni klik na nju nudi „Pokreni sa Windowsom“, pa se sama pali kad upališ računar.</p>
+<h2>Kontakt forma</h2><p>Ako sajt već ima formu, otvori tab „Podaci“. U kartici „Predlozi sa sajta“ Moba je pokaže sa svim poljima, a ti klikneš „Poveži kao poruke“. HTML ne menjaš. Poruke stižu u tab „Poruke i mejl“.</p><p>Za novu formu dovoljno je ovo:</p><pre><code>{FORM}</code></pre>
+<p>Skriveno polje <code>_gotcha</code> zaustavlja robote. Poruke su šifrovane tvojim ključem i čekaju te i kad je računar ugašen.</p>
+<h2>Podaci: ponuda, cenovnik, recenzije</h2><p>U tabu „Podaci“ klikni „Nova kolekcija“ i izaberi šablon (Proizvodi, Galerija, Cenovnik, Recenzije, Porudžbine) ili uvezi Excel, CSV ili JSON fajl. Dugme „HTML za sajt“ daje gotov kod koji nalepiš na stranicu.</p>
+<ul><li><b>Javno.</b> Uređuješ ti, vide svi. Za ponudu i cenovnik.</li><li><b>Privatno.</b> Posetioci šalju, vidiš samo ti. Za porudžbine i rezervacije.</li><li><b>Uz odobrenje.</b> Posetioci šalju, a na sajtu se pojavi kad odobriš. Za recenzije.</li></ul><pre><code>{DATA}</code></pre><p>Svaka izmena podataka objavi se sama za par sekundi.</p>
+<h2>Obaveštenje mejlom</h2><p>U tabu „Poruke i mejl“ upiši podatke svog mejl naloga i uključi obaveštenje. Za Gmail: server <code>smtp.gmail.com</code>, port 587, a umesto lozinke „App password“ iz Google naloga.</p>
+<h2>Rezervna kopija</h2><p>Na dnu „Početne“ upiši lozinku i klikni „Preuzmi rezervnu kopiju“. Dobijaš jedan fajl sa ključem sajta, podacima i porukama. Čuvaj ga van računara, na USB-u ili u oblaku.</p>
+<p class="note">Ključ postoji samo na tvom računaru. Bez rezervne kopije niko ne može da vrati ime sajta ako računar otkaže, a zaboravljena lozinka kopije ne može da se povrati.</p>
+<h2>Uklanjanje sajta</h2><p>Dugme „Ukloni sajt sa mreže“ na „Početnoj“ briše kopije na kapiji i kod komšija. Fajlovi, podaci i ime ostaju kod tebe, pa sajt možeš ponovo da objaviš.</p>
+<h2>Na šta da paziš u sajtu</h2><ul><li>Folder mora da ima <code>index.html</code>.</li><li>Folder <code>_data</code> je rezervisan za podatke iz panela.</li><li>Tekst koji šalju posetioci prikazuj sa <code>textContent</code>, ne sa <code>innerHTML</code>.</li><li>U probnom periodu sajt može da ima do 10 MB.</li></ul>
+</div></div></section>'''),
+ "en": ("Moba guide", "From a folder on your disk to a site with a form and a product list, step by step.",
+  phero("Guide", "From a folder on your disk to a site with a form and a product list. The program's panel is currently in Serbian, so its labels are quoted as they appear.") + f'''<section class="s"><div class="wrap"><div class="prose">
+<h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the “Početna” (Home) tab click “Izaberi…” and select the folder that contains <code>index.html</code>.</li><li>Click “Objavi” (Publish). Click it again after every change to the site.</li><li>In the “Ime sajta” (Site name) card type a name (lowercase letters, digits and hyphens) and click “Zauzmi” (Claim).</li></ol>
+<p>Moba is running while its icon is next to the clock. Right-click it and choose “Pokreni sa Windowsom” to start it together with Windows.</p>
+<h2>Contact form</h2><p>If the site already has a form, open the “Podaci” (Data) tab. The “Predlozi sa sajta” card lists it with all its fields; click “Poveži kao poruke”. You do not change the HTML. Messages arrive in the “Poruke i mejl” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM}</code></pre>
+<p>The hidden <code>_gotcha</code> field stops robots. Messages are encrypted with your key and wait for you while the computer is off.</p>
+<h2>Data: products, price lists, reviews</h2><p>On the “Podaci” tab click “Nova kolekcija” (New collection) and choose a template, or import an Excel, CSV or JSON file. The “HTML za sajt” button gives ready-made code to paste into a page.</p>
+<ul><li><b>Public.</b> You edit, everyone sees. For products and price lists.</li><li><b>Private.</b> Visitors send, only you see. For orders and bookings.</li><li><b>Moderated.</b> Visitors send, and it appears on the site once you approve. For reviews.</li></ul><pre><code>{DATA}</code></pre><p>Every change to the data is published by itself within a few seconds.</p>
+<h2>Email notification</h2><p>On the “Poruke i mejl” tab enter your mail account details and turn the notification on. For Gmail: server <code>smtp.gmail.com</code>, port 587, and an “App password” from your Google account instead of your password.</p>
+<h2>Backup</h2><p>At the bottom of “Početna” type a password and click “Preuzmi rezervnu kopiju”. You get one file with the site key, data and messages. Keep it away from the computer, on a USB stick or in the cloud.</p>
+<p class="note">The key exists only on your computer. Without a backup nobody can restore the site name if the computer fails, and a forgotten backup password cannot be recovered.</p>
+<h2>Taking the site down</h2><p>The “Ukloni sajt sa mreže” button on “Početna” deletes the copies on the gateway and on neighbours. Your files, data and name stay with you, so you can publish again.</p>
+<h2>Things to watch in your site</h2><ul><li>The folder must contain <code>index.html</code>.</li><li>The <code>_data</code> folder is reserved for data from the panel.</li><li>Show text sent by visitors with <code>textContent</code>, not <code>innerHTML</code>.</li><li>During the trial a site can be up to 10 MB.</li></ul>
+</div></div></section>'''),
+}
+# ------------------------------------------------------------------ ACCESS + CONTACT
+def form(l):
+    s = l == "sr"
+    return f'''<form class="form" id="cf"><h3 style="margin-bottom:18px">{"Pošalji zahtev ili pitanje" if s else "Send a request or a question"}</h3>
+<label>{"Šta ti treba" if s else "What do you need"}<select name="kind"><option value="access">{"Želim pristup Mobi" if s else "I want access to Moba"}</option><option value="question">{"Imam pitanje" if s else "I have a question"}</option></select></label>
+<label>{"Ime" if s else "Name"}<input name="name" maxlength="100" autocomplete="name" required></label>
+<label>{"Mejl ili telefon" if s else "Email or phone"} <small>{"(da možemo da ti odgovorimo)" if s else "(so that we can reply)"}</small><input name="contact" maxlength="200" required></label>
+<label>{"Željeno ime sajta" if s else "Wanted site name"} <small>{"(nije obavezno)" if s else "(optional)"}</small><input name="site" maxlength="60" placeholder="{"npr. cvecara-latica" if s else "e.g. my-flower-shop"}"></label>
+<label>{"Poruka" if s else "Message"}<textarea name="message" maxlength="3000" placeholder="{"Kakav sajt želiš da objaviš ili šta te zanima" if s else "What kind of site you want to publish, or what you would like to know"}"></textarea></label>
+<label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+<button class="btn" type="submit">{"Pošalji" if s else "Send"}</button><div class="msg" role="status"></div></form>'''
+C["access"] = {
+ "sr": ("Pristup Mobi", "Zatraži pristup programu Moba ili postavi pitanje. Probni period traje 30 dana.",
+  phero("Pristup", "Moba je u probnom radu, pa se program za sada ne preuzima sa sajta. Pošalji zahtev i dobijaš ga lično.") + f'''<section class="s" id="forma"><div class="wrap"><div class="g2" style="align-items:start"><div class="prose">
+<h2>Kako do programa</h2><ol><li>Pošalji zahtev preko forme i reci kakav sajt želiš da objaviš.</li><li>Dobijaš program za Windows. Instalacije nema: fajl sačuvaš i pokreneš.</li><li>Prvom objavom počinje probni period.</li></ol>
+<h2>Probni period</h2><ul><li>Traje 30 dana, za sajt do 10 MB.</li><li>Po isteku sajt radi još 5 dana, a zatim se gasi dok se pristup ne produži.</li><li>Ime sajta i podaci ostaju tvoji i posle isteka.</li></ul>
+<h2>Prvo pokretanje</h2><ol><li>Sačuvaj fajl u folder u kom će ostati, na primer <code>Dokumenti\\Moba</code>, i pokreni ga duplim klikom.</li><li>Pored sata se pojavi ikonica Mobe, a u pretraživaču panel.</li><li>Klikni „Izaberi…“, pokaži folder sa sajtom i klikni „Objavi“.</li><li>Upiši ime sajta i klikni „Zauzmi“.</li><li>Napravi rezervnu kopiju i sačuvaj je van računara.</li></ol>
+<p class="note">Windows može da prikaže „Windows protected your PC“, jer program još nema digitalni potpis. Klikni „More info“, pa „Run anyway“.</p>
+<p>Detaljnije, sa formama i podacima: <a href="{{GUIDE}}">uputstvo</a>.</p></div>{form("sr")}</div></div></section>'''),
+ "en": ("Get access to Moba", "Request access to the Moba program or ask a question. The trial lasts 30 days.",
+  phero("Get access", "Moba is in a trial run, so the program cannot be downloaded from the site yet. Send a request and you will receive it personally.") + f'''<section class="s" id="forma"><div class="wrap"><div class="g2" style="align-items:start"><div class="prose">
+<h2>How to get the program</h2><ol><li>Send a request through the form and say what kind of site you want to publish.</li><li>You receive the program for Windows. There is no installation: save the file and run it.</li><li>The trial starts with your first publication.</li></ol>
+<h2>The trial</h2><ul><li>It lasts 30 days, for a site of up to 10 MB.</li><li>After it ends the site stays up for 5 more days and is then switched off until access is extended.</li><li>The site name and your data remain yours after it ends.</li></ul>
+<h2>First run</h2><ol><li>Save the file in a folder where it will stay, for example <code>Documents\\Moba</code>, and double-click it.</li><li>The Moba icon appears next to the clock and the panel opens in your browser.</li><li>Click “Izaberi…”, select the site folder and click “Objavi”.</li><li>Type a site name and click “Zauzmi”.</li><li>Make a backup and keep it away from the computer.</li></ol>
+<p class="note">Windows may show “Windows protected your PC” because the program has no digital signature yet. Click “More info”, then “Run anyway”.</p>
+<p>More detail, with forms and data: the <a href="{{GUIDE}}">guide</a>.</p></div>{form("en")}</div></div></section>'''),
+}
+C["terms"] = {
+ "sr": ("Uslovi korišćenja", "Uslovi korišćenja servisa mobaweb.rs su u pripremi.",
+  '<section class="soon"><div class="wrap"><span class="tag">U pripremi</span><h1>Uslovi korišćenja</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">Uslovi korišćenja i politika privatnosti su u pripremi i biće objavljeni na ovoj stranici.</p><a class="btn" href="{ACCESS}?k=q#forma">Imaš pitanje? Piši nam</a></div></section>'),
+ "en": ("Terms of use", "The terms of use of the mobaweb.rs service are being prepared.",
+  '<section class="soon"><div class="wrap"><span class="tag">Coming soon</span><h1>Terms of use</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">The terms of use and the privacy policy are being prepared and will be published on this page.</p><a class="btn" href="{ACCESS}?k=q#forma">Have a question? Write to us</a></div></section>'),
+}
+
+os.makedirs(os.path.join(HERE, "en"), exist_ok=True)
+for key in PAGES:
+    for lang in ("sr", "en"):
+        title, desc, body = C[key][lang]
+        out = os.path.join(HERE, "" if lang == "sr" else "en", PAGES[key][0 if lang == "sr" else 1])
+        open(out, "w", encoding="utf-8").write(page(lang, key, title, desc, body))
+# the old download page now leads to "Pristup"
+os.makedirs(os.path.join(HERE, "preuzmi"), exist_ok=True)
+open(os.path.join(HERE, "preuzmi", "index.html"), "w").write('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../pristup.html"><link rel="canonical" href="../pristup.html"><title>Pristup</title><a href="../pristup.html">Pristup</a>')
+print("ok")

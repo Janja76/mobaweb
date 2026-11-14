@@ -30,23 +30,26 @@ import (
 //   the signed manifest);  else its own cache.
 
 type Gateway struct {
-	store      *Store
-	names      *NameRegistry
-	baseMu     sync.RWMutex
-	block      *Blocklist
-	formLimit  *rateLimiter
-	dataDir    string
-	trustProxy bool
-	minProto   int
-	latest     string
-	download   string
-	accounts   *Accounts
-	tombs      *Tombstones
-	stats      *Stats
-	adminKey   string
-	loginLimit *rateLimiter
-	base       string // public base URL, e.g. https://gw.example.com
-	domain     string // optional: sites served as <site>.<domain>
+	store        *Store
+	names        *NameRegistry
+	baseMu       sync.RWMutex
+	block        *Blocklist
+	formLimit    *rateLimiter
+	dataDir      string
+	trustProxy   bool
+	minProto     int
+	latest       string
+	download     string
+	accounts     *Accounts
+	tombs        *Tombstones
+	stats        *Stats
+	totals       *Totals
+	contacts     *Contacts
+	contactLimit *rateLimiter
+	adminKey     string
+	loginLimit   *rateLimiter
+	base         string // public base URL, e.g. https://gw.example.com
+	domain       string // optional: sites served as <site>.<domain>
 
 	mu       sync.RWMutex
 	owners   map[string]*session   // site → owner's session
@@ -94,8 +97,14 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	}
 	g.tombs = openTombstones(cfg.dataDir)
 	g.stats = openStats(cfg.dataDir)
+	g.totals = openTotals(cfg.dataDir, g.stats)
+	g.contacts = openContacts(cfg.dataDir)
+	g.contactLimit = newRateLimiter(5, time.Hour)
 	if g.accounts, err = openAccounts(cfg.dataDir, existing); err != nil {
 		return nil, err
+	}
+	for _, x := range g.accounts.List() { // computers that joined before the counter existed
+		g.totals.Seen(x.Site)
 	}
 	if g.adminKey, err = loadAdminKey(cfg.dataDir); err != nil {
 		return nil, err
@@ -215,7 +224,13 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.NotFound(w, r)
-	case p == "/" || p == "/_moba/" || p == "/_moba":
+	case p == "/_moba/api/public":
+		g.handlePublic(w)
+	case p == "/_moba/api/contact" && r.Method == http.MethodPost:
+		g.handleContact(w, r)
+	case p == "/" || ((p == "/_moba/" || p == "/_moba") && g.domain == ""):
+		// The status page is for a gateway run by hand (testing at home). On a real
+		// domain the public website lives at "/" and shows its own counters.
 		g.handleStatus(w, r)
 	case strings.HasPrefix(p, "/s/"):
 		rest := strings.TrimPrefix(p, "/s/")
@@ -331,6 +346,7 @@ func (g *Gateway) register(s *session) {
 	}
 	g.owners[s.site] = s
 	g.sessions[s] = struct{}{}
+	g.totals.Seen(s.site)
 }
 
 func (g *Gateway) unregister(s *session) {
@@ -456,6 +472,7 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 	}
 	if r.Method == http.MethodGet && isPage(urlPath) && g.store.Get(site) != nil {
 		g.stats.Hit(site)
+		g.totals.View()
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
 	if err != nil {
@@ -530,10 +547,9 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if !siteIDRe.MatchString(site) {
-		// Not a registered name and not a site ID: this site does not exist.
-		w.WriteHeader(http.StatusNotFound)
-		fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Ne postoji</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;color:#333"><h1>Ovaj sajt ne postoji</h1><p>Na ovoj kapiji nema sajta sa tim imenom.</p>`)
+	if _, known := g.accounts.Get(site); !siteIDRe.MatchString(site) || !known {
+		// Not a registered name, or an ID this gateway has never seen.
+		g.writeNoSuchSite(w, site)
 		return
 	}
 	// The site exists but nobody can serve it right now. 503 + Retry-After tells
