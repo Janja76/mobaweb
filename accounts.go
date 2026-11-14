@@ -415,6 +415,8 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminAccount(w, r)
 		case "/policy":
 			g.adminPolicy(w, r)
+		case "/contact":
+			g.adminContact(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -455,7 +457,8 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 	}
 	nodes := len(g.sessions)
 	g.mu.RUnlock()
-	writeJSON(w, map[string]any{"views": views, "accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase()})
+	tv, tn := g.totals.Get()
+	writeJSON(w, map[string]any{"contacts": g.contacts.List(), "total_views": tv, "total_nodes": tn, "views": views, "accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase()})
 }
 
 func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {

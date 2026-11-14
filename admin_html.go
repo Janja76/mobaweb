@@ -55,6 +55,7 @@ details.tv table{margin-top:8px}details.tv td,details.tv th{padding:4px 8px;font
 .bars .trk{height:12px;border-radius:4px;background:var(--grid)}.bars .trk i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--series);min-width:2px}
 .bars .trk i.z{background:none;min-width:0}
 .bars .val{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.msg{border-top:1px solid var(--line);padding:14px 0}.msg:first-child{border-top:0;padding-top:0}.msg.new .who{font-weight:700}.msg .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.msg .hd .sp{margin-left:auto}.msg p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2)}.msg .ct{font-size:14px;color:var(--ink2);overflow-wrap:anywhere}
 .empty{color:var(--muted);font-size:14px;padding:18px 0}
 .due{list-style:none;margin:0;padding:0}.due li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.due li:first-child{border-top:0}
 .due .when{margin-left:auto;color:var(--muted);text-align:right}.due li>span:first-child{overflow-wrap:anywhere}
@@ -93,6 +94,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Pregled</button>
   <button data-v="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>Sajtovi<span class="cnt" id="navAtt" hidden></span></button>
   <button data-v="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pravila</button>
+  <button data-v="msgs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Poruke<span class="cnt" id="navMsg" hidden></span></button>
  </nav>
  <div class="foot"><span id="base"></span><button id="out">Odjavi se</button></div>
 </aside>
@@ -117,6 +119,10 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 
 <section id="v-sites" hidden>
  <div class="card"><div style="overflow-x:auto"><table id="tbl"></table></div></div>
+</section>
+
+<section id="v-msgs" hidden>
+ <div class="card"><header><h2>Poruke sa sajta</h2><span class="sub">zahtevi za pristup i pitanja iz kontakt forme</span></header><div id="msgs"></div></div>
 </section>
 
 <section id="v-rules" hidden>
@@ -159,9 +165,9 @@ const dayLabel=d=>{const p=d.split('-');return parseInt(p[2],10)+'. '+parseInt(p
 const stName={ok:'Aktivan',trial:'Probni',grace:'Ističe: poček',suspended:'Ugašen',pending:'Čeka odobrenje',blocked:'Blokiran'};
 const ICON={globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',pc:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',bell:'<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',disk:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'};
 let S=null,polTouched=false,openEdit='',view='home';
-const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila'};
+const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila',msgs:'Poruke'};
 function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- ['home','sites','rules'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render()}
+ ['home','sites','rules','msgs'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('.pol input').forEach(i=>i.addEventListener('input',()=>polTouched=true));
 function badge(a){const k=kind(a);return mk('span','b '+k,stName[k]||k)}
@@ -198,7 +204,7 @@ function renderHome(){
  const A=S.accounts,cnt=f=>A.filter(f).length,V=S.views||[];
  const today=V.length?V[V.length-1].n:0,kb=A.reduce((s,a)=>s+(a.kb||0),0),att=cnt(attention);
  const k=$('kpis');k.textContent='';
- k.append(kpi('globe',nf(A.length),'Sajtova'),kpi('pc',nf(S.nodes),'Povezanih računara'),kpi('bell',nf(att),'Traži pažnju',att>0),kpi('eye',nf(today),'Prikaza danas'),kpi('disk',kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB','Zauzeto na kapiji'));
+ k.append(kpi('globe',nf(A.length),'Sajtova'),kpi('pc',nf(S.nodes),'Povezanih računara · ukupno '+nf(S.total_nodes||0)),kpi('bell',nf(att),'Traži pažnju',att>0),kpi('eye',nf(today),'Prikaza danas · ukupno '+nf(S.total_views||0)),kpi('disk',kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB','Zauzeto na kapiji'));
  const tot=V.reduce((s,d)=>s+d.n,0);$('vTot').textContent='ukupno '+nf(tot);
  if(V.length>1)linePlot($('vPlot'),V);
  const tb=mk('table');const hr=mk('tr');hr.append(mk('th','','Dan'),mk('th','','Prikaza'));tb.appendChild(hr);V.slice().reverse().forEach(d=>{const tr=mk('tr');tr.append(mk('td','',dayLabel(d.day)),mk('td','num',nf(d.n)));tb.appendChild(tr)});$('vTable').textContent='';$('vTable').appendChild(tb);
@@ -215,6 +221,14 @@ function render(){
  $('upd').textContent='osveženo '+new Date().toLocaleTimeString('sr-RS',{hour:'2-digit',minute:'2-digit'});
  const att=S.accounts.filter(attention).length;$('navAtt').hidden=!att;$('navAtt').textContent=att;
  if(view==='home')renderHome();
+ const C=S.contacts||[],un=C.filter(c=>!c.read).length;$('navMsg').hidden=!un;$('navMsg').textContent=un;
+ const mb=$('msgs');mb.textContent='';if(!C.length)mb.appendChild(mk('div','empty','Još nema poruka. Kad neko popuni formu na sajtu, poruka se pojavljuje ovde.'));
+ C.forEach(c=>{const d=mk('div','msg'+(c.read?'':' new'));const h=mk('div','hd');
+  h.append(mk('span','b '+(c.kind==='access'?'trial':'pending'),c.kind==='access'?'Zahtev za pristup':'Pitanje'),mk('span','who',c.name||'(bez imena)'),mk('span','muted',new Date(c.time*1000).toLocaleString('sr-RS',{dateStyle:'short',timeStyle:'short'})+(c.lang==='en'?' · EN':'')),mk('span','sp'));
+  const act=async a=>{try{await api('contact',{id:c.id,action:a});load()}catch(e){mTell(e.message)}};
+  const b1=mk('button','s g',c.read?'Označi kao nepročitano':'Označi kao pročitano');b1.onclick=()=>act(c.read?'unread':'read');
+  const b2=mk('button','s d','Obriši');b2.onclick=async()=>{if(await mAsk('Obrisati ovu poruku?','Obriši'))act('delete')};h.append(b1,b2);
+  d.append(h,mk('div','ct','Kontakt: '+c.contact));if(c.message)d.appendChild(mk('p','',c.message));mb.appendChild(d)});
  if(!polTouched){const p=S.policy;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pContact').value=p.contact||''}
  const t=$('tbl');t.textContent='';const h=mk('tr');['Sajt','Stanje','Važi do','Veličina','Prikaza (7 d)','Napomena',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
  const q=$('q').value.trim().toLowerCase();
