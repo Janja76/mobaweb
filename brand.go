@@ -27,6 +27,7 @@ type Brand struct {
 	Gateway string `json:"gateway"`
 	Product string `json:"product"`
 	Support string `json:"support"`
+	Lang    string `json:"lang"` // "en": the panel starts in English (the owner can still switch)
 }
 
 var brand = Brand{Product: "Moba"}
@@ -69,6 +70,9 @@ func loadBrand() {
 	}
 	if p := strings.TrimSpace(f.Product); p != "" && len([]rune(p)) <= 40 {
 		brand.Product = p
+	}
+	if f.Lang == "en" {
+		brand.Lang = "en"
 	}
 	if s := strings.TrimSpace(f.Support); strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "mailto:") {
 		brand.Support = s
