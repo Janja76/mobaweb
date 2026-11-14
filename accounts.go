@@ -433,7 +433,9 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 		KB     int64  `json:"kb"`
 		Online bool   `json:"online"`
 		Queued int    `json:"queued"`
+		Views7 int    `json:"views7"`
 	}
+	views, week := g.stats.Series(30)
 	rows := []row{}
 	g.mu.RLock()
 	for _, x := range g.accounts.List() {
@@ -448,11 +450,12 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 			r.KB = (st.Manifest.TotalSize() + 1023) / 1024
 		}
 		_, r.Online = g.owners[x.Site]
+		r.Views7 = week[x.Site]
 		rows = append(rows, r)
 	}
 	nodes := len(g.sessions)
 	g.mu.RUnlock()
-	writeJSON(w, map[string]any{"accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase()})
+	writeJSON(w, map[string]any{"views": views, "accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase()})
 }
 
 func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
@@ -520,6 +523,7 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		})
 	case "delete":
 		g.takeDown(req.Site)
+		g.stats.Forget(req.Site)
 		g.names.Release(req.Site)
 		err = g.accounts.Delete(req.Site)
 		g.mu.RLock()
