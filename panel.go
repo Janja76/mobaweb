@@ -32,6 +32,7 @@ func (n *Node) servePanel(addr string) error {
 		w.Write([]byte(page))
 	})
 	serveFonts(mux)
+	mux.HandleFunc("/api/cities", apiCities)
 	mux.HandleFunc("/api/status", n.apiStatus)
 	mux.HandleFunc("/api/publish", n.apiPublish)
 	mux.HandleFunc("/api/unpublish", n.apiUnpublish)
@@ -329,8 +330,9 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Replicate *bool  `json:"replicate"`
-		ReplicaMB *int64 `json:"replica_mb"`
+		Replicate *bool   `json:"replicate"`
+		ReplicaMB *int64  `json:"replica_mb"`
+		City      *string `json:"city"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -343,8 +345,16 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 	if req.ReplicaMB != nil && *req.ReplicaMB >= 10 && *req.ReplicaMB <= 1<<20 {
 		n.settings.ReplicaMB = *req.ReplicaMB
 	}
+	if req.City != nil {
+		if _, ok := cityByID[*req.City]; ok || *req.City == "" {
+			n.settings.City = *req.City
+		}
+	}
 	n.saveSettings()
 	n.mu.Unlock()
+	if req.City != nil {
+		go n.announce()
+	}
 	go n.replicateOnce()
 	writeJSON(w, map[string]any{"ok": true})
 }
@@ -389,13 +399,14 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
 .m .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.m dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}
 .m dt{color:var(--muted)}.m dd{margin:0;white-space:pre-wrap;word-break:break-word}.x{background:none;color:var(--muted);padding:0;font-weight:400}.x:hover{background:none;color:var(--ink)}.err{color:#b3261e}ul{padding-left:18px;margin:6px 0}
+.mark{width:44px;height:44px;flex:none}.mk-n{animation:mkn 2.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.mk-run{animation:mkr 5s linear infinite}@keyframes mkn{0%,70%,100%{opacity:.75;transform:scale(1)}35%{opacity:1;transform:scale(1.25)}}@keyframes mkr{to{stroke-dashoffset:-60}}@media (prefers-reduced-motion:reduce){.mk-n,.mk-run{animation:none}}
 dialog.mdl{border:0;border-radius:14px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(15,26,60,.3);font:inherit}
 dialog.mdl::backdrop{background:rgba(15,26,60,.5)}
 dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
 dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
 dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 </style></head><body><main>
-<header><span class="lg"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10a7 7 0 0 1 14 0v10M5 20h14"/></svg></span><div><h1 id="prod">Moba</h1><div class="muted" id="sub">…</div></div><div id="lang" role="group" aria-label="Jezik / Language"><button data-l="sr">SR</button><button data-l="en">EN</button></div><a id="support" hidden target="_blank" rel="noopener" style="font-size:14px">Pomoć i podrška</a></header>
+<header><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#1a2a5e"/><path d="M16,16L16.00,5.80M16,16L25.70,12.85M16,16L22.00,24.25M16,16L10.00,24.25M16,16L6.30,12.85M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4" stroke-linejoin="round"/><path class="mk-run" d="M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 53" pathLength="60"/><circle class="mk-n" style="animation-delay:0.0s" cx="16.00" cy="5.80" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:0.5s" cx="25.70" cy="12.85" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.0s" cx="22.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.5s" cx="10.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:2.0s" cx="6.30" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg><div><h1 id="prod">Moba</h1><div class="muted" id="sub">…</div></div><div id="lang" role="group" aria-label="Jezik / Language"><button data-l="sr">SR</button><button data-l="en">EN</button></div><a id="support" hidden target="_blank" rel="noopener" style="font-size:14px">Pomoć i podrška</a></header>
 <div id="updBox" class="warn" hidden style="margin:-6px 0 18px"></div>
 <nav class="nav" id="nav">
 <button data-t="home" class="on">Početna</button>
@@ -429,6 +440,9 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="card"><h2>Komšije</h2>
 <label class="row"><input type="checkbox" id="rep"> Čuvaj kopije tuđih sajtova</label>
 <div class="row" style="margin-top:10px"><span class="muted">Prostor (MB)</span><input type="number" id="mb" min="10" style="max-width:120px"><button id="save">Sačuvaj</button></div>
+<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><div class="muted" style="font-size:14px;margin-bottom:6px">Grad za mapu mreže (nije obavezno)</div>
+<div class="row"><select id="city"><option value="">— ne prikazuj na mapi —</option></select><button id="cityGeo" class="ghost">Po lokaciji</button></div>
+<div class="hint" id="cityMsg">Na mapi se vidi samo grad, bez imena i adrese.</div></div>
 <div style="margin-top:12px"><span class="stat" id="repCount">0</span> <span class="muted">sajtova čuvaš za druge</span><ul id="repList"></ul></div></div>
 </div>
 
@@ -564,6 +578,13 @@ let dirTouched=false,gwTouched=false,mailTouched=false;
 document.addEventListener('input',e=>{if(e.target.id==='gwIn')gwTouched=true;if(['mOn','mHost','mPort','mUser','mPass','mTo'].includes(e.target.id))mailTouched=true});$('dir').addEventListener('input',()=>dirTouched=true);
 let mbTouched=false;$('mb').addEventListener('input',()=>mbTouched=true);
 function txt(el,s){el.textContent=s}
+let CITIES=[],cityLoaded=false;
+async function loadCities(){try{CITIES=await (await fetch('/api/cities')).json();const sel=$('city');CITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,'sr')).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o)})}catch(e){}}
+async function saveCity(v){const m=$('cityMsg');try{await post('/api/settings',{city:v});txt(m,v?'Sačuvano. Tvoj grad je na mapi mreže.':'Sačuvano. Nisi na mapi.')}catch(e){txt(m,e.message)}}
+$('city').onchange=()=>saveCity($('city').value);
+$('cityGeo').onclick=()=>{const m=$('cityMsg');if(!navigator.geolocation||!CITIES.length){txt(m,'Lokacija nije dostupna. Izaberi grad sa spiska.');return}txt(m,'Tražim lokaciju…');
+ navigator.geolocation.getCurrentPosition(p=>{let best=null,bd=1e9;const k=Math.cos(p.coords.latitude*Math.PI/180);CITIES.forEach(c=>{const d=Math.hypot((c.lon-p.coords.longitude)*k,c.lat-p.coords.latitude);if(d<bd){bd=d;best=c}});
+  if(best&&bd<1.2){$('city').value=best.id;saveCity(best.id)}else txt(m,'Nema grada sa spiska u tvojoj blizini. Izaberi najbliži ručno.')},()=>txt(m,'Lokacija nije dozvoljena ili nije dostupna. Izaberi grad sa spiska.'),{timeout:10000,maximumAge:600000})};
 async function refresh(){
  try{const s=await (await fetch('/api/status')).json();
  txt($('sub'),'identitet '+s.site+' · v'+s.version);
@@ -603,6 +624,7 @@ async function refresh(){
  const g=$('gw');g.textContent='';const d=document.createElement('span');d.className='dot'+(s.connected?' on':'');g.appendChild(d);g.appendChild(document.createTextNode((s.connected?'Povezano · ':'Nije povezano · ')+s.gateway));
  txt($('gwErr'),s.connected?'':(s.last_error||''));
  $('rep').checked=s.settings.replicate;if(!mbTouched)$('mb').value=s.settings.replica_mb;
+ if(!cityLoaded){cityLoaded=true;await loadCities();$('city').value=s.settings.city||''}
  const reps=s.replicas||[];txt($('repCount'),reps.length);const ul=$('repList');ul.textContent='';
  reps.forEach(r=>{const li=document.createElement('li');li.textContent=r.site+' · '+r.kb+' KB';ul.appendChild(li)});
  txt($('log'),(s.log||[]).slice().reverse().join('\n'));

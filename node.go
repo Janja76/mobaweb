@@ -38,6 +38,7 @@ type Settings struct {
 	Gateway       string            `json:"gateway"`
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
 	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
+	City          string            `json:"city,omitempty"`           // shown on the public map of the network; "" = not shown
 	LanGateway    bool              `json:"lan_gateway"`
 	LanIP         string            `json:"lan_ip,omitempty"`
 	FormLinks     map[string]string `json:"form_links,omitempty"` // "page.html#2" → "_forms/kontakt" | "_data/porudzbine"
@@ -450,7 +451,7 @@ func (n *Node) runTunnel() error {
 	}
 	sig := ed25519.Sign(n.id.Priv, append([]byte(tunnelProto+"\n"), ch.Nonce...))
 	hb, _ := json.Marshal(Hello{PubKey: n.id.PubB64(), Sig: base64.StdEncoding.EncodeToString(sig),
-		Replicas: n.replicaList(), Agent: "moba/" + version, Proto: protocolVersion, Version: version})
+		Replicas: n.replicaList(), Agent: "moba/" + version, Proto: protocolVersion, Version: version, City: n.city(), HasCity: true})
 	if err := fc.write(fHello, 0, hb); err != nil {
 		return err
 	}
@@ -633,6 +634,12 @@ func (n *Node) replicaList() []string {
 	return out
 }
 
+func (n *Node) city() string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.settings.City
+}
+
 func (n *Node) announce() {
 	n.mu.Lock()
 	fc := n.fc
@@ -640,7 +647,7 @@ func (n *Node) announce() {
 	if fc == nil {
 		return
 	}
-	b, _ := json.Marshal(Announce{Replicas: n.replicaList()})
+	b, _ := json.Marshal(Announce{Replicas: n.replicaList(), City: n.city(), HasCity: true})
 	fc.write(fAnnounce, 0, b)
 }
 

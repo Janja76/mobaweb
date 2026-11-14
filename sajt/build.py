@@ -5,12 +5,12 @@ import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"
-VER = "0971"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "0990"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
     "feat": ("mogucnosti.html", "features.html"), "guide": ("uputstvo.html", "guide.html"),
-    "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"),
+    "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"), "nf": ("404.html", "404.html"),
 }
 NAV = ["home", "how", "feat", "guide", "access"]
 T = {
@@ -40,6 +40,9 @@ I = {  # icons (stroke)
  "up": '<path d="M12 19V5M6 11l6-6 6 6"/>', "burger": '<path d="M4 7h16M4 12h16M4 17h16"/>',
  "gate": '<path d="M5 20V10a7 7 0 0 1 14 0v10M5 20h14"/>',
 }
+MARK = '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#0f1a3c"/><path d="M16,16L16.00,5.80M16,16L25.70,12.85M16,16L22.00,24.25M16,16L10.00,24.25M16,16L6.30,12.85M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4" stroke-linejoin="round"/><path class="mk-run" d="M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 53" pathLength="60"/><circle class="mk-n" style="animation-delay:0.0s" cx="16.00" cy="5.80" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:0.5s" cx="25.70" cy="12.85" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.0s" cx="22.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.5s" cx="10.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:2.0s" cx="6.30" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg>'
+FAV = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15.6' fill='%230f1a3c'/%3E%3Cpath d='M16,16L16.00,5.80M16,16L25.70,12.85M16,16L22.00,24.25M16,16L10.00,24.25M16,16L6.30,12.85M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z' fill='none' stroke='%236fa0f0' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='7 53' pathLength='60'/%3E%3Ccircle cx='16.00' cy='5.80' r='2.7' fill='%239fc6ff'/%3E%3Ccircle cx='25.70' cy='12.85' r='2.7' fill='%239fc6ff'/%3E%3Ccircle cx='22.00' cy='24.25' r='2.7' fill='%239fc6ff'/%3E%3Ccircle cx='10.00' cy='24.25' r='2.7' fill='%239fc6ff'/%3E%3Ccircle cx='6.30' cy='12.85' r='2.7' fill='%239fc6ff'/%3E%3Ccircle cx='16' cy='16' r='4.6' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='2.9' fill='%231f6fe5'/%3E%3C/svg%3E"
+
 def ic(n, extra=""): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"{extra}>{I[n]}</svg>'
 SOC = {  # filled brand-neutral glyphs
  "Facebook": '<path fill="currentColor" d="M13.5 21v-7.5H16l.5-3h-3V8.6c0-.9.3-1.6 1.7-1.6h1.4V4.3C16.3 4.2 15.4 4 14.3 4 12 4 10.5 5.4 10.5 8v2.500H8v3h2.500V21z"/>',
@@ -53,21 +56,23 @@ def social(t):
 def page(lang, key, title, desc, body, hero_canvas=False):
     t = T[lang]; other = "en" if lang == "sr" else "sr"
     root = "" if lang == "sr" else "../"          # path to shared files
+    if key == "nf": root = "/"                     # the 404 page is shown at any address
     def href(k, l=lang):                           # link from this page to page k in language l
         f = PAGES[k][0 if l == "sr" else 1]
+        if key == "nf": return "/" + ("" if l == "sr" else "en/") + (PAGES["home"][0] if k == "nf" else f)
         if l == lang: return f
         return (root + f) if l == "sr" else ("en/" + f)
     nav = "".join(f'<a href="{href(k)}"{" aria-current=\"page\"" if k == key else ""}>{t["nav"][k]}</a>' for k in NAV)
     langs = f'<div class="lang" role="group" aria-label="Jezik / Language"><a href="{href(key, "sr")}" lang="sr" hreflang="sr"{" aria-current=\"true\"" if lang == "sr" else ""}>SR</a><a href="{href(key, "en")}" lang="en" hreflang="en"{" aria-current=\"true\"" if lang == "en" else ""}>EN</a></div>'
-    logo = f'<a class="logo" href="{href("home")}"><i>{ic("gate", " style=\"color:#fff\"")}</i>moba</a>'
+    logo = f'<a class="logo" href="{href("home")}">{MARK}moba</a>'
     url = f"https://{DOMAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1]
     alt = f"https://{DOMAIN}/" + ("" if other == "sr" else "en/") + PAGES[key][0 if other == "sr" else 1]
     return f'''<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
+<title>{html.escape(title)}</title>{"<meta name=\"robots\" content=\"noindex\">" if key == "nf" else ""}<meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{url}"><link rel="alternate" hreflang="{lang}" href="{url}"><link rel="alternate" hreflang="{other}" href="{alt}">
 <meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f6fe5'/%3E%3Cpath d='M10 24V15a6 6 0 0 1 12 0v9M9 24h14' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="{FAV}">
 <link rel="stylesheet" href="{root}moba.css?v={VER}"></head><body>
 <div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span>{social(t)}</div></div>
 <header class="bar"><div class="wrap">{logo}
@@ -95,13 +100,12 @@ C = {}
 C["home"] = {
  "sr": ("Moba: tvoj sajt na internetu, pravo sa tvog računara",
   "Objavi sajt sa svog računara u tri klika, na adresi tvoj-sajt.mobaweb.rs. Bez zakupa hostinga, bez servera i bez podešavanja.",
-  f'''<section class="hero"><canvas id="net" aria-hidden="true"></canvas><div class="wrap"><div class="txt">
+  f'''<section class="hero"><div class="wrap"><div class="txt">
 <div class="pill"><b><em>tvoj-sajt</em>.{DOMAIN}</b>Objavi svoj sajt u tri klika!</div>
 <h1>Tvoj sajt na internetu. Bez hostinga, bez servera, bez muke.</h1>
 <p class="lead">Moba objavljuje folder sa tvog računara kao pravi sajt, sa svojom adresom i HTTPS-om. Trošak je minimalan, podešavanja nema, a sajt radi i kad ti je računar ugašen.</p>
 <div class="cta"><a class="btn" href="{{ACCESS}}">Budi online već danas!</a><a class="btn ghost" href="{{HOW}}">Kako radi</a></div>
-<div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>kapija {DOMAIN}</span><span><i style="background:#8fb8ff"></i>računari u mreži</span><span><i style="background:#6fe0c0"></i>posete sajtovima</span></div>
-</div></div></section>
+</div><div class="viz"><canvas id="net" aria-hidden="true"></canvas><div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>kapija</span><span><i style="background:#0f1a3c;box-shadow:0 0 0 2px #8fb8ff"></i>računari u mreži</span><span><i style="background:#8fb8ff"></i>kopije sajta idu komšijama</span><span><i style="background:#6fe0c0"></i>posete sajtovima</span></div></div></div></section>
 <section class="counters" aria-label="Moba u brojevima"><div class="wrap"><div>
 <div class="cnt"><div class="ic">{ic("globe")}</div><div><b data-count="sites">–</b><span>objavljenih sajtova</span></div></div>
 <div class="cnt"><div class="ic">{ic("pc")}</div><div><b data-count="nodes">–</b><span>računara se priključilo mreži</span></div></div>
@@ -116,16 +120,16 @@ C["home"] = {
 <a class="btn line" href="{{FEAT}}">Sve mogućnosti</a></div>{shot("Panel programa Moba sa probnim podacima: adresa sajta, dugme Objavi i izbor imena")}</div></div></section>
 <section class="s"><div class="wrap">{hd("Kome je namenjena", "Za sve kojima treba sajt, a ne još jedan mesečni račun", "", True)}
 <div class="g3">{card("shop", "Male radnje i zanatlije", "Cvećara, frizer, majstor. Sajt sa ponudom i porudžbinama, bez plaćanja klasičnog hostinga.")}{card("cap", "Škole i nastavnici", "Svaki učenik objavi svoj sajt sa svog računara i vidi ga na pravoj adresi, za jedan čas.")}{card("code", "Oni koji prave sajtove", "Statički HTML, CSS i JavaScript, uz forme i podatke bez posebnog servera i baze.")}</div></div></section>
+<section class="s alt" id="mapa" hidden><div class="wrap">{hd("Mreža", "Gde su komšije", "Gradovi u kojima rade računari sa Mobom. Vidi se samo grad koji je vlasnik sam izabrao.", True)}<div class="map"><img src="{{ROOT}}img/mapa.svg?v={VER}" width="749" height="630" alt="" loading="lazy"><div class="dots"></div></div><p class="map-more" data-more="I još: "></p></div></section>
 {band("Budi online već danas!", "Javi se, dobijaš program, biraš folder i objavljuješ. Probni period traje 30 dana.", "Zatraži pristup")}'''),
  "en": ("Moba: your website online, straight from your own computer",
   "Publish a website from your own computer in three clicks, at your-site.mobaweb.rs. No hosting plan, no server and nothing to configure.",
-  f'''<section class="hero"><canvas id="net" aria-hidden="true"></canvas><div class="wrap"><div class="txt">
+  f'''<section class="hero"><div class="wrap"><div class="txt">
 <div class="pill"><b><em>your-site</em>.{DOMAIN}</b>Publish your site in three clicks!</div>
 <h1>Your website online. No hosting, no server, no hassle.</h1>
 <p class="lead">Moba publishes a folder on your computer as a real website, with its own address and HTTPS. The cost is minimal, there is nothing to configure, and the site stays up when your computer is off.</p>
 <div class="cta"><a class="btn" href="{{ACCESS}}">Get online today!</a><a class="btn ghost" href="{{HOW}}">How it works</a></div>
-<div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>the {DOMAIN} gateway</span><span><i style="background:#8fb8ff"></i>computers in the network</span><span><i style="background:#6fe0c0"></i>visits to sites</span></div>
-</div></div></section>
+</div><div class="viz"><canvas id="net" aria-hidden="true"></canvas><div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>the gateway</span><span><i style="background:#0f1a3c;box-shadow:0 0 0 2px #8fb8ff"></i>computers in the network</span><span><i style="background:#8fb8ff"></i>site copies go to neighbours</span><span><i style="background:#6fe0c0"></i>visits to sites</span></div></div></div></section>
 <section class="counters" aria-label="Moba in numbers"><div class="wrap"><div>
 <div class="cnt"><div class="ic">{ic("globe")}</div><div><b data-count="sites">–</b><span>published websites</span></div></div>
 <div class="cnt"><div class="ic">{ic("pc")}</div><div><b data-count="nodes">–</b><span>computers have joined the network</span></div></div>
@@ -140,6 +144,7 @@ C["home"] = {
 <a class="btn line" href="{{FEAT}}">All features</a></div>{shot("The Moba panel with sample data: site address, the Publish button and name selection", True)}</div></div></section>
 <section class="s"><div class="wrap">{hd("Who it is for", "For anyone who needs a website, not another monthly bill", "", True)}
 <div class="g3">{card("shop", "Small shops and trades", "A florist, a hairdresser, a repairman. A site with an offer and orders, without paying for classic hosting.")}{card("cap", "Schools and teachers", "Each pupil publishes a site from their own computer and sees it at a real address within one lesson.")}{card("code", "People who build websites", "Static HTML, CSS and JavaScript, plus forms and data without a separate server or database.")}</div></div></section>
+<section class="s alt" id="mapa" hidden><div class="wrap">{hd("The network", "Where the neighbours are", "Cities where computers running Moba are. Only the city chosen by the owner is shown.", True)}<div class="map"><img src="{{ROOT}}img/mapa.svg?v={VER}" width="749" height="630" alt="" loading="lazy"><div class="dots"></div></div><p class="map-more" data-more="And also: "></p></div></section>
 {band("Get online today!", "Get in touch, receive the program, choose a folder and publish. The trial lasts 30 days.", "Request access")}'''),
 }
 # ------------------------------------------------------------------ HOW
@@ -209,7 +214,7 @@ fetch('_data/proizvodi').then(r => r.json()).then(items => {
 </script>''')
 C["guide"] = {
  "sr": ("Uputstvo za Mobu", "Od foldera na disku do sajta sa formom i ponudom, korak po korak.",
-  phero("Uputstvo", "Od foldera na disku do sajta sa formom i ponudom.") + f'''<section class="s"><div class="wrap"><div class="prose">
+  phero("Uputstvo", "Od foldera na disku do sajta sa formom i ponudom.") + f'''<section class="s"><div class="wrap doc"><div class="prose">
 <h2>Objavi sajt</h2><ol><li>Pokreni Mobu. Panel se otvara na adresi <code>http://127.0.0.1:7777</code>, a vidiš ga samo ti.</li><li>Na tabu „Početna“ klikni „Izaberi…“ i pokaži folder u kom je <code>index.html</code>.</li><li>Klikni „Objavi“. Posle svake izmene sajta klikni ponovo.</li><li>U kartici „Ime sajta“ upiši ime (mala slova, cifre i crtica) i klikni „Zauzmi“.</li></ol>
 <p>Moba radi dok je ikonica pored sata. Desni klik na nju nudi „Pokreni sa Windowsom“, pa se sama pali kad upališ računar.</p>
 <h2>Kontakt forma</h2><p>Ako sajt već ima formu, otvori tab „Podaci“. U kartici „Predlozi sa sajta“ Moba je pokaže sa svim poljima, a ti klikneš „Poveži kao poruke“. HTML ne menjaš. Poruke stižu u tab „Poruke i mejl“.</p><p>Za novu formu dovoljno je ovo:</p><pre><code>{FORM}</code></pre>
@@ -223,7 +228,7 @@ C["guide"] = {
 <h2>Na šta da paziš u sajtu</h2><ul><li>Folder mora da ima <code>index.html</code>.</li><li>Folder <code>_data</code> je rezervisan za podatke iz panela.</li><li>Tekst koji šalju posetioci prikazuj sa <code>textContent</code>, ne sa <code>innerHTML</code>.</li><li>U probnom periodu sajt može da ima do 10 MB.</li></ul>
 </div></div></section>'''),
  "en": ("Moba guide", "From a folder on your disk to a site with a form and a product list, step by step.",
-  phero("Guide", "From a folder on your disk to a site with a form and a product list.") + f'''<section class="s"><div class="wrap"><div class="prose">
+  phero("Guide", "From a folder on your disk to a site with a form and a product list.") + f'''<section class="s"><div class="wrap doc"><div class="prose">
 <h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the “Home” tab click “Browse…” and select the folder that contains <code>index.html</code>.</li><li>Click “Publish”. Click it again after every change to the site.</li><li>In the “Site name” card type a name (lowercase letters, digits and hyphens) and click “Claim”. To switch the panel to English, click EN in its top right corner.</li></ol>
 <p>Moba is running while its icon is next to the clock. Right-click it and choose “Pokreni sa Windowsom” (Start with Windows) to start it together with Windows.</p>
 <h2>Contact form</h2><p>If the site already has a form, open the “Data” tab. The “Suggestions from your site” card lists it with all its fields; click “Connect as messages”. You do not change the HTML. Messages arrive in the “Messages and email” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM}</code></pre>
@@ -271,9 +276,12 @@ C["terms"] = {
   '<section class="soon"><div class="wrap"><span class="tag">Coming soon</span><h1>Terms of use</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">The terms of use and the privacy policy are being prepared and will be published on this page.</p><a class="btn" href="{ACCESS}?k=q#forma">Have a question? Write to us</a></div></section>'),
 }
 
+C["nf"] = {"sr": ("Stranica ne postoji", "Stranica koju tražiš ne postoji.",
+  '<section class="soon"><div class="wrap"><span class="tag">404</span><h1>Ova stranica ne postoji</h1><p style="color:var(--ink2);font-size:19px;margin:16px auto 28px">Adresa je pogrešna ili je stranica premeštena. <span lang="en">This page does not exist.</span></p><div class="cta" style="justify-content:center"><a class="btn" href="/">Na početnu</a><a class="btn line" href="/pristup.html">Objavi svoj sajt već danas!</a></div></div></section>')}
 os.makedirs(os.path.join(HERE, "en"), exist_ok=True)
 for key in PAGES:
     for lang in ("sr", "en"):
+        if key == "nf" and lang == "en": continue
         title, desc, body = C[key][lang]
         out = os.path.join(HERE, "" if lang == "sr" else "en", PAGES[key][0 if lang == "sr" else 1])
         open(out, "w", encoding="utf-8").write(page(lang, key, title, desc, body))

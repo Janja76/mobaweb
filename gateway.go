@@ -60,6 +60,8 @@ type session struct {
 	fc       *frameConn
 	site     string
 	remote   string
+	city     string
+	hasCity  bool
 	since    time.Time
 	agent    string
 	mu       sync.Mutex
@@ -225,6 +227,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.NotFound(w, r)
+	case p == "/_moba/api/map":
+		g.handleMap(w)
 	case p == "/_moba/api/public":
 		g.handlePublic(w)
 	case p == "/_moba/api/contact" && r.Method == http.MethodPost:
@@ -327,7 +331,7 @@ func (g *Gateway) handshake(fc *frameConn, remote string) (*session, error) {
 		return nil, fmt.Errorf("odbijen protokol %d (%s)", h.Proto, h.Version)
 	}
 	s := &session{
-		fc: fc, site: siteIDFromPub(pub), remote: remote, since: time.Now(), agent: h.Agent,
+		fc: fc, site: siteIDFromPub(pub), remote: remote, since: time.Now(), agent: h.Agent, city: h.City, hasCity: h.HasCity,
 		replicas: map[string]bool{}, pending: map[uint32]chan []byte{}, closed: make(chan struct{}),
 	}
 	for _, r := range h.Replicas {
@@ -348,6 +352,9 @@ func (g *Gateway) register(s *session) {
 	g.owners[s.site] = s
 	g.sessions[s] = struct{}{}
 	g.totals.Seen(s.site)
+	if s.hasCity {
+		g.totals.SetCity(s.site, s.city)
+	}
 }
 
 func (g *Gateway) unregister(s *session) {
@@ -379,6 +386,9 @@ func (g *Gateway) readLoop(s *session) {
 		case fAnnounce:
 			var a Announce
 			if json.Unmarshal(p, &a) == nil {
+				if a.HasCity {
+					g.totals.SetCity(s.site, a.City)
+				}
 				s.mu.Lock()
 				s.replicas = map[string]bool{}
 				for _, r := range a.Replicas {
