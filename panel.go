@@ -28,6 +28,7 @@ func (n *Node) servePanel(addr string) error {
 	})
 	mux.HandleFunc("/api/status", n.apiStatus)
 	mux.HandleFunc("/api/publish", n.apiPublish)
+	mux.HandleFunc("/api/unpublish", n.apiUnpublish)
 	mux.HandleFunc("/api/settings", n.apiSettings)
 	mux.HandleFunc("/api/name", n.apiName)
 	mux.HandleFunc("/api/pickdir", n.apiPickDir)
@@ -390,7 +391,8 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 <div class="muted" id="ownInfo" style="margin-top:6px"></div>
 <div id="accInfo" hidden style="margin-top:10px;font-size:14px"></div>
 <div class="row" style="margin-top:14px"><input type="text" id="dir" placeholder="Putanja do foldera sa sajtom, npr. C:\Sajtovi\latica"><button id="pick" class="ghost">Izaberi…</button><button id="pub">Objavi</button></div>
-<div class="msg" id="pubMsg"></div></div>
+<div class="msg" id="pubMsg"></div>
+<div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="ghost">Ukloni sajt sa mreže</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div></div>
 
 <div class="card"><h2>Ime sajta</h2>
 <div class="row"><input type="text" id="name" placeholder="npr. latica" maxlength="32" autocomplete="off"><button id="claim">Zauzmi</button></div>
@@ -538,7 +540,7 @@ async function refresh(){
  txt($('sub'),'identitet '+s.site+' · v'+s.version);
  const u=$('url');u.textContent='';
  if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');
- txt($('ownInfo'),s.own?('Objavljeno '+new Date(s.own.version/1e6).toLocaleString('sr-RS')+' · '+s.own.files+' fajlova · '+s.own.kb+' KB'):'Još nisi objavio sajt.');
+ txt($('ownInfo'),s.own?('Objavljeno '+new Date(s.own.version/1e6).toLocaleString('sr-RS')+' · '+s.own.files+' fajlova · '+s.own.kb+' KB'):(s.settings.unpublished?'Sajt je uklonjen sa mreže. Objavi ga ponovo kad želiš da se vrati.':'Još nisi objavio sajt.'));$('unpubRow').hidden=!s.own;
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
  if(!nameTouched&&s.settings.name)$('name').value=s.settings.name;
  if(!gwTouched)$('gwIn').value=s.settings.gateway||'';
@@ -579,6 +581,8 @@ async function refresh(){
 }
 $('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';txt(m,'Pakujem i potpisujem…');
  try{const r=await post('/api/publish',{dir:$('dir').value});if(r.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+r.warning)}else txt(m,'Objavljeno: '+r.files+' fajlova.');dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};
+$('unpub').onclick=async()=>{const m=$('pubMsg');if(!confirm('Ukloniti sajt sa mreže?\n\nSajt više neće moći da se otvori, a kopije na kapiji i kod komšija se brišu. Fajlovi, podaci i ime ostaju kod tebe, i sajt možeš ponovo da objaviš kad god želiš.'))return;
+ try{await post('/api/unpublish',{});m.className='msg';txt(m,'Sajt je uklonjen sa mreže.')}catch(e){m.className='msg err';txt(m,e.message)}refresh()};
 $('pick').onclick=async()=>{const b=$('pick'),m=$('pubMsg');b.disabled=true;m.className='msg muted';txt(m,'Izaberi folder u prozoru koji se otvorio…');
  try{const r=await post('/api/pickdir',{});if(r.dir){$('dir').value=r.dir;dirTouched=true;m.className='msg'+(r.warning?' err':'');txt(m,r.warning?('Pažnja: '+r.warning):'Folder izabran. Klikni Objavi.')}else txt(m,'')}catch(e){m.className='msg err';txt(m,e.message==='Failed to fetch'?'Moba ne odgovara. Proveri crni prozor (da li je zatvoren ili ispisuje grešku).':e.message)}b.disabled=false};
 $('save').onclick=async()=>{await post('/api/settings',{replicate:$('rep').checked,replica_mb:parseInt($('mb').value,10)});mbTouched=false;refresh()};

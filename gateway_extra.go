@@ -78,6 +78,19 @@ func (b *Blocklist) reload() {
 	log.Printf("blocklist: %d stavki", len(set))
 }
 
+// List returns the blocked site IDs (names are resolved by the caller).
+func (b *Blocklist) List() []string {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	out := []string{}
+	for k := range b.set {
+		if siteIDRe.MatchString(k) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
 func (b *Blocklist) Has(key string) bool {
 	b.mu.RLock()
 	defer b.mu.RUnlock()

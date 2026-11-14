@@ -384,6 +384,13 @@ func (n *Node) dataChanged() {
 	}
 	n.republishTimer = time.AfterFunc(1500*time.Millisecond, func() {
 		defer guard("objava podataka")
+		n.mu.Lock()
+		off := n.settings.Unpublished
+		n.mu.Unlock()
+		if off {
+			n.logf("podaci su sačuvani; sajt je uklonjen sa mreže, pa će se videti kad ga ponovo objaviš")
+			return
+		}
 		dir, isFolder := n.sourceDir()
 		if dir == "" {
 			n.logf("podaci su sačuvani, ali sajt još nije objavljen: objavi sajt da bi se videli")
