@@ -216,39 +216,11 @@ func setAutostart(on bool) error {
 	return nil
 }
 
-// ---------- icon (drawn in code: orange circle with a white "M") ----------
+// ---------- icon (the Moba mark, drawn in code: see icon.go) ----------
 
 func makeIcon() uintptr {
 	const sz = 32
-	px := make([]uint32, sz*sz)
-	inM := func(x, y int) bool {
-		if y < 9 || y > 22 {
-			return false
-		}
-		if (x >= 8 && x <= 10) || (x >= 21 && x <= 23) {
-			return true
-		}
-		// diagonals meeting in the middle
-		d := y - 9
-		if d <= 7 && (x == 10+d || x == 11+d || x == 21-d || x == 20-d) && x >= 10 && x <= 21 {
-			return true
-		}
-		return false
-	}
-	for y := 0; y < sz; y++ {
-		for x := 0; x < sz; x++ {
-			dx, dy := float64(x)-15.5, float64(y)-15.5
-			dist := dx*dx + dy*dy
-			switch {
-			case dist > 15.5*15.5:
-				px[y*sz+x] = 0 // transparent
-			case inM(x, y):
-				px[y*sz+x] = 0xFFFFFFFF
-			default:
-				px[y*sz+x] = 0xFFD9582B // ARGB: Moba orange
-			}
-		}
-	}
+	px := iconPixels(sz)
 	bi := bitmapInfo{BiSize: 40, BiWidth: sz, BiHeight: -sz, BiPlanes: 1, BiBitCount: 32}
 	hdc, _, _ := procGetDC.Call(0)
 	var bits unsafe.Pointer

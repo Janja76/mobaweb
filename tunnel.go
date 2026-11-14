@@ -55,10 +55,14 @@ type Hello struct {
 	Agent    string   `json:"agent"`
 	Proto    int      `json:"proto"`   // node's protocol version (0 = before 0.7)
 	Version  string   `json:"version"` // node's Moba version
+	City     string   `json:"city,omitempty"`
+	HasCity  bool     `json:"has_city,omitempty"` // this node knows about cities (0.9.9+)
 }
 
 type Announce struct {
 	Replicas []string `json:"replicas"`
+	City     string   `json:"city,omitempty"`
+	HasCity  bool     `json:"has_city,omitempty"`
 }
 
 type Refusal struct {

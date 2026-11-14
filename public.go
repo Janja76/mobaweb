@@ -22,8 +22,9 @@ import (
 type Totals struct {
 	mu    sync.Mutex
 	path  string
-	Views int64            `json:"views"` // pages shown, ever
-	Nodes map[string]int64 `json:"nodes"` // every computer that ever connected → first seen
+	Views int64             `json:"views"` // pages shown, ever
+	Nodes map[string]int64  `json:"nodes"` // every computer that ever connected → first seen
+	City  map[string]string `json:"city"`  // computer → city chosen by its owner (for the map)
 	dirty bool
 }
 
@@ -41,6 +42,9 @@ func openTotals(dataDir string, st *Stats) *Totals {
 	}
 	if t.Nodes == nil {
 		t.Nodes = map[string]int64{}
+	}
+	if t.City == nil {
+		t.City = map[string]string{}
 	}
 	go func() {
 		for range time.Tick(time.Minute) {
@@ -79,6 +83,33 @@ func (t *Totals) Seen(site string) {
 		t.dirty = true
 	}
 	t.mu.Unlock()
+}
+
+// SetCity records the city a computer's owner chose ("" = do not show).
+func (t *Totals) SetCity(site, city string) {
+	if _, ok := cityByID[city]; !ok {
+		city = ""
+	}
+	t.mu.Lock()
+	if t.City[site] != city {
+		if city == "" {
+			delete(t.City, site)
+		} else {
+			t.City[site] = city
+		}
+		t.dirty = true
+	}
+	t.mu.Unlock()
+}
+
+func (t *Totals) Cities() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]string, 0, len(t.City))
+	for _, c := range t.City {
+		out = append(out, c)
+	}
+	return out
 }
 
 func (t *Totals) Get() (views int64, nodes int) {
