@@ -5,7 +5,7 @@ import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"
-VER = "0961"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "0971"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -88,7 +88,7 @@ def hd(k, h, p="", c=False): return f'<div class="hd{" c" if c else ""}"><span c
 def card(icon, h, p): return f'<div class="card"><div class="ic">{ic(icon)}</div><h3>{h}</h3><p>{p}</p></div>'
 def band(h, p, btn): return f'<section class="band"><div class="wrap"><div class="addr">{{ADDR}}</div><h2>{h}</h2><p>{p}</p><a class="btn" href="{{ACCESS}}">{btn}</a></div></section>'
 def phero(h, p): return f'<section class="page-hero"><div class="wrap"><h1>{h}</h1><p>{p}</p></div></section>'
-def shot(alt): return f'<div class="shot"><div class="chrome"><i></i><i></i><i></i><span>127.0.0.1:7777</span></div><img src="{{ROOT}}img/panel.webp" width="1650" height="960" loading="lazy" alt="{alt}"></div>'
+def shot(alt, en=False): return f'<div class="shot"><div class="chrome"><i></i><i></i><i></i><span>127.0.0.1:7777</span></div><img src="{{ROOT}}img/{"panel-en" if en else "panel"}.webp?v={VER}" width="1650" height="960" loading="lazy" alt="{alt}"></div>'
 
 C = {}
 # ------------------------------------------------------------------ HOME
@@ -133,11 +133,11 @@ C["home"] = {
 </div></div></section>
 <section class="s"><div class="wrap">{hd("Three clicks", "From a folder on your disk to a site on the internet", "You rent no hosting, use no FTP and do not touch your router. Moba works over an ordinary home connection.", True)}
 <div class="g3"><div class="card step"><div class="n">1</div><h3>Choose the site folder</h3><p>A plain folder that contains index.html. The site stays with you, on your own disk.</p></div>
-<div class="card step"><div class="n">2</div><h3>Click “Objavi” (Publish)</h3><p>Moba packs the site, signs it with your key and sends it to the network.</p></div>
+<div class="card step"><div class="n">2</div><h3>Click “Publish”</h3><p>Moba packs the site, signs it with your key and sends it to the network.</p></div>
 <div class="card step"><div class="n">3</div><h3>Pick a name</h3><p>The site is live at name.{DOMAIN} right away, with HTTPS. Names go to whoever claims them first.</p></div></div></div></section>
 <section class="s alt"><div class="wrap"><div class="g2"><div>{hd("One program", "Everything is done from one panel on your computer")}
 <ul class="ck"><li>Publishing the site and choosing its name</li><li>Messages from contact forms, encrypted with your key</li><li>Products, price lists, galleries and orders without a separate database</li><li>A backup in a single password-protected file</li></ul>
-<a class="btn line" href="{{FEAT}}">All features</a></div>{shot("The Moba panel with sample data: site address, the Publish button and name selection")}</div></div></section>
+<a class="btn line" href="{{FEAT}}">All features</a></div>{shot("The Moba panel with sample data: site address, the Publish button and name selection", True)}</div></div></section>
 <section class="s"><div class="wrap">{hd("Who it is for", "For anyone who needs a website, not another monthly bill", "", True)}
 <div class="g3">{card("shop", "Small shops and trades", "A florist, a hairdresser, a repairman. A site with an offer and orders, without paying for classic hosting.")}{card("cap", "Schools and teachers", "Each pupil publishes a site from their own computer and sees it at a real address within one lesson.")}{card("code", "People who build websites", "Static HTML, CSS and JavaScript, plus forms and data without a separate server or database.")}</div></div></section>
 {band("Get online today!", "Get in touch, receive the program, choose a folder and publish. The trial lasts 30 days.", "Request access")}'''),
@@ -185,7 +185,7 @@ C["feat"] = {
  "en": ("Moba features", "Contact forms, site data, orders, notifications and backup, all in one program.",
   phero("Features", "Everything a small site needs, in one program. None of it depends on third-party services.") +
   f'''<section class="s"><div class="wrap"><div class="g3">{card("mail", "Contact forms", "Messages arrive encrypted with your key. The gateway holds them while your computer is off and cannot read them.")}{card("db", "Site data", "Products, price lists, galleries, reviews. You edit them in the panel and the site shows them even when you are offline.")}{card("cart", "Orders and bookings", "Visitors send them through a form; you see them in a table and export them to Excel.")}{card("link", "Existing forms work right away", "Moba reads your site, finds its forms and connects them with one click. Your HTML is not changed.")}{card("bell", "A notice when a message arrives", "Next to the clock on your computer, and by email if you turn it on.")}{card("key", "Backup", "One password-protected file with the key, data and messages. It moves your site to another computer in a minute.")}</div></div></section>
-<section class="s alt"><div class="wrap"><div class="g2">{shot("The Moba panel with sample data")}<div>{hd("The panel", "This is Moba on your computer", "The panel opens in your browser and only you can see it. The picture shows sample data. The panel is currently in Serbian.")}
+<section class="s alt"><div class="wrap"><div class="g2">{shot("The Moba panel with sample data", True)}<div>{hd("The panel", "This is Moba on your computer", "The panel opens in your browser and only you can see it. The picture shows sample data. The panel is available in Serbian and English.")}
 <ul class="ck"><li>Site address and publishing status at the top</li><li>Tabs for data and for messages from the site</li><li>Import from Excel, CSV and JSON files</li><li>One click to take the site off the network</li></ul><a class="btn line" href="{{GUIDE}}">Read the guide</a></div></div></div></section>
 {band("Get online today!", "Get in touch, receive the program, choose a folder and publish.", "Request access")}'''),
 }
@@ -223,17 +223,17 @@ C["guide"] = {
 <h2>Na šta da paziš u sajtu</h2><ul><li>Folder mora da ima <code>index.html</code>.</li><li>Folder <code>_data</code> je rezervisan za podatke iz panela.</li><li>Tekst koji šalju posetioci prikazuj sa <code>textContent</code>, ne sa <code>innerHTML</code>.</li><li>U probnom periodu sajt može da ima do 10 MB.</li></ul>
 </div></div></section>'''),
  "en": ("Moba guide", "From a folder on your disk to a site with a form and a product list, step by step.",
-  phero("Guide", "From a folder on your disk to a site with a form and a product list. The program's panel is currently in Serbian, so its labels are quoted as they appear.") + f'''<section class="s"><div class="wrap"><div class="prose">
-<h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the “Početna” (Home) tab click “Izaberi…” and select the folder that contains <code>index.html</code>.</li><li>Click “Objavi” (Publish). Click it again after every change to the site.</li><li>In the “Ime sajta” (Site name) card type a name (lowercase letters, digits and hyphens) and click “Zauzmi” (Claim).</li></ol>
-<p>Moba is running while its icon is next to the clock. Right-click it and choose “Pokreni sa Windowsom” to start it together with Windows.</p>
-<h2>Contact form</h2><p>If the site already has a form, open the “Podaci” (Data) tab. The “Predlozi sa sajta” card lists it with all its fields; click “Poveži kao poruke”. You do not change the HTML. Messages arrive in the “Poruke i mejl” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM}</code></pre>
+  phero("Guide", "From a folder on your disk to a site with a form and a product list.") + f'''<section class="s"><div class="wrap"><div class="prose">
+<h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the “Home” tab click “Browse…” and select the folder that contains <code>index.html</code>.</li><li>Click “Publish”. Click it again after every change to the site.</li><li>In the “Site name” card type a name (lowercase letters, digits and hyphens) and click “Claim”. To switch the panel to English, click EN in its top right corner.</li></ol>
+<p>Moba is running while its icon is next to the clock. Right-click it and choose “Pokreni sa Windowsom” (Start with Windows) to start it together with Windows.</p>
+<h2>Contact form</h2><p>If the site already has a form, open the “Data” tab. The “Suggestions from your site” card lists it with all its fields; click “Connect as messages”. You do not change the HTML. Messages arrive in the “Messages and email” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM}</code></pre>
 <p>The hidden <code>_gotcha</code> field stops robots. Messages are encrypted with your key and wait for you while the computer is off.</p>
-<h2>Data: products, price lists, reviews</h2><p>On the “Podaci” tab click “Nova kolekcija” (New collection) and choose a template, or import an Excel, CSV or JSON file. The “HTML za sajt” button gives ready-made code to paste into a page.</p>
+<h2>Data: products, price lists, reviews</h2><p>On the “Data” tab click “New collection” and choose a template, or import an Excel, CSV or JSON file. The “HTML for the site” button gives ready-made code to paste into a page.</p>
 <ul><li><b>Public.</b> You edit, everyone sees. For products and price lists.</li><li><b>Private.</b> Visitors send, only you see. For orders and bookings.</li><li><b>Moderated.</b> Visitors send, and it appears on the site once you approve. For reviews.</li></ul><pre><code>{DATA}</code></pre><p>Every change to the data is published by itself within a few seconds.</p>
-<h2>Email notification</h2><p>On the “Poruke i mejl” tab enter your mail account details and turn the notification on. For Gmail: server <code>smtp.gmail.com</code>, port 587, and an “App password” from your Google account instead of your password.</p>
-<h2>Backup</h2><p>At the bottom of “Početna” type a password and click “Preuzmi rezervnu kopiju”. You get one file with the site key, data and messages. Keep it away from the computer, on a USB stick or in the cloud.</p>
+<h2>Email notification</h2><p>On the “Messages and email” tab enter your mail account details and turn the notification on. For Gmail: server <code>smtp.gmail.com</code>, port 587, and an “App password” from your Google account instead of your password.</p>
+<h2>Backup</h2><p>At the bottom of “Home” type a password and click “Download backup”. You get one file with the site key, data and messages. Keep it away from the computer, on a USB stick or in the cloud.</p>
 <p class="note">The key exists only on your computer. Without a backup nobody can restore the site name if the computer fails, and a forgotten backup password cannot be recovered.</p>
-<h2>Taking the site down</h2><p>The “Ukloni sajt sa mreže” button on “Početna” deletes the copies on the gateway and on neighbours. Your files, data and name stay with you, so you can publish again.</p>
+<h2>Taking the site down</h2><p>The “Take the site off the network” button on “Home” deletes the copies on the gateway and on neighbours. Your files, data and name stay with you, so you can publish again.</p>
 <h2>Things to watch in your site</h2><ul><li>The folder must contain <code>index.html</code>.</li><li>The <code>_data</code> folder is reserved for data from the panel.</li><li>Show text sent by visitors with <code>textContent</code>, not <code>innerHTML</code>.</li><li>During the trial a site can be up to 10 MB.</li></ul>
 </div></div></section>'''),
 }
@@ -260,7 +260,7 @@ C["access"] = {
   phero("Get access", "Moba is in a trial run, so the program cannot be downloaded from the site yet. Send a request and you will receive it personally.") + f'''<section class="s" id="forma"><div class="wrap"><div class="g2" style="align-items:start"><div class="prose">
 <h2>How to get the program</h2><ol><li>Send a request through the form and say what kind of site you want to publish.</li><li>You receive the program for Windows. There is no installation: save the file and run it.</li><li>The trial starts with your first publication.</li></ol>
 <h2>The trial</h2><ul><li>It lasts 30 days, for a site of up to 10 MB.</li><li>After it ends the site stays up for 5 more days and is then switched off until access is extended.</li><li>The site name and your data remain yours after it ends.</li></ul>
-<h2>First run</h2><ol><li>Save the file in a folder where it will stay, for example <code>Documents\\Moba</code>, and double-click it.</li><li>The Moba icon appears next to the clock and the panel opens in your browser.</li><li>Click “Izaberi…”, select the site folder and click “Objavi”.</li><li>Type a site name and click “Zauzmi”.</li><li>Make a backup and keep it away from the computer.</li></ol>
+<h2>First run</h2><ol><li>Save the file in a folder where it will stay, for example <code>Documents\\Moba</code>, and double-click it.</li><li>The Moba icon appears next to the clock and the panel opens in your browser.</li><li>Click “Browse…”, select the site folder and click “Publish”.</li><li>Type a site name and click “Claim”.</li><li>Make a backup and keep it away from the computer.</li></ol>
 <p class="note">Windows may show “Windows protected your PC” because the program has no digital signature yet. Click “More info”, then “Run anyway”.</p>
 <p>More detail, with forms and data: the <a href="{{GUIDE}}">guide</a>.</p></div>{form("en")}</div></div></section>'''),
 }
