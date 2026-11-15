@@ -1,0 +1,101 @@
+# Moba: lista zadataka
+
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.0** (nadogradnja urađena; dodat predlog „MOBA Advanced")
+
+Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
+
+Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
+
+---
+
+## 1. Bezbednost servera
+
+- [ ] Odredište za udaljenu kopiju kapije (kućni server, oblak…). Kad ga izabereš, ja pravim automatsko slanje šifrovane kopije. **[C]**
+
+## 2. Pravno i poslovno [MJ]
+
+- [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt.
+- [ ] **Kontakt za korisnike** u upravljanju (Pravila → „Kontakt koji korisnici vide"). Prikazuje se u Mobi kad korisniku ističe rok.
+- [ ] **Pravnik:** uslovi korišćenja (nacrt postoji: `Moba-uslovi-koriscenja-NACRT.docx`) i pregled politike privatnosti. Pitati i kako se tretiraju delovi koda i tekstova koje je pisao AI.
+- [ ] Objaviti uslove korišćenja na sajtu kad ih pravnik odobri (stranica sada kaže „U pripremi"). **[C]**
+- [ ] **Cene i naplata.** Predlog: probni 30 dana/10 MB besplatno · osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
+- [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
+- [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
+- [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu) i privatni git repozitorijum sa istorijom kao dokaz.
+- [ ] **Žig** na „mobaweb" i na logo, kad logo bude konačan.
+- [ ] **Digitalni potpis programa** (Authenticode sertifikat, plaća se godišnje). Uklanja upozorenje Windowsa; stranica Pristup sada savetuje „Run anyway". *(revizija)*
+
+## 3. Izgled i sadržaj sajta
+
+- [ ] Konačne boje i logo. Sadašnji logo (mreža sa čvorištem) je predlog. **[MJ]**
+- [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
+- [ ] Prijava mobaweb.rs na Public Suffix List, da pregledači poddomene tretiraju kao odvojene sajtove (kao GitHub Pages). Besplatno, odobrenje traje nedeljama. **[C priprema, MJ šalje]**
+
+## 4. Moba: funkcije koje mogu da uradim [C]
+
+- [ ] Operater može da dodeli rezervisano ime (npr. `janja` tebi).
+- [ ] Obaveštenje mejlom kad stigne poruka ili prijava zloupotrebe sa sajta mobaweb.rs (sada se vidi samo u upravljanju).
+- [ ] Ostatak prevoda Mobe na engleski: meni ikonice pored sata, dnevnik, ređe poruke o greškama, primeri koda.
+- [ ] Ikonica samog `Moba.exe` fajla (sada je podrazumevana Windows ikonica).
+- [ ] Ograničenje od 3 probna naloga po adresi u 30 dana smeta školama (svi dele jednu adresu): izuzetak ili kod za razred.
+- [ ] Filtriranje robota pretraživača u brojaču poseta.
+- [ ] Veći sajtovi: kapija sada svaki fajl učitava ceo u memoriju radi provere potpisa.
+- [ ] Spisak gradova za mapu (sada 102): dopuniti po potrebi.
+- [ ] Šifrovanje noćne kopije na serveru (sada nije šifrovana, dostupna samo root korisniku i sadrži ključ za upravljanje).
+
+## 5. Napredne opcije (iz predloga „MOBA Advanced", 15. 11. 2026) [C]
+
+Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
+
+- [ ] **Provera sajta pre objave.** Neispravni lokalni linkovi, slike koje nedostaju, preveliki fajlovi, stranice bez naslova i opisa, `http://` resursi na `https` sajtu, ključevi i lozinke ostavljeni u JS fajlovima. Rezultat: „3 problema, 2 preporuke". Sve radi Moba na računaru. *Težina: mala.*
+- [ ] **Istorija verzija i vraćanje.** Moba čuva poslednjih npr. 20 objava na računaru, prikazuje šta se promenilo i vraća staru verziju jednim klikom (objavljuje se kao nova potpisana verzija). *Težina: srednja.*
+- [ ] **Automatsko objavljivanje.** Moba prati folder i objavljuje sama, 5, 15 ili 60 sekundi posle poslednje izmene. Prvo se šalje ceo sajt kao sada; slanje samo izmenjenih fajlova je drugi korak (traži izmenu protokola). *Težina: srednja.*
+- [ ] **Pregled pre objave.** Prvo lokalno (sajt otvoren iz Mobe na računaru), zatim i privremeni link preko kapije koji može da se pošalje klijentu. *Težina: mala, odnosno srednja za link.*
+- [ ] **Statistika za vlasnika sajta u Mobi.** Posete po danima, najčitanije stranice, greške 404, preneti podaci. Bez kolačića i bez podataka o posetiocu; nadovezuje se na brojanje koje kapija već radi. Uz ovo dopuniti politiku privatnosti. *Težina: srednja.*
+- [ ] **Mreža kopija (Mesh Guardian), prvi deo.** Vlasnik u Mobi vidi koliko komšija čuva njegov sajt, koliko ih je sada na mreži i da li su kopije ispravne (kapija to već proverava pri svakom prikazu). Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
+- [ ] **Sopstveni domen** (`www.mojafirma.rs` umesto poddomena). Vlasnik doda zapis u DNS, kapija proveri vlasništvo, Caddy sam izda sertifikat. Najveći potencijal zarade. *Težina: srednja, uz izmenu Caddy podešavanja.*
+- [ ] **Privatni sajtovi.** Pristup lozinkom ili linkom koji ističe (npr. 7 dana). Takvi sajtovi se ne repliciraju kod komšija, da tamo ne bi stajali nešifrovani; služe ih samo vlasnikov računar i kapija. *Težina: srednja.*
+- [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
+- [ ] **Rezervacije bez duplih termina (Business Studio).** Termin se šalje kapiji otvoreno, a ime i kontakt šifrovano; kapija odbija već zauzet termin čak i kad je vlasnik ugašen. Sajt prikazuje slobodne termine. Uz to: statusi porudžbina koje kupac proverava kodom, pravila protiv neželjenih poruka. *Težina: srednja do visoka.*
+- [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
+- [ ] **Zakazano objavljivanje i isticanje stranica.** Pripremljena verzija čeka na kapiji i postaje aktivna u zadato vreme, i kad je vlasnikov računar ugašen. *Težina: srednja.*
+- [ ] **Komandna linija za programere.** `moba publish` već postoji; dodati status, proveru, vraćanje verzije i uputstvo za objavljivanje posle svake promene u Git-u. Upozorenje u uputstvu: ključ sajta na tuđem serveru je rizik. *Težina: mala do srednja.*
+- [ ] **Optimizacija slika.** Manje verzije i bolja kompresija JPEG i PNG slika u kopiji koja se objavljuje; originali ostaju netaknuti. WebP i AVIF kasnije (Go bez dodatnih biblioteka ih ne pravi dobro). *Težina: srednja.*
+
+## 6. Veći poslovi, kasnije [C]
+
+- [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
+- [ ] Ograničenja po korisniku: broj fajlova, zahtevi, protok, istovremene veze. *(revizija)*
+- [ ] Nadzor: obaveštenje kad kapija ne radi, kad je disk pun ili ima mnogo grešaka. *(revizija)*
+- [ ] Automatsko, potpisano ažuriranje programa kod korisnika. *(revizija)*
+- [ ] Testovi otpornosti: prekidi, opterećenje, neispravni paketi, istek naloga, vraćanje iz kopije. *(revizija, faza 3)*
+- [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
+- [ ] Kapija bez pune kopije svih sajtova (za veliki broj korisnika).
+- [ ] SQLite umesto JSON fajlova na kapiji, kad bude više korisnika.
+
+## 7. Odlučeno da se ne radi sada
+
+- Cloudflare proxy (narandžasti oblak): Mobin tunel nije WebSocket, pa bi prestao da radi. Vredi tek ako počnu napadi.
+- Upravljanje na drugom domenu: ostaje na mobaweb.rs, zaštićeno prijavom u dva koraka i proverom porekla zahteva.
+- Državne granice na mapi: izostavljene, prikazana je samo obala.
+- Uvredljive reči na spisku rezervisanih imena: takvi sajtovi se rešavaju dugmetom „Blokiraj".
+- Trenutni automatski odgovor mejlom posetiocu dok je vlasnik ugašen: kapija ne može da pročita šifrovanu poruku, pa ne zna kome da odgovori. Umesto toga: stranica zahvalnice posle slanja (`_next`, već postoji) i odgovor kad se Moba poveže.
+- Proizvoljan kod na serveru (funkcije kao kod Netlify-ja i Vercel-a): višestruko veći bezbednosni i operativni rizik. Moba ostaje za statičke sajtove sa formama i podacima.
+
+---
+
+## Urađeno po verzijama
+
+- **Server (MJ, 15. 11. 2026)** SSH prijava samo ključem (`/etc/ssh/sshd_config.d/00-moba-samo-kljuc.conf`), lozinka isključena · firewall `ufw`: otvoreni samo 22, 80, 443 (tcp) i 443 (udp).
+- **0.10.0 na serveru (MJ, 15. 11. 2026)** Nadogradnja urađena, kapija i Caddy otisak u redu · prijava u dva koraka uključena, rezervni kodovi odštampani · noćna kopija postoji · prva šifrovana kopija preuzeta · stranica 404 na mobaweb.rs radi · Moba.exe 0.10.0 na računaru, proverena na Windowsu (ikonica, fontovi, jezik, „Po lokaciji") · stara probna kapija obrisana.
+- **0.10.0** Prijava u dva koraka, nasumični token po prijavi, odjava svih, zaključavanje, dnevnik upravljanja, kartica Server · lokalni panel: provera porekla i token po pokretanju · šifrovana kopija kapije bez ključa, `moba gateway-restore` · nadogradnja sa automatskim vraćanjem, sajt se menja u celini, otisak Caddy-ja · Go 1.27.4, SHA256SUMS · prijava zloupotrebe na sajtu.
+- **0.9.10** Politika privatnosti (SR/EN) · preuzimanje kopije kapije, noćna kopija na serveru (14 dana) · brisanje poruka sa sajta posle 12 meseci · popravke izgleda na telefonu.
+- **0.9.9** Stranica 404 na mobaweb.rs (Caddy) · mapa komšija i izbor grada u Mobi · novi logo i plava ikonica pored sata · manja animacija sa legendom, tačkice od kapije ka komšijama · tamnija forma · sadržaj strane u uputstvu.
+- **0.9.8** Proširen spisak rezervisanih imena (178) i `reserved.txt` za dodatna.
+- **0.9.7** Moba u stilu sajta, srpski i engleski u Mobi, nov snimak panela na sajtu.
+- **0.9.6** Nov dvojezični sajt sa više stranica, brojači, kontakt forma → upravljanje, stranica za nepostojeću adresu sajta.
+- **0.9.5** Upravljanje sa grafikonima, brojanje prikaza.
+- **0.9.4** Brisanje kopija sajtova koje kapija ne poznaje.
+- **0.9.3** Nema drugog probnog perioda posle brisanja · poruke u prozorima umesto poruka pregledača.
+- **0.9.2** Kapija proverava i sadržaj sa vlasnikovog računara.
+- **0.9.1** „Ukloni sajt sa mreže" · komšije brišu uklonjene sajtove · stare kopije ne mogu da vrate sajt.

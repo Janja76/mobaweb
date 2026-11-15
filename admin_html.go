@@ -85,6 +85,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
  <h1 style="margin-bottom:6px">Upravljanje kapijom</h1>
  <p class="muted">Upiši ključ za upravljanje. Na serveru ga prikazuje komanda<br><code>sudo cat /var/lib/moba/admin.key</code></p>
  <div class="row"><input type="password" id="key" placeholder="Ključ" style="flex:1" autocomplete="current-password"><button id="go">Prijavi se</button></div>
+ <div class="row" id="codeRow" hidden style="margin-top:10px"><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Kod iz aplikacije ili rezervni kod" style="flex:1"></div>
  <div class="err" id="lerr" style="margin-top:8px"></div>
 </div>
 
@@ -96,6 +97,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
   <button data-v="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>Sajtovi<span class="cnt" id="navAtt" hidden></span></button>
   <button data-v="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pravila</button>
   <button data-v="msgs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Poruke<span class="cnt" id="navMsg" hidden></span></button>
+  <button data-v="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Bezbednost<span class="cnt" id="navSec" hidden>!</span></button>
  </nav>
  <div class="foot"><span id="base"></span><button id="out">Odjavi se</button></div>
 </aside>
@@ -126,6 +128,15 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
  <div class="card"><header><h2>Poruke sa sajta</h2><span class="sub">zahtevi za pristup i pitanja iz kontakt forme</span></header><div id="msgs"></div></div>
 </section>
 
+<section id="v-sec" hidden>
+ <div class="grid even">
+  <div class="card"><header><h2>Prijava u dva koraka</h2><span class="sub" id="tfState"></span></header><div id="tfBox"></div></div>
+  <div class="card"><header><h2>Server</h2></header><div class="bars" id="srv" style="grid-template-columns:max-content minmax(0,1fr)"></div></div>
+ </div>
+ <div class="card" style="margin-bottom:14px"><header><h2>Aktivne prijave</h2><span class="sub" id="sesNote"></span><span class="sp"></span><button class="s d" id="outAll">Odjavi sve</button></header><div style="overflow-x:auto"><table id="sesTbl"></table></div></div>
+ <div class="card"><header><h2>Dnevnik upravljanja</h2><span class="sub">poslednjih 100 radnji</span></header><div style="overflow-x:auto"><table id="logTbl"></table></div></div>
+</section>
+
 <section id="v-rules" hidden>
  <div class="card pol"><header><h2>Pravila za nove korisnike</h2></header>
   <div class="f">
@@ -139,8 +150,9 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
   <div class="muted" style="font-size:13px;margin-top:12px">Kad je probni period isključen, novi korisnik ne može da objavi sajt dok ga ne odobriš. Poček važi za sve naloge sa rokom.</div>
  </div>
  <div class="card" style="margin-top:14px"><header><h2>Rezervna kopija kapije</h2><span class="sub">nalozi, imena, pravila, poruke i brojači u jednom fajlu</span></header>
-  <div class="row"><a href="/_moba/admin/backup" download><button type="button">Preuzmi kopiju podataka</button></a><a href="/_moba/admin/backup?full=1" download><button type="button" class="g">Preuzmi kopiju sa sajtovima</button></a></div>
-  <div class="muted" style="font-size:13px;margin-top:12px">Server svake noći pravi kopiju u <code>/var/backups/moba</code> i čuva poslednjih 14. Ta kopija ne pomaže ako otkaže ceo server, pa povremeno preuzmi fajl i sačuvaj ga na svom računaru. U fajlu je i ključ za upravljanje: čuvaj ga kao lozinku.</div>
+  <div class="row"><input type="password" id="bkPw" placeholder="Lozinka za kopiju (bar 10 znakova)" autocomplete="new-password" style="flex:1;min-width:240px"><button type="button" id="bk1">Preuzmi kopiju podataka</button><button type="button" class="g" id="bk2">Preuzmi kopiju sa sajtovima</button></div>
+  <div class="muted" id="bkMsg" style="margin-top:8px"></div>
+  <div class="muted" style="font-size:13px;margin-top:12px">Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje ni tajne za prijavu u dva koraka. Bez lozinke kopija ne može da se vrati, pa je zapiši. Server uz to svake noći pravi kopiju u <code>/var/backups/moba</code> i čuva poslednjih 14; ona ne pomaže ako otkaže ceo server.</div>
  </div>
 </section>
 </div>
@@ -170,9 +182,9 @@ const dayLabel=d=>{const p=d.split('-');return parseInt(p[2],10)+'. '+parseInt(p
 const stName={ok:'Aktivan',trial:'Probni',grace:'Ističe: poček',suspended:'Ugašen',pending:'Čeka odobrenje',blocked:'Blokiran'};
 const ICON={globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',pc:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',bell:'<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',disk:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'};
 let S=null,polTouched=false,openEdit='',view='home';
-const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila',msgs:'Poruke'};
+const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila',msgs:'Poruke',sec:'Bezbednost'};
 function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- ['home','sites','rules','msgs'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render()}
+ ['home','sites','rules','msgs','sec'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render();if(v==='sec')loadSec()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('.pol input').forEach(i=>i.addEventListener('input',()=>polTouched=true));
 function badge(a){const k=kind(a);return mk('span','b '+k,stName[k]||k)}
@@ -229,7 +241,7 @@ function render(){
  const C=S.contacts||[],un=C.filter(c=>!c.read).length;$('navMsg').hidden=!un;$('navMsg').textContent=un;
  const mb=$('msgs');mb.textContent='';if(!C.length)mb.appendChild(mk('div','empty','Još nema poruka. Kad neko popuni formu na sajtu, poruka se pojavljuje ovde.'));
  C.forEach(c=>{const d=mk('div','msg'+(c.read?'':' new'));const h=mk('div','hd');
-  h.append(mk('span','b '+(c.kind==='access'?'trial':'pending'),c.kind==='access'?'Zahtev za pristup':'Pitanje'),mk('span','who',c.name||'(bez imena)'),mk('span','muted',new Date(c.time*1000).toLocaleString('sr-RS',{dateStyle:'short',timeStyle:'short'})+(c.lang==='en'?' · EN':'')),mk('span','sp'));
+  h.append(mk('span','b '+(c.kind==='access'?'trial':c.kind==='abuse'?'blocked':'pending'),c.kind==='access'?'Zahtev za pristup':c.kind==='abuse'?'Prijava zloupotrebe':'Pitanje'),mk('span','who',c.name||'(bez imena)'),mk('span','muted',new Date(c.time*1000).toLocaleString('sr-RS',{dateStyle:'short',timeStyle:'short'})+(c.lang==='en'?' · EN':'')),mk('span','sp'));
   const act=async a=>{try{await api('contact',{id:c.id,action:a});load()}catch(e){mTell(e.message)}};
   const b1=mk('button','s g',c.read?'Označi kao nepročitano':'Označi kao pročitano');b1.onclick=()=>act(c.read?'unread':'read');
   const b2=mk('button','s d','Obriši');b2.onclick=async()=>{if(await mAsk('Obrisati ovu poruku?','Obriši'))act('delete')};h.append(b1,b2);
@@ -265,14 +277,48 @@ function render(){
    f.appendChild(sb);td.appendChild(f);er.appendChild(td);t.appendChild(er)}
  });
 }
-async function load(){try{S=await api('state');show(true);render()}catch(e){}}
-$('go').onclick=async()=>{try{const r=await fetch('/_moba/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('key').value})});
- if(!r.ok)throw new Error((await r.text()).trim());$('key').value='';$('lerr').textContent='';load()}catch(e){$('lerr').textContent=e.message}};
-$('key').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
+async function load(){try{S=await api('state');show(true);render();if(view==='sec'||!SEC)loadSec()}catch(e){}}
+$('go').onclick=async()=>{try{const r=await fetch('/_moba/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('key').value,code:$('code').value})});
+ if(r.headers.get('X-Moba-Need')==='code'){const first=$('codeRow').hidden;$('codeRow').hidden=false;$('code').focus();if(first){$('lerr').textContent='';return}}
+ if(!r.ok)throw new Error((await r.text()).trim());$('key').value='';$('code').value='';$('codeRow').hidden=true;$('lerr').textContent='';load()}catch(e){$('lerr').textContent=e.message}};
+$('key').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 $('out').onclick=async()=>{await fetch('/_moba/admin/logout',{method:'POST'});S=null;show(false)};
 $('pSave').onclick=async()=>{try{await api('policy',{trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value});
  polTouched=false;$('pMsg').textContent='Sačuvano.';setTimeout(()=>$('pMsg').textContent='',2000);load()}catch(e){$('pMsg').textContent=e.message}};
 $('q').oninput=render;$('onlyAtt').onchange=render;
+async function dl(full){const m=$('bkMsg'),pw=$('bkPw').value;if(pw.length<10){m.textContent='Lozinka mora imati bar 10 znakova.';return}m.textContent='Pravim i šifrujem kopiju…';
+ try{const r=await fetch('/_moba/admin/backup',{method:'POST',headers:{'Content-Type':'application/json','X-Moba-Admin':'1'},body:JSON.stringify({password:pw,full:full})});if(!r.ok)throw new Error((await r.text()).trim());
+  const cd=r.headers.get('Content-Disposition')||'',nm=(cd.match(/filename="([^"]+)"/)||[])[1]||'moba-kapija.mobakapija',u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  $('bkPw').value='';m.textContent='Kopija je preuzeta: '+nm}catch(e){m.textContent=e.message}}
+$('bk1').onclick=()=>dl(false);$('bk2').onclick=()=>dl(true);
+const dtm=u=>new Date(u*1000).toLocaleString('sr-RS',{dateStyle:'short',timeStyle:'short'});
+const gb=b=>(b/1073741824).toFixed(1)+' GB';
+let SEC=null;
+async function loadSec(){try{SEC=await api('security')}catch(e){return}
+ $('navSec').hidden=SEC.two_factor;$('tfState').textContent=SEC.two_factor?'uključena · rezervnih kodova: '+SEC.backup_codes:'isključena';
+ const b=$('tfBox');if(!b.dataset.busy){b.textContent='';
+  if(SEC.two_factor){b.appendChild(mk('p','muted','Uz ključ se pri svakoj prijavi traži i kod iz aplikacije na telefonu.'));const r=mk('div','row'),i=mk('input');i.placeholder='Kod za potvrdu';i.inputMode='numeric';const x=mk('button','d','Isključi');
+   x.onclick=async()=>{try{await api('2fa/disable',{code:i.value});loadSec()}catch(e){mTell(e.message)}};r.append(i,x);b.appendChild(r)}
+  else{b.appendChild(mk('p','muted','Ko dođe do ključa za upravljanje, sada može da se prijavi. Sa drugim korakom mu treba i tvoj telefon.'));const x=mk('button','','Uključi');x.onclick=tfSetup;b.appendChild(x)}}
+ const sv=$('srv');sv.textContent='';const row=(k,v)=>{sv.append(mk('div','lab',k),mk('div','val',v))};
+ row('Kapija radi od',dtm(SEC.started));if(SEC.disk_total)row('Slobodno na disku',gb(SEC.disk_free)+' od '+gb(SEC.disk_total));row('Verzija kapije','v'+S.version);row('Go',SEC.go);
+ $('sesNote').textContent='prijava traje najduže '+SEC.session_hours+' h, a bez aktivnosti '+SEC.idle_minutes+' min';
+ const t=$('sesTbl');t.textContent='';let h=mk('tr');['Prijavljen','Poslednja aktivnost','Adresa','Pregledač',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
+ SEC.sessions.forEach(x=>{const tr=mk('tr');tr.append(mk('td','',dtm(x.created)),mk('td','',dtm(x.last)),mk('td','id',x.ip),mk('td','muted',x.agent));const c=mk('td');if(x.current)c.appendChild(mk('span','b ok','ova prijava'));tr.appendChild(c);t.appendChild(tr)});
+ const l=$('logTbl');l.textContent='';h=mk('tr');['Vreme','Radnja','Na šta','Adresa'].forEach(x=>h.appendChild(mk('th','',x)));l.appendChild(h);
+ if(!SEC.log.length){const tr=mk('tr');const td=mk('td','muted','Još nema zabeleženih radnji.');td.colSpan=4;tr.appendChild(td);l.appendChild(tr)}
+ SEC.log.forEach(x=>{const tr=mk('tr');tr.append(mk('td','',dtm(x.time)),mk('td','',x.action),mk('td','id',x.detail||''),mk('td','id',x.ip));l.appendChild(tr)})}
+async function tfSetup(){const b=$('tfBox');let d;try{d=await api('2fa/setup',{})}catch(e){mTell(e.message);return}b.dataset.busy='1';b.textContent='';
+ b.appendChild(mk('p','','1. U aplikaciji za kodove na telefonu (Google Authenticator, Aegis, Microsoft Authenticator) skeniraj ovaj kod:'));
+ const q=mk('div');q.style.cssText='width:190px;border:1px solid var(--line);border-radius:12px;overflow:hidden';q.innerHTML=d.qr;b.appendChild(q);
+ const sm=mk('p','muted','Ili upiši ručno: ');sm.style.fontSize='13px';const c=mk('code','',d.secret.replace(/(.{4})/g,'$1 ').trim());sm.appendChild(c);b.appendChild(sm);
+ b.appendChild(mk('p','','2. Upiši kod koji aplikacija prikazuje:'));const r=mk('div','row'),i=mk('input');i.placeholder='6 cifara';i.inputMode='numeric';const ok=mk('button','','Potvrdi'),no=mk('button','g','Odustani');r.append(i,ok,no);b.appendChild(r);
+ no.onclick=()=>{delete b.dataset.busy;loadSec()};
+ ok.onclick=async()=>{let res;try{res=await api('2fa/enable',{code:i.value})}catch(e){mTell(e.message);return}b.textContent='';
+  b.appendChild(mk('p','','Prijava u dva koraka je uključena. Ovo su rezervni kodovi za slučaj da izgubiš telefon. Svaki važi jednom. Prikazuju se samo sada: zapiši ih ili odštampaj.'));
+  const pre=mk('pre','',res.backup.join('\n'));pre.style.cssText='background:#f4f5fb;border-radius:12px;padding:14px 16px;font:15px/1.7 ui-monospace,Consolas,monospace;columns:2;margin:0 0 12px';b.appendChild(pre);
+  const done=mk('button','','Zapisao sam kodove');done.onclick=()=>{delete b.dataset.busy;loadSec()};b.appendChild(done)}}
+$('outAll').onclick=async()=>{if(!await mAsk('Odjaviti sve prijave, i ovu?','Odjavi sve'))return;try{await api('logout-all',{})}catch(e){}S=null;show(false)};
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S&&view==='home')renderHome()},150)});
 show(false);load();setInterval(()=>{if(!$('app').hidden&&!openEdit)load()},15000);
 </script></body></html>`

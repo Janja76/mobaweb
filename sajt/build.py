@@ -5,7 +5,7 @@ import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"
-VER = "0910"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1000"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -14,11 +14,11 @@ PAGES = {  # key: (sr file, en file)
 }
 NAV = ["home", "how", "feat", "guide", "access"]
 T = {
- "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Pristup", "terms": "Uslovi korišćenja", "priv": "Politika privatnosti"},
+ "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Pristup", "terms": "Uslovi korišćenja", "priv": "Politika privatnosti"}, "abuse": "Prijavi zloupotrebu",
         "cta": "Budi online već danas!", "three": "Objavi svoj sajt u tri klika!", "addr": "tvoj-sajt", "menu": "Meni", "top": "Na vrh",
         "foot": "Moba objavljuje sajt pravo sa tvog računara. Bez zakupa hostinga i bez podešavanja servera.",
         "f_site": "Sajt", "f_help": "Pomoć", "rights": "Sva prava zadržana.", "contact": "Kontakt i pitanja", "soc": "uskoro"},
- "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Get access", "terms": "Terms of use", "priv": "Privacy policy"},
+ "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Get access", "terms": "Terms of use", "priv": "Privacy policy"}, "abuse": "Report abuse",
         "cta": "Get online today!", "three": "Publish your site in three clicks!", "addr": "your-site", "menu": "Menu", "top": "Back to top",
         "foot": "Moba publishes a website straight from your own computer. No hosting plan to rent and no server to set up.",
         "f_site": "Site", "f_help": "Help", "rights": "All rights reserved.", "contact": "Contact and questions", "soc": "coming soon"},
@@ -83,7 +83,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 </main>
 <footer><div class="wrap top"><div>{logo}<p>{t["foot"]}</p>{social(t)}</div>
  <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat"])}</ul></div>
- <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li><li><a href="{href("priv")}">{t["nav"]["priv"]}</a></li></ul></div></div>
+ <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li><li><a href="{href("priv")}">{t["nav"]["priv"]}</a></li><li><a href="{href("access")}?k=abuse#forma">{t["abuse"]}</a></li></ul></div></div>
  <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {DOMAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a> · <a href="{href("priv")}">{t["nav"]["priv"]}</a></span></div></div></footer>
 <button id="up" aria-label="{t["top"]}" title="{t["top"]}">{ic("up")}</button>
 <script src="{root}moba.js?v={VER}" defer></script></body></html>
@@ -246,7 +246,7 @@ C["guide"] = {
 def form(l):
     s = l == "sr"
     return f'''<form class="form" id="cf"><h3 style="margin-bottom:18px">{"Pošalji zahtev ili pitanje" if s else "Send a request or a question"}</h3>
-<label>{"Šta ti treba" if s else "What do you need"}<select name="kind"><option value="access">{"Želim pristup Mobi" if s else "I want access to Moba"}</option><option value="question">{"Imam pitanje" if s else "I have a question"}</option></select></label>
+<label>{"Šta ti treba" if s else "What do you need"}<select name="kind"><option value="access">{"Želim pristup Mobi" if s else "I want access to Moba"}</option><option value="question">{"Imam pitanje" if s else "I have a question"}</option><option value="abuse">{"Prijavljujem zloupotrebu (lažni ili štetni sajt)" if s else "Reporting abuse (a fake or harmful site)"}</option></select></label>
 <label>{"Ime" if s else "Name"}<input name="name" maxlength="100" autocomplete="name" required></label>
 <label>{"Mejl ili telefon" if s else "Email or phone"} <small>{"(da možemo da ti odgovorimo)" if s else "(so that we can reply)"}</small><input name="contact" maxlength="200" required></label>
 <label>{"Željeno ime sajta" if s else "Wanted site name"} <small>{"(nije obavezno)" if s else "(optional)"}</small><input name="site" maxlength="60" placeholder="{"npr. cvecara-latica" if s else "e.g. my-flower-shop"}"></label>

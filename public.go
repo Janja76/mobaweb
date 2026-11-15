@@ -234,8 +234,8 @@ func (g *Gateway) handleContact(w http.ResponseWriter, r *http.Request) {
 	}
 	x := Contact{Time: time.Now().Unix(), Kind: "question", Name: clip(req.Name, 100), Contact: clip(req.Contact, 200),
 		Message: clip(req.Message, 3000), IP: g.clientIP(r)}
-	if req.Kind == "access" {
-		x.Kind = "access"
+	if req.Kind == "access" || req.Kind == "abuse" {
+		x.Kind = req.Kind
 	}
 	if req.Lang == "en" {
 		x.Lang = "en"
@@ -267,6 +267,9 @@ func (g *Gateway) adminContact(w http.ResponseWriter, r *http.Request) {
 	if err := g.contacts.Update(req.ID, req.Action); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
+	}
+	if req.Action == "delete" {
+		g.sec.audit(g.clientIP(r), "poruka sa sajta obrisana", "")
 	}
 	writeJSON(w, map[string]any{"ok": true})
 }

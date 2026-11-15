@@ -42,6 +42,8 @@ type Gateway struct {
 	download     string
 	accounts     *Accounts
 	tombs        *Tombstones
+	sec          *AdminSec
+	started      time.Time
 	stats        *Stats
 	totals       *Totals
 	contacts     *Contacts
@@ -99,6 +101,8 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		existing = append(existing, s.Manifest.Site)
 	}
 	g.tombs = openTombstones(cfg.dataDir)
+	g.sec = openAdminSec(cfg.dataDir)
+	g.started = time.Now()
 	g.stats = openStats(cfg.dataDir)
 	g.totals = openTotals(cfg.dataDir, g.stats)
 	g.contacts = openContacts(cfg.dataDir)

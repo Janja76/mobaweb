@@ -1,10 +1,14 @@
 package main
 
 import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,7 +32,8 @@ func (n *Node) servePanel(addr string) error {
 		if brand.Lang == "en" {
 			lang = "en"
 		}
-		page := strings.Replace(panelHTML, "<script>", "<script>"+strings.Replace(panelI18N, "__LANG__", lang, 1)+"</script><script>", 1)
+		page := strings.ReplaceAll(panelHTML, "'X-Moba-Panel':'1'", "'X-Moba-Panel':'"+panelToken+"'")
+		page = strings.Replace(page, "<script>", "<script>"+strings.Replace(panelI18N, "__LANG__", lang, 1)+"</script><script>", 1)
 		w.Write([]byte(page))
 	})
 	serveFonts(mux)
@@ -60,8 +65,21 @@ func (n *Node) servePanel(addr string) error {
 			http.Error(w, "panel je dostupan samo lokalno", http.StatusForbidden)
 			return
 		}
-		if r.Method == http.MethodPost && r.Header.Get("X-Moba-Panel") != "1" {
+		// A page of another site (opened in the same browser) must not be able to
+		// drive the panel: the request has to come from the panel's own page, and a
+		// change needs the token that only that page was given at this start.
+		if o := r.Header.Get("Origin"); o != "" {
+			if u, err := url.Parse(o); err != nil || u.Host != r.Host {
+				http.Error(w, "zabranjeno", http.StatusForbidden)
+				return
+			}
+		}
+		if sf := r.Header.Get("Sec-Fetch-Site"); sf != "" && sf != "same-origin" && sf != "none" {
 			http.Error(w, "zabranjeno", http.StatusForbidden)
+			return
+		}
+		if r.Method == http.MethodPost && subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Moba-Panel")), []byte(panelToken)) != 1 {
+			http.Error(w, "zabranjeno (osveži stranicu panela)", http.StatusForbidden)
 			return
 		}
 		mux.ServeHTTP(w, r)
@@ -358,6 +376,13 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 	go n.replicateOnce()
 	writeJSON(w, map[string]any{"ok": true})
 }
+
+// panelToken: made anew at every start; only the panel's own page receives it.
+var panelToken = func() string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}()
 
 const panelHTML = `<!doctype html><html lang="sr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Moba</title>

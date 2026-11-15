@@ -2,9 +2,7 @@ package main
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -356,17 +354,8 @@ func loadAdminKey(dataDir string) (string, error) {
 	return k, nil
 }
 
-func (g *Gateway) adminCookie() string {
-	h := sha256.Sum256([]byte("moba-admin-v1\n" + g.adminKey))
-	return hex.EncodeToString(h[:])
-}
-
 func (g *Gateway) isAdmin(r *http.Request) bool {
-	c, err := r.Cookie("moba_admin")
-	if err != nil {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(g.adminCookie())) == 1
+	return g.sec.valid(g.adminToken(r))
 }
 
 func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
@@ -380,32 +369,60 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
 		w.Write([]byte(adminHTML))
 	case p == "/login" && r.Method == http.MethodPost:
-		if !g.loginLimit.Allow(g.clientIP(r)) {
-			http.Error(w, "previše pokušaja, sačekaj 10 minuta", http.StatusTooManyRequests)
+		ip := g.clientIP(r)
+		if !g.sameOrigin(r) {
+			http.Error(w, "zabranjeno", http.StatusForbidden)
+			return
+		}
+		if !g.loginLimit.Allow(ip) || g.sec.locked() {
+			http.Error(w, "previše pokušaja, prijava je zaključana na 15 minuta", http.StatusTooManyRequests)
 			return
 		}
 		var req struct {
-			Key string `json:"key"`
+			Key  string `json:"key"`
+			Code string `json:"code"`
 		}
 		json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req)
 		if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(req.Key)), []byte(g.adminKey)) != 1 {
-			log.Printf("upravljanje: pogrešan ključ sa %s", g.clientIP(r))
+			// wrong keys are slowed down per address only: a global lock here would
+			// let anyone keep the operator out; the lock is for wrong codes (key known)
+			g.sec.audit(ip, "prijava odbijena", "pogrešan ključ")
+			log.Printf("upravljanje: pogrešan ključ sa %s", ip)
 			http.Error(w, "pogrešan ključ", http.StatusForbidden)
 			return
 		}
-		http.SetCookie(w, &http.Cookie{Name: "moba_admin", Value: g.adminCookie(), Path: "/_moba/admin", HttpOnly: true,
-			Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteStrictMode, MaxAge: 30 * 86400})
+		if g.sec.twoFactorOn() {
+			if strings.TrimSpace(req.Code) == "" {
+				w.Header().Set("X-Moba-Need", "code")
+				http.Error(w, "upiši kod iz aplikacije", http.StatusUnauthorized)
+				return
+			}
+			if !g.sec.checkCode(req.Code) {
+				g.sec.failed()
+				g.sec.audit(ip, "prijava odbijena", "pogrešan kod")
+				w.Header().Set("X-Moba-Need", "code")
+				http.Error(w, "kod nije ispravan", http.StatusForbidden)
+				return
+			}
+		}
+		g.setAdminCookie(w, g.sec.newSession(ip, r.UserAgent()), int(sessionMax/time.Second))
+		g.sec.audit(ip, "prijava", "")
 		writeJSON(w, map[string]any{"ok": true})
 	case p == "/logout" && r.Method == http.MethodPost:
-		http.SetCookie(w, &http.Cookie{Name: "moba_admin", Value: "", Path: "/_moba/admin", MaxAge: -1})
+		g.sec.end(g.adminToken(r))
+		g.setAdminCookie(w, "", -1)
 		writeJSON(w, map[string]any{"ok": true})
 	default:
 		if !g.isAdmin(r) {
 			http.Error(w, "prijavi se", http.StatusUnauthorized)
 			return
 		}
-		if r.Method == http.MethodPost && r.Header.Get("X-Moba-Admin") != "1" {
+		if r.Method == http.MethodPost && (r.Header.Get("X-Moba-Admin") != "1" || !g.sameOrigin(r)) {
 			http.Error(w, "zabranjeno", http.StatusForbidden)
+			return
+		}
+		if r.Method != http.MethodPost && r.Header.Get("Sec-Fetch-Site") != "" && !g.sameOrigin(r) {
+			http.Error(w, "zabranjeno", http.StatusForbidden) // another site asking for our data
 			return
 		}
 		switch p {
@@ -419,6 +436,15 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminContact(w, r)
 		case "/backup":
 			g.adminBackup(w, r)
+		case "/security":
+			g.adminSecurity(w, r)
+		case "/logout-all":
+			g.sec.endAll()
+			g.setAdminCookie(w, "", -1)
+			g.sec.audit(g.clientIP(r), "odjava svih sesija", "")
+			writeJSON(w, map[string]any{"ok": true})
+		case "/2fa/setup", "/2fa/enable", "/2fa/disable":
+			g.adminTwoFactor(w, r, strings.TrimPrefix(p, "/2fa/"))
 		default:
 			http.NotFound(w, r)
 		}
@@ -545,6 +571,7 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("upravljanje: %s %s", req.Action, req.Site)
+	g.sec.audit(g.clientIP(r), req.Action, req.Site)
 	g.notifyHolders(req.Site) // neighbours drop or re-fetch their copies right away
 	writeJSON(w, map[string]any{"ok": true})
 }
@@ -564,5 +591,6 @@ func (g *Gateway) adminPolicy(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	g.sec.audit(g.clientIP(r), "pravila izmenjena", "")
 	writeJSON(w, map[string]any{"ok": true})
 }
