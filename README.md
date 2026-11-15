@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.4
+# 🤝 Moba 0.10.5
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -132,6 +132,12 @@ fetch('_data/recenzije', { method: 'POST', headers: { 'Content-Type': 'applicati
 - Ne može: trenutni odgovor dok si offline („ostala su još 2 komada“). Porudžbina znači „primljeno“, a potvrđuješ je ti.
 
 Gotov primer je u folderu `primer-cvecara` (ponuda iz baze, porudžbine, recenzije uz odobrenje).
+
+## Provera, pregled i istorija objava
+
+- **Proveri sajt** (i automatski pre svake objave): linkovi i slike koje ne postoje, razlika u velikim i malim slovima (na Windowsu radi, na internetu ne), putanje sa računara (`C:\…`), `http://` resursi, linkovi van foldera, tajni ključevi u fajlovima (Supabase `service_role`, Stripe, AWS, GitHub, privatni ključevi), javni `.sql`/`.bak`/`.env` fajlovi, stranice bez naslova i opisa, prevelike slike. Ako ima grešaka ili upozorenja, Moba pre objave pita „Objavi ipak“ ili „Odustani i popravi“. Sve radi na računaru.
+- **Pregledaj pre objave:** sajt iz foldera otvara se u pregledaču na posebnoj lokalnoj adresi (drugi port, pa skripte sajta ne vide panel). Forme se u pregledu ne šalju; javni podaci (`_data/…`) rade.
+- **Istorija objava:** poslednjih 20 objava čuva se u `history/` (svaki fajl jednom, po sadržaju). Za svaku verziju: šta je dodato, izmenjeno, obrisano; „Pogledaj“ i „Vrati ovu“. Vraćena verzija se objavljuje kao nova potpisana verzija; folder se ne menja, a sledeće „Objavi“ ponovo šalje folder. Objave posle izmene samo podataka ne prave novu stavku.
 
 ## Rezervna kopija
 

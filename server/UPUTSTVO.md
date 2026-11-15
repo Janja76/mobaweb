@@ -1,0 +1,272 @@
+# Postavljanje mobaweb.rs na VPS
+
+Server: `144.91.84.65`, Debian 12, 64-bit.
+Rezultat: sajt na `https://mobaweb.rs/`, sajtovi korisnika na `https://ime.mobaweb.rs/`, stanje kapije na `https://mobaweb.rs/_moba/`.
+
+Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
+
+## Šta je u paketu
+
+| | |
+|---|---|
+| `instaliraj.sh` | skripta koja sve postavlja |
+| `bin/moba` | program kapije za server |
+| `sajt/` | sajt za mobaweb.rs (program za korisnike nije na sajtu, deliš ga lično) |
+| `UPUTSTVO.md` | ovaj fajl |
+
+## Korak 1: Cloudflare (pre servera)
+
+1. Proveri da je `mobaweb.rs` u Cloudflare-u **Active**. Ako još piše „Pending“, sačekaj mejl o aktivaciji.
+2. Otvori **DNS → Records** i podesi dva zapisa tipa **A** na novu adresu:
+
+   | Type | Name | IPv4 address | Proxy status |
+   |---|---|---|---|
+   | A | `@` | `144.91.84.65` | DNS only (siv oblak) |
+   | A | `*` | `144.91.84.65` | DNS only (siv oblak) |
+
+   Ako zapisi već postoje sa starom adresom `77.46.239.25`, samo im promeni adresu. Oblak mora biti siv.
+3. **Token.** Ako si pri pravljenju tokena u „Client IP address filtering“ upisao `77.46.239.25`, token sa novog servera neće raditi. Otvori **My Profile → API Tokens**, klikni na token, pa **Edit** i zameni adresu sa `144.91.84.65` (ili obriši filter). Sam token ostaje isti.
+
+## Korak 2: prebaci paket na server
+
+Na svom računaru otvori PowerShell u folderu u kom je `mobaweb-server.zip` i ukucaj:
+
+```
+scp mobaweb-server.zip root@144.91.84.65:/root/
+```
+
+Prvi put pita da li veruješ serveru: ukucaj `yes`. Zatim upiši root lozinku servera (ne vidi se dok kucaš).
+
+## Korak 3: prijavi se i raspakuj
+
+```
+ssh root@144.91.84.65
+```
+
+Na serveru:
+
+```
+apt-get update && apt-get install -y unzip
+cd /root
+unzip -o mobaweb-server.zip
+cd mobaweb-server
+```
+
+## Korak 4: pokreni instalaciju
+
+```
+bash instaliraj.sh
+```
+
+Skripta redom:
+
+1. **Proverava** da su portovi 80, 443 i 8080 slobodni i da DNS pokazuje na ovaj server. Ako DNS još ne pokazuje, upozori te i pita da li da nastavi. Najbolje je da sačekaš par minuta i pokreneš je ponovo.
+2. **Pita za e-mail** (za obaveštenja o sertifikatu). Upiši svoj ili pritisni Enter.
+3. **Pita za Cloudflare token.** Nalepi ga (desni klik u PowerShellu) i pritisni Enter. Ne prikazuje se.
+4. Postavlja kapiju, Caddy, sajt i dva servisa koji se sami pale posle restarta servera.
+5. Čeka sertifikat do dva minuta i na kraju ispiše šta radi.
+
+Očekivan kraj:
+
+```
+kapija:  radi
+caddy:   radi
+HTTPS:   radi, sertifikat je izdat
+
+Gotovo. Otvori https://mobaweb.rs/ (sajt) i https://mobaweb.rs/_moba/ (stanje kapije).
+```
+
+Skriptu možeš da pokreneš više puta. Ništa ne kvari, a token pita samo ako ga nema ili ako tražiš novi.
+
+## Korak 5: provera iz pretraživača
+
+- `https://mobaweb.rs/` prikazuje sajt sa selom.
+- `https://mobaweb.rs/_moba/` prikazuje „Moba kapija“, za sada bez sajtova.
+- `https://mobaweb.rs/preuzmi/` objašnjava da se program dobija od operatera. Fajla za preuzimanje nema.
+- `https://bilo-sta.mobaweb.rs/` prikazuje „Ovaj sajt ne postoji“. To je ispravno i znači da poddomeni stižu do kapije.
+
+## Korak 6: objavi prvi sajt
+
+1. Na svom računaru ugasi staru Mobu (desni klik na ikonicu pored sata → Izlaz).
+2. Pokreni `Moba.exe` koji si dobio posebno (izdanje za mobaweb.rs). U njemu je adresa `https://mobaweb.rs` već ugrađena.
+3. U panelu, u kartici „Kapija“, treba da piše **Povezano · https://mobaweb.rs**.
+
+   Ako piše stara adresa (`http://127.0.0.1:8080` ili adresa iz kućne mreže), otvori „Napredno: druga kapija“ i klikni **Vrati podrazumevanu kapiju**.
+4. Izaberi folder, klikni **Objavi**, pa zauzmi ime. Sajt je na `https://ime.mobaweb.rs/`.
+5. Probaj sa telefona preko mobilnih podataka, pa ugasi Mobu i probaj ponovo. Sajt treba da radi i dalje, iz kopije na kapiji.
+
+Imena koja si zauzimao tokom proba kod kuće važila su na probnoj kapiji. Na `mobaweb.rs` se zauzimaju ispočetka.
+
+## Nadogradnja na novu verziju (već instaliran server)
+
+Prebaci novi `mobaweb-server.zip` na server (Korak 2), pa:
+
+```
+cd /root && unzip -o mobaweb-server.zip && cd mobaweb-server
+bash instaliraj.sh nadogradnja
+```
+
+Menja se program kapije, sajt i broj verzije koji se javlja korisnicima. Stari instalacioni fajl se briše sa sajta. Sertifikat, token, imena, sajtovi korisnika i poruke ostaju. Prekid traje par sekundi, a programi korisnika se sami ponovo povežu.
+
+## Upravljanje korisnicima
+
+Otvori `https://mobaweb.rs/_moba/admin` i prijavi se ključem koji prikazuje komanda:
+
+```
+sudo cat /var/lib/moba/admin.key
+```
+
+Ključ čuvaj kao lozinku: ko ga ima, upravlja kapijom.
+
+Na toj strani:
+
+- **Pravila za nove korisnike.** Podrazumevano: probni period 30 dana, sajt do 10 MB, poček 5 dana posle isteka, najviše 3 probna naloga sa iste adrese. Upiši i **kontakt** (mejl ili telefon), jer ga korisnici vide u svom panelu kad im rok ističe.
+- **Sajtovi.** Za svaki vidiš stanje, do kada važi, veličinu i napomenu.
+  - **Odobri…** produžava za 1, 3 ili 12 meseci ili skida rok. Produženje se nadovezuje na preostalo vreme.
+  - **Izmeni** postavlja tačan datum, najveću veličinu sajta i napomenu (ime, telefon, da li je platio).
+  - **Blokiraj** odmah gasi sajt. **Obriši** uklanja nalog, kopiju sajta i oslobađa ime.
+- „Samo oni koji traže pažnju“ prikazuje naloge u počeku, ugašene i one koji čekaju odobrenje.
+
+Tok naplate: korisnik ti se javi i plati, a ti klikneš „Odobri… + 12 meseci“ i po potrebi povećaš MB. Sajt koji si objavio pre ove verzije ostaje aktivan, bez roka.
+
+Program deliš lično. I ako ga neko prosledi dalje, bez tvog odobrenja sajt radi najviše 30 dana i 5 dana počeka.
+
+## Održavanje
+
+Sve komande se kucaju na serveru.
+
+| Šta | Komanda |
+|---|---|
+| Da li sve radi | `systemctl status moba-gateway moba-caddy` |
+| Šta kapija radi | `journalctl -u moba-gateway -f` (izlaz: Ctrl+C) |
+| Šta Caddy radi | `journalctl -u moba-caddy -n 50 --no-pager` |
+| Ponovno pokretanje | `systemctl restart moba-gateway moba-caddy` |
+
+**Izmena sajta.** Fajlovi su u `/var/www/mobaweb`. Izmenu vidiš odmah, bez restarta. Ceo sajt menjaš tako što prebaciš novi paket i pokreneš `bash instaliraj.sh sajt`.
+
+**Nova verzija Mobe za korisnike.** Program se ne deli sa sajta. Novi `Moba.exe` šalješ korisnicima sam (mejl, USB, link koji znaš samo ti). Posle nadogradnje kapije korisnicima sa starijom verzijom panel javi da postoji nova.
+
+**Nova verzija kapije.** Prebaci novi paket, pa `bash instaliraj.sh program`.
+
+**Uklanjanje sajta.** Upiši ime ili ID sajta u `/var/lib/moba/blocklist.txt`, svako u svom redu. Kapija to učita sama za 15 sekundi i sajt vraća „uklonjen“.
+
+```
+echo "ime-sajta" >> /var/lib/moba/blocklist.txt
+```
+
+**Rezervna kopija kapije.** U `/var/lib/moba` su nalozi, imena, pravila, poruke sa sajta, brojači, kopije sajtova i poruke koje čekaju (šifrovane). Postoje dve kopije:
+
+- **Noćna, na serveru.** Svake noći oko 03:30 server sam napravi kopiju u `/var/backups/moba` i čuva poslednjih 14. Od verzije 0.10.4 kopija je šifrovana lozinkom iz `/etc/moba/kopija.lozinka` (ista lozinka kao za kopije u oblaku), a stare nešifrovane kopije se brišu. Pomaže kod greške ili oštećenog fajla, ali ne i ako otkaže ceo server. Ručno je pokrećeš sa `moba-kopija`, a spisak vidiš sa `ls -lh /var/backups/moba`.
+- **Na tvom računaru.** U upravljanju, pod „Pravila“, upiši lozinku i klikni „Preuzmi kopiju podataka“ (mali fajl) ili „Preuzmi kopiju sa sajtovima“. Radi to bar jednom nedeljno. Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje. Bez lozinke kopija ne može da se vrati.
+
+- **U oblaku (Cloudflare R2).** Posle podešavanja (`bash instaliraj.sh kopija-r2`) server svake noći šalje šifrovanu kopiju podataka u `dnevno/` (čuva se 30 dana), a jednom nedeljno i kopiju sa sajtovima u `nedeljno/` (čuvaju se poslednje 4). U kopiju sa sajtovima ide sadržaj samo odobrenih naloga koji rade ili su u počeku; probni, ugašeni i blokirani nalozi su u kopiji samo kao nalog i ime, a njihov sadržaj ponovo pošalje Moba vlasnika kad se poveže. Ključ za upravljanje i tajna za prijavu u dva koraka ne idu u oblak. Stanje poslednje kopije vidiš u upravljanju, pod „Bezbednost“ → „Server“.
+
+**Podešavanje kopije u oblaku (jednom):**
+
+1. Cloudflare → R2 → **Create bucket**, ime `moba-kopije`, lokacija automatska.
+2. R2 → **Manage API tokens** → **Create API token**: dozvola **Object Read & Write**, samo za bucket `moba-kopije`, bez isteka.
+3. Sa te stranice prepiši **Access Key ID** i **Secret Access Key** (secret se prikazuje samo jednom), a sa R2 → Overview **Account ID**.
+4. Na serveru: `bash instaliraj.sh kopija-r2` i upiši ta tri podatka i ime bucket-a.
+5. Skripta proveri vezu, napravi prvu kopiju i ispiše **lozinku za kopije u oblaku**. Zapiši je odvojeno od servera (password manager). Bez nje kopija iz oblaka ne može da se vrati.
+
+**Vraćanje iz kopije u oblaku:** u Cloudflare-u otvori bucket, preuzmi željeni fajl iz `dnevno/` ili `nedeljno/`, prebaci ga na server i vrati ga kao kopiju sa računara (ispod), sa lozinkom za kopije u oblaku.
+
+**Vraćanje iz kopije sa računara** (fajl `.mobakapija`, na istom ili novom serveru, posle instalacije):
+
+```
+systemctl stop moba-gateway
+moba gateway-restore -in moba-kapija-2026-11-15.mobakapija -data /var/lib/moba
+chown -R moba:moba /var/lib/moba
+systemctl start moba-gateway
+```
+
+Program pita za lozinku kopije. Ključ za upravljanje ostaje onaj koji je na serveru.
+
+**Vraćanje iz noćne kopije na serveru:**
+
+```
+systemctl stop moba-gateway
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 \
+  -pass file:/etc/moba/kopija.lozinka \
+  -in /var/backups/moba/moba-kapija-2026-11-15.tar.gz.enc | tar -xz -C /var/lib/moba
+chown -R moba:moba /var/lib/moba
+systemctl start moba-gateway
+```
+
+Ako kopija nema sajtove, oni se vrate sami kad se vlasnici sledeći put povežu. Do tada ti sajtovi nisu dostupni.
+
+## Pristup serveru
+
+Prijava na server ide samo SSH ključem; prijava lozinkom je isključena (`/etc/ssh/sshd_config.d/00-moba-samo-kljuc.conf`). Privatni ključ je na tvom računaru u `C:\Users\janja\.ssh\id_ed25519`, sa rezervnom kopijom van računara.
+
+- **Novi uređaj:** na njemu napravi svoj ključ (`ssh-keygen -t ed25519`) i dodaj njegov javni ključ u `/root/.ssh/authorized_keys` sa uređaja koji već ima pristup.
+- **Izgubljen ključ:** prijavi se preko konzole u kontrolnom panelu provajdera i dodaj novi javni ključ u isti fajl.
+- **Firewall** (`ufw status verbose`): otvoreni su samo portovi 22, 80 i 443. Kapija na portu 8080 sluša samo lokalno.
+
+## Prijava u dva koraka
+
+U upravljanju, pod „Bezbednost“, klikni „Uključi“, skeniraj kod aplikacijom na telefonu (Google Authenticator, Aegis, Microsoft Authenticator) i potvrdi kodom. Od tada se uz ključ traži i kod sa telefona.
+
+- **Rezervni kodovi.** Pri uključivanju dobijaš deset kodova. Svaki važi jednom i zamenjuje kod sa telefona. Odštampaj ih.
+- **Izgubljen telefon i rezervni kodovi.** Prijavi se na server i isključi drugi korak:
+
+```
+rm /var/lib/moba/admin-2fa.json
+systemctl restart moba-gateway
+```
+
+- **Prijava traje** najduže 12 sati, a bez aktivnosti 60 minuta. Posle ponovnog pokretanja kapije prijavljuješ se ponovo.
+- **Pogrešan kod** osam puta za 15 minuta zaključava prijavu na 15 minuta.
+- **Dnevnik** svih radnji u upravljanju je na istoj stranici i u `/var/lib/moba/admin-log.jsonl`.
+
+## Nadogradnja i vraćanje
+
+`bash instaliraj.sh nadogradnja` čuva prethodni program kao `/usr/local/bin/moba.prethodna`. Posle zamene proverava da kapija odgovara; ako ne odgovara, sama vraća prethodnu verziju i ispisuje poruke o grešci. Ručno vraćanje:
+
+```
+cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
+systemctl restart moba-gateway
+```
+
+## Ako nešto ne radi
+
+Prvo pogledaj šta kaže Caddy: `journalctl -u moba-caddy -n 60 --no-pager`
+
+| Poruka ili pojava | Uzrok i rešenje |
+|---|---|
+| U logu `Invalid access token` ili `403` | Token je pogrešno nalepljen ili mu IP filter ne dozvoljava ovaj server (Korak 1, tačka 3). Ispravi, pa pokreni `bash instaliraj.sh` i izaberi upis novog tokena. |
+| U logu `expected 1 zone, got 0` ili slično o zoni | Tokenu fali dozvola **Zone → Zone → Read**. Dodaj je u Cloudflare-u (Edit token), pa `systemctl restart moba-caddy`. |
+| U logu `timed out waiting for record to fully propagate` | DNS provera kasni. Sačekaj pet minuta, pa `systemctl restart moba-caddy`. |
+| Skripta kaže „HTTPS još ne odgovara“, a u logu nema greške | Sertifikat još stiže. Sačekaj minut-dva i otvori `https://mobaweb.rs/_moba/`. |
+| Pretraživač ne nalazi `mobaweb.rs` | DNS se još nije raširio ili A zapisi nemaju novu adresu. Proveri Korak 1. |
+| Sajt radi, a Moba na računaru piše „Nije povezano“ | U panelu je ostala stara adresa kapije: „Napredno“ → „Vrati podrazumevanu kapiju“. |
+| `kapija: NE RADI` | `journalctl -u moba-gateway -n 30 --no-pager` i pošalji mi ispis. |
+| Skripta stane na „portove 80 ili 443 već drži drugi program“ | Na serveru već radi neki web server (npr. `apache2` ili `nginx` iz početne slike). Pošalji mi ispis koji skripta prikaže. |
+
+Ako zapne, pošalji mi poslednjih 40 redova: `journalctl -u moba-caddy -n 40 --no-pager`. U tom ispisu nema tokena.
+
+## Osnovna zaštita servera
+
+Ovo nije deo instalacije, ali uradi u prvih par dana:
+
+1. **Jaka root lozinka**, različita od svih ostalih: `passwd`
+2. **Automatske bezbednosne zakrpe:**
+   ```
+   apt-get install -y unattended-upgrades
+   dpkg-reconfigure -plow unattended-upgrades
+   ```
+3. **Zaštita od pogađanja lozinke:** `apt-get install -y fail2ban`
+4. Kasnije: prijava SSH ključem umesto lozinkom. Javi kad dođe na red, pa ćemo proći zajedno.
+
+## Gde je šta na serveru
+
+| Putanja | Sadržaj |
+|---|---|
+| `/usr/local/bin/moba` | program kapije |
+| `/usr/local/bin/caddy` | Caddy sa Cloudflare modulom |
+| `/etc/moba/Caddyfile` | podešavanje domena i HTTPS-a |
+| `/etc/moba/cloudflare.env` | Cloudflare token (čita ga samo Caddy) |
+| `/var/www/mobaweb` | sajt mobaweb.rs |
+| `/var/lib/moba` | podaci kapije |
+| `/var/lib/caddy` | sertifikati |
+| `/etc/systemd/system/moba-*.service` | servisi |

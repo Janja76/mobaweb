@@ -1,0 +1,523 @@
+#!/usr/bin/env bash
+# Moba kapija + sajt na praznom VPS-u (Debian 12 / Ubuntu 22.04+).
+#
+#   sudo ./instaliraj.sh            puna instalacija (pita za Cloudflare token)
+#   sudo ./instaliraj.sh sajt       samo osveži sajt u /var/www/mobaweb
+#   sudo ./instaliraj.sh program    samo zameni program kapije i ponovo je pokreni
+#   sudo ./instaliraj.sh nadogradnja   nova verzija: program kapije + sajt + broj verzije za korisnike
+#   sudo ./instaliraj.sh kopija-r2     šifrovana noćna kopija na Cloudflare R2 (pita za ključ)
+#
+# Šta postavlja:
+#   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
+#   /usr/local/bin/caddy       Caddy sa Cloudflare modulom (HTTPS, portovi 80 i 443)
+#   /var/www/mobaweb           sajt na https://DOMEN/
+#   /var/lib/moba              podaci kapije (imena, kopije sajtova, poruke u redu)
+#   /etc/moba                  Caddyfile i token (čitljiv samo root-u i Caddy-ju)
+set -euo pipefail
+
+DOMAIN="mobaweb.rs"
+EMAIL_DEFAULT="admin@$DOMAIN"
+VERSION="0.10.5"
+MODE="${1:-sve}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+
+die() { echo; echo "GREŠKA: $*" >&2; exit 1; }
+korak() { echo; echo "==> $*"; }
+[[ $EUID -eq 0 ]] || die "pokreni kao root:  sudo ./instaliraj.sh"
+[[ -f "$HERE/bin/moba" ]] || die "nema $HERE/bin/moba (pokreni iz raspakovanog foldera)"
+case "$(uname -m)" in x86_64|amd64) ARCH=amd64 ;; *) die "ovaj paket je za x86_64 server, a ovo je $(uname -m)" ;; esac
+
+# Sajt se postavlja kao celina: novi folder se pripremi sa strane i zameni stari
+# u jednom potezu, pa ne ostaju fajlovi iz ranijih izdanja.
+postavi_sajt() {
+  korak "Sajt → /var/www/mobaweb"
+  rm -rf /var/www/mobaweb.novi /var/www/mobaweb.stari
+  install -d -m 0755 /var/www/mobaweb.novi
+  cp -r "$HERE/sajt/." /var/www/mobaweb.novi/
+  chown -R root:root /var/www/mobaweb.novi
+  find /var/www/mobaweb.novi -type d -exec chmod 0755 {} +
+  find /var/www/mobaweb.novi -type f -exec chmod 0644 {} +
+  [[ -f /var/www/mobaweb.novi/index.html ]] || die "u paketu nema sajt/index.html"
+  [[ -d /var/www/mobaweb ]] && mv /var/www/mobaweb /var/www/mobaweb.stari
+  mv /var/www/mobaweb.novi /var/www/mobaweb
+  rm -rf /var/www/mobaweb.stari
+}
+# Stari program se čuva kao moba.prethodna, da nadogradnja može da se vrati.
+postavi_program() {
+  korak "Program kapije → /usr/local/bin/moba"
+  [[ -f /usr/local/bin/moba ]] && cp -p /usr/local/bin/moba /usr/local/bin/moba.prethodna
+  install -m 0755 "$HERE/bin/moba" /usr/local/bin/moba.novo
+  /usr/local/bin/moba.novo help >/dev/null 2>&1 || { rm -f /usr/local/bin/moba.novo; die "novi program ne može da se pokrene na ovom serveru"; }
+  mv /usr/local/bin/moba.novo /usr/local/bin/moba
+}
+# Da li kapija stvarno odgovara (ne samo da li je servis pokrenut).
+kapija_radi() {
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if systemctl is-active --quiet moba-gateway && curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/_moba/api/public; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+# Otisak Caddy programa se zapisuje pri instalaciji i proverava pri svakoj nadogradnji.
+caddy_otisak() {
+  local F=/etc/moba/caddy.sha256 NOW
+  [[ -x /usr/local/bin/caddy ]] || return 0
+  NOW="$(sha256sum /usr/local/bin/caddy | cut -d' ' -f1)"
+  if [[ ! -f $F ]]; then
+    echo "$NOW  $(/usr/local/bin/caddy version 2>/dev/null | cut -d' ' -f1)" > $F; chmod 644 $F
+    echo "caddy:   otisak zapisan ($(cut -c1-16 $F)…)"
+  elif [[ "$(cut -d' ' -f1 $F)" == "$NOW" ]]; then
+    echo "caddy:   program nepromenjen od instalacije ($(awk '{print $2}' $F))"
+  else
+    echo "caddy:   PAŽNJA: /usr/local/bin/caddy se razlikuje od onog koji je instaliran."
+    echo "         Ako ga nisi sam menjao, proveri server. Ako jesi: rm $F, pa ponovi nadogradnju."
+  fi
+}
+
+# Noćna rezervna kopija podataka kapije: /var/backups/moba, čuva se poslednjih 14.
+postavi_kopiju() {
+  korak "Noćna rezervna kopija kapije"
+  command -v openssl >/dev/null || { apt-get update -qq; apt-get install -y -qq openssl >/dev/null; } || die "openssl nije instaliran"
+  mkdir -p /etc/moba
+  local NOVA_PW=0
+  if [[ ! -s /etc/moba/kopija.lozinka ]]; then
+    local L; L="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
+    ( umask 077; printf '%s\n' "${L:0:28}" > /etc/moba/kopija.lozinka )
+    NOVA_PW=1
+  fi
+  chmod 600 /etc/moba/kopija.lozinka
+  cat > /usr/local/bin/moba-kopija <<'KOPIJA'
+#!/usr/bin/env bash
+# Kopija podataka Moba kapije.
+#  - na serveru: /var/backups/moba, poslednjih 14, šifrovano (lozinka iz /etc/moba/kopija.lozinka)
+#      vraćanje: openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass file:/etc/moba/kopija.lozinka \
+#                  -in FAJL.tar.gz.enc | tar -xz -C /var/lib/moba
+#  - u oblaku (ako je podešeno: instaliraj.sh kopija-r2): šifrovano, na Cloudflare R2
+#      dnevno/    kopija podataka, čuva se 30 dana
+#      nedeljno/  kopija sa sajtovima odobrenih naloga, jednom nedeljno, čuvaju se poslednje 4
+# Ključ za upravljanje i tajna za prijavu u dva koraka ne idu u oblak.
+set -uo pipefail
+D=/var/backups/moba; DATA=/var/lib/moba; STATUS=$DATA/backup-status.json
+R2ENV=/etc/moba/r2.env; RC=/etc/moba/rclone.conf; PW=/etc/moba/kopija.lozinka
+mkdir -p "$D"; chmod 700 "$D"
+DAN=$(date +%F); NOW=$(date +%s)
+local_ok=false; remote=off; remote_ok=false; remote_size=""; remote_err=""
+
+F="$D/moba-kapija-$DAN.tar.gz.enc"
+if [[ -s $PW ]]; then
+  ( umask 077
+    tar --warning=no-file-changed -czf - -C "$DATA" . ; rc=$?; [[ $rc -le 1 ]] || exit 1 ) \
+  | ( umask 077; openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 -md sha256 -pass "file:$PW" -out "$F.tmp" )
+  ps=("${PIPESTATUS[@]}")
+  if [[ ${ps[0]} == 0 && ${ps[1]} == 0 && -s "$F.tmp" ]]; then
+    mv "$F.tmp" "$F"; chmod 600 "$F"; local_ok=true
+    ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | xargs -r rm -f
+    # stare nešifrovane kopije (pre 0.10.5) brišu se kad postoji šifrovana
+    rm -f "$D"/moba-kapija-*.tar.gz
+    echo "server:  $F ($(du -h "$F" | cut -f1), šifrovano)"
+  else
+    rm -f "$F.tmp"; echo "server:  GREŠKA pri pravljenju kopije"
+  fi
+else
+  echo "server:  GREŠKA: nema lozinke $PW (pokreni: sudo bash instaliraj.sh nadogradnja)"
+fi
+
+if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
+  remote=r2
+  . "$R2ENV"
+  T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+  rcl() { rclone --config "$RC" --retries 3 --low-level-retries 5 "$@" 2>>"$T/err"; }
+  if /usr/local/bin/moba gateway-backup -data "$DATA" -password-file "$PW" -out "$T/d.mobakapija" >/dev/null 2>>"$T/err" \
+     && rcl copyto "$T/d.mobakapija" "r2:$BUCKET/dnevno/moba-kapija-$DAN.mobakapija"; then
+    remote_ok=true; remote_size=$(du -h "$T/d.mobakapija" | cut -f1)
+    echo "oblak:   dnevno/moba-kapija-$DAN.mobakapija ($remote_size)"
+    # nedeljna: nedeljom, ili ako u oblaku nema nijedne mlađe od 7 dana
+    if [[ $(date +%u) == 7 ]] || ! rclone --config "$RC" lsf --max-age 7d "r2:$BUCKET/nedeljno/" 2>/dev/null | grep -q .; then
+      if /usr/local/bin/moba gateway-backup -full -data "$DATA" -password-file "$PW" -out "$T/w.mobakapija" >/dev/null 2>>"$T/err" \
+         && rcl copyto "$T/w.mobakapija" "r2:$BUCKET/nedeljno/moba-kapija-$DAN-sa-sajtovima.mobakapija"; then
+        echo "oblak:   nedeljno/moba-kapija-$DAN-sa-sajtovima.mobakapija ($(du -h "$T/w.mobakapija" | cut -f1))"
+        rcl delete --min-age 27d "r2:$BUCKET/nedeljno/" || true
+      else
+        remote_ok=false
+      fi
+    fi
+    # stare se brišu tek posle uspešnog slanja nove
+    rcl delete --min-age 30d "r2:$BUCKET/dnevno/" || true
+  fi
+  if ! $remote_ok; then
+    remote_err=$(grep -v '^\s*$' "$T/err" 2>/dev/null | tail -1 | tr -d '"\\' | cut -c1-200)
+    echo "oblak:   GREŠKA: ${remote_err:-nepoznata}"
+  fi
+fi
+
+printf '{"time":%s,"local_ok":%s,"remote":"%s","remote_ok":%s,"remote_size":"%s","remote_error":"%s"}\n' \
+  "$NOW" "$local_ok" "$remote" "$remote_ok" "$remote_size" "$remote_err" > "$STATUS.tmp"
+chown moba:moba "$STATUS.tmp" 2>/dev/null || true; chmod 644 "$STATUS.tmp"; mv "$STATUS.tmp" "$STATUS"
+$local_ok && { [[ $remote == off ]] || $remote_ok; }
+KOPIJA
+  chmod 755 /usr/local/bin/moba-kopija
+  cat > /etc/systemd/system/moba-kopija.service <<'UNIT'
+[Unit]
+Description=Moba: rezervna kopija podataka kapije
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moba-kopija
+UNIT
+  cat > /etc/systemd/system/moba-kopija.timer <<'UNIT'
+[Unit]
+Description=Moba: rezervna kopija svake noći
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now moba-kopija.timer >/dev/null 2>&1
+  /usr/local/bin/moba-kopija || echo "kopija:  prva kopija nije uspela, proveri: journalctl -u moba-kopija"
+  if [[ $NOVA_PW == 1 ]]; then
+    echo
+    echo "================================================================"
+    echo " LOZINKA ZA REZERVNE KOPIJE:  $(cat /etc/moba/kopija.lozinka)"
+    echo "================================================================"
+    echo " Zapiši je odmah (npr. u password manager), odvojeno od servera."
+    echo " Ponovo je vidiš sa:  sudo cat /etc/moba/kopija.lozinka"
+  fi
+}
+# Šifrovana kopija u oblaku (Cloudflare R2). Podaci se upisuju na serveru, ne šalju se nikome.
+podesi_r2() {
+  korak "Kopija u oblaku: Cloudflare R2"
+  command -v rclone >/dev/null || { apt-get update -qq; apt-get install -y -qq rclone >/dev/null; } || die "rclone nije instaliran"
+  echo "Upiši podatke iz Cloudflare-a (R2). Ne šalji ih nikome, ni u chat."
+  local ACC BUCKET AK SK
+  read -r -p "Account ID: " ACC
+  read -r -p "Ime bucket-a [moba-kopije]: " BUCKET; BUCKET=${BUCKET:-moba-kopije}
+  read -r -p "Access Key ID: " AK
+  read -r -s -p "Secret Access Key (ne vidi se dok kucaš): " SK; echo
+  ACC=$(echo "$ACC" | tr -d '[:space:]'); AK=$(echo "$AK" | tr -d '[:space:]'); SK=$(echo "$SK" | tr -d '[:space:]')
+  [[ "$ACC" =~ ^[a-z0-9]{16,64}$ ]] || die "Account ID nije ispravan (kopiraj ga iz Cloudflare-a: R2 → Overview)"
+  [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] || die "ime bucket-a nije ispravno"
+  [[ -n "$AK" && -n "$SK" ]] || die "nedostaje Access Key ID ili Secret Access Key"
+  install -d -m 0700 /etc/moba
+  ( umask 077
+    cat > /etc/moba/rclone.conf.novo <<RC
+[r2]
+type = s3
+provider = Cloudflare
+access_key_id = $AK
+secret_access_key = $SK
+endpoint = https://$ACC.r2.cloudflarestorage.com
+region = auto
+no_check_bucket = true
+RC
+  )
+  echo "provera $(date)" > /tmp/moba-provera.txt
+  if rclone --config /etc/moba/rclone.conf.novo copyto /tmp/moba-provera.txt "r2:$BUCKET/provera.txt" 2>/tmp/moba-r2-greska.txt \
+     && rclone --config /etc/moba/rclone.conf.novo deletefile "r2:$BUCKET/provera.txt" 2>>/tmp/moba-r2-greska.txt; then
+    mv /etc/moba/rclone.conf.novo /etc/moba/rclone.conf
+    ( umask 077; echo "BUCKET=$BUCKET" > /etc/moba/r2.env )
+    echo "r2:      veza radi, bucket $BUCKET"
+  else
+    rm -f /etc/moba/rclone.conf.novo /tmp/moba-provera.txt
+    echo "r2:      veza NE RADI. Poruka:"; tail -3 /tmp/moba-r2-greska.txt
+    echo "Proveri: Account ID, ime bucket-a, i da ključ ima dozvolu „Object Read & Write“ za taj bucket."
+    exit 1
+  fi
+  rm -f /tmp/moba-provera.txt /tmp/moba-r2-greska.txt
+  local NOVA=0
+  if [[ ! -s /etc/moba/kopija.lozinka ]]; then
+    local L; L="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
+    ( umask 077; printf '%s\n' "${L:0:28}" > /etc/moba/kopija.lozinka )
+    NOVA=1
+  fi
+  chmod 600 /etc/moba/kopija.lozinka /etc/moba/rclone.conf /etc/moba/r2.env
+  korak "Prva kopija"
+  /usr/local/bin/moba-kopija || echo "kopija:  nije uspela, vidi poruke iznad"
+  echo
+  echo "================================================================"
+  echo " LOZINKA ZA KOPIJE U OBLAKU:  $(cat /etc/moba/kopija.lozinka)"
+  echo "================================================================"
+  if [[ $NOVA == 1 ]]; then
+    echo " Zapiši je odmah (npr. u password manager), odvojeno od servera."
+    echo " Bez nje kopija iz oblaka ne može da se vrati, a ako server propadne,"
+    echo " propada i ova lozinka."
+  fi
+  echo " Ponovo je vidiš sa:  cat /etc/moba/kopija.lozinka"
+}
+# Stranica „ne postoji“ na glavnom domenu: dodaje se u postojeći Caddyfile.
+# Ako Caddy odbije izmenu, vraća se stari fajl i sve radi kao pre.
+dodaj_404() {
+  local CF=/etc/moba/Caddyfile TOKEN_FILE=/etc/moba/cloudflare.env
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || return 0
+  grep -q handle_errors $CF && return 0
+  korak "Caddy: stranica za nepostojeću adresu"
+  cp -p $CF $CF.pre-404
+  awk 'BEGIN{d=0} {print} !d && /^\t\tfile_server$/ {getline; print; d=1;
+    print "\thandle_errors {"; print "\t\t@nema {"; print "\t\t\texpression {http.error.status_code} == 404"; print "\t\t}";
+    print "\t\thandle @nema {"; print "\t\t\troot * /var/www/mobaweb"; print "\t\t\trewrite * /404.html"; print "\t\t\tfile_server"; print "\t\t}"; print "\t}"}' $CF.pre-404 > $CF
+  if ( set -a; . "$TOKEN_FILE"; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile >/dev/null 2>/tmp/moba-caddy-provera.txt ) \
+     && systemctl reload moba-caddy 2>/dev/null; then
+    echo "caddy:   dodato"
+  else
+    cp -p $CF.pre-404 $CF; systemctl reload moba-caddy 2>/dev/null || true
+    echo "caddy:   izmena NIJE primenjena, vraćeno staro podešavanje (sajt radi kao pre). Poruka:"; head -5 /tmp/moba-caddy-provera.txt 2>/dev/null || true
+  fi
+}
+if [[ "$MODE" == "sajt" ]]; then postavi_sajt; echo "Sajt je osvežen."; exit 0; fi
+if [[ "$MODE" == "kopija-r2" ]]; then
+  [[ -x /usr/local/bin/moba && -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana"
+  # (bez cevi: uz pipefail bi izlazni kod programa oborio proveru)
+  PROVERA="$(/usr/local/bin/moba gateway-backup 2>&1 || true)"
+  [[ "$PROVERA" == *upotreba* ]] || die "prvo pokreni:  bash instaliraj.sh nadogradnja"
+  postavi_kopiju; podesi_r2; exit 0
+fi
+kljuc_info() {
+  echo
+  echo "Upravljanje kapijom:  https://$DOMAIN/_moba/admin"
+  echo "Ključ za prijavu:     sudo cat /var/lib/moba/admin.key"
+}
+if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
+  [[ -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana. Pokreni:  bash instaliraj.sh"
+  [[ "$MODE" == "nadogradnja" ]] && postavi_sajt
+  [[ "$MODE" == "nadogradnja" ]] && dodaj_404
+  [[ "$MODE" == "nadogradnja" ]] && postavi_kopiju
+  cp -p /etc/systemd/system/moba-gateway.service /etc/systemd/system/moba-gateway.service.prethodna
+  postavi_program
+  sed -i -E -e "s/-latest [0-9][0-9.]*/-latest $VERSION/" -e "s# -download [^ ]+##" /etc/systemd/system/moba-gateway.service
+  systemctl daemon-reload
+  systemctl restart moba-gateway
+  if kapija_radi; then
+    echo "kapija:  radi (Moba $VERSION)"
+  elif [[ -f /usr/local/bin/moba.prethodna ]]; then
+    echo "kapija:  nova verzija NE RADI, vraćam prethodnu…"
+    journalctl -u moba-gateway -n 15 --no-pager 2>/dev/null | tail -15 || true
+    cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
+    cp -p /etc/systemd/system/moba-gateway.service.prethodna /etc/systemd/system/moba-gateway.service
+    systemctl daemon-reload; systemctl restart moba-gateway
+    if kapija_radi; then echo "kapija:  prethodna verzija je vraćena i radi. Pošalji poruke iznad da vidimo šta nije u redu."
+    else echo "kapija:  NE RADI ni prethodna verzija   (journalctl -u moba-gateway -n 30 --no-pager)"; fi
+    exit 1
+  else
+    echo "kapija:  NE RADI   (journalctl -u moba-gateway -n 30 --no-pager)"; exit 1
+  fi
+  caddy_otisak
+  kljuc_info; exit 0
+fi
+[[ "$MODE" == "sve" ]] || die "nepoznata opcija: $MODE"
+
+# ---------- provere pre bilo kakve izmene ----------
+korak "Provere"
+command -v curl >/dev/null || { apt-get update -qq; apt-get install -y -qq curl ca-certificates >/dev/null; }
+if ss -tln 2>/dev/null | grep -E ':(80|443)\s' | grep -qv caddy; then
+  if ! systemctl is-active --quiet moba-caddy 2>/dev/null; then
+    ss -tlnp | grep -E ':(80|443)\s' || true
+    die "portove 80 ili 443 već drži drugi program (vidi iznad). Ugasi ga ili mi javi šta je."
+  fi
+fi
+if ss -tln 2>/dev/null | grep -qE '127\.0\.0\.1:8080\s|0\.0\.0\.0:8080\s|\*:8080\s' && ! systemctl is-active --quiet moba-gateway 2>/dev/null; then
+  die "port 8080 je zauzet drugim programom"
+fi
+MYIP="$(curl -4 -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)"
+DNSIP="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}')"
+WILDIP="$(getent ahostsv4 "provera-dns.$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}')"
+echo "Adresa servera:        ${MYIP:-nepoznata}"
+echo "$DOMAIN pokazuje na:   ${DNSIP:-(nema zapisa)}"
+echo "*.$DOMAIN pokazuje na: ${WILDIP:-(nema zapisa)}"
+if [[ -n "$MYIP" && ( "$DNSIP" != "$MYIP" || "$WILDIP" != "$MYIP" ) ]]; then
+  echo
+  echo "PAŽNJA: DNS još ne pokazuje na ovaj server. U Cloudflare-u oba A zapisa (@ i *)"
+  echo "treba da imaju adresu $MYIP, sa sivim oblakom (DNS only)."
+  read -r -p "Nastaviti svejedno? Sertifikat će raditi, ali sajt neće biti vidljiv dok se DNS ne promeni. [d/N] " a
+  [[ "$a" == "d" || "$a" == "D" ]] || exit 1
+fi
+
+echo
+read -r -p "E-mail za obaveštenja o sertifikatu [$EMAIL_DEFAULT]: " EMAIL
+EMAIL="${EMAIL:-$EMAIL_DEFAULT}"
+TOKEN_FILE=/etc/moba/cloudflare.env
+if [[ -f "$TOKEN_FILE" ]]; then
+  read -r -p "Cloudflare token je već sačuvan. Upisati novi? [d/N] " a
+  [[ "$a" == "d" || "$a" == "D" ]] && rm -f "$TOKEN_FILE"
+fi
+if [[ ! -f "$TOKEN_FILE" ]]; then
+  read -r -s -p "Cloudflare API token (ne prikazuje se dok kucaš ili lepiš): " CF_TOKEN; echo
+  [[ ${#CF_TOKEN} -ge 20 ]] || die "token izgleda prekratko"
+fi
+
+# ---------- instalacija ----------
+korak "Osnovni paketi"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq curl ca-certificates libcap2-bin >/dev/null
+
+postavi_program
+id -u moba >/dev/null 2>&1 || useradd --system --home /var/lib/moba --shell /usr/sbin/nologin moba
+install -d -o moba -g moba -m 0700 /var/lib/moba
+
+korak "Caddy sa Cloudflare modulom"
+if ! /usr/local/bin/caddy list-modules 2>/dev/null | grep -q dns.providers.cloudflare; then
+  curl -fL --retry 3 -o /usr/local/bin/caddy.novo \
+    "https://caddyserver.com/api/download?os=linux&arch=${ARCH}&p=github.com%2Fcaddy-dns%2Fcloudflare" \
+    || die "preuzimanje Caddy-ja nije uspelo. Pokušaj ponovo za par minuta; ako se ponovi, javi mi poruku iznad."
+  chmod 0755 /usr/local/bin/caddy.novo
+  /usr/local/bin/caddy.novo list-modules | grep -q dns.providers.cloudflare || die "preuzeti Caddy nema Cloudflare modul"
+  mv /usr/local/bin/caddy.novo /usr/local/bin/caddy
+fi
+/usr/local/bin/caddy version
+mkdir -p /etc/moba; caddy_otisak
+id -u caddy >/dev/null 2>&1 || useradd --system --home /var/lib/caddy --shell /usr/sbin/nologin caddy
+install -d -o caddy -g caddy -m 0700 /var/lib/caddy
+install -d -m 0755 /etc/moba
+if [[ ! -f "$TOKEN_FILE" ]]; then
+  ( umask 077; printf 'CF_API_TOKEN=%s\n' "$CF_TOKEN" > "$TOKEN_FILE" )
+  unset CF_TOKEN
+fi
+chown root:caddy "$TOKEN_FILE"; chmod 0640 "$TOKEN_FILE"
+
+postavi_sajt
+
+korak "Caddyfile"
+[[ -f /etc/moba/Caddyfile ]] && cp -p /etc/moba/Caddyfile "/etc/moba/Caddyfile.staro-$(date +%Y%m%d-%H%M%S)"
+cat > /etc/moba/Caddyfile <<CADDY
+{
+	email $EMAIL
+}
+
+(moba_tls) {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+		resolvers 1.1.1.1
+	}
+}
+
+# Glavni domen: sajt o Mobi + tehničke adrese kapije
+$DOMAIN {
+	import moba_tls
+	encode zstd gzip
+
+	@kapija path /_moba /_moba/* /s/*
+	handle @kapija {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1
+		}
+	}
+	handle {
+		root * /var/www/mobaweb
+		file_server
+	}
+	handle_errors {
+		@nema {
+			expression {http.error.status_code} == 404
+		}
+		handle @nema {
+			root * /var/www/mobaweb
+			rewrite * /404.html
+			file_server
+		}
+	}
+	header -Server
+}
+
+www.$DOMAIN {
+	import moba_tls
+	redir https://$DOMAIN{uri} permanent
+}
+
+# Sajtovi korisnika: ime.$DOMAIN
+*.$DOMAIN {
+	import moba_tls
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+	header -Server
+}
+CADDY
+set -a; . "$TOKEN_FILE"; set +a
+/usr/local/bin/caddy validate --config /etc/moba/Caddyfile --adapter caddyfile >/dev/null 2>/tmp/moba-caddy-provera.txt \
+  || { cat /tmp/moba-caddy-provera.txt; die "Caddyfile nije prošao proveru"; }
+unset CF_API_TOKEN
+
+korak "Servisi"
+cat > /etc/systemd/system/moba-gateway.service <<UNIT
+[Unit]
+Description=Moba kapija
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=moba
+Group=moba
+ExecStart=/usr/local/bin/moba gateway -listen 127.0.0.1:8080 -data /var/lib/moba -domain $DOMAIN -public https://$DOMAIN -trust-proxy -latest $VERSION
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/moba
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat > /etc/systemd/system/moba-caddy.service <<'UNIT'
+[Unit]
+Description=Caddy (HTTPS ispred Moba kapije i sajta)
+After=network-online.target moba-gateway.service
+Wants=network-online.target
+
+[Service]
+User=caddy
+Group=caddy
+EnvironmentFile=/etc/moba/cloudflare.env
+Environment=XDG_DATA_HOME=/var/lib/caddy XDG_CONFIG_HOME=/var/lib/caddy
+ExecStart=/usr/local/bin/caddy run --config /etc/moba/Caddyfile --adapter caddyfile
+ExecReload=/usr/local/bin/caddy reload --config /etc/moba/Caddyfile --adapter caddyfile
+Restart=always
+RestartSec=3
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=full
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
+  ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; echo "ufw: otvoreni portovi 80 i 443"
+fi
+systemctl daemon-reload
+systemctl enable moba-gateway moba-caddy >/dev/null 2>&1
+systemctl restart moba-gateway
+systemctl restart moba-caddy
+
+postavi_kopiju
+
+korak "Čekam sertifikat (do 2 minuta)"
+OK=""
+for i in $(seq 1 24); do
+  sleep 5
+  if curl -fsS --max-time 6 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/_moba/api/catalog" >/dev/null 2>&1; then OK=1; break; fi
+  printf "."
+done
+echo
+systemctl is-active --quiet moba-gateway && echo "kapija:  radi" || echo "kapija:  NE RADI   (journalctl -u moba-gateway -n 30)"
+systemctl is-active --quiet moba-caddy   && echo "caddy:   radi" || echo "caddy:   NE RADI   (journalctl -u moba-caddy -n 30)"
+if [[ -n "$OK" ]]; then
+  echo "HTTPS:   radi, sertifikat je izdat"
+  echo
+  echo "Gotovo. Otvori https://$DOMAIN/ (sajt) i https://$DOMAIN/_moba/ (stanje kapije)."
+  kljuc_info
+else
+  echo "HTTPS:   još ne odgovara"
+  echo
+  echo "Sertifikat još nije stigao. Pogledaj šta Caddy kaže:"
+  echo "   journalctl -u moba-caddy -n 40 --no-pager"
+  echo "Najčešći uzroci su opisani u UPUTSTVO.md, odeljak „Ako nešto ne radi“."
+fi

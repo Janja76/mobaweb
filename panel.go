@@ -45,6 +45,10 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/cities", apiCities)
 	mux.HandleFunc("/api/status", n.apiStatus)
 	mux.HandleFunc("/api/publish", n.apiPublish)
+	mux.HandleFunc("/api/check", n.apiCheck)
+	mux.HandleFunc("/api/preview", n.apiPreview)
+	mux.HandleFunc("/api/history", n.apiHistory)
+	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
 	mux.HandleFunc("/api/unpublish", n.apiUnpublish)
 	mux.HandleFunc("/api/settings", n.apiSettings)
 	mux.HandleFunc("/api/name", n.apiName)
@@ -436,6 +440,21 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .m dt{color:var(--muted)}.m dd{margin:0;white-space:pre-wrap;word-break:break-word}.x{background:none;color:var(--muted);padding:0;font-weight:400}.x:hover{background:none;color:var(--ink)}.err{color:#b3261e}ul{padding-left:18px;margin:6px 0}
 .mark{width:44px;height:44px;flex:none}.mk-n{animation:mkn 2.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.mk-run{animation:mkr 5s linear infinite}@keyframes mkn{0%,70%,100%{opacity:.75;transform:scale(1)}35%{opacity:1;transform:scale(1.25)}}@keyframes mkr{to{stroke-dashoffset:-60}}@media (prefers-reduced-motion:reduce){.mk-n,.mk-run{animation:none}}
 dialog.mdl{border:0;border-radius:14px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(15,26,60,.3);font:inherit}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.tools .muted{font-size:13px}
+button.sm{padding:6px 12px;font-size:14px}
+.chk{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fafcff;font-size:14px}
+.chk .hd{display:flex;gap:10px;align-items:center;margin-bottom:6px}.chk .hd b{font:650 15px/1.3 var(--head)}.chk .hd .x{margin-left:auto}
+.chk ul{list-style:none;padding:0;margin:0;max-height:340px;overflow:auto}
+.chk li{padding:7px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:96px 1fr;gap:2px 10px}
+.lv{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;justify-self:start;align-self:start;white-space:nowrap}
+.lv.error{background:#fde8e6;color:#b3261e}.lv.warn{background:#fff1d6;color:#8a5a00}.lv.tip{background:var(--soft);color:var(--fire-d)}
+.chk .f{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--muted);word-break:break-all}.chk .t{word-break:break-word}
+dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wide .chk{margin:0 0 16px;background:#fff}
+.hv{border-top:1px solid var(--line);padding:11px 0;display:flex;gap:14px;align-items:flex-start;font-size:14px}
+.hv:first-child{border-top:0;padding-top:0}.hv .when{font-weight:600;font-size:15px}.hv .on{color:var(--ok);font-weight:600;font-size:13px;margin-left:6px}
+.hv .ch{color:var(--muted);margin-top:2px}.hv .act{margin-left:auto;display:flex;gap:6px;flex:none}
+.pl{color:var(--ok)}.mn{color:#b3261e}.hv details{margin-top:4px}.hv summary{cursor:pointer;color:var(--fire);font-size:13px}
+.hv .fl{font:12px/1.6 ui-monospace,Menlo,monospace;color:#46526f;margin-top:4px;word-break:break-all}
 dialog.mdl::backdrop{background:rgba(15,26,60,.5)}
 dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
 dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
@@ -456,7 +475,14 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div id="accInfo" hidden style="margin-top:10px;font-size:14px"></div>
 <div class="row" style="margin-top:14px"><input type="text" id="dir" placeholder="Putanja do foldera sa sajtom, npr. C:\Sajtovi\latica"><button id="pick" class="ghost">Izaberi…</button><button id="pub">Objavi</button></div>
 <div class="msg" id="pubMsg"></div>
+<div class="tools"><button id="chk" class="ghost sm">Proveri sajt</button><button id="prev" class="ghost sm">Pregledaj pre objave</button><span class="muted">Linkovi, slike i ključevi u fajlovima se proveravaju na ovom računaru; ništa se ne šalje.</span></div>
+<div id="chkOut"></div>
+<div id="activeInfo" class="warn" hidden></div>
 <div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="ghost">Ukloni sajt sa mreže</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div></div>
+
+<div class="card" id="histCard" hidden><h2>Istorija objava</h2>
+<div class="muted" style="font-size:14px;margin:-6px 0 12px">Poslednjih 20 objava čuva se na ovom računaru. Staru verziju možeš da pogledaš ili da je ponovo objaviš.</div>
+<div id="histList"></div></div>
 
 <div class="card"><h2>Ime sajta</h2>
 <div class="row"><input type="text" id="name" placeholder="npr. latica" maxlength="32" autocomplete="off"><button id="claim">Zauzmi</button></div>
@@ -626,6 +652,8 @@ async function refresh(){
  const u=$('url');u.textContent='';
  if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');
  txt($('ownInfo'),s.own?('Objavljeno '+new Date(s.own.version/1e6).toLocaleString('sr-RS')+' · '+s.own.files+' fajlova · '+s.own.kb+' KB'):(s.settings.unpublished?'Sajt je uklonjen sa mreže. Objavi ga ponovo kad želiš da se vrati.':'Još nisi objavio sajt.'));$('unpubRow').hidden=!s.own;
+ {const ai=$('activeInfo');ai.hidden=!s.settings.active_dir||!s.own;if(!ai.hidden)txt(ai,T('Na mreži je vraćena starija verzija iz istorije. Fajlovi u folderu nisu menjani; kad klikneš „Objavi“, ponovo se objavljuje folder.','An older version from the history is live. The files in your folder were not changed; when you click “Publish”, the folder is published again.'));
+ const hv=s.own?s.own.version:0;if(hv!==window._histV){window._histV=hv;loadHist()}}
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
  OWN=s.site||OWN;
  if(!nameTouched&&s.settings.name)$('name').value=s.settings.name;
@@ -666,8 +694,52 @@ async function refresh(){
  txt($('log'),(s.log||[]).slice().reverse().map(l=>typeof trLog==='function'?trLog(l):l).join('\n'));
  }catch(e){txt($('sub'),'Moba ne odgovara')}
 }
-$('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';txt(m,'Pakujem i potpisujem…');
- try{const r=await post('/api/publish',{dir:$('dir').value});if(r.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+r.warning)}else txt(m,'Objavljeno: '+r.files+' fajlova.');dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};
+
+const T=(sr,en)=>LANG==='en'?en:sr;
+function lvName(l){return l==='error'?T('Greška','Error'):l==='warn'?T('Upozorenje','Warning'):T('Preporuka','Tip')}
+function chkBox(r,closable){const box=document.createElement('div');box.className='chk';
+ const hd=document.createElement('div');hd.className='hd';const b=document.createElement('b');
+ const pr=r.errors+r.warns;b.textContent=pr?T('Problemi: '+pr+' · Preporuke: '+r.tips,'Problems: '+pr+' · Tips: '+r.tips):(r.tips?T('Nema problema · Preporuke: '+r.tips,'No problems · Tips: '+r.tips):T('Sve je u redu','All good'));hd.appendChild(b);
+ const s=document.createElement('span');s.className='muted';s.textContent=T('Stranica: '+r.pages+' · fajlova: '+r.files,'Pages: '+r.pages+' · files: '+r.files);hd.appendChild(s);
+ if(closable){const x=document.createElement('button');x.className='x';x.textContent='✕';x.title=T('Zatvori','Close');x.onclick=()=>box.remove();hd.appendChild(x)}
+ box.appendChild(hd);
+ if(r.issues.length){const ul=document.createElement('ul');r.issues.forEach(i=>{const li=document.createElement('li');
+  const lv=document.createElement('span');lv.className='lv '+i.level;lv.textContent=lvName(i.level);li.appendChild(lv);
+  const t=document.createElement('div');const tt=document.createElement('div');tt.className='t';tt.textContent=i.msg;t.appendChild(tt);
+  if(i.file){const f=document.createElement('div');f.className='f';f.textContent=i.file;t.appendChild(f)}li.appendChild(t);ul.appendChild(li)});box.appendChild(ul)}
+ if(r.more){const m=document.createElement('div');m.className='muted';m.style.marginTop='6px';m.textContent=T('I još '+r.more+' (prvo popravi ove).','And '+r.more+' more (fix these first).');box.appendChild(m)}
+ if(typeof trNode==='function')trNode(box);return box}
+async function runCheck(show){const r=await post('/api/check',{dir:$('dir').value});if(show){const o=$('chkOut');o.textContent='';o.appendChild(chkBox(r,true))}return r}
+function chkDialog(r){return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl wide';
+ const p=document.createElement('p');p.textContent=r.errors?T('Provera je našla greške: neki delovi sajta neće raditi na internetu.','The check found errors: some parts of the site will not work online.'):T('Provera je našla upozorenja.','The check found warnings.');d.appendChild(p);
+ d.appendChild(chkBox(r,false));const row=document.createElement('div');row.className='mdl-row';
+ const done=v=>{d.close();d.remove();res(v)};
+ const c=document.createElement('button');c.className='ghost';c.textContent=T('Odustani i popravi','Cancel and fix');c.onclick=()=>done(false);row.appendChild(c);
+ const ok=document.createElement('button');ok.textContent=T('Objavi ipak','Publish anyway');ok.onclick=()=>done(true);row.appendChild(ok);d.appendChild(row);
+ d.addEventListener('cancel',e=>{e.preventDefault();done(false)});if(typeof trNode==='function')trNode(d);document.body.appendChild(d);d.showModal();c.focus()})}
+$('chk').onclick=async()=>{const b=$('chk');b.disabled=true;try{await runCheck(true)}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}b.disabled=false};
+$('prev').onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await post('/api/preview',{dir:$('dir').value});if(w)w.location=r.url;else location.href=r.url}catch(e){if(w)w.close();const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};
+function fmtT(v){return new Date(Number(v)/1e6).toLocaleString(LANG==='en'?'en-GB':'sr-RS',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+async function loadHist(){try{const r=await (await fetch('/api/history')).json();const L=$('histList');L.textContent='';const vs=r.versions||[];$('histCard').hidden=!vs.length;
+ vs.forEach((v,i)=>{const row=document.createElement('div');row.className='hv';const info=document.createElement('div');
+  const w=document.createElement('div');w.className='when';w.textContent=fmtT(v.version);
+  if(v.version===r.current){const on=document.createElement('span');on.className='on';on.textContent=T('na mreži','live');w.appendChild(on)}info.appendChild(w);
+  const ch=document.createElement('div');ch.className='ch';const c=v.change;const parts=[];
+  if(v.restored)parts.push(T('vraćena verzija od ','restored version from ')+fmtT(v.restored));
+  if(v.first)parts.push(T('najstarija sačuvana','oldest kept'));else{if(c.added.length)parts.push('+'+c.added.length+T(' novih',' new'));if(c.changed.length)parts.push(c.changed.length+T(' izmenjenih',' changed'));if(c.removed.length)parts.push('−'+c.removed.length+T(' obrisanih',' deleted'));if(!c.added.length&&!c.changed.length&&!c.removed.length&&!v.restored)parts.push(T('bez izmena u fajlovima','no changes in files'))}
+  parts.push(v.files+T(' fajlova, ',' files, ')+v.kb+' KB');ch.textContent=parts.join(' · ');info.appendChild(ch);
+  const all=[].concat(c.added.map(f=>'+ '+f),c.changed.map(f=>'~ '+f),c.removed.map(f=>'− '+f));
+  if(all.length){const d=document.createElement('details');const s=document.createElement('summary');s.textContent=T('Šta se promenilo','What changed');d.appendChild(s);
+   const fl=document.createElement('div');fl.className='fl';fl.textContent=all.slice(0,200).join('\n');fl.style.whiteSpace='pre-wrap';d.appendChild(fl);info.appendChild(d)}
+  row.appendChild(info);const act=document.createElement('div');act.className='act';
+  const pv=document.createElement('button');pv.className='ghost sm';pv.textContent=T('Pogledaj','View');pv.onclick=async()=>{const wn=window.open('about:blank','_blank');try{const x=await post('/api/preview',{version:v.version});if(wn)wn.location=x.url}catch(e){if(wn)wn.close();await modal(e.message,{cancel:false})}};act.appendChild(pv);
+  if(v.version!==r.current){const rb=document.createElement('button');rb.className='sm';rb.textContent=T('Vrati ovu','Restore');rb.onclick=async()=>{
+   if(!await mAsk(T('Ponovo objaviti verziju od '+fmtT(v.version)+'?\n\nPosetioci će odmah videti tu verziju. Fajlovi u tvom folderu se ne menjaju; sledeći put kad klikneš „Objavi“, objavljuje se opet folder.','Publish the version from '+fmtT(v.version)+' again?\n\nVisitors will see that version right away. The files in your folder are not changed; the next time you click “Publish”, the folder is published again.'),T('Vrati ovu verziju','Restore this version')))return;
+   rb.disabled=true;try{const x=await post('/api/history/restore',{version:v.version});const m=$('pubMsg');if(x.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+x.warning)}else{m.className='msg';txt(m,T('Vraćena verzija od ','Restored the version from ')+fmtT(v.version)+'.')}}catch(e){await modal(e.message,{cancel:false})}refresh()};act.appendChild(rb)}
+  row.appendChild(act);L.appendChild(row)});if(typeof trNode==='function')trNode(L)}catch(e){}}
+$('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';$('chkOut').textContent='';txt(m,T('Proveravam sajt…','Checking the site…'));
+ try{const ck=await runCheck(false).catch(()=>null);if(ck&&(ck.errors||ck.warns)&&!await chkDialog(ck)){txt(m,T('Objava je otkazana. Popravi i klikni Objavi ponovo.','Publishing cancelled. Fix it and click Publish again.'));const o=$('chkOut');o.appendChild(chkBox(ck,true));b.disabled=false;return}
+ txt(m,'Pakujem i potpisujem…');const r=await post('/api/publish',{dir:$('dir').value});if(r.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+r.warning)}else txt(m,T('Objavljeno: '+r.files+' fajlova.','Published: '+r.files+' files.')+(ck&&ck.tips?T(' Provera ima i preporuke ('+ck.tips+'): klikni „Proveri sajt“.',' The check also has tips ('+ck.tips+'): click “Check site”.'):''));dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};
 $('unpub').onclick=async()=>{const m=$('pubMsg');if(!await mAsk('Ukloniti sajt sa mreže?\n\nSajt više neće moći da se otvori, a kopije na kapiji i kod komšija se brišu. Fajlovi, podaci i ime ostaju kod tebe, i sajt možeš ponovo da objaviš kad god želiš.','Ukloni sajt'))return;
  try{await post('/api/unpublish',{});m.className='msg';txt(m,'Sajt je uklonjen sa mreže.')}catch(e){m.className='msg err';txt(m,e.message)}refresh()};
 $('pick').onclick=async()=>{const b=$('pick'),m=$('pubMsg');b.disabled=true;m.className='msg muted';txt(m,'Izaberi folder u prozoru koji se otvorio…');

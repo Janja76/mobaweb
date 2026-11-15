@@ -34,7 +34,7 @@ func (n *Node) publicSettings() map[string]any {
 	m := s.Mail
 	return map[string]any{
 		"site_dir": s.SiteDir, "name": s.Name, "replicate": s.Replicate, "replica_mb": s.ReplicaMB,
-		"gateway": s.Gateway, "last_backup": s.LastBackup, "unpublished": s.Unpublished, "city": s.City,
+		"gateway": s.Gateway, "last_backup": s.LastBackup, "unpublished": s.Unpublished, "city": s.City, "active_dir": s.ActiveDir != "",
 		"mail": map[string]any{"enabled": m.Enabled, "host": m.Host, "port": m.Port, "user": m.User,
 			"to": m.To, "pass_set": m.Pass != ""},
 	}
