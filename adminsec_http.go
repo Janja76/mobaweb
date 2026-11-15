@@ -17,11 +17,15 @@ import (
 
 func (g *Gateway) adminSecurity(w http.ResponseWriter, r *http.Request) {
 	free, total := diskSpace(g.dataDir)
+	var bk any
+	if b, err := os.ReadFile(filepath.Join(g.dataDir, "backup-status.json")); err == nil {
+		json.Unmarshal(b, &bk)
+	}
 	writeJSON(w, map[string]any{
 		"two_factor": g.sec.twoFactorOn(), "backup_codes": g.sec.backupLeft(),
 		"sessions": g.sec.list(g.adminToken(r)), "log": g.sec.lastAudit(100),
 		"session_hours": int(sessionMax / time.Hour), "idle_minutes": int(sessionIdle / time.Minute),
-		"started": g.started.Unix(), "disk_free": free, "disk_total": total, "go": goVersion(),
+		"started": g.started.Unix(), "backup": bk, "disk_free": free, "disk_total": total, "go": goVersion(),
 	})
 }
 
@@ -70,10 +74,19 @@ func (g *Gateway) adminTwoFactor(w http.ResponseWriter, r *http.Request, what st
 func (g *Gateway) gatewayArchive(full bool) ([]byte, error) {
 	g.stats.save()
 	g.totals.save()
+	return archiveDataDir(g.dataDir, full)
+}
+
+// archiveDataDir packs a gateway data folder (used by the admin page and by the
+// nightly backup on the server, `moba gateway-backup`).
+func archiveDataDir(root string, full bool) ([]byte, error) {
+	var keep map[string]bool
+	if full {
+		keep = keptSites(root)
+	}
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	root := g.dataDir
 	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -86,9 +99,13 @@ func (g *Gateway) gatewayArchive(full bool) ([]byte, error) {
 			if !full && rel == "cache" {
 				return filepath.SkipDir
 			}
+			// cache/<site>: only sites of approved, working accounts (see keptSites)
+			if dir, site := filepath.Split(rel); full && filepath.Clean(dir) == "cache" && !keep[site] {
+				return filepath.SkipDir
+			}
 			return nil
 		}
-		if rel == "admin.key" || rel == "admin-2fa.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
+		if rel == "admin.key" || rel == "admin-2fa.json" || rel == "backup-status.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
 			return nil
 		}
 		b, err := os.ReadFile(p)

@@ -152,7 +152,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
  <div class="card" style="margin-top:14px"><header><h2>Rezervna kopija kapije</h2><span class="sub">nalozi, imena, pravila, poruke i brojači u jednom fajlu</span></header>
   <div class="row"><input type="password" id="bkPw" placeholder="Lozinka za kopiju (bar 10 znakova)" autocomplete="new-password" style="flex:1;min-width:240px"><button type="button" id="bk1">Preuzmi kopiju podataka</button><button type="button" class="g" id="bk2">Preuzmi kopiju sa sajtovima</button></div>
   <div class="muted" id="bkMsg" style="margin-top:8px"></div>
-  <div class="muted" style="font-size:13px;margin-top:12px">Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje ni tajne za prijavu u dva koraka. Bez lozinke kopija ne može da se vrati, pa je zapiši. Server uz to svake noći pravi kopiju u <code>/var/backups/moba</code> i čuva poslednjih 14; ona ne pomaže ako otkaže ceo server.</div>
+  <div class="muted" style="font-size:13px;margin-top:12px">Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje ni tajne za prijavu u dva koraka. Kopija sa sajtovima sadrži sadržaj samo odobrenih naloga koji rade ili su u počeku; sajtovi probnih, ugašenih i blokiranih naloga se ne kopiraju (njihova imena i nalozi su u kopiji, a sadržaj ponovo pošalje Moba vlasnika kad se poveže). Bez lozinke kopija ne može da se vrati, pa je zapiši. Server uz to svake noći pravi kopiju u <code>/var/backups/moba</code> i čuva poslednjih 14; ona ne pomaže ako otkaže ceo server.</div>
  </div>
 </section>
 </div>
@@ -301,7 +301,7 @@ async function loadSec(){try{SEC=await api('security')}catch(e){return}
    x.onclick=async()=>{try{await api('2fa/disable',{code:i.value});loadSec()}catch(e){mTell(e.message)}};r.append(i,x);b.appendChild(r)}
   else{b.appendChild(mk('p','muted','Ko dođe do ključa za upravljanje, sada može da se prijavi. Sa drugim korakom mu treba i tvoj telefon.'));const x=mk('button','','Uključi');x.onclick=tfSetup;b.appendChild(x)}}
  const sv=$('srv');sv.textContent='';const row=(k,v)=>{sv.append(mk('div','lab',k),mk('div','val',v))};
- row('Kapija radi od',dtm(SEC.started));if(SEC.disk_total)row('Slobodno na disku',gb(SEC.disk_free)+' od '+gb(SEC.disk_total));row('Verzija kapije','v'+S.version);row('Go',SEC.go);
+ row('Kapija radi od',dtm(SEC.started));const B=SEC.backup;if(B){const tl=B.time?dtm(B.time):'—';row('Kopija na serveru',B.local_ok?tl:'GREŠKA '+tl);row('Kopija u oblaku',B.remote==='off'?'nije podešena':(B.remote_ok?tl+(B.remote_size?' · '+B.remote_size:''):'GREŠKA '+tl+(B.remote_error?': '+B.remote_error:'')));if(!B.local_ok||(B.remote!=='off'&&!B.remote_ok)||Date.now()/1000-B.time>2*86400)$('navSec').hidden=false}else row('Kopija na serveru','još nije napravljena');if(SEC.disk_total)row('Slobodno na disku',gb(SEC.disk_free)+' od '+gb(SEC.disk_total));row('Verzija kapije','v'+S.version);row('Go',SEC.go);
  $('sesNote').textContent='prijava traje najduže '+SEC.session_hours+' h, a bez aktivnosti '+SEC.idle_minutes+' min';
  const t=$('sesTbl');t.textContent='';let h=mk('tr');['Prijavljen','Poslednja aktivnost','Adresa','Pregledač',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
  SEC.sessions.forEach(x=>{const tr=mk('tr');tr.append(mk('td','',dtm(x.created)),mk('td','',dtm(x.last)),mk('td','id',x.ip),mk('td','muted',x.agent));const c=mk('td');if(x.current)c.appendChild(mk('span','b ok','ova prijava'));tr.appendChild(c);t.appendChild(tr)});
