@@ -138,6 +138,10 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
   <div class="row" style="margin-top:16px"><label style="flex:1;min-width:260px">Kontakt koji korisnici vide <input type="text" id="pContact" style="flex:1" placeholder="npr. podrska@mobaweb.rs ili 06x xxx xxxx" maxlength="200"></label><button id="pSave">Sačuvaj pravila</button><span class="muted" id="pMsg"></span></div>
   <div class="muted" style="font-size:13px;margin-top:12px">Kad je probni period isključen, novi korisnik ne može da objavi sajt dok ga ne odobriš. Poček važi za sve naloge sa rokom.</div>
  </div>
+ <div class="card" style="margin-top:14px"><header><h2>Rezervna kopija kapije</h2><span class="sub">nalozi, imena, pravila, poruke i brojači u jednom fajlu</span></header>
+  <div class="row"><a href="/_moba/admin/backup" download><button type="button">Preuzmi kopiju podataka</button></a><a href="/_moba/admin/backup?full=1" download><button type="button" class="g">Preuzmi kopiju sa sajtovima</button></a></div>
+  <div class="muted" style="font-size:13px;margin-top:12px">Server svake noći pravi kopiju u <code>/var/backups/moba</code> i čuva poslednjih 14. Ta kopija ne pomaže ako otkaže ceo server, pa povremeno preuzmi fajl i sačuvaj ga na svom računaru. U fajlu je i ključ za upravljanje: čuvaj ga kao lozinku.</div>
+ </div>
 </section>
 </div>
 </div>
