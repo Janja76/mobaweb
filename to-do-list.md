@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.1**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.2**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -86,6 +86,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.2** Provera imena u Mobi prepoznaje vlasnikovo trenutno ime („✓ to je tvoje trenutno ime" umesto „zauzeto"). Potvrdio MJ na sajtu `greendecornm`; prijava „ime sa 1 objavljeno bez 1" se posle toga nije ponovila (otvoriti ponovo ako se javi).
 - **Server (MJ, 15. 11. 2026)** Kapija na 0.10.1 · kopija u oblaku podešena (Cloudflare R2, bucket `moba-kopije`, Account API token samo za taj bucket), prva kopija u bucket-u.
 - **0.10.1** Šifrovana noćna kopija na Cloudflare R2 (dnevno 30 dana, nedeljno sa sajtovima 4 kopije; sadržaj samo odobrenih naloga koji rade ili su u počeku, bez probnih, ugašenih i blokiranih), `instaliraj.sh kopija-r2`, `moba gateway-backup` · stanje poslednje kopije u upravljanju (Bezbednost → Server), znak „!" kad kopija ne uspe ili je starija od 2 dana.
 - **Server (MJ, 15. 11. 2026)** SSH prijava samo ključem (`/etc/ssh/sshd_config.d/00-moba-samo-kljuc.conf`), lozinka isključena · firewall `ufw`: otvoreni samo 22, 80, 443 (tcp) i 443 (udp).
