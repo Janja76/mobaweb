@@ -23,7 +23,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
 - [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
 - [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu).
-- [ ] **Privatni git repozitorijum:** GitHub je povezan (nalog Janja76), a lokalni repozitorijum je spreman (18 verzija, od 0.8.1 do 0.10.5, sa oznakama `v0.x.y`, bez primera cvećare). Ostaje: na GitHubu napravi prazan privatni repozitorijum (urađeno: `mobaweb`) i daj Claude GitHub aplikaciji pristup njemu (github.com/settings/installations → Claude → Configure → Repository access), pa ja šaljem istoriju; posle toga ide commit uz svaku novu verziju. **[MJ → C]**
+- [ ] Oznake verzija (`v0.8.1` … `v0.10.5`) na GitHub: veza ne dozvoljava slanje oznaka, pa ih šalješ ti jednom (komanda u razgovoru od 15. 11.). Nije obavezno, svaki commit ionako nosi ime verzije. **[MJ]**
 - [ ] Stari javni repozitorijumi (7, kursevi 2023–2025): odluka MJ da se obrišu. Veza sa GitHubom ne dozvoljava brisanje, pa ih brišeš ti: u svakom Settings → Danger Zone → Delete this repository. **[MJ]**
 - [ ] **Žig** na „mobaweb" i na logo, kad logo bude konačan.
 - [ ] **Digitalni potpis programa** (Authenticode sertifikat, plaća se godišnje). Uklanja upozorenje Windowsa; stranica Pristup sada savetuje „Run anyway". *(revizija)*
@@ -88,6 +88,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **GitHub (15. 11. 2026)** Privatni repozitorijum `Janja76/mobaweb` sa istorijom svih verzija od 0.8.1 (bez primera cvećare); uz svaku novu verziju ide commit.
 - **0.10.5** Provera sajta pre objave (linkovi, slike, velika i mala slova, putanje sa računara, http://, tajni ključevi uključujući Supabase service_role, javni .sql/.bak fajlovi, naslov i opis, velike slike), uz pitanje „Objavi ipak“ kad ima problema · lokalni pregled sajta pre objave · istorija poslednjih 20 objava sa spiskom izmena, pregledom i vraćanjem stare verzije.
 - **0.10.4** Operater dodeljuje ime sajtu (i rezervisano), Moba vlasnika ga sama preuzme · obaveštenja mejlom (poruke sa sajta, prijave zloupotrebe, novi i odbijeni probni nalozi) · izuzeci po adresi za probne naloge (škole), odbijen probni nalog stiže kao poruka · roboti se ne broje u posetama · veliki fajlovi (preko 1 MB) se daju iz kopije na kapiji · 258 gradova na mapi (Srbija, region, dijaspora), strani gradovi na engleskom · noćna kopija na serveru šifrovana · ostatak prevoda Mobe na engleski (meni pored sata, dnevnik, poruke o greškama, primeri koda, izbor jezika se pamti) · stranice za posetioce na kapiji (ugašen, uklonjen, ne postoji) na srpskom i engleskom · na sajtu engleski primeri koda u uputstvu i engleska imena gradova na mapi.
 - **0.10.3** Ikonica aplikacije: `Moba.exe` ima Mobin znak (Explorer, traka zadataka), isti znak je ikonica panela na 127.0.0.1:7777 i stranice za upravljanje · boje i logo potvrđeni (MJ).
