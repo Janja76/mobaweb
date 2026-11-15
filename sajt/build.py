@@ -5,7 +5,7 @@ import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"
-VER = "1000"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1001"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -212,6 +212,23 @@ fetch('_data/proizvodi').then(r => r.json()).then(items => {
   });
 });
 </script>''')
+FORM_EN = html.escape('''<form action="_forms/contact" method="post">
+  <input name="name" required>
+  <input name="email" type="email">
+  <textarea name="message"></textarea>
+  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button>Send</button>
+</form>''')
+DATA_EN = html.escape('''<div id="offer"></div>
+<script>
+fetch('_data/products').then(r => r.json()).then(items => {
+  items.forEach(p => {
+    const d = document.createElement('div');
+    d.textContent = p.name + ', ' + p.price;
+    document.getElementById('offer').appendChild(d);
+  });
+});
+</script>''')
 C["guide"] = {
  "sr": ("Uputstvo za Mobu", "Od foldera na disku do sajta sa formom i ponudom, korak po korak.",
   phero("Uputstvo", "Od foldera na disku do sajta sa formom i ponudom.") + f'''<section class="s"><div class="wrap doc"><div class="prose">
@@ -231,10 +248,10 @@ C["guide"] = {
   phero("Guide", "From a folder on your disk to a site with a form and a product list.") + f'''<section class="s"><div class="wrap doc"><div class="prose">
 <h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the “Home” tab click “Browse…” and select the folder that contains <code>index.html</code>.</li><li>Click “Publish”. Click it again after every change to the site.</li><li>In the “Site name” card type a name (lowercase letters, digits and hyphens) and click “Claim”. To switch the panel to English, click EN in its top right corner.</li></ol>
 <p>Moba is running while its icon is next to the clock. Right-click it and choose “Pokreni sa Windowsom” (Start with Windows) to start it together with Windows.</p>
-<h2>Contact form</h2><p>If the site already has a form, open the “Data” tab. The “Suggestions from your site” card lists it with all its fields; click “Connect as messages”. You do not change the HTML. Messages arrive in the “Messages and email” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM}</code></pre>
+<h2>Contact form</h2><p>If the site already has a form, open the “Data” tab. The “Suggestions from your site” card lists it with all its fields; click “Connect as messages”. You do not change the HTML. Messages arrive in the “Messages and email” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM_EN}</code></pre>
 <p>The hidden <code>_gotcha</code> field stops robots. Messages are encrypted with your key and wait for you while the computer is off.</p>
 <h2>Data: products, price lists, reviews</h2><p>On the “Data” tab click “New collection” and choose a template, or import an Excel, CSV or JSON file. The “HTML for the site” button gives ready-made code to paste into a page.</p>
-<ul><li><b>Public.</b> You edit, everyone sees. For products and price lists.</li><li><b>Private.</b> Visitors send, only you see. For orders and bookings.</li><li><b>Moderated.</b> Visitors send, and it appears on the site once you approve. For reviews.</li></ul><pre><code>{DATA}</code></pre><p>Every change to the data is published by itself within a few seconds.</p>
+<ul><li><b>Public.</b> You edit, everyone sees. For products and price lists.</li><li><b>Private.</b> Visitors send, only you see. For orders and bookings.</li><li><b>Moderated.</b> Visitors send, and it appears on the site once you approve. For reviews.</li></ul><pre><code>{DATA_EN}</code></pre><p>Every change to the data is published by itself within a few seconds.</p>
 <h2>Email notification</h2><p>On the “Messages and email” tab enter your mail account details and turn the notification on. For Gmail: server <code>smtp.gmail.com</code>, port 587, and an “App password” from your Google account instead of your password.</p>
 <h2>Backup</h2><p>At the bottom of “Home” type a password and click “Download backup”. You get one file with the site key, data and messages. Keep it away from the computer, on a USB stick or in the cloud.</p>
 <p class="note">The key exists only on your computer. Without a backup nobody can restore the site name if the computer fails, and a forgotten backup password cannot be recovered.</p>

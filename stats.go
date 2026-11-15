@@ -110,3 +110,21 @@ func (s *Stats) Series(n int) ([]dayCount, map[string]int) {
 	sort.Slice(out, func(i, j int) bool { return out[i].Day < out[j].Day })
 	return out, week
 }
+
+// bigFile: files larger than this are served from the gateway's own copy.
+const bigFile = 1 << 20
+
+// isBot: search engines, link previews and scripts are not counted as visits.
+func isBot(ua string) bool {
+	if ua == "" {
+		return true
+	}
+	u := strings.ToLower(ua)
+	for _, k := range []string{"bot", "crawl", "spider", "slurp", "preview", "facebookexternalhit", "embedly",
+		"curl/", "wget/", "python-", "go-http-client", "java/", "okhttp", "headless", "lighthouse", "monitor", "uptime", "scrapy", "httpclient", "feedfetcher"} {
+		if strings.Contains(u, k) {
+			return true
+		}
+	}
+	return false
+}

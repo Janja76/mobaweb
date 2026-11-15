@@ -258,3 +258,42 @@ func setReservedFile(dataDir string) {
 	extraReserved.path = filepath.Join(dataDir, "reserved.txt")
 	extraReserved.Unlock()
 }
+
+// checkNameFormat: only the form of a name (the operator may give out reserved names).
+func checkNameFormat(name string) error {
+	if !nameRe.MatchString(name) || strings.Contains(name, "--") {
+		return errors.New("ime: 3–32 znaka, samo mala slova a–z, cifre i crtica (ne na početku i kraju)")
+	}
+	if siteIDRe.MatchString(name) {
+		return errors.New("ime ne sme da liči na ID sajta")
+	}
+	return nil
+}
+
+// Assign: the operator gives a site a name (reserved names included). The
+// site's previous name is freed. An empty name only frees the current one.
+func (r *NameRegistry) Assign(site, name string) error {
+	name = strings.ToLower(strings.TrimSpace(name))
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if name != "" {
+		if err := checkNameFormat(name); err != nil {
+			return err
+		}
+		if rec, ok := r.byName[name]; ok {
+			if rec.Site == site {
+				return nil
+			}
+			return errors.New("ime već koristi drugi sajt")
+		}
+	}
+	if old, ok := r.bySite[site]; ok {
+		delete(r.byName, old)
+		delete(r.bySite, site)
+	}
+	if name != "" {
+		r.byName[name] = NameRecord{Site: site, Claimed: time.Now().Unix()}
+		r.bySite[site] = name
+	}
+	return r.saveLocked()
+}

@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.3"
+const version = "0.10.4"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -283,9 +283,19 @@ func runStart(quiet bool) {
 		}
 		n.Local = lg
 	}
-	if notify, ok := startTray(panelURL, brand.Product+" — tvoj sajt radi", nil); ok {
+	n.mu.Lock()
+	setUILang(n.settings.Lang)
+	if n.settings.Lang == "" && brand.Lang == "en" {
+		setUILang("en")
+	}
+	n.mu.Unlock()
+	if notify, ok := startTray(panelURL, brand.Product+tr(" — tvoj sajt radi", " — your site is running"), nil); ok {
 		n.OnMessage = func(s Submission) {
-			notify("Nova poruka sa sajta", "Forma „"+s.Form+"“ — klikni da otvoriš panel.")
+			if s.Collection != "" {
+				notify(tr("Nova stavka sa sajta", "New item from your site"), tr("Kolekcija „"+s.Collection+"“ — klikni da otvoriš panel.", "Collection “"+s.Collection+"” — click to open the panel."))
+				return
+			}
+			notify(tr("Nova poruka sa sajta", "New message from your site"), tr("Forma „"+s.Form+"“ — klikni da otvoriš panel.", "Form “"+s.Form+"” — click to open the panel."))
 		}
 	}
 	if !guiMode {

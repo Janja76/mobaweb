@@ -48,6 +48,7 @@ type Gateway struct {
 	totals       *Totals
 	contacts     *Contacts
 	contactLimit *rateLimiter
+	notify       *notifier
 	adminKey     string
 	loginLimit   *rateLimiter
 	base         string // public base URL, e.g. https://gw.example.com
@@ -106,6 +107,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.stats = openStats(cfg.dataDir)
 	g.totals = openTotals(cfg.dataDir, g.stats)
 	g.contacts = openContacts(cfg.dataDir)
+	g.notify = openNotifier(cfg.dataDir)
 	g.contactLimit = newRateLimiter(5, time.Hour)
 	if g.accounts, err = openAccounts(cfg.dataDir, existing); err != nil {
 		return nil, err
@@ -487,7 +489,7 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		writeUnpublished(w)
 		return
 	}
-	if r.Method == http.MethodGet && isPage(urlPath) && g.store.Get(site) != nil {
+	if r.Method == http.MethodGet && isPage(urlPath) && !isBot(r.UserAgent()) && g.store.Get(site) != nil {
 		g.stats.Hit(site)
 		g.totals.View()
 	}
@@ -525,6 +527,11 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 			from = append(from, source{h, "neighbour:" + h.site, true})
 		}
 		rel, ok := resolvePath(cached.Manifest, urlPath)
+		if ok && cached.Manifest.Files[rel].Size > bigFile {
+			// large files come straight from the gateway's verified copy on disk:
+			// checking them through the owner would hold the whole file in memory
+			from = nil
+		}
 		// ask for the whole file (it has to be checked whole); ranges and
 		// conditional requests are answered here, from the verified bytes
 		up := r.Clone(r.Context())
@@ -563,7 +570,6 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		g.store.ServeSite(w, r, site, urlPath)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if _, known := g.accounts.Get(site); !siteIDRe.MatchString(site) || !known {
 		// Not a registered name, or an ID this gateway has never seen.
 		g.writeNoSuchSite(w, site)
@@ -572,9 +578,8 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 	// The site exists but nobody can serve it right now. 503 + Retry-After tells
 	// search engines "temporary, come back later" instead of "deleted".
 	w.Header().Set("Retry-After", "600")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusServiceUnavailable)
-	fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Privremeno nedostupno</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;color:#333"><h1>Sajt je privremeno nedostupan</h1><p>Vlasnik je trenutno offline, a nijedan čvor nema kopiju. Pokušaj ponovo malo kasnije.</p>`)
+	noticePage(w, http.StatusServiceUnavailable, "Sajt je privremeno nedostupan", "Vlasnik je trenutno offline, a nijedan računar nema kopiju. Pokušaj ponovo malo kasnije.",
+		"This site is temporarily unavailable", "The owner is offline and no computer has a copy right now. Please try again a little later.")
 }
 
 func (g *Gateway) handleClaimName(w http.ResponseWriter, r *http.Request) {
@@ -595,13 +600,7 @@ func (g *Gateway) handleClaimName(w http.ResponseWriter, r *http.Request) {
 	pub, _ := decodePub(c.PubKey)
 	site := siteIDFromPub(pub)
 	log.Printf("ime %q → %s", name, site)
-	// Tell a connected owner its new public address.
-	g.mu.RLock()
-	if s := g.owners[site]; s != nil {
-		wb, _ := json.Marshal(Welcome{Site: site, URL: g.siteURL(site)})
-		s.fc.write(fWelcome, 0, wb)
-	}
-	g.mu.RUnlock()
+	g.tellOwner(site)
 	writeJSON(w, map[string]any{"name": name, "site": site, "url": g.siteURL(site)})
 }
 
@@ -762,4 +761,14 @@ func (g *Gateway) handleStatus(w http.ResponseWriter, r *http.Request) {
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
+}
+
+// tellOwner sends a connected owner its current public address (after a name change).
+func (g *Gateway) tellOwner(site string) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	if s := g.owners[site]; s != nil {
+		wb, _ := json.Marshal(Welcome{Site: site, URL: g.siteURL(site)})
+		s.fc.write(fWelcome, 0, wb)
+	}
 }

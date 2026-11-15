@@ -1,0 +1,14 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$MOBA_DOMAIN}, *.{$MOBA_DOMAIN} {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		# the tunnel is a long-lived upgraded connection; stream, don't buffer
+		flush_interval -1
+	}
+}

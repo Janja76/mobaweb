@@ -146,13 +146,22 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
    <label><span>Poček posle isteka (dana)</span><input type="number" id="pGrace" min="0"></label>
    <label><span>Probnih naloga sa iste adrese</span><input type="number" id="pIP" min="1"></label>
   </div>
+  <label style="display:block;margin-top:16px">Izuzeci po adresi <span class="muted" style="font-size:13px">(npr. škola: svi učenici dele jednu adresu; po jedan red „adresa = broj probnih naloga za 30 dana“)</span>
+   <textarea id="pIPs" rows="3" style="width:100%;margin-top:6px;font:14px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:8px 11px" placeholder="93.87.12.34 = 40"></textarea></label>
   <div class="row" style="margin-top:16px"><label style="flex:1;min-width:260px">Kontakt koji korisnici vide <input type="text" id="pContact" style="flex:1" placeholder="npr. podrska@mobaweb.rs ili 06x xxx xxxx" maxlength="200"></label><button id="pSave">Sačuvaj pravila</button><span class="muted" id="pMsg"></span></div>
   <div class="muted" style="font-size:13px;margin-top:12px">Kad je probni period isključen, novi korisnik ne može da objavi sajt dok ga ne odobriš. Poček važi za sve naloge sa rokom.</div>
+ </div>
+ <div class="card" style="margin-top:14px"><header><h2>Obaveštenja mejlom</h2><span class="sub">poruke sa sajta, novi nalozi i odbijeni probni nalozi</span></header>
+  <label class="row" style="gap:8px"><input type="checkbox" id="nOn"> Šalji mi mejl</label>
+  <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><input type="checkbox" id="nC"> poruke sa sajta (pristup, pitanja, zloupotrebe)</label><label class="row" style="gap:6px"><input type="checkbox" id="nA"> novi nalozi i odbijeni probni nalozi</label></div>
+  <div class="row" style="margin-top:10px"><input type="text" id="nHost" placeholder="SMTP server, npr. smtp.gmail.com" style="flex:2;min-width:200px"><input type="number" id="nPort" placeholder="587"><input type="text" id="nUser" placeholder="Korisnik (tvoj mejl)" style="flex:2;min-width:180px"><input type="password" id="nPass" placeholder="Lozinka aplikacije" autocomplete="new-password" style="flex:2;min-width:160px"><input type="text" id="nTo" placeholder="Šalji na adresu" style="flex:2;min-width:200px"></div>
+  <div class="row" style="margin-top:10px"><button id="nSave">Sačuvaj</button><button id="nTest" class="g">Pošalji probni mejl</button><span class="muted" id="nMsg"></span></div>
+  <div class="muted" style="font-size:13px;margin-top:10px">Za Gmail: smtp.gmail.com, port 587, a umesto lozinke „App password“ iz Google naloga. Lozinka ostaje samo na serveru i ne ulazi u rezervne kopije.</div>
  </div>
  <div class="card" style="margin-top:14px"><header><h2>Rezervna kopija kapije</h2><span class="sub">nalozi, imena, pravila, poruke i brojači u jednom fajlu</span></header>
   <div class="row"><input type="password" id="bkPw" placeholder="Lozinka za kopiju (bar 10 znakova)" autocomplete="new-password" style="flex:1;min-width:240px"><button type="button" id="bk1">Preuzmi kopiju podataka</button><button type="button" class="g" id="bk2">Preuzmi kopiju sa sajtovima</button></div>
   <div class="muted" id="bkMsg" style="margin-top:8px"></div>
-  <div class="muted" style="font-size:13px;margin-top:12px">Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje ni tajne za prijavu u dva koraka. Kopija sa sajtovima sadrži sadržaj samo odobrenih naloga koji rade ili su u počeku; sajtovi probnih, ugašenih i blokiranih naloga se ne kopiraju (njihova imena i nalozi su u kopiji, a sadržaj ponovo pošalje Moba vlasnika kad se poveže). Bez lozinke kopija ne može da se vrati, pa je zapiši. Server uz to svake noći pravi kopiju u <code>/var/backups/moba</code> i čuva poslednjih 14; ona ne pomaže ako otkaže ceo server.</div>
+  <div class="muted" style="font-size:13px;margin-top:12px">Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje ni tajne za prijavu u dva koraka. Kopija sa sajtovima sadrži sadržaj samo odobrenih naloga koji rade ili su u počeku; sajtovi probnih, ugašenih i blokiranih naloga se ne kopiraju (njihova imena i nalozi su u kopiji, a sadržaj ponovo pošalje Moba vlasnika kad se poveže). Bez lozinke kopija ne može da se vrati, pa je zapiši. Server uz to svake noći pravi šifrovanu kopiju u <code>/var/backups/moba</code> i čuva poslednjih 14; ona ne pomaže ako otkaže ceo server.</div>
  </div>
 </section>
 </div>
@@ -184,7 +193,7 @@ const ICON={globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2
 let S=null,polTouched=false,openEdit='',view='home';
 const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila',msgs:'Poruke',sec:'Bezbednost'};
 function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- ['home','sites','rules','msgs','sec'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render();if(v==='sec')loadSec()}
+ ['home','sites','rules','msgs','sec'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render();if(v==='sec')loadSec();if(v==='rules')loadNotify()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('.pol input').forEach(i=>i.addEventListener('input',()=>polTouched=true));
 function badge(a){const k=kind(a);return mk('span','b '+k,stName[k]||k)}
@@ -241,12 +250,12 @@ function render(){
  const C=S.contacts||[],un=C.filter(c=>!c.read).length;$('navMsg').hidden=!un;$('navMsg').textContent=un;
  const mb=$('msgs');mb.textContent='';if(!C.length)mb.appendChild(mk('div','empty','Još nema poruka. Kad neko popuni formu na sajtu, poruka se pojavljuje ovde.'));
  C.forEach(c=>{const d=mk('div','msg'+(c.read?'':' new'));const h=mk('div','hd');
-  h.append(mk('span','b '+(c.kind==='access'?'trial':c.kind==='abuse'?'blocked':'pending'),c.kind==='access'?'Zahtev za pristup':c.kind==='abuse'?'Prijava zloupotrebe':'Pitanje'),mk('span','who',c.name||'(bez imena)'),mk('span','muted',new Date(c.time*1000).toLocaleString('sr-RS',{dateStyle:'short',timeStyle:'short'})+(c.lang==='en'?' · EN':'')),mk('span','sp'));
+  h.append(mk('span','b '+(c.kind==='access'?'trial':c.kind==='abuse'?'blocked':c.kind==='system'?'grace':'pending'),c.kind==='access'?'Zahtev za pristup':c.kind==='abuse'?'Prijava zloupotrebe':c.kind==='system'?'Obaveštenje kapije':'Pitanje'),mk('span','who',c.name||'(bez imena)'),mk('span','muted',new Date(c.time*1000).toLocaleString('sr-RS',{dateStyle:'short',timeStyle:'short'})+(c.lang==='en'?' · EN':'')),mk('span','sp'));
   const act=async a=>{try{await api('contact',{id:c.id,action:a});load()}catch(e){mTell(e.message)}};
   const b1=mk('button','s g',c.read?'Označi kao nepročitano':'Označi kao pročitano');b1.onclick=()=>act(c.read?'unread':'read');
   const b2=mk('button','s d','Obriši');b2.onclick=async()=>{if(await mAsk('Obrisati ovu poruku?','Obriši'))act('delete')};h.append(b1,b2);
-  d.append(h,mk('div','ct','Kontakt: '+c.contact));if(c.message)d.appendChild(mk('p','',c.message));mb.appendChild(d)});
- if(!polTouched){const p=S.policy;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pContact').value=p.contact||''}
+  d.appendChild(h);if(c.contact)d.appendChild(mk('div','ct','Kontakt: '+c.contact));if(c.message)d.appendChild(mk('p','',c.message));mb.appendChild(d)});
+ if(!polTouched){const p=S.policy;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pContact').value=p.contact||'';$('pIPs').value=Object.entries(p.ip_limits||{}).map(e=>e[0]+' = '+e[1]).join('\n')}
  const t=$('tbl');t.textContent='';const h=mk('tr');['Sajt','Stanje','Važi do','Veličina','Prikaza (7 d)','Napomena',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
  const q=$('q').value.trim().toLowerCase();
  let rows=S.accounts.filter(a=>(!$('onlyAtt').checked||attention(a))&&(!q||(a.name||'').includes(q)||a.site.includes(q)||(a.note||'').toLowerCase().includes(q)));
@@ -272,8 +281,10 @@ function render(){
   if(openEdit===a.site){const er=mk('tr','edit');const td=mk('td');td.colSpan=7;const f=mk('div','row');
    const d=mk('input');d.type='date';if(a.until){const x=new Date(a.until*1000);d.value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
    const mb=mk('input');mb.type='number';mb.min=0;mb.value=a.max_mb||0;const nt=mk('input');nt.type='text';nt.value=a.note||'';nt.style.flex='1';nt.maxLength=500;nt.placeholder='ime, telefon, da li je platio…';
-   f.append(mk('span','muted','Važi do'),d,mk('span','muted','(prazno = bez roka)  Najviše MB'),mb,mk('span','muted','(0 = bez ograničenja)  Napomena'),nt);
-   const sb=mk('button','s','Sačuvaj');sb.onclick=async()=>{try{await api('account',{site:a.site,action:'edit',until:d.value?Math.floor(new Date(d.value+'T23:59:59').getTime()/1000):0,max_mb:parseInt(mb.value,10)||0,note:nt.value});openEdit='';load()}catch(e){mTell(e.message)}};
+   const nm=mk('input');nm.type='text';nm.value=a.name||'';nm.placeholder='ime sajta';nm.maxLength=32;nm.style.width='150px';
+   f.append(mk('span','muted','Ime'),nm,mk('span','muted','Važi do'),d,mk('span','muted','(prazno = bez roka)  Najviše MB'),mb,mk('span','muted','(0 = bez ograničenja)  Napomena'),nt);
+   const sb=mk('button','s','Sačuvaj');sb.onclick=async()=>{try{if(nm.value.trim().toLowerCase()!==(a.name||'')){if(!await mAsk(nm.value.trim()?'Dodeliti ime „'+nm.value.trim().toLowerCase()+'“ ovom sajtu? Dosadašnje ime se oslobađa. Rezervisana imena možeš da dodeliš samo ti.':'Oslobodi ime „'+a.name+'“? Sajt ostaje dostupan preko svog ID-ja.','Potvrdi'))return;await api('account',{site:a.site,action:'name',name:nm.value.trim().toLowerCase()})}
+   await api('account',{site:a.site,action:'edit',until:d.value?Math.floor(new Date(d.value+'T23:59:59').getTime()/1000):0,max_mb:parseInt(mb.value,10)||0,note:nt.value});openEdit='';load()}catch(e){mTell(e.message)}};
    f.appendChild(sb);td.appendChild(f);er.appendChild(td);t.appendChild(er)}
  });
 }
@@ -283,8 +294,13 @@ $('go').onclick=async()=>{try{const r=await fetch('/_moba/admin/login',{method:'
  if(!r.ok)throw new Error((await r.text()).trim());$('key').value='';$('code').value='';$('codeRow').hidden=true;$('lerr').textContent='';load()}catch(e){$('lerr').textContent=e.message}};
 $('key').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 $('out').onclick=async()=>{await fetch('/_moba/admin/logout',{method:'POST'});S=null;show(false)};
-$('pSave').onclick=async()=>{try{await api('policy',{trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value});
+$('pSave').onclick=async()=>{try{await api('policy',{trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value,ip_limits:parseIPs()});
  polTouched=false;$('pMsg').textContent='Sačuvano.';setTimeout(()=>$('pMsg').textContent='',2000);load()}catch(e){$('pMsg').textContent=e.message}};
+function parseIPs(){const o={};$('pIPs').value.split('\n').forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^([0-9a-fA-F:.]+)\s*[=:\s]\s*(\d+)$/);if(!m)throw new Error('Red nije ispravan: '+l);o[m[1]]=parseInt(m[2],10)});return o}
+let NF=null;async function loadNotify(){try{const r=await api('notify');NF=r;const c=r.conf;$('nOn').checked=c.enabled;$('nC').checked=c.on_contact;$('nA').checked=c.on_account;$('nHost').value=c.host||'';$('nPort').value=c.port||587;$('nUser').value=c.user||'';$('nTo').value=c.to||'';$('nPass').placeholder=r.has_pass?'Lozinka je sačuvana (ostavi prazno)':'Lozinka aplikacije'}catch(e){}}
+const nConf=()=>({enabled:$('nOn').checked,on_contact:$('nC').checked,on_account:$('nA').checked,host:$('nHost').value,port:parseInt($('nPort').value,10)||587,user:$('nUser').value,pass:$('nPass').value,to:$('nTo').value});
+$('nSave').onclick=async()=>{try{await api('notify',nConf());$('nPass').value='';$('nMsg').textContent='Sačuvano.';loadNotify()}catch(e){$('nMsg').textContent=e.message}};
+$('nTest').onclick=async()=>{$('nMsg').textContent='Šaljem…';try{await api('notify/test',nConf());$('nMsg').textContent='Probni mejl je poslat.'}catch(e){$('nMsg').textContent=e.message}};
 $('q').oninput=render;$('onlyAtt').onchange=render;
 async function dl(full){const m=$('bkMsg'),pw=$('bkPw').value;if(pw.length<10){m.textContent='Lozinka mora imati bar 10 znakova.';return}m.textContent='Pravim i šifrujem kopiju…';
  try{const r=await fetch('/_moba/admin/backup',{method:'POST',headers:{'Content-Type':'application/json','X-Moba-Admin':'1'},body:JSON.stringify({password:pw,full:full})});if(!r.ok)throw new Error((await r.text()).trim());

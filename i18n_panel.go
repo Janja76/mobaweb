@@ -83,7 +83,49 @@ const EX={
 'sa ove adrese je već otvoreno više probnih naloga. Javi se operateru kapije.':'several trial accounts have already been opened from this address. Contact the gateway operator.',
 'sajt je uklonjen sa mreže. Objavi ga ponovo ako želiš da se vrati.':'the site has been taken off the network. Publish it again if you want it back.',
 'ova kapija još ne podržava uklanjanje sajta (potrebna je novija verzija kapije)':'this gateway does not support taking a site down yet (a newer gateway version is needed)',
-'Forme na sajtu':'Forms on the site','Grad za mapu mreže (nije obavezno)':'City for the network map (optional)','— ne prikazuj na mapi —':'— do not show on the map —','Po lokaciji':'Use my location','Na mapi se vidi samo grad, bez imena i adrese.':'The map shows only the city, with no name or address.','Sačuvano. Tvoj grad je na mapi mreže.':'Saved. Your city is on the network map.','Sačuvano. Nisi na mapi.':'Saved. You are not on the map.','Tražim lokaciju…':'Looking up your location…','Lokacija nije dostupna. Izaberi grad sa spiska.':'Location is not available. Choose a city from the list.','Nema grada sa spiska u tvojoj blizini. Izaberi najbliži ručno.':'No city on the list is near you. Choose the nearest one by hand.','Lokacija nije dozvoljena ili nije dostupna. Izaberi grad sa spiska.':'Location was not allowed or is not available. Choose a city from the list.','Podaci koje sajt koristi':'Data the site uses','Napravi kolekciju':'Create collection','javno':'public','privatno':'private','uz odobrenje':'moderated',
+'Forme na sajtu':'Forms on the site',
+'adresa kapije mora biti oblika https://domen.rs ili http://192.168.1.10:8080':'the gateway address must look like https://domain.com or http://192.168.1.10:8080',
+'adresa kapije mora početi sa http:// ili https://':'the gateway address must start with http:// or https://',
+'fajl je prevelik ili neispravan':'the file is too large or not valid',
+'fajl je prevelik ili neispravan (najviše 8 MB)':'the file is too large or not valid (at most 8 MB)',
+'fajl nije ispravan .xlsx':'the file is not a valid .xlsx',
+'fajl nije stigao':'the file did not arrive',
+'folder je prazan':'the folder is empty',
+'greška pri čitanju':'error while reading',
+'identity.key je oštećen':'identity.key is damaged',
+'ime sajta ne odgovara ključu':'the site name does not match the key',
+'ime: mala slova, cifre, - i _ (npr. kontakt)':'name: lowercase letters, digits, - and _ (e.g. contact)',
+'ključ u kopiji nije ispravan':'the key in the backup is not valid',
+'kopija nema ispravne podatke':'the backup has no valid data',
+'list tabele nije ispravan':'the sheet is not valid',
+'loš zahtev':'bad request',
+'manifest nije ispravan':'the manifest is not valid',
+'neispravan javni ključ':'invalid public key',
+'nema manifest.json':'manifest.json is missing',
+'nepoznata forma':'unknown form',
+'nepoznata vrsta kolekcije':'unknown kind of collection',
+'nijedna kolona nije povezana sa poljem':'no column is linked to a field',
+'ovaj sajt je uklonjen sa kapije':'this site has been removed from the gateway',
+'oštećen paket':'damaged package',
+'paket je prevelik':'the package is too large',
+'paket nije gzip':'the package is not gzip',
+'posetioci ne mogu da pišu u ovu kolekciju':'visitors cannot write to this collection',
+'potpis nije ispravan':'the signature is not valid',
+'previše fajlova':'too many files',
+'previše polja':'too many fields',
+'sadržaj kopije je oštećen':'the content of the backup is damaged',
+'sajt je prevelik':'the site is too large',
+'stavka ne postoji':'the item does not exist',
+'stavka nema nijedno popunjeno polje':'the item has no filled-in field',
+'tabela je prevelika':'the table is too large',
+'već postoji novija ili ista verzija':'a newer or the same version already exists',
+'zabranjeno':'forbidden',
+'zabranjeno (osveži stranicu panela)':'forbidden (reload the panel page)',
+'zahtev je istekao, proveri sat na računaru':'the request has expired, check the clock on your computer',
+'zahtev je zastareo (proveri sat na računaru)':'the request is too old (check the clock on your computer)',
+'ime već koristi drugi sajt':'another site already uses that name',
+'✓ Povezano':'✓ Connected',
+'Grad za mapu mreže (nije obavezno)':'City for the network map (optional)','— ne prikazuj na mapi —':'— do not show on the map —','Po lokaciji':'Use my location','Na mapi se vidi samo grad, bez imena i adrese.':'The map shows only the city, with no name or address.','Sačuvano. Tvoj grad je na mapi mreže.':'Saved. Your city is on the network map.','Sačuvano. Nisi na mapi.':'Saved. You are not on the map.','Tražim lokaciju…':'Looking up your location…','Lokacija nije dostupna. Izaberi grad sa spiska.':'Location is not available. Choose a city from the list.','Nema grada sa spiska u tvojoj blizini. Izaberi najbliži ručno.':'No city on the list is near you. Choose the nearest one by hand.','Lokacija nije dozvoljena ili nije dostupna. Izaberi grad sa spiska.':'Location was not allowed or is not available. Choose a city from the list.','Podaci koje sajt koristi':'Data the site uses','Napravi kolekciju':'Create collection','javno':'public','privatno':'private','uz odobrenje':'moderated',
 'Kopija sadrži ključ tvog sajta (vlasništvo nad imenom), podatke, poruke, podešavanja i poslednju objavljenu verziju. Bez ključa niko, pa ni ti, ne može ponovo da objavi sajt pod ovim imenom. Čuvaj kopiju i lozinku van ovog računara, jer se zaboravljena lozinka ne može vratiti.':'The backup holds your site key (ownership of the name), data, messages, settings and the last published version. Without the key nobody, not even you, can publish the site under this name again. Keep the backup and its password away from this computer, because a forgotten password cannot be recovered.'
 };
 const RX=[
@@ -102,13 +144,19 @@ const RX=[
 [/^Kolekcija „(.+)“ već postoji\. Ime nove kolekcije:$/,'The collection “$1” already exists. Name of the new collection:'],
 [/^Kopija (.+) je vraćena\. Moba se ponovo pokreće…$/,'Backup $1 has been restored. Moba is restarting…'],
 [/^sajt ima ([\d.,]+) MB, a tvoj nalog dozvoljava do (\d+) MB\.(.*)$/,'the site is $1 MB and your account allows up to $2 MB.$3'],[/^kapija: (.+)$/,'gateway: $1'],
+[/^sa ove adrese \(([^)]+)\) je već otvoreno (\d+) probnih naloga u poslednjih 30 dana\. Javi se operateru kapije\.(.*)$/,'$2 trial accounts have already been opened from this address ($1) in the last 30 days. Contact the gateway operator.$3'],
+[/^CSV nije ispravan: (.+)$/,'CSV is not valid: $1'],[/^JSON nije ispravan: (.+)$/,'JSON is not valid: $1'],[/^JSON mora biti niz objekata.*$/,'JSON must be an array of objects, e.g. [{"name":"…"}]'],
+[/^kolekcija bi imala više od (\d+) stavki$/,'the collection would have more than $1 items'],[/^previše redova \(najviše (\d+)\)$/,'too many rows (at most $1)'],
+[/^polje „(.+)“ je predugačko$/,'the field “$1” is too long'],[/^neispravno ime polja „(.+)“$/,'invalid field name “$1”'],[/^polje „(.+)“: koristi slova, cifre, razmak, - i _ \(do 40 znakova\)$/,'field “$1”: use letters, digits, space, - and _ (up to 40 characters)'],
+[/^sajt je veći od (\d+) MB$/,'the site is larger than $1 MB'],[/^kapija je odgovorila (.+)$/,'the gateway answered $1'],[/^kapija nije dostupna, pokušaj ponovo kad se veza vrati: (.+)$/,'the gateway is not reachable, try again when the connection is back: $1'],
+[/^vraćanje kopije: (.+)$/,'restoring the backup: $1'],[/^u \.xlsx nedostaje (.+)$/,'$1 is missing in the .xlsx'],[/^nedostaje (.+)$/,'$1 is missing'],
 [/^(\d+) poruka$/,'$1 messages'],[/^(\d+) stavki$/,'$1 items'],[/^— (javno|privatno|uz odobrenje) · (.*)$/,(m,a,b)=>'— '+({javno:'public',privatno:'private','uz odobrenje':'moderated'})[a]+' · '+trS(b,true)]
 ];
 const FR=[['Javni podaci se objavljuju zajedno sa sajtom i rade i kad si offline, jer ih tada služe komšije. Svaka izmena se objavi sama za par sekundi. Privatne kolekcije se nikad ne objavljuju. Posetioci šalju stavke šifrovano, kao poruke sa forme, a JavaScript može da šalje i JSON (','Public data is published together with the site and works when you are offline too, because neighbours serve it then. Every change is published by itself within seconds. Private collections are never published. Visitors send items encrypted, like form messages, and JavaScript can also send JSON ('],['. Sačuvaj je van ovog računara (USB, oblak, mejl sebi).','. Keep it away from this computer (USB, cloud, email to yourself).'],[', a onda se gasi ako ga operater ne produži.',', then it is switched off unless the operator extends it.'],['. Sajt radi još do ','. The site keeps working until '],
 ['Period korišćenja je istekao ','The usage period expired '],[' (nikad se ne objavljuje)',' (never published)'],[' (prikazuje se tek kad odobriš)',' (shown only after you approve)'],[' (adresa je već u HTML-u)',' (the address is already in the HTML)'],
 [' · polja nisu pronađena u kodu',' · no fields found in the code'],[' · polja: ',' · fields: '],[' — polja: ',' — fields: '],[' · forma „',' · form “'],[' · forma ',' · form '],['✓ Povezana: šalje u ','✓ Connected: sends to '],['“ (tab Poruke)','” (Messages tab)'],
 ['Javno: uređuješ ti, a svi vide na adresi ','Public: you edit, everyone sees it at '],['Privatno: posetioci dodaju preko ','Private: visitors add through '],['Uz odobrenje: posetioci dodaju preko ','Moderated: visitors add through '],['+ novo polje: ','+ new field: '],['Pažnja: ','Note: '],['Kapija je odbija dok je ne ažuriraš. ','The gateway refuses it until you update. '],['kolekciju „','collection “'],['poruke „','messages “'],['Uvoz u „','Import into “'],
-['hvata botove,','catches robots,'],['je opciona strana posle slanja. Poruke se šifruju tvojim ključem: kapija ne može da ih pročita, a čuva ih dok ti ne budeš online.','is an optional page shown after sending. Messages are encrypted with your key: the gateway cannot read them and holds them until you are online.'],['„kontakt“ je ime forme (može ih biti više).','“kontakt” is the form name (there can be several).']];
+['hvata botove,','catches robots,'],['je opciona strana posle slanja. Poruke se šifruju tvojim ključem: kapija ne može da ih pročita, a čuva ih dok ti ne budeš online.','is an optional page shown after sending. Messages are encrypted with your key: the gateway cannot read them and holds them until you are online.'],['„kontakt“ je ime forme (može ih biti više).','“contact” is the form name (there can be several).']];
 const SKIP='pre,code,textarea,script,style,.log,.tbl td:not(.act):not(.muted),.m dd,.url,#repList';
 function trS(s,deep){const k=s.trim();if(!k)return s;if(Object.prototype.hasOwnProperty.call(EX,k))return s.replace(k,EX[k]);
  for(const r of RX){if(r[0].test(k))return s.replace(k,k.replace(r[0],r[1]))}
@@ -117,9 +165,28 @@ function trNode(n){if(n.nodeType===3){const p=n.parentElement;if(!p)return;const
  if(n.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA|PRE|CODE)$/.test(n.tagName))return;
  for(const a of ['placeholder','title','aria-label']){const v=n.getAttribute&&n.getAttribute(a);if(v){const t=trS(v,true);if(t!==v)n.setAttribute(a,t)}}
  for(const c of Array.from(n.childNodes))trNode(c)}
-function setLang(l){try{localStorage.setItem('moba_lang',l)}catch(e){}location.reload()}
+function setLang(l){try{localStorage.setItem('moba_lang',l)}catch(e){}
+ fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json','X-Moba-Panel':'1'},body:JSON.stringify({lang:l})}).catch(()=>{}).then(()=>location.reload())}
+const LOGRX=[
+[/^identitet: (\S+), kapija: (.+)$/,'identity: $1, gateway: $2'],[/^povezan sa kapijom, javna adresa: (.+)$/,'connected to the gateway, public address: $1'],
+[/^objavljena nova verzija: (\d+) fajlova, (\d+) KB$/,'new version published: $1 files, $2 KB'],[/^kapija nije primila verziju: (.+)$/,'the gateway did not accept the version: $1'],
+[/^tunel prekinut: (.+)$/,'connection to the gateway lost: $1'],[/^slanje sajta kapiji: (.+)$/,'sending the site to the gateway: $1'],[/^ime "(.+)": (.+)$/,'name "$1": $2'],
+[/^ime je tvoje: (.+)$/,'the name is yours: $1'],[/^ime sajta na kapiji: (.+)$/,'site name on the gateway: $1'],[/^nova kapija: (.+)$/,'new gateway: $1'],
+[/^nova poruka sa forme „(.+)“$/,'new message from the form “$1”'],[/^poruka (\S+) se ne može dešifrovati: (.+)$/,'message $1 cannot be decrypted: $2'],[/^poruka nije sačuvana: (.+)$/,'message not saved: $1'],
+[/^stavka za „(.+)“ odbijena: (.+)$/,'item for “$1” refused: $2'],[/^nova stavka čeka odobrenje u „(.+)“$/,'new item waiting for approval in “$1”'],[/^nova stavka u „(.+)“$/,'new item in “$1”'],
+[/^replikacija: (.+)$/,'replication: $1'],[/^čuvanje tuđih sajtova isključeno, kopije obrisane$/,'keeping other sites switched off, copies deleted'],
+[/^sajt (\S+) više nije na ovoj kapiji, kopija obrisana$/,'site $1 is no longer on this gateway, copy deleted'],[/^sajt (\S+) je uklonjen sa mreže, kopija obrisana$/,'site $1 was taken off the network, copy deleted'],
+[/^odbijena kopija (\S+): (.+)$/,'copy of $1 refused: $2'],[/^čuvam kopiju sajta (\S+) \(verzija (\d+)\)$/,'keeping a copy of site $1 (version $2)'],
+[/^sajt je uklonjen sa mreže; fajlovi i podaci na ovom računaru su ostali$/,'the site was taken off the network; the files and data on this computer remain'],
+[/^podaci su sačuvani; sajt je uklonjen sa mreže, pa će se videti kad ga ponovo objaviš$/,'data saved; the site is off the network, so it will show once you publish again'],
+[/^podaci su sačuvani, ali sajt još nije objavljen: objavi sajt da bi se videli$/,'data saved, but the site is not published yet: publish the site to show it'],
+[/^podaci nisu objavljeni: (.+)$/,'data not published: $1'],[/^uvezeno (\d+) stavki u „(.+)“$/,'imported $1 items into “$2”'],[/^mejl obaveštenje nije poslato: (.+)$/,'email notice not sent: $1'],
+[/^napravljena rezervna kopija$/,'backup created'],[/^rezervna kopija je spremna \((.+)\), Moba se ponovo pokreće$/,'backup ready ($1), Moba is restarting'],[/^vraćeno iz rezervne kopije: (.+)$/,'restored from backup: $1']];
+function trLog(line){if(LANG!=='en')return line;const m=line.match(/^(\d\d:\d\d:\d\d\s+)(.*)$/);if(!m)return line;let t=m[2];
+ for(const r of LOGRX){if(r[0].test(t)){t=t.replace(r[0],r[1]);break}}const rest=t.replace(/: (.+)$/,(x,y)=>': '+trS(y,true));return m[1]+rest}
+const HELP_EN={helpData:"<!-- show a public collection -->\n<div id=\"products\"></div>\n<script>\nfetch('_data/products').then(r => r.json()).then(items => {\n  const box = document.getElementById('products');\n  items.forEach(p => {\n    const d = document.createElement('div');\n    d.textContent = p.name + ' — ' + p.price;\n    box.appendChild(d);\n  });\n});\n<\\/script>\n\n<!-- a visitor adds to a private collection (e.g. orders) -->\n<form action=\"_data/orders\" method=\"post\">\n  <input name=\"name\"> <input name=\"phone\"> <input name=\"item\">\n  <input name=\"_gotcha\" style=\"display:none\" tabindex=\"-1\" autocomplete=\"off\">\n  <input type=\"hidden\" name=\"_next\" value=\"/thanks.html\">\n  <button>Order</button>\n</form>",helpForm:"<form action=\"_forms/contact\" method=\"post\">\n  <input name=\"name\" required>\n  <input name=\"email\" type=\"email\">\n  <textarea name=\"message\"></textarea>\n  <input name=\"_gotcha\" style=\"display:none\" tabindex=\"-1\" autocomplete=\"off\">\n  <input type=\"hidden\" name=\"_next\" value=\"/thanks.html\">\n  <button>Send</button>\n</form>"};
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>{b.classList.toggle('on',b.dataset.l===LANG);b.onclick=()=>setLang(b.dataset.l)});
- if(LANG!=='en')return;document.title='Moba';trNode(document.body);
+ if(LANG!=='en')return;document.title='Moba';for(const k in HELP_EN){const e=document.getElementById(k);if(e)e.textContent=HELP_EN[k].replace('<\\/script>','</'+'script>')}trNode(document.body);
  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trNode(m.target);else m.addedNodes.forEach(trNode)}})
   .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']})});
 `

@@ -1,0 +1,278 @@
+# 🤝 Moba 0.10.4
+
+*Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
+
+Hostuj sajt sa svog kompjutera. Kad ti je kompjuter ugašen, sajt i dalje služe komšije, odnosno drugi Moba čvorovi koji čuvaju potpisanu kopiju.
+
+## Kako radi
+
+```
+Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vlasnik online)
+                       │
+                       ├──tunel──▶ Komšija sa kopijom   (vlasnik offline)
+                       └── keš kapije                   (niko nije online)
+```
+
+- **Identitet = ključ.** Pri prvom pokretanju se pravi ed25519 par ključeva, a ime sajta (npr. `h3b76yocxg5kk4mkw`) se izvodi iz javnog ključa. Samo onaj ko ima privatni ključ može da objavi novu verziju.
+- **Potpisan paket.** Svaka objava je `tar.gz` sa `manifest.json`, u kome je SHA-256 svakog fajla, i potpisom. Kapija i komšije proveravaju potpis i svaki hash pre nego što bilo šta sačuvaju.
+- **Tunel ka spolja.** Tvoj kompjuter sam otvara vezu ka kapiji, pa ruter, port forwarding, javna IP adresa i CGNAT nisu bitni.
+- **Komšije.** Svaki čvor (ako je uključeno) preuzima sajtove koji imaju najmanje kopija, do zadatog prostora. Kapija prihvata odgovor komšije samo ako se hash poklapa sa potpisanim manifestom. Izmenjena ili zastarela kopija se odbija i loguje.
+- **Čitljiva imena.** U panelu biraš ime (npr. `latica`). Ko ga prvi zauzme, njegovo je, a ime je vezano za tvoj ključ. Jedan identitet ima jedno ime, a kad uzmeš novo, staro se oslobađa. Rezervisana imena (`www`, `api`, `admin`…) ne mogu da se zauzmu.
+- **Prijateljski prema pretraživačima.** Kad sajt postoji, ali ga trenutno niko ne može servirati, kapija vraća **503 + Retry-After** („privremeno, dođi kasnije“), a ne 404, pa Google ne izbacuje stranice iz indeksa. 404 dobija samo ime koje ne postoji.
+- **Kontakt forme.** Forma na sajtu šalje na `_forms/<ime>`. Kapija poruku šifruje tvojim ključem (X25519 + AES-256-GCM), čuva je u redu i isporučuje kroz tunel čim si online. Kapija ne može da pročita poruke, a nijedna se ne gubi ako si offline. Poruke vidiš u panelu.
+- **Zaštita.** Za botove postoji skriveno polje `_gotcha`, uz ograničenje od 10 slanja na 10 minuta po IP adresi i sajtu i najviše 64 KB po poruci. Operater kapije uklanja sajt dodavanjem imena u `blocklist.txt`, nakon čega sajt vraća 410, a objava, forme, ime i replikacija se odbijaju.
+- **Podaci (baza).** U panelu praviš kolekcije (npr. proizvodi, porudžbine, recenzije), a sajt ih čita sa `_data/<ime>` kao JSON. Piše samo vlasnik, pa nema sukoba. Javni podaci idu u potpisani paket i rade i kad si offline, jer ih služe komšije, koje kapija odmah obaveštava o novoj verziji. Posetioci mogu samo da dodaju stavke u kolekcije koje to dozvoljavaju, šifrovano, kroz isti red kao forme. Više u odeljku „Podaci“.
+- **Obaveštenje mejlom.** U panelu upišeš SMTP podatke (za Gmail: `smtp.gmail.com`, port 587, „App password“) i za svaku novu poruku stiže ti mejl. Ako forma ima polje sa mejlom, „Odgovori“ ide pravo pošiljaocu. Lozinka se čuva samo na tvom računaru, a panel je nikad ne prikazuje.
+- **Izvoz u Excel.** Sve poruke preuzimaš kao CSV (UTF-8, `;`), koji Excel otvara direktno. Tekst koji liči na formulu se neutrališe.
+- **Panel** ima tri taba: **Početna** (sajt, ime, kapija, komšije, dnevnik), **Podaci** (baza) i **Poruke i mejl**. Brojevi na tabovima pokazuju šta je novo. Na `http://127.0.0.1:7777` upišeš folder, klikneš „Objavi“ i podesiš koliko prostora daješ komšijama.
+
+## Najbrže: dupli klik
+
+Pokreni `moba-windows-amd64.exe` duplim klikom. Moba se smesti kao **ikonica pored sata** (narandžasti krug sa „M“), bez crnog prozora, i otvori panel na http://127.0.0.1:7777.
+
+- **Klik na ikonicu** otvara panel.
+- **Desni klik** daje meni: Otvori panel · Pokreni sa Windowsom · Izlaz.
+- Kad stigne poruka sa forme, pojavi se obaveštenje pored sata.
+- Ako je uključeno „Pokreni sa Windowsom“, Moba se posle uključivanja računara tiho pokreće u traci, bez otvaranja panela.
+- Ako Moba već radi, novi dupli klik samo otvori panel.
+- Log se upisuje u `%AppData%\moba\moba.log`.
+
+**Telefon na istom WiFi-ju:** u panelu, u kartici „Kapija“, uključi **Dostupno u kućnoj mreži**. Panel pokaže adresu za telefon (npr. `http://192.168.3.124:8080/s/latica/`). Kad Windows pita za dozvolu, izaberi „Private networks“. Podešavanje se pamti. Moba bira adresu preko koje računar izlazi na internet. Ako računar ima više adresa (VirtualBox, VPN, Hyper-V), ispod prekidača se pojavi izbor adrese. Adresu možeš zadati i preko promenljive okruženja `MOBA_LAN_IP`.
+
+**Kapija:** adresu kapije menjaš u panelu, u kartici „Kapija“. Ostaje zapamćena i važi odmah, bez restarta. Dok ne upišeš drugu, Moba koristi probnu kapiju na tvom računaru (`http://127.0.0.1:8080`), pa sajt vidiš samo ti, na `http://localhost:8080/s/<ime>/`.
+
+Ako Windows prikaže „Windows protected your PC“, klikni **More info → Run anyway**. Program još nije digitalno potpisan.
+
+## Pokretanje
+
+Server sa javnom IP adresom (kapija):
+```
+moba gateway -listen :8080 -public http://moj-server.rs:8080
+```
+Za adrese oblika `https://<sajt>.moba.rs`: wildcard DNS `*.moba.rs` usmeriš na server, ispred staviš Caddy/nginx sa wildcard sertifikatom i dodaš `-domain moba.rs -public https://moba.rs`.
+
+Tvoj kompjuter (čvor):
+```
+moba node -gateway http://moj-server.rs:8080
+```
+Zatim otvori http://127.0.0.1:7777, klikni **Izaberi…** (ili upiši putanju do foldera sa sajtom, koji mora imati `index.html`) i klikni **Objavi**. U kartici **Ime sajta** upiši željeno ime. Panel odmah javlja da li je slobodno, a klikom na **Zauzmi** ono postaje tvoje.
+
+Adrese:
+- bez domena: `http://kapija:8080/s/latica/`
+- sa `-domain`: `https://latica.tvoj-domen.rs/`
+
+Stari ID-jevi (`/s/h3b76…/`) i dalje rade.
+
+Objava bez panela:
+```
+moba publish -gateway http://moj-server.rs:8080 ./moj-sajt
+```
+
+Podaci se čuvaju u korisničkom config folderu (`%AppData%\moba` na Windowsu, `~/.config/moba` na Linuxu; podaci iz ranije verzije pod imenom Hearth se prebacuju sami). **`identity.key` je tvoj sajt, pa ga sačuvaj na sigurnom.**
+
+## Forma na sajtu
+
+```html
+<form action="_forms/kontakt" method="post">
+  <input name="ime" required>
+  <input name="email" type="email">
+  <textarea name="poruka"></textarea>
+  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_next" value="/hvala.html">
+  <button>Pošalji</button>
+</form>
+```
+- `kontakt` je ime forme, a možeš ih imati više (npr. `porudzbina`).
+- Polja koja počinju sa `_` se ne čuvaju.
+- `_next` je opciono. Bez njega posetilac vidi stranu „Hvala!“ sa linkom nazad.
+- Važno: sajt mora biti **ponovo objavljen** sa verzijom 0.3, jer tek tada manifest dobija ključ za poruke.
+
+## Podaci (baza)
+
+### Moba sama čita sajt
+
+U tabu **Podaci** kartica **Predlozi sa sajta** pokazuje šta tvoj sajt zaista koristi. Fajlovi ostaju netaknuti.
+
+- **Postojeće forme** (Formspree, PHP, bilo koja `<form>`): Moba pronađe polja i predloži ime iz `id`-a forme, naslova iznad nje ili imena strane. Jedan klik je povezuje:
+  - **kao poruke**: stižu u tab Poruke (kontakt, pitanja),
+  - **kao kolekciju**: privatna tabela sa CSV izvozom (porudžbine, rezervacije).
+  
+  Tvoj HTML se ne menja. Moba preusmeri `action` forme tek u kopiji koja se objavljuje, a „Prekini vezu“ vraća sve kako je bilo.
+- **JavaScript koji čita podatke** (`fetch('_data/ponuda')` pa `stavka.naziv`, `stavka.cena`): Moba pronađe kolekciju i polja koja kod koristi i ponudi „Napravi kolekciju“ ili „Dodaj polja koja nedostaju“.
+- Vrsta kolekcije se zaključuje sama: samo prikaz je **javno**, samo forma je **privatno**, a prikaz sa formom je **uz odobrenje**.
+- Kolekcije koje se nigde ne koriste dobijaju upozorenje.
+
+### Nova kolekcija
+
+- **Iz šablona**: Proizvodi, Galerija, Događaji, Cenovnik, Recenzije, Porudžbine, Rezervacije, sa standardnim poljima i gotovim HTML-om za sajt (dugme „HTML za sajt“, uz „Kopiraj“). Moba posle prepozna i taj kod.
+- **Uvoz iz fajla**: Excel (.xlsx, prvi list), CSV (Excel, Supabase, WooCommerce; separator i kodiranje se prepoznaju sami) ili JSON. Kolone postaju polja, a redovi stavke. Uvoz radi i u postojeću kolekciju: kolone se same povežu sa poljima istog imena, a ostale biraš ili preskačeš. Moguće je i „Obriši postojeće pre uvoza“.
+- **Ručno (napredno)**: dobija upozorenje ako se ime ne koristi na sajtu.
+
+### Vrste kolekcija
+
+| vrsta | ko piše | ko čita | primer |
+|---|---|---|---|
+| **Javno** | ti, u panelu | svi, `_data/proizvodi` | ponuda, cenovnik, događaji |
+| **Privatno** | posetioci (forma ili JSON) | samo ti, u panelu | porudžbine, rezervacije |
+| **Uz odobrenje** | posetioci | svi, tek kad odobriš | recenzije, komentari |
+
+Čitanje na sajtu:
+```js
+fetch('_data/proizvodi').then(r => r.json()).then(items => { /* niz objekata */ })
+```
+Upis posetioca, kao obična forma (`<form action="_data/porudzbine" method="post">`) ili kao JSON:
+```js
+fetch('_data/recenzije', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ ime: 'Ana', tekst: 'Divno!' }) })   // → {"ok":true,"status":"primljeno"}
+```
+- Koristi **relativne** adrese (`_data/…`, bez `/` na početku) i prikazuj tekst sa `textContent`, ne `innerHTML`, jer tekst posetilaca nije proveren.
+- Folder `_data/` u sajtu je rezervisan, jer ga Moba pravi sama.
+- Svaka izmena se objavi sama za oko 2 sekunde. Svaka kolekcija ima i CSV izvoz.
+- Ograničenja: do 50 kolekcija, 10.000 stavki po kolekciji, 50 polja po stavki. Za sada se čuva u JSON fajlovima, a kasnije u SQLite-u, bez izmena na sajtu.
+- Ne može: trenutni odgovor dok si offline („ostala su još 2 komada“). Porudžbina znači „primljeno“, a potvrđuješ je ti.
+
+Gotov primer je u folderu `primer-cvecara` (ponuda iz baze, porudžbine, recenzije uz odobrenje).
+
+## Rezervna kopija
+
+Na Početnoj je kartica **Rezervna kopija**: upišeš lozinku (bar 8 znakova) i preuzmeš jedan `.moba` fajl. U njemu su:
+- **ključ sajta**, odnosno vlasništvo nad sajtom i imenom (bez njega niko, pa ni ti, ne može ponovo da objavi sajt pod tim imenom),
+- ključ za poruke, podešavanja, podaci (kolekcije), poruke,
+- poslednja objavljena verzija sajta.
+
+Fajl je šifrovan (PBKDF2-SHA256, 600.000 rundi + AES-256-GCM). Bez lozinke je neupotrebljiv, a zaboravljena lozinka se ne može vratiti. Čuvaj ga van računara (USB, oblak, mejl sebi). Dok kopija ne postoji, panel upozorava.
+
+**Vraćanje** (npr. na novom računaru): „Vrati iz rezervne kopije“, pa izabereš fajl i upišeš lozinku. Postojeći podaci se ne brišu, nego ostaju u folderu `node-pre-restore-<datum>`. Moba se sama ponovo pokrene sa vraćenim identitetom, podacima i porukama. Ako originalni folder sajta ne postoji na novom računaru, sajt i dalje radi, a izmene podataka se objavljuju iz sačuvane verzije. Za izmenu samog sajta ponovo izabereš folder.
+
+## Verzije i ažuriranje
+
+- Čvor i kapija razmenjuju **verziju protokola**. Kapija sa `-min-protocol N` odbija starije čvorove, a panel tada jasno piše „Ova verzija Mobe je zastarela“ i daje link za preuzimanje, umesto da veza nestane bez objašnjenja.
+- Kapija sa `-latest 0.8.0 -download https://…` javlja novu verziju: panel kod starijih čvorova prikaže „Dostupna je Moba 0.8.0“ sa linkom.
+- Format paketa (`format: 1`) i podataka su označeni verzijom, pa buduće izmene ostaju čitljive.
+
+## Imena
+
+Kapija uz svako ime čuva i **potpisani zahtev** vlasnika, pa bilo koja druga kapija može sama da proveri ko je vlasnik imena. Ovo je priprema za više kapija koje dele imena. Spisak sa potpisima je na `/_moba/api/names`. Imena zauzeta pre 0.7 dobiju potpis sama, pri sledećem povezivanju vlasnika.
+
+Operater može sajtu da **dodeli ime** u upravljanju (Sajtovi → Izmeni → Ime), i rezervisano ime (npr. za školu ili firmu). Moba vlasnika ga sama preuzme pri sledećem povezivanju. Dodatna rezervisana imena upisuju se u `reserved.txt` u folderu podataka kapije, po jedno u redu.
+
+## Nalozi: ko sme da objavljuje, do kada i koliko
+
+Program može da ima svako. Pravo na objavu vodi **kapija**, po identitetu (ključu) korisnika, pa prosleđen instalacioni fajl ne donosi ništa.
+
+- **Probni period.** Novi korisnik prvom objavom dobija probni nalog: podrazumevano 30 dana i sajt do 10 MB.
+- **Istek.** Kad rok prođe, sajt radi još 5 dana (poček), a zatim se gasi dok ga operater ne produži. Ugašen sajt posetiocima prikazuje „Sajt je trenutno ugašen“, a objava i forme se odbijaju.
+- **Korisnik sve vidi u panelu:** koliko je dana ostalo, upozorenje poslednjih 7 dana, kada se sajt gasi i kontakt operatera. Odbijena objava (prevelik sajt, istekao rok) ispiše razlog.
+- **Zaštita od ponavljanja probe:** sa iste IP adrese najviše 3 nova probna naloga za 30 dana (podesivo). Za pojedine adrese (škola, firma iza jedne adrese) operater upisuje izuzetak u Pravila → „Izuzeci po adresi“, npr. `93.87.12.34 = 40`. Odbijen probni nalog stiže operateru kao poruka u upravljanju (i mejlom, ako je uključen).
+- **Bez probnog perioda:** ako ga isključiš, novi korisnik ne može da objavi dok ga ne odobriš.
+- Sajtovi koji su postojali pre uvođenja naloga ostaju aktivni, bez roka.
+
+### Stranica za upravljanje
+
+`https://tvoj-domen/_moba/admin`. Prijava je ključem iz fajla `admin.key` u folderu podataka kapije (na serveru: `sudo cat /var/lib/moba/admin.key`). Ko ima ključ, upravlja kapijom, pa ga čuvaj kao lozinku. Posle 8 pogrešnih pokušaja prijava je zaključana 10 minuta za tu adresu.
+
+- pregled: broj sajtova, probnih, u počeku, ugašenih, na čekanju;
+- **pravila:** probni period (uključen, dana, MB), poček, broj proba po adresi, kontakt koji korisnici vide;
+- **po sajtu:** Odobri (+1, +3, +12 meseci ili bez roka; produženje se nadovezuje na preostalo vreme), Blokiraj i Odblokiraj, Izmeni (tačan datum, najviše MB, napomena: ime, telefon, da li je platio), Obriši (nalog, kopija sajta i ime);
+- pretraga i filter „samo oni koji traže pažnju“;
+- **obaveštenja mejlom:** poruke sa sajta (pristup, pitanja, zloupotrebe), novi nalozi i odbijeni probni nalozi, preko SMTP-a (npr. Gmail sa „App password“). Lozinka ostaje samo na serveru i ne ulazi u rezervne kopije.
+
+Podaci su u `accounts.json` i `policy.json` u folderu podataka kapije. `blocklist.txt` i dalje radi.
+
+## Distribucija: jedan program, tvoj domen
+
+Korisnicima ne treba posebna aplikacija ni podešavanje kapije. Isti program dobija **ugrađenu kapiju** na jedan od dva načina:
+
+1. **Fajl pored programa** `moba-config.json` (primer je u `deploy/moba-config.primer.json`):
+   ```json
+   { "gateway": "https://tvoj-domen.rs", "product": "Moba", "support": "https://tvoj-domen.rs/pomoc" }
+   ```
+2. **Pri prevođenju**, pa fajl nije potreban:
+   ```
+   go build -ldflags "-X main.defaultGateway=https://tvoj-domen.rs -X main.defaultProduct=Moba"
+   ```
+   Ako postoje oba, važi fajl.
+
+Kad je kapija ugrađena:
+- korisnik samo pokrene program, izabere folder, klikne „Objavi“ i zauzme ime;
+- probna kapija na računaru se ne pokreće;
+- polje za adresu kapije je sklonjeno pod „Napredno: druga kapija“, uz dugme „Vrati podrazumevanu kapiju“;
+- ako kasnije promeniš adresu u fajlu ili novoj verziji, korisnici je prate sami, osim onih koji su ručno izabrali drugu kapiju;
+- `product` menja ime u panelu, naslovu i ikonici u traci, a `support` dodaje link „Pomoć i podrška“.
+
+Za drugu firmu sa sopstvenim domenom: ista skripta za kapiju na njihovom VPS-u i isti program sa njihovim `moba-config.json`.
+
+## Kapija na VPS-u
+
+Pogledaj `deploy/VPS-UPUTSTVO.md`. Ukratko: domen na Cloudflare DNS, pa `sudo ./deploy/install-gateway.sh domen email token`, a skripta postavlja Caddy sa wildcard HTTPS-om, kapiju i systemd servise.
+
+## Testirano
+
+Kapija i dva čvora (vlasnik i komšija), lokalno:
+1. vlasnik online → `X-Moba-Served-By: owner`
+2. vlasnik ugašen → `neighbour:<id>`
+3. svi ugašeni → `gateway-cache`
+4. komšija sa ručno izmenjenim `index.html` → odbijen (`UPOZORENJE` u logu kapije), servira keš
+5. nova verzija → komšija sa starom verzijom se ne koristi dok ne preuzme novu
+6. ime: provera dostupnosti, zauzimanje, odbijanje zauzetog, rezervisanog i neispravnog imena, oslobađanje starog imena pri promeni
+7. sajt čiji je vlasnik offline i nema kopiju → `503` + `Retry-After: 600`; nepostojeće ime → `404`
+8. režim sa domenom: `cvecara-latica.moba.test` → servira vlasnik, pa keš kad je vlasnik ugašen
+9. forme: vlasnik online → poruka odmah u panelu; vlasnik offline → poruka šifrovana u redu kapije, isporučena kad se vrati, zatim obrisana sa kapije; `_next` preusmerenje; root `/_forms/` preko Referer-a; honeypot; rate limit (429); GET → 405; loše ime forme → 400
+10. blocklist: sajt i forma → 410, katalog prazan, objava odbijena
+11. ceo tok (tunel, sajt, forma, imena, `-trust-proxy`) kroz reverse proxy sa poddomenom
+12. jedinični testovi: šifrovanje poruka (pogrešan ključ i izmenjena poruka se odbijaju), provera putanja
+13. promena kapije iz panela bez restarta (pogrešna adresa se odbija), sajt odmah radi na novoj kapiji
+14. mejl: probni mejl, mejl za novu poruku sa `Reply-To` pošiljaoca, lozinka se ne vraća u panel, prazno polje zadržava sačuvanu lozinku
+15. CSV izvoz sa zaglavljem, svim poljima i zaštitom od formula
+16. drugi dupli klik dok Moba radi samo otvara panel
+17. podaci: javna kolekcija objavljena i vidljiva na `_data/…` (i `.json`); izmena cene se objavi sama; privatna se nikad ne objavljuje (404); posetilac ne može da piše u javnu (404); porudžbina formom (303 na `_next`) i recenzija JSON-om (202); recenzija nevidljiva do odobrenja; CSV; vlasnik offline → komšija služi najnovije podatke (`neighbour:`), a porudžbina čeka u redu i stiže kad se vrati
+18. jedinični test: privatno i neodobreno se ne objavljuje, ponovna isporuka se ne upisuje dvaput, polja sa `_` se odbacuju
+19. pregled starog sajta (Formspree forma, PHP forma u podfolderu, lista iz `js/app.js`): predlozi tačni; povezivanje jednim klikom; objavljena kopija ima prepisan `action` (sa `../` za podfolder), a original je netaknut; prava forma poslata iz pretraživača stiže u Poruke, odnosno u kolekciju; „Napravi kolekciju“ iz JS predloga; uvoz CSV-a sa BOM-om i `;` (kolona viška preskočena); sajt odmah prikazuje uvezene podatke
+20. jedinični testovi: pregled (forme, polja, JS polja, komentari se preskaču, naslov iznad forme), prepisivanje forme, prepoznavanje sopstvenog gotovog HTML-a, uvoz CSV/JSON/XLSX
+21. rezervna kopija u pretraživaču: kratka lozinka odbijena; preuzet `.moba` fajl (šifrovan); vraćanje na drugom „računaru“: pogrešna lozinka odbijena, pa sa ispravnom Moba se sama ponovo pokrene sa istim identitetom, imenom, podacima i porukama, a stari podaci su sačuvani sa strane
+22. jedinični test: rezervna kopija → vraćanje → objava izmene bez originalnog foldera sajta
+23. verzije: kapija sa `-latest` → obaveštenje u panelu; kapija sa `-min-protocol 2` → čvor odbijen uz poruku i link, bez stalnog ponovnog pokušavanja
+24. potpisana imena: potpis se čuva i proverava, izmenjen zahtev se odbija, čuva se posle restarta
+25. „Dostupno u kućnoj mreži“: uključeno → sajt dostupan preko IP adrese računara, a adrese u panelu i na statusnoj strani se menjaju; isključeno → dostupan samo lokalno; pamti se posle restarta; tunel ostaje povezan pri prebacivanju
+26. ugrađena kapija: iz `moba-config.json` i iz prevođenja; probna kapija se ne pokreće; ime proizvoda i link za podršku u panelu; druga kapija pod „Napredno“ ostaje posle restarta; vraćanje podrazumevane; promena adrese u fajlu se prati; obična kopija bez podešavanja radi kao ranije
+27. nalozi: zatečeni sajt ostaje bez roka; nova objava otvara probni nalog; sajt preko ograničenja se odbija, a stara verzija ostaje; poček (sajt radi), pa gašenje (sajt i forma 503, van kataloga, objava odbijena); odobrenje vraća sajt i diže ograničenje; blokiranje (410) i odblokiranje; brisanje oslobađa ime; četvrti probni nalog sa iste adrese odbijen; isključen probni period → nalog čeka odobrenje
+28. upravljanje: bez prijave 401, pogrešan ključ 403, POST bez zaglavlja 403; stranica i panel korisnika provereni u pretraživaču
+29. panel odbija POST bez `X-Moba-Panel` zaglavlja i zahteve sa tuđim `Host`
+
+## Šta još nedostaje (sledeći koraci)
+
+- **Više kapija:** čvor drži tunele ka 2–3 kapije, a kapije razmenjuju katalog.
+- **Kapije bez punog keša:** sada kapija čuva sve. Kasnije samo manifest, a sadržaj iz komšija.
+- **Domen za kapiju** (biramo kasnije) i automatski wildcard HTTPS.
+- **Ime na više kapija:** sada registar imena vodi jedna kapija. Kasnije se usklađuje između kapija.
+- **Zaštita od zloupotrebe:** prijava sajta, liste blokiranja po kapiji, ograničenje po identitetu.
+- **Ikonica programa u Exploreru i digitalni potpis** (da Windows ne upozorava).
+- Putanje oblika `/s/<sajt>/` traže relativne linkove u sajtu. Režim sa poddomenom nema to ograničenje.
+
+## Kod
+
+Čist Go bez spoljnih zavisnosti (`go build` je dovoljan).
+
+| fajl | sadržaj |
+|---|---|
+| `identity.go` | ključevi i ime sajta |
+| `bundle.go` | pakovanje, potpis i provera paketa |
+| `store.go` | skladište sajtova na disku i serviranje fajlova |
+| `names.go` | registar čitljivih imena |
+| `inbox.go` | šifrovanje poruka sa formi, sanduče u panelu |
+| `gateway_extra.go` | forme na kapiji, red poruka, blocklist, rate limit |
+| `data.go` | kolekcije podataka, javni snimak, API za panel |
+| `scan.go` | pregled sajta (forme, JS), povezivanje formi pri objavi |
+| `import.go` | uvoz iz CSV / Excel / JSON |
+| `accounts.go`, `admin_html.go` | nalozi, pravila, stranica za upravljanje |
+| `brand.go` | ugrađena kapija, ime proizvoda (`moba-config.json`) |
+| `backup.go` | rezervna kopija i vraćanje |
+| `mail.go` | mejl obaveštenja, CSV izvoz |
+| `tray_*.go` | ikonica u traci, skrivanje konzole, start sa Windowsom (Win32, bez zavisnosti) |
+| `pickdir_*.go` | prozor za izbor foldera (Windows / macOS / Linux) |
+| `deploy/` | VPS: install skripta, Caddyfile, uputstvo |
+| `tunnel.go` | protokol okvira preko tunela |
+| `gateway.go` | kapija: tuneli, rutiranje, provera kopija, API, status strana |
+| `node.go` | čvor: tunel, objava, replikacija |
+| `panel.go` | lokalni panel |
+| `main.go` | komande |

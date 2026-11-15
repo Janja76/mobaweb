@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.3**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.4**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -30,16 +30,19 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Moba: funkcije koje mogu da uradim [C]
+## 4. Posle nadogradnje na 0.10.4 [MJ]
 
-- [ ] Operater može da dodeli rezervisano ime (npr. `janja` tebi).
-- [ ] Obaveštenje mejlom kad stigne poruka ili prijava zloupotrebe sa sajta mobaweb.rs (sada se vidi samo u upravljanju).
-- [ ] Ostatak prevoda Mobe na engleski: meni ikonice pored sata, dnevnik, ređe poruke o greškama, primeri koda.
-- [ ] Ograničenje od 3 probna naloga po adresi u 30 dana smeta školama (svi dele jednu adresu): izuzetak ili kod za razred.
-- [ ] Filtriranje robota pretraživača u brojaču poseta.
-- [ ] Veći sajtovi: kapija sada svaki fajl učitava ceo u memoriju radi provere potpisa.
-- [ ] Spisak gradova za mapu (sada 102): dopuniti po potrebi.
-- [ ] Šifrovanje noćne kopije na serveru (sada nije šifrovana, dostupna samo root korisniku i sadrži ključ za upravljanje). Kopija u oblaku je šifrovana i bez ključa.
+- [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
+- [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
+- [ ] Dodeli sebi rezervisano ime: Sajtovi → Izmeni → Ime (npr. `janja`).
+- [ ] Ako se javi škola: Pravila → „Izuzeci po adresi", npr. `93.87.12.34 = 40`.
+- [ ] U Mobi prebaci na EN i javi ako negde ostane srpski tekst.
+
+## 4a. Moba: manje stvari za kasnije [C]
+
+- [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
+- [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
+- [ ] Imena srpskih gradova na engleskom ostaju ista (Niš, Čačak); strani gradovi imaju engleska imena.
 
 ## 5. Napredne opcije (iz predloga „MOBA Advanced", 15. 11. 2026) [C]
 
@@ -85,6 +88,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.4** Operater dodeljuje ime sajtu (i rezervisano), Moba vlasnika ga sama preuzme · obaveštenja mejlom (poruke sa sajta, prijave zloupotrebe, novi i odbijeni probni nalozi) · izuzeci po adresi za probne naloge (škole), odbijen probni nalog stiže kao poruka · roboti se ne broje u posetama · veliki fajlovi (preko 1 MB) se daju iz kopije na kapiji · 258 gradova na mapi (Srbija, region, dijaspora), strani gradovi na engleskom · noćna kopija na serveru šifrovana · ostatak prevoda Mobe na engleski (meni pored sata, dnevnik, poruke o greškama, primeri koda, izbor jezika se pamti) · stranice za posetioce na kapiji (ugašen, uklonjen, ne postoji) na srpskom i engleskom · na sajtu engleski primeri koda u uputstvu i engleska imena gradova na mapi.
 - **0.10.3** Ikonica aplikacije: `Moba.exe` ima Mobin znak (Explorer, traka zadataka), isti znak je ikonica panela na 127.0.0.1:7777 i stranice za upravljanje · boje i logo potvrđeni (MJ).
 - **0.10.2** Provera imena u Mobi prepoznaje vlasnikovo trenutno ime („✓ to je tvoje trenutno ime" umesto „zauzeto"). Potvrdio MJ na sajtu `greendecornm`; prijava „ime sa 1 objavljeno bez 1" se posle toga nije ponovila (otvoriti ponovo ako se javi).
 - **Server (MJ, 15. 11. 2026)** Kapija na 0.10.1 · kopija u oblaku podešena (Cloudflare R2, bucket `moba-kopije`, Account API token samo za taj bucket), prva kopija u bucket-u.
