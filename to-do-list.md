@@ -22,7 +22,8 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] **Domen mobaweb.rs:** proveriti datum isteka kod registra i uključiti automatsko obnavljanje (ili podsetnik mesec dana pre isteka).
 - [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
 - [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
-- [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu) i privatni git repozitorijum sa istorijom kao dokaz.
+- [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu).
+- [ ] **Privatni git repozitorijum:** lokalno je spreman (18 verzija, od 0.8.1 do 0.10.5, sa oznakama `v0.x.y`). Ostaje: poveži GitHub u claude.ai (Podešavanja → Connectors → GitHub), pa ja pravim privatni repozitorijum `moba` i šaljem istoriju; posle toga ide po jedan commit uz svaku novu verziju. Do tada: fajl `moba-istorija.bundle` (`git clone moba-istorija.bundle moba`).
 - [ ] **Žig** na „mobaweb" i na logo, kad logo bude konačan.
 - [ ] **Digitalni potpis programa** (Authenticode sertifikat, plaća se godišnje). Uklanja upozorenje Windowsa; stranica Pristup sada savetuje „Run anyway". *(revizija)*
 
