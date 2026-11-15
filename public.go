@@ -174,6 +174,18 @@ func (c *Contacts) Add(x Contact) error {
 func (c *Contacts) List() []Contact {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	// messages from the website are kept for at most 12 months
+	if n := len(c.list); n > 0 && c.list[n-1].Time < time.Now().AddDate(-1, 0, 0).Unix() {
+		cut := time.Now().AddDate(-1, 0, 0).Unix()
+		keep := c.list[:0]
+		for _, x := range c.list {
+			if x.Time >= cut {
+				keep = append(keep, x)
+			}
+		}
+		c.list = keep
+		writeJSONFile(c.path, c.list)
+	}
 	return append([]Contact{}, c.list...)
 }
 

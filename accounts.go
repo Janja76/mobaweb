@@ -417,6 +417,8 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminPolicy(w, r)
 		case "/contact":
 			g.adminContact(w, r)
+		case "/backup":
+			g.adminBackup(w, r)
 		default:
 			http.NotFound(w, r)
 		}

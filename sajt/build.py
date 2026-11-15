@@ -5,20 +5,20 @@ import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"
-VER = "0990"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "0910"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
     "feat": ("mogucnosti.html", "features.html"), "guide": ("uputstvo.html", "guide.html"),
-    "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"), "nf": ("404.html", "404.html"),
+    "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"), "nf": ("404.html", "404.html"), "priv": ("privatnost.html", "privacy.html"),
 }
 NAV = ["home", "how", "feat", "guide", "access"]
 T = {
- "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Pristup", "terms": "Uslovi korišćenja"},
+ "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Pristup", "terms": "Uslovi korišćenja", "priv": "Politika privatnosti"},
         "cta": "Budi online već danas!", "three": "Objavi svoj sajt u tri klika!", "addr": "tvoj-sajt", "menu": "Meni", "top": "Na vrh",
         "foot": "Moba objavljuje sajt pravo sa tvog računara. Bez zakupa hostinga i bez podešavanja servera.",
         "f_site": "Sajt", "f_help": "Pomoć", "rights": "Sva prava zadržana.", "contact": "Kontakt i pitanja", "soc": "uskoro"},
- "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Get access", "terms": "Terms of use"},
+ "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Get access", "terms": "Terms of use", "priv": "Privacy policy"},
         "cta": "Get online today!", "three": "Publish your site in three clicks!", "addr": "your-site", "menu": "Menu", "top": "Back to top",
         "foot": "Moba publishes a website straight from your own computer. No hosting plan to rent and no server to set up.",
         "f_site": "Site", "f_help": "Help", "rights": "All rights reserved.", "contact": "Contact and questions", "soc": "coming soon"},
@@ -79,12 +79,12 @@ def page(lang, key, title, desc, body, hero_canvas=False):
  <button class="burger" aria-label="{t["menu"]}" aria-expanded="false">{ic("burger")}</button>
  <nav class="menu">{nav}{langs}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header>
 <main>
-{body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
+{body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{PRIV}", href("priv")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
 </main>
 <footer><div class="wrap top"><div>{logo}<p>{t["foot"]}</p>{social(t)}</div>
  <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat"])}</ul></div>
- <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li></ul></div></div>
- <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {DOMAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a></span></div></div></footer>
+ <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li><li><a href="{href("priv")}">{t["nav"]["priv"]}</a></li></ul></div></div>
+ <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {DOMAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a> · <a href="{href("priv")}">{t["nav"]["priv"]}</a></span></div></div></footer>
 <button id="up" aria-label="{t["top"]}" title="{t["top"]}">{ic("up")}</button>
 <script src="{root}moba.js?v={VER}" defer></script></body></html>
 '''
@@ -271,11 +271,61 @@ C["access"] = {
 }
 C["terms"] = {
  "sr": ("Uslovi korišćenja", "Uslovi korišćenja servisa mobaweb.rs su u pripremi.",
-  '<section class="soon"><div class="wrap"><span class="tag">U pripremi</span><h1>Uslovi korišćenja</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">Uslovi korišćenja i politika privatnosti su u pripremi i biće objavljeni na ovoj stranici.</p><a class="btn" href="{ACCESS}?k=q#forma">Imaš pitanje? Piši nam</a></div></section>'),
+  '<section class="soon"><div class="wrap"><span class="tag">U pripremi</span><h1>Uslovi korišćenja</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">Uslovi korišćenja su u pripremi i biće objavljeni na ovoj stranici. <a href="{PRIV}">Politika privatnosti</a> je već objavljena.</p><a class="btn" href="{ACCESS}?k=q#forma">Imaš pitanje? Piši nam</a></div></section>'),
  "en": ("Terms of use", "The terms of use of the mobaweb.rs service are being prepared.",
-  '<section class="soon"><div class="wrap"><span class="tag">Coming soon</span><h1>Terms of use</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">The terms of use and the privacy policy are being prepared and will be published on this page.</p><a class="btn" href="{ACCESS}?k=q#forma">Have a question? Write to us</a></div></section>'),
+  '<section class="soon"><div class="wrap"><span class="tag">Coming soon</span><h1>Terms of use</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">The terms of use are being prepared and will be published on this page. The <a href="{PRIV}">privacy policy</a> is already published.</p><a class="btn" href="{ACCESS}?k=q#forma">Have a question? Write to us</a></div></section>'),
 }
 
+
+# ------------------------------------------------------------------ PRIVACY
+# Who runs the service. Fill in before relying on this page: name (or company), address, contact.
+OPERATOR_SR = ""   # e.g. "Petar Petrović PR, Ulica 1, 31210 Požega, podrska@mobaweb.rs"
+OPERATOR_EN = ""
+UPDATED_SR, UPDATED_EN = "15. novembar 2026.", "15 November 2026"
+C["priv"] = {
+ "sr": ("Politika privatnosti", "Koje podatke mobaweb.rs prikuplja, zašto, koliko ih čuva i koja su tvoja prava.",
+  phero("Politika privatnosti", "Koje podatke prikupljamo, zašto, koliko ih čuvamo i koja su tvoja prava. Poslednja izmena: " + UPDATED_SR) + f'''<section class="s"><div class="wrap doc"><div class="prose">
+<h2>Ko je odgovoran za podatke</h2><p>{("Servisom mobaweb.rs upravlja: " + OPERATOR_SR + ".") if OPERATOR_SR else "Servisom mobaweb.rs upravlja njegov operater."} Za sva pitanja o podacima piši nam preko <a href="{{ACCESS}}?k=q#forma">forme na stranici Pristup</a>.</p>
+<p>Ova politika važi za sajt mobaweb.rs, za program Moba i za kapiju preko koje se sajtovi korisnika prikazuju na adresama oblika ime.mobaweb.rs.</p>
+<h2>Ukratko</h2><ul><li>Sajt ne koristi kolačiće, alate za praćenje ni oglase.</li><li>Ne prodajemo i ne ustupamo podatke drugima.</li><li>Brojimo posete, ali ne beležimo ko je posetilac.</li><li>Poruke sa formi na sajtovima korisnika su šifrovane i mi ne možemo da ih pročitamo.</li></ul>
+<h2>Ako samo posećuješ sajt</h2><p>Kad otvoriš mobaweb.rs ili sajt nekog korisnika, server vidi tvoju IP adresu, jer bez nje stranica ne može da ti se pošalje. Adresu ne upisujemo u evidenciju poseta. Privremeno je koristimo u radnoj memoriji servera da ograničimo broj poruka sa jedne adrese i tako zaustavimo zloupotrebu.</p>
+<p>Za svaki sajt brojimo koliko je stranica prikazano po danu. Uz broj se ne čuva nikakav podatak o posetiocu. Dnevne brojeve čuvamo 90 dana, a ukupan zbir trajno.</p>
+<p>Fontovi i skripte se učitavaju sa našeg servera, bez spoljnih servisa.</p>
+<h2>Ako nam pišeš preko forme</h2><p>Čuvamo ono što upišeš (ime, mejl ili telefon, željeno ime sajta, poruku), vreme slanja, jezik stranice i IP adresu sa koje je poruka poslata. Podatke koristimo da ti odgovorimo i da obradimo zahtev za pristup. Osnov je tvoj zahtev, odnosno preduzimanje radnji pre zaključenja ugovora.</p><p>Poruke brišemo kad zahtev rešimo, a najkasnije posle 12 meseci.</p>
+<h2>Ako koristiš Mobu</h2><p>Program ne traži registraciju ni lozinku. Na kapiji se o tvom nalogu čuva:</p>
+<ul><li>javni ključ i oznaka sajta, koje program sam napravi,</li><li>ime sajta koje izabereš,</li><li>stanje naloga, rok važenja, dozvoljena veličina i napomena operatera,</li><li>datum otvaranja naloga i IP adresa sa koje je otvoren, radi ograničenja broja probnih naloga,</li><li>grad, samo ako ga sam izabereš za mapu mreže,</li><li>sadržaj sajta koji objaviš, koji je po svojoj nameni javan.</li></ul>
+<p>Dok je program povezan, kapija vidi i tvoju trenutnu IP adresu, ali je ne čuva. Privatni ključ, tvoji fajlovi, podaci u kolekcijama i poruke ostaju na tvom računaru.</p>
+<p>Ovi podaci su potrebni da bi usluga radila. Čuvamo ih dok nalog postoji. Kad se nalog obriše, brišu se i ime, kopija sajta i poruke na čekanju. Ostaje samo oznaka ključa i datum, da isti ključ ne bi ponovo dobio probni period.</p>
+<h2>Komšije</h2><p>Ako u programu ostaviš uključeno čuvanje kopija, tvoj računar čuva javne stranice tuđih sajtova, a drugi računari čuvaju tvoje. Komšije ne dobijaju tvoje poruke, privatne kolekcije ni podatke o tebi. Čuvanje možeš da isključiš u programu.</p>
+<h2>Poruke posetilaca sa sajtova korisnika</h2><p>Kad posetilac popuni formu na sajtu nekog korisnika, poruka se šifruje ključem tog korisnika. Kapija je čuva dok se korisnikov računar ne poveže, zatim je isporuči i obriše. Mi sadržaj ne možemo da pročitamo.</p>
+<p>Za te podatke je odgovoran vlasnik sajta kome si pisao. Mi ih samo prenosimo po njegovom nalogu. Vlasnik je dužan da svoje posetioce obavesti kako koristi njihove podatke.</p>
+<h2>Ko još učestvuje</h2><ul><li>Server je zakupljen kod pružaoca hosting usluga, koji održava opremu na kojoj se podaci nalaze.</li><li>Cloudflare vodi DNS zapise domena. Preko njega ne prolaze stranice ni poruke, već samo upiti za adresu servera.</li><li>Sertifikate za HTTPS izdaje Let's Encrypt.</li></ul><p>Podatke ne prodajemo i ne dajemo trećim licima, osim kad nas zakon na to obavezuje.</p>
+<h2>Kako čuvamo podatke</h2><p>Sav saobraćaj ide preko HTTPS-a. Svaka verzija sajta je potpisana ključem vlasnika. Pristup upravljanju ima samo operater. Rezervne kopije podataka kapije se čuvaju do 14 dana na serveru i kod operatera.</p>
+<h2>Tvoja prava</h2><p>Po Zakonu o zaštiti podataka o ličnosti imaš pravo da tražiš uvid u podatke, ispravku, brisanje, ograničenje obrade i prenos podataka, kao i da podneseš prigovor na obradu. Zahtev pošalji preko forme i odgovorićemo u roku od 30 dana.</p><p>Ako smatraš da obrada nije u skladu sa zakonom, možeš da se obratiš Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti.</p>
+<h2>Izmene</h2><p>Kad izmenimo ovu politiku, objavićemo novu verziju na ovoj stranici sa datumom izmene.</p>
+</div></div></section>'''),
+ "en": ("Privacy policy", "What data mobaweb.rs collects, why, how long it is kept and what your rights are.",
+  phero("Privacy policy", "What data we collect, why, how long we keep it and what your rights are. Last updated: " + UPDATED_EN) + f'''<section class="s"><div class="wrap doc"><div class="prose">
+<h2>Who is responsible for the data</h2><p>{("The mobaweb.rs service is run by: " + OPERATOR_EN + ".") if OPERATOR_EN else "The mobaweb.rs service is run by its operator."} For any question about data, write to us through the <a href="{{ACCESS}}?k=q#forma">form on the Get access page</a>.</p>
+<p>This policy covers the mobaweb.rs website, the Moba program and the gateway that shows users' sites at addresses of the form name.mobaweb.rs.</p>
+<h2>In short</h2><ul><li>The site uses no cookies, tracking tools or ads.</li><li>We do not sell or hand over data to others.</li><li>We count visits but do not record who the visitor is.</li><li>Messages from forms on users' sites are encrypted and we cannot read them.</li></ul>
+<h2>If you only visit a site</h2><p>When you open mobaweb.rs or a user's site, the server sees your IP address, because a page cannot be sent to you without it. We do not write the address into any record of visits. We use it briefly in the server's working memory to limit the number of messages from one address and so stop abuse.</p>
+<p>For each site we count how many pages were shown per day. No information about the visitor is stored with the number. Daily numbers are kept for 90 days and the overall total permanently.</p>
+<p>Fonts and scripts are loaded from our own server, with no outside services.</p>
+<h2>If you write to us through the form</h2><p>We keep what you enter (name, email or phone, wanted site name, message), the time of sending, the page language and the IP address the message was sent from. We use it to reply and to handle a request for access. The basis is your request, that is, taking steps before entering into a contract.</p><p>We delete messages once the request is dealt with, and after 12 months at the latest.</p>
+<h2>If you use Moba</h2><p>The program asks for no registration and no password. The gateway keeps the following about your account:</p>
+<ul><li>the public key and site ID, which the program creates by itself,</li><li>the site name you choose,</li><li>the account status, expiry date, allowed size and the operator's note,</li><li>the date the account was opened and the IP address it was opened from, to limit the number of trial accounts,</li><li>the city, only if you choose one for the network map,</li><li>the content of the site you publish, which is public by its purpose.</li></ul>
+<p>While the program is connected the gateway also sees your current IP address but does not store it. The private key, your files, the data in your collections and your messages stay on your computer.</p>
+<p>This data is needed for the service to work. We keep it while the account exists. When an account is deleted, the name, the copy of the site and any waiting messages are deleted too. Only the key's ID and a date remain, so that the same key does not get another trial.</p>
+<h2>Neighbours</h2><p>If you leave copy-keeping switched on in the program, your computer keeps the public pages of other people's sites and other computers keep yours. Neighbours do not receive your messages, private collections or any data about you. You can switch this off in the program.</p>
+<h2>Visitors' messages from users' sites</h2><p>When a visitor fills in a form on a user's site, the message is encrypted with that user's key. The gateway holds it until the user's computer connects, then delivers and deletes it. We cannot read its content.</p>
+<p>The owner of the site you wrote to is responsible for that data. We only carry it on the owner's behalf. The owner must tell their visitors how their data is used.</p>
+<h2>Who else is involved</h2><ul><li>The server is rented from a hosting provider, which maintains the equipment the data is stored on.</li><li>Cloudflare runs the domain's DNS records. Pages and messages do not pass through it, only look-ups of the server address.</li><li>HTTPS certificates are issued by Let's Encrypt.</li></ul><p>We do not sell data or give it to third parties, except where the law requires us to.</p>
+<h2>How we protect data</h2><p>All traffic goes over HTTPS. Every version of a site is signed with its owner's key. Only the operator has access to administration. Backups of the gateway's data are kept for up to 14 days on the server, and by the operator.</p>
+<h2>Your rights</h2><p>Under the Serbian Law on Personal Data Protection you have the right to ask for access to your data, correction, deletion, restriction of processing and data portability, and to object to processing. Send a request through the form and we will reply within 30 days.</p><p>If you believe the processing is not lawful, you can contact the Commissioner for Information of Public Importance and Personal Data Protection of the Republic of Serbia.</p>
+<h2>Changes</h2><p>When we change this policy, we will publish the new version on this page with the date of the change.</p>
+</div></div></section>'''),
+}
 C["nf"] = {"sr": ("Stranica ne postoji", "Stranica koju tražiš ne postoji.",
   '<section class="soon"><div class="wrap"><span class="tag">404</span><h1>Ova stranica ne postoji</h1><p style="color:var(--ink2);font-size:19px;margin:16px auto 28px">Adresa je pogrešna ili je stranica premeštena. <span lang="en">This page does not exist.</span></p><div class="cta" style="justify-content:center"><a class="btn" href="/">Na početnu</a><a class="btn line" href="/pristup.html">Objavi svoj sajt već danas!</a></div></div></section>')}
 os.makedirs(os.path.join(HERE, "en"), exist_ok=True)
