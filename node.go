@@ -39,6 +39,7 @@ type Settings struct {
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
 	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
 	City          string            `json:"city,omitempty"`           // shown on the public map of the network; "" = not shown
+	ActiveDir     string            `json:"active_dir,omitempty"`     // an older version restored from the history (until the next publish from the folder)
 	Lang          string            `json:"lang,omitempty"`           // jezik panela: "sr" ili "en"
 	LanGateway    bool              `json:"lan_gateway"`
 	LanIP         string            `json:"lan_ip,omitempty"`
@@ -53,6 +54,8 @@ type Node struct {
 	data    *DataStore
 	dataDir string
 	store   *Store
+	hist    *History
+	preview *previewServer
 	// OnMessage is called for every new form submission (tray notification).
 	OnMessage func(Submission)
 	// Local is the test gateway started by a double-click (nil otherwise).
@@ -106,7 +109,7 @@ func newNode(cfg nodeConfig) (*Node, error) {
 			os.Remove(ownFile)
 		}
 	}
-	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st,
+	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st, hist: openHistory(cfg.dataDir),
 		client: &http.Client{Timeout: 5 * time.Minute}}
 	n.settings = Settings{Replicate: cfg.replicate, ReplicaMB: 500, ReplicaMax: 20}
 	if b, err := os.ReadFile(filepath.Join(cfg.dataDir, "settings.json")); err == nil {
@@ -213,6 +216,9 @@ func (n *Node) SetGateway(addr string) error {
 func (n *Node) sourceDir() (string, bool) {
 	n.mu.Lock()
 	dir := n.settings.SiteDir
+	if n.settings.ActiveDir != "" {
+		dir = n.settings.ActiveDir
+	}
 	n.mu.Unlock()
 	if dir != "" {
 		if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
@@ -230,6 +236,12 @@ func (n *Node) Publish(dir string) (*Manifest, error) {
 }
 
 func (n *Node) publish(dir string, remember bool) (*Manifest, error) {
+	return n.publishFrom(dir, remember, 0)
+}
+
+// publishFrom: restoredFrom ≠ 0 when an older version from the history is
+// published again (shown as such in the history list).
+func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Manifest, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
@@ -241,9 +253,18 @@ func (n *Node) publish(dir string, remember bool) (*Manifest, error) {
 	if _, err := n.store.Put(raw); err != nil {
 		return nil, err
 	}
+	if n.hist != nil {
+		if err := n.hist.Record(abs, m.Version, restoredFrom); err != nil {
+			n.logf("istorija verzija: %v", err)
+		}
+	}
 	n.mu.Lock()
-	if remember {
+	if remember && abs != n.settings.ActiveDir {
 		n.settings.SiteDir = abs
+		if n.settings.ActiveDir != "" {
+			os.RemoveAll(n.settings.ActiveDir)
+			n.settings.ActiveDir = ""
+		}
 	}
 	n.settings.LastPublished = m.Version
 	n.settings.Unpublished = false

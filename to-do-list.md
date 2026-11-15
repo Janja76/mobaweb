@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.4**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.5**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -30,7 +30,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.4 [MJ]
+## 4. Posle nadogradnje na 0.10.5 [MJ]
 
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
 - [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
@@ -48,10 +48,8 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
-- [ ] **Provera sajta pre objave.** Neispravni lokalni linkovi, slike koje nedostaju, preveliki fajlovi, stranice bez naslova i opisa, `http://` resursi na `https` sajtu, ključevi i lozinke ostavljeni u JS fajlovima. Rezultat: „3 problema, 2 preporuke". Sve radi Moba na računaru. *Težina: mala.*
-- [ ] **Istorija verzija i vraćanje.** Moba čuva poslednjih npr. 20 objava na računaru, prikazuje šta se promenilo i vraća staru verziju jednim klikom (objavljuje se kao nova potpisana verzija). *Težina: srednja.*
 - [ ] **Automatsko objavljivanje.** Moba prati folder i objavljuje sama, 5, 15 ili 60 sekundi posle poslednje izmene. Prvo se šalje ceo sajt kao sada; slanje samo izmenjenih fajlova je drugi korak (traži izmenu protokola). *Težina: srednja.*
-- [ ] **Pregled pre objave.** Prvo lokalno (sajt otvoren iz Mobe na računaru), zatim i privremeni link preko kapije koji može da se pošalje klijentu. *Težina: mala, odnosno srednja za link.*
+- [ ] **Privremeni link za pregled preko kapije** (da se pošalje klijentu pre objave). Lokalni pregled je urađen u 0.10.5. *Težina: srednja.*
 - [ ] **Statistika za vlasnika sajta u Mobi.** Posete po danima, najčitanije stranice, greške 404, preneti podaci. Bez kolačića i bez podataka o posetiocu; nadovezuje se na brojanje koje kapija već radi. Uz ovo dopuniti politiku privatnosti. *Težina: srednja.*
 - [ ] **Mreža kopija (Mesh Guardian), prvi deo.** Vlasnik u Mobi vidi koliko komšija čuva njegov sajt, koliko ih je sada na mreži i da li su kopije ispravne (kapija to već proverava pri svakom prikazu). Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
 - [ ] **Sopstveni domen** (`www.mojafirma.rs` umesto poddomena). Vlasnik doda zapis u DNS, kapija proveri vlasništvo, Caddy sam izda sertifikat. Najveći potencijal zarade. *Težina: srednja, uz izmenu Caddy podešavanja.*
@@ -88,6 +86,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.5** Provera sajta pre objave (linkovi, slike, velika i mala slova, putanje sa računara, http://, tajni ključevi uključujući Supabase service_role, javni .sql/.bak fajlovi, naslov i opis, velike slike), uz pitanje „Objavi ipak“ kad ima problema · lokalni pregled sajta pre objave · istorija poslednjih 20 objava sa spiskom izmena, pregledom i vraćanjem stare verzije.
 - **0.10.4** Operater dodeljuje ime sajtu (i rezervisano), Moba vlasnika ga sama preuzme · obaveštenja mejlom (poruke sa sajta, prijave zloupotrebe, novi i odbijeni probni nalozi) · izuzeci po adresi za probne naloge (škole), odbijen probni nalog stiže kao poruka · roboti se ne broje u posetama · veliki fajlovi (preko 1 MB) se daju iz kopije na kapiji · 258 gradova na mapi (Srbija, region, dijaspora), strani gradovi na engleskom · noćna kopija na serveru šifrovana · ostatak prevoda Mobe na engleski (meni pored sata, dnevnik, poruke o greškama, primeri koda, izbor jezika se pamti) · stranice za posetioce na kapiji (ugašen, uklonjen, ne postoji) na srpskom i engleskom · na sajtu engleski primeri koda u uputstvu i engleska imena gradova na mapi.
 - **0.10.3** Ikonica aplikacije: `Moba.exe` ima Mobin znak (Explorer, traka zadataka), isti znak je ikonica panela na 127.0.0.1:7777 i stranice za upravljanje · boje i logo potvrđeni (MJ).
 - **0.10.2** Provera imena u Mobi prepoznaje vlasnikovo trenutno ime („✓ to je tvoje trenutno ime" umesto „zauzeto"). Potvrdio MJ na sajtu `greendecornm`; prijava „ime sa 1 objavljeno bez 1" se posle toga nije ponovila (otvoriti ponovo ako se javi).
