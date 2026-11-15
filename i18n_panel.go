@@ -95,7 +95,7 @@ const RX=[
 [/^✓ Poslednja kopija: (.+)$/,'✓ Last backup: $1'],[/^Dostupna je Moba (.+)\. $/,'Moba $1 is available. '],[/^Na telefonu otvori (.+)$/,'On your phone open $1'],
 [/^Povezano · (.+)$/,'Connected · $1'],[/^Nije povezano · (.+)$/,'Not connected · $1'],[/^Kapija nije prihvatila objavu: (.+)$/,'The gateway did not accept the publication: $1'],
 [/^Pronađeno (\d+) redova\. Izaberi u koje polje ide svaka kolona:$/,'Found $1 rows. Choose the field for each column:'],[/^Uvezi (\d+) stavki$/,'Import $1 items'],[/^Uvezeno (\d+) stavki\. Objavljujem…$/,'Imported $1 items. Publishing…'],
-[/^Ime „(.+)“ je slobodno$/,'The name “$1” is free'],[/^Obrisati kolekciju „(.+)“ sa svim stavkama\?$/,'Delete the collection “$1” with all its items?'],
+[/^Ime „(.+)“ je slobodno$/,'The name “$1” is free'],[/^✓ „(.+)“ je slobodno$/,'✓ “$1” is free'],[/^✓ „(.+)“ je tvoje trenutno ime$/,'✓ “$1” is your current name'],[/^Obrisati kolekciju „(.+)“ sa svim stavkama\?$/,'Delete the collection “$1” with all its items?'],
 [/^Obrisati sve postojeće stavke u „(.+)“ i zameniti ih fajlom\?$/,'Delete all existing items in “$1” and replace them with the file?'],
 [/^Kolekcija „(.+)“ se ne koristi nigde na sajtu, pa je posetioci neće videti\. Napraviti je svejedno\?$/,'The collection “$1” is not used anywhere on the site, so visitors will not see it. Create it anyway?'],
 [/^Kolekcija „(.+)“ se ne koristi na sajtu\. Posle uvoza uzmi „HTML za sajt“ da bi se videla\. Nastavi\?$/,'The collection “$1” is not used on the site. After importing, take “HTML for the site” to make it visible. Continue?'],

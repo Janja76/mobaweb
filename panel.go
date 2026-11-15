@@ -617,6 +617,7 @@ async function refresh(){
  if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');
  txt($('ownInfo'),s.own?('Objavljeno '+new Date(s.own.version/1e6).toLocaleString('sr-RS')+' · '+s.own.files+' fajlova · '+s.own.kb+' KB'):(s.settings.unpublished?'Sajt je uklonjen sa mreže. Objavi ga ponovo kad želiš da se vrati.':'Još nisi objavio sajt.'));$('unpubRow').hidden=!s.own;
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
+ OWN=s.site||OWN;
  if(!nameTouched&&s.settings.name)$('name').value=s.settings.name;
  if(!gwTouched)$('gwIn').value=s.settings.gateway||'';
  {const a=s.account,box=$('accInfo');box.textContent='';box.className='';
@@ -663,11 +664,12 @@ $('pick').onclick=async()=>{const b=$('pick'),m=$('pubMsg');b.disabled=true;m.cl
  try{const r=await post('/api/pickdir',{});if(r.dir){$('dir').value=r.dir;dirTouched=true;m.className='msg'+(r.warning?' err':'');txt(m,r.warning?('Pažnja: '+r.warning):'Folder izabran. Klikni Objavi.')}else txt(m,'')}catch(e){m.className='msg err';txt(m,e.message==='Failed to fetch'?'Moba ne odgovara. Proveri crni prozor (da li je zatvoren ili ispisuje grešku).':e.message)}b.disabled=false};
 $('save').onclick=async()=>{await post('/api/settings',{replicate:$('rep').checked,replica_mb:parseInt($('mb').value,10)});mbTouched=false;refresh()};
 $('rep').onchange=()=>$('save').onclick();
-let nameTouched=false,nameTimer=null;
+let nameTouched=false,nameTimer=null;var OWN='';
 $('name').addEventListener('input',()=>{nameTouched=true;const v=$('name').value.trim().toLowerCase();const m=$('nameMsg');clearTimeout(nameTimer);
  if(!v){m.className='msg muted';txt(m,'');return}
  nameTimer=setTimeout(async()=>{try{const r=await (await fetch('/api/name?name='+encodeURIComponent(v))).json();
   if(r.name!==$('name').value.trim().toLowerCase())return;
+  if(r.site&&r.site===OWN){m.className='msg';txt(m,'✓ „'+r.name+'“ je tvoje trenutno ime');return}
   m.className='msg'+(r.available?'':' err');txt(m,r.available?'✓ „'+r.name+'“ je slobodno':'✗ '+r.reason)}catch(e){m.className='msg err';txt(m,'Kapija nije dostupna')}},350)});
 $('claim').onclick=async()=>{const m=$('nameMsg'),b=$('claim');b.disabled=true;
  try{const r=await post('/api/name',{name:$('name').value});m.className='msg';txt(m,'Ime je tvoje: '+r.url);nameTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh()};
