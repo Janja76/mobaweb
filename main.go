@@ -12,10 +12,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 )
 
-const version = "0.9.10"
+const version = "0.10.0"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -68,6 +69,25 @@ func main() {
 	switch cmd {
 	case "help", "-h", "--help", "/?":
 		fmt.Print(usage)
+	case "gateway-restore":
+		fs := flag.NewFlagSet("gateway-restore", flag.ExitOnError)
+		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija)")
+		data := fs.String("data", "/var/lib/moba", "folder za podatke kapije")
+		fs.Parse(os.Args[2:])
+		if *in == "" {
+			fatal("navedi fajl: moba gateway-restore -in kopija.mobakapija")
+		}
+		pw := os.Getenv("MOBA_BACKUP_PASSWORD")
+		if pw == "" {
+			fmt.Print("Lozinka kopije: ")
+			line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+			pw = strings.TrimRight(line, "\r\n")
+		}
+		n, err := restoreGatewayBackup(*in, *data, pw)
+		if err != nil {
+			fatal(err.Error())
+		}
+		fmt.Printf("vraćeno %d fajlova u %s\n", n, *data)
 	case "gateway":
 		fs := flag.NewFlagSet("gateway", flag.ExitOnError)
 		listen := fs.String("listen", ":8080", "adresa na kojoj kapija sluša")
@@ -257,3 +277,5 @@ func openBrowser(u string) {
 	}
 	cmd.Start()
 }
+
+func goVersion() string { return runtime.Version() }

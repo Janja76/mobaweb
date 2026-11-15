@@ -35,11 +35,11 @@ if(cs.length){fetch('/_moba/api/public').then(function(r){if(!r.ok)throw 0;retur
 
 /* contact form */
 var f=document.getElementById('cf');
-if(f){var kind=new URLSearchParams(location.search).get('k');if(kind==='q')f.kind.value='question';
+if(f){var kind=new URLSearchParams(location.search).get('k');if(kind==='q')f.kind.value='question';if(kind==='abuse'){f.kind.value='abuse';f.message.placeholder=L==='en'?'Address of the site and what is wrong with it':'Adresa sajta i šta nije u redu sa njim'}
  f.addEventListener('submit',function(e){e.preventDefault();var m=f.querySelector('.msg'),b=f.querySelector('button');
   var T=L==='en'?{ok:'Thank you, your message has been sent. We will get back to you soon.',err:'The message was not sent. Please try again later.',many:'Too many messages from this address. Please try again later.'}
                 :{ok:'Hvala, poruka je poslata. Javićemo ti se uskoro.',err:'Poruka nije poslata. Pokušaj ponovo malo kasnije.',many:'Previše poruka sa ove adrese. Pokušaj ponovo kasnije.'};
-  var msg=f.message.value.trim();if(f.site.value.trim())msg=(L==='en'?'Wanted site name: ':'Željeno ime sajta: ')+f.site.value.trim()+(msg?'\n\n'+msg:'');
+  var msg=f.message.value.trim();if(f.site.value.trim()&&f.kind.value!=='abuse')msg=(L==='en'?'Wanted site name: ':'Željeno ime sajta: ')+f.site.value.trim()+(msg?'\n\n'+msg:'');
   b.disabled=true;m.className='msg';m.textContent='';
   fetch('/_moba/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:f.kind.value,name:f.name.value,contact:f.contact.value,message:msg,lang:L,_gotcha:f._gotcha.value})})
   .then(function(r){if(r.status===429)throw new Error(T.many);if(!r.ok)throw new Error(T.err);m.className='msg ok';m.textContent=T.ok;f.reset()})
