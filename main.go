@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.0"
+const version = "0.10.1"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -69,6 +69,40 @@ func main() {
 	switch cmd {
 	case "help", "-h", "--help", "/?":
 		fmt.Print(usage)
+	case "gateway-backup":
+		// encrypted copy of the gateway's data, for the nightly backup on the server
+		fs := flag.NewFlagSet("gateway-backup", flag.ExitOnError)
+		data := fs.String("data", "/var/lib/moba", "folder za podatke kapije")
+		out := fs.String("out", "", "fajl koji se pravi (.mobakapija)")
+		full := fs.Bool("full", false, "i kopije svih sajtova")
+		pwFile := fs.String("password-file", "", "fajl sa lozinkom (umesto MOBA_BACKUP_PASSWORD)")
+		fs.Parse(os.Args[2:])
+		pw := os.Getenv("MOBA_BACKUP_PASSWORD")
+		if *pwFile != "" {
+			b, err := os.ReadFile(*pwFile)
+			if err != nil {
+				fatal(err.Error())
+			}
+			pw = strings.TrimSpace(string(b))
+		}
+		if *out == "" || len([]rune(pw)) < 10 {
+			fatal("upotreba: moba gateway-backup -out fajl.mobakapija -password-file lozinka.txt [-full]  (lozinka bar 10 znakova)")
+		}
+		plain, err := archiveDataDir(*data, *full)
+		if err != nil {
+			fatal(err.Error())
+		}
+		blob, err := encryptBackup(pw, plain)
+		if err != nil {
+			fatal(err.Error())
+		}
+		if err := os.WriteFile(*out+".tmp", blob, 0o600); err != nil {
+			fatal(err.Error())
+		}
+		if err := os.Rename(*out+".tmp", *out); err != nil {
+			fatal(err.Error())
+		}
+		fmt.Printf("%s (%d KB)\n", *out, (len(blob)+1023)/1024)
 	case "gateway-restore":
 		fs := flag.NewFlagSet("gateway-restore", flag.ExitOnError)
 		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija)")

@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.0** (nadogradnja urađena; dodat predlog „MOBA Advanced")
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -10,7 +10,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 1. Bezbednost servera
 
-- [ ] Odredište za udaljenu kopiju kapije (kućni server, oblak…). Kad ga izabereš, ja pravim automatsko slanje šifrovane kopije. **[C]**
+- [ ] Ujutru 16. 11. proveriti da je noćna kopija sama otišla u R2: novi fajl u `dnevno/` i „Kopija u oblaku" bez greške u upravljanju (Bezbednost → Server). **[MJ]**
 
 ## 2. Pravno i poslovno [MJ]
 
@@ -41,7 +41,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Filtriranje robota pretraživača u brojaču poseta.
 - [ ] Veći sajtovi: kapija sada svaki fajl učitava ceo u memoriju radi provere potpisa.
 - [ ] Spisak gradova za mapu (sada 102): dopuniti po potrebi.
-- [ ] Šifrovanje noćne kopije na serveru (sada nije šifrovana, dostupna samo root korisniku i sadrži ključ za upravljanje).
+- [ ] Šifrovanje noćne kopije na serveru (sada nije šifrovana, dostupna samo root korisniku i sadrži ključ za upravljanje). Kopija u oblaku je šifrovana i bez ključa.
 
 ## 5. Napredne opcije (iz predloga „MOBA Advanced", 15. 11. 2026) [C]
 
@@ -86,6 +86,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **Server (MJ, 15. 11. 2026)** Kapija na 0.10.1 · kopija u oblaku podešena (Cloudflare R2, bucket `moba-kopije`, Account API token samo za taj bucket), prva kopija u bucket-u.
+- **0.10.1** Šifrovana noćna kopija na Cloudflare R2 (dnevno 30 dana, nedeljno sa sajtovima 4 kopije; sadržaj samo odobrenih naloga koji rade ili su u počeku, bez probnih, ugašenih i blokiranih), `instaliraj.sh kopija-r2`, `moba gateway-backup` · stanje poslednje kopije u upravljanju (Bezbednost → Server), znak „!" kad kopija ne uspe ili je starija od 2 dana.
 - **Server (MJ, 15. 11. 2026)** SSH prijava samo ključem (`/etc/ssh/sshd_config.d/00-moba-samo-kljuc.conf`), lozinka isključena · firewall `ufw`: otvoreni samo 22, 80, 443 (tcp) i 443 (udp).
 - **0.10.0 na serveru (MJ, 15. 11. 2026)** Nadogradnja urađena, kapija i Caddy otisak u redu · prijava u dva koraka uključena, rezervni kodovi odštampani · noćna kopija postoji · prva šifrovana kopija preuzeta · stranica 404 na mobaweb.rs radi · Moba.exe 0.10.0 na računaru, proverena na Windowsu (ikonica, fontovi, jezik, „Po lokaciji") · stara probna kapija obrisana.
 - **0.10.0** Prijava u dva koraka, nasumični token po prijavi, odjava svih, zaključavanje, dnevnik upravljanja, kartica Server · lokalni panel: provera porekla i token po pokretanju · šifrovana kopija kapije bez ključa, `moba gateway-restore` · nadogradnja sa automatskim vraćanjem, sajt se menja u celini, otisak Caddy-ja · Go 1.27.4, SHA256SUMS · prijava zloupotrebe na sajtu.

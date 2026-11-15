@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -85,4 +86,36 @@ func TestReservedNames(t *testing.T) {
 		t.Error("name from reserved.txt should be reserved")
 	}
 	extraReserved.path = ""
+}
+
+func TestKeptSites(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now().Unix()
+	d := int64(86400)
+	accs := []Account{
+		{Site: "hplaceni", Status: accActive, Until: now + 100*d},
+		{Site: "hbezroka", Status: accActive},
+		{Site: "hpocek", Status: accActive, Until: now - 2*d},
+		{Site: "hugasen", Status: accActive, Until: now - 20*d},
+		{Site: "hprobni", Status: accTrial, Until: now + 10*d},
+		{Site: "hprobnipocek", Status: accTrial, Until: now - 2*d},
+		{Site: "hceka", Status: accPending},
+		{Site: "hblok", Status: accBlocked},
+		{Site: "hblokime", Status: accActive},
+	}
+	b, _ := json.Marshal(accs)
+	os.WriteFile(filepath.Join(dir, "accounts.json"), b, 0o600)
+	os.WriteFile(filepath.Join(dir, "names.json"), []byte(`{"zlo":{"site":"hblokime"}}`), 0o600)
+	os.WriteFile(filepath.Join(dir, "blocklist.txt"), []byte("zlo # prevara\n"), 0o600)
+	k := keptSites(dir)
+	for _, s := range []string{"hplaceni", "hbezroka", "hpocek"} {
+		if !k[s] {
+			t.Errorf("%s should be kept", s)
+		}
+	}
+	for _, s := range []string{"hugasen", "hprobni", "hprobnipocek", "hceka", "hblok", "hblokime"} {
+		if k[s] {
+			t.Errorf("%s should be left out", s)
+		}
+	}
 }
