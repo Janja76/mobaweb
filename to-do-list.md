@@ -23,8 +23,8 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
 - [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
 - [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu).
-- [ ] **Privatni git repozitorijum:** GitHub je povezan (nalog Janja76), a lokalni repozitorijum je spreman (18 verzija, od 0.8.1 do 0.10.5, sa oznakama `v0.x.y`, bez primera cvećare). Ostaje: na GitHubu napravi prazan privatni repozitorijum `moba` (bez README-a), pa ja šaljem istoriju; posle toga ide commit uz svaku novu verziju. **[MJ → C]**
-- [ ] Stari javni repozitorijumi (7, kursevi 2023–2025): odluka MJ da se obrišu; brišeš ih na GitHubu (Settings → Danger Zone → Delete this repository) ili mi potvrdiš spisak. **[MJ]**
+- [ ] **Privatni git repozitorijum:** GitHub je povezan (nalog Janja76), a lokalni repozitorijum je spreman (18 verzija, od 0.8.1 do 0.10.5, sa oznakama `v0.x.y`, bez primera cvećare). Ostaje: na GitHubu napravi prazan privatni repozitorijum (urađeno: `mobaweb`) i daj Claude GitHub aplikaciji pristup njemu (github.com/settings/installations → Claude → Configure → Repository access), pa ja šaljem istoriju; posle toga ide commit uz svaku novu verziju. **[MJ → C]**
+- [ ] Stari javni repozitorijumi (7, kursevi 2023–2025): odluka MJ da se obrišu. Veza sa GitHubom ne dozvoljava brisanje, pa ih brišeš ti: u svakom Settings → Danger Zone → Delete this repository. **[MJ]**
 - [ ] **Žig** na „mobaweb" i na logo, kad logo bude konačan.
 - [ ] **Digitalni potpis programa** (Authenticode sertifikat, plaća se godišnje). Uklanja upozorenje Windowsa; stranica Pristup sada savetuje „Run anyway". *(revizija)*
 
