@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.5**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.6**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -32,7 +32,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.5 [MJ]
+## 4. Posle nadogradnje na 0.10.6 [MJ]
 
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
 - [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
@@ -50,7 +50,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
-- [ ] **Automatsko objavljivanje.** Moba prati folder i objavljuje sama, 5, 15 ili 60 sekundi posle poslednje izmene. Prvo se šalje ceo sajt kao sada; slanje samo izmenjenih fajlova je drugi korak (traži izmenu protokola). *Težina: srednja.*
+- [ ] **Slanje samo izmenjenih fajlova** pri objavi (automatska objava radi od 0.10.6, ali šalje ceo sajt). Traži izmenu protokola. *Težina: srednja.*
 - [ ] **Privremeni link za pregled preko kapije** (da se pošalje klijentu pre objave). Lokalni pregled je urađen u 0.10.5. *Težina: srednja.*
 - [ ] **Statistika za vlasnika sajta u Mobi.** Posete po danima, najčitanije stranice, greške 404, preneti podaci. Bez kolačića i bez podataka o posetiocu; nadovezuje se na brojanje koje kapija već radi. Uz ovo dopuniti politiku privatnosti. *Težina: srednja.*
 - [ ] **Mreža kopija (Mesh Guardian), prvi deo.** Vlasnik u Mobi vidi koliko komšija čuva njegov sajt, koliko ih je sada na mreži i da li su kopije ispravne (kapija to već proverava pri svakom prikazu). Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
@@ -60,7 +60,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] **Rezervacije bez duplih termina (Business Studio).** Termin se šalje kapiji otvoreno, a ime i kontakt šifrovano; kapija odbija već zauzet termin čak i kad je vlasnik ugašen. Sajt prikazuje slobodne termine. Uz to: statusi porudžbina koje kupac proverava kodom, pravila protiv neželjenih poruka. *Težina: srednja do visoka.*
 - [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
 - [ ] **Zakazano objavljivanje i isticanje stranica.** Pripremljena verzija čeka na kapiji i postaje aktivna u zadato vreme, i kad je vlasnikov računar ugašen. *Težina: srednja.*
-- [ ] **Komandna linija za programere.** `moba publish` već postoji; dodati status, proveru, vraćanje verzije i uputstvo za objavljivanje posle svake promene u Git-u. Upozorenje u uputstvu: ključ sajta na tuđem serveru je rizik. *Težina: mala do srednja.*
 - [ ] **Optimizacija slika.** Manje verzije i bolja kompresija JPEG i PNG slika u kopiji koja se objavljuje; originali ostaju netaknuti. WebP i AVIF kasnije (Go bez dodatnih biblioteka ih ne pravi dobro). *Težina: srednja.*
 
 ## 6. Veći poslovi, kasnije [C]
@@ -88,6 +87,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.6** Dugme „Ukloni sajt sa mreže“ u crvenom · automatsko objavljivanje (5 s, 15 s ili 1 min posle izmene u folderu; sa greškama u proveri ne objavljuje) · komandna linija: `moba status`, `check`, `publish` (sa proverom, preko Mobe koja radi), `history`, `rollback`, uputstvo za objavu posle Git commit-a.
 - **GitHub (15. 11. 2026)** Privatni repozitorijum `Janja76/mobaweb` sa istorijom svih verzija od 0.8.1 (bez primera cvećare); uz svaku novu verziju ide commit.
 - **0.10.5** Provera sajta pre objave (linkovi, slike, velika i mala slova, putanje sa računara, http://, tajni ključevi uključujući Supabase service_role, javni .sql/.bak fajlovi, naslov i opis, velike slike), uz pitanje „Objavi ipak“ kad ima problema · lokalni pregled sajta pre objave · istorija poslednjih 20 objava sa spiskom izmena, pregledom i vraćanjem stare verzije.
 - **0.10.4** Operater dodeljuje ime sajtu (i rezervisano), Moba vlasnika ga sama preuzme · obaveštenja mejlom (poruke sa sajta, prijave zloupotrebe, novi i odbijeni probni nalozi) · izuzeci po adresi za probne naloge (škole), odbijen probni nalog stiže kao poruka · roboti se ne broje u posetama · veliki fajlovi (preko 1 MB) se daju iz kopije na kapiji · 258 gradova na mapi (Srbija, region, dijaspora), strani gradovi na engleskom · noćna kopija na serveru šifrovana · ostatak prevoda Mobe na engleski (meni pored sata, dnevnik, poruke o greškama, primeri koda, izbor jezika se pamti) · stranice za posetioce na kapiji (ugašen, uklonjen, ne postoji) na srpskom i engleskom · na sajtu engleski primeri koda u uputstvu i engleska imena gradova na mapi.

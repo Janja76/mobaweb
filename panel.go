@@ -94,6 +94,7 @@ func (n *Node) servePanel(addr string) error {
 		mux.ServeHTTP(w, r)
 	})
 	log.Printf("panel: http://%s/", addr)
+	writePanelFile(n.dataDir, addr)
 	waitForPort(addr)
 	return http.ListenAndServe(addr, h)
 }
@@ -361,6 +362,7 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 		ReplicaMB *int64  `json:"replica_mb"`
 		City      *string `json:"city"`
 		Lang      *string `json:"lang"`
+		Auto      *int    `json:"auto_publish"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -376,6 +378,9 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 	if req.Lang != nil && (*req.Lang == "sr" || *req.Lang == "en") {
 		n.settings.Lang = *req.Lang
 		setUILang(*req.Lang)
+	}
+	if req.Auto != nil && autoDelays[*req.Auto] {
+		n.settings.AutoPublish = *req.Auto
 	}
 	if req.City != nil {
 		if _, ok := cityByID[*req.City]; ok || *req.City == "" {
@@ -442,6 +447,8 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 dialog.mdl{border:0;border-radius:14px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(15,26,60,.3);font:inherit}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.tools .muted{font-size:13px}
 button.sm{padding:6px 12px;font-size:14px}
+button.danger{background:#fff;color:#b3261e;border:1.5px solid #efb4ae;white-space:nowrap}button.danger:hover{background:#fde8e6;color:#8f1d16}
+.autorow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:14px}.autorow select{width:auto;padding:6px 10px;font-size:14px}.autorow .err{font-size:13px}
 .chk{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fafcff;font-size:14px}
 .chk .hd{display:flex;gap:10px;align-items:center;margin-bottom:6px}.chk .hd b{font:650 15px/1.3 var(--head)}.chk .hd .x{margin-left:auto}
 .chk ul{list-style:none;padding:0;margin:0;max-height:340px;overflow:auto}
@@ -476,9 +483,10 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="row" style="margin-top:14px"><input type="text" id="dir" placeholder="Putanja do foldera sa sajtom, npr. C:\Sajtovi\latica"><button id="pick" class="ghost">Izaberi…</button><button id="pub">Objavi</button></div>
 <div class="msg" id="pubMsg"></div>
 <div class="tools"><button id="chk" class="ghost sm">Proveri sajt</button><button id="prev" class="ghost sm">Pregledaj pre objave</button><span class="muted">Linkovi, slike i ključevi u fajlovima se proveravaju na ovom računaru; ništa se ne šalje.</span></div>
+<div class="autorow"><label for="autoSel">Automatski objavi</label><select id="autoSel"><option value="0">isključeno</option><option value="5">5 sekundi posle izmene</option><option value="15">15 sekundi posle izmene</option><option value="60">1 minut posle izmene</option></select><span id="autoInfo" class="muted"></span></div>
 <div id="chkOut"></div>
 <div id="activeInfo" class="warn" hidden></div>
-<div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="ghost">Ukloni sajt sa mreže</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div></div>
+<div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="danger">Ukloni sajt sa mreže</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div></div>
 
 <div class="card" id="histCard" hidden><h2>Istorija objava</h2>
 <div class="muted" style="font-size:14px;margin:-6px 0 12px">Poslednjih 20 objava čuva se na ovom računaru. Staru verziju možeš da pogledaš ili da je ponovo objaviš.</div>
@@ -653,6 +661,8 @@ async function refresh(){
  if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');
  txt($('ownInfo'),s.own?('Objavljeno '+new Date(s.own.version/1e6).toLocaleString('sr-RS')+' · '+s.own.files+' fajlova · '+s.own.kb+' KB'):(s.settings.unpublished?'Sajt je uklonjen sa mreže. Objavi ga ponovo kad želiš da se vrati.':'Još nisi objavio sajt.'));$('unpubRow').hidden=!s.own;
  {const ai=$('activeInfo');ai.hidden=!s.settings.active_dir||!s.own;if(!ai.hidden)txt(ai,T('Na mreži je vraćena starija verzija iz istorije. Fajlovi u folderu nisu menjani; kad klikneš „Objavi“, ponovo se objavljuje folder.','An older version from the history is live. The files in your folder were not changed; when you click “Publish”, the folder is published again.'));
+ {const a=s.settings.auto||{},sel=$('autoSel');if(document.activeElement!==sel)sel.value=String(s.settings.auto_publish||0);const ai2=$('autoInfo');ai2.className=(a.status==='skipped'||a.status==='error')?'err':'muted';
+  txt(ai2,!s.settings.auto_publish?'':a.status==='waiting'?T('Izmena primećena, objavljujem uskoro…','Change noticed, publishing shortly…'):a.status==='skipped'?T('Nije objavljeno: provera je našla greške ('+a.errors+'). Popravi ih (Proveri sajt) ili objavi ručno.','Not published: the check found errors ('+a.errors+'). Fix them (Check site) or publish by hand.'):a.status==='error'?T('Nije objavljeno: ','Not published: ')+a.msg:a.last?T('Poslednja automatska objava: ','Last automatic publication: ')+new Date(a.last*1000).toLocaleTimeString(LANG==='en'?'en-GB':'sr-RS'):T('Moba prati folder i objavljuje posle izmene. Sa greškama u proveri ne objavljuje.','Moba watches the folder and publishes after a change. With check errors it does not publish.'))}
  const hv=s.own?s.own.version:0;if(hv!==window._histV){window._histV=hv;loadHist()}}
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
  OWN=s.site||OWN;
@@ -717,6 +727,7 @@ function chkDialog(r){return new Promise(res=>{const d=document.createElement('d
  const c=document.createElement('button');c.className='ghost';c.textContent=T('Odustani i popravi','Cancel and fix');c.onclick=()=>done(false);row.appendChild(c);
  const ok=document.createElement('button');ok.textContent=T('Objavi ipak','Publish anyway');ok.onclick=()=>done(true);row.appendChild(ok);d.appendChild(row);
  d.addEventListener('cancel',e=>{e.preventDefault();done(false)});if(typeof trNode==='function')trNode(d);document.body.appendChild(d);d.showModal();c.focus()})}
+$('autoSel').onchange=async()=>{const v=+$('autoSel').value;try{await post('/api/settings',{auto_publish:v})}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}refresh()};
 $('chk').onclick=async()=>{const b=$('chk');b.disabled=true;try{await runCheck(true)}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('prev').onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await post('/api/preview',{dir:$('dir').value});if(w)w.location=r.url;else location.href=r.url}catch(e){if(w)w.close();const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};
 function fmtT(v){return new Date(Number(v)/1e6).toLocaleString(LANG==='en'?'en-GB':'sr-RS',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}

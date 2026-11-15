@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.5"
+const version = "0.10.6"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -25,7 +25,11 @@ Bez komande (dupli klik): pokreće lokalnu kapiju i čvor i otvara panel.
 Komande:
   moba node     pokreće čvor na tvom kompjuteru (tunel + panel + komšije)
   moba gateway  pokreće kapiju na serveru sa javnom IP adresom
-  moba publish  objavljuje folder sa sajtom (jednokratno, bez panela)
+  moba publish  objavljuje folder (preko Mobe koja radi, ili jednokratno); pre toga proveri sajt
+  moba check    proverava folder sajta (linkovi, slike, ključevi u fajlovima…)
+  moba status   stanje: adresa, kapija, poslednja objava, nalog
+  moba history  poslednjih 20 objava
+  moba rollback <broj>  ponovo objavljuje stariju verziju iz istorije
   moba id       ispisuje identitet (ime sajta) ovog čvora
 
 Primeri:
@@ -160,26 +164,15 @@ func main() {
 		})
 		fatal(runNode(nodeConfig{dataDir: *data, gateway: *gw, gatewayExplicit: explicit, panel: *panel, replicate: *rep, maxSiteMB: *maxMB}))
 	case "publish":
-		fs := flag.NewFlagSet("publish", flag.ExitOnError)
-		gw := fs.String("gateway", cliDefaultGateway(), "adresa kapije")
-		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")
-		fs.Parse(args)
-		if fs.NArg() != 1 {
-			fatal("navedi folder sa sajtom: moba publish <folder>")
-		}
-		n, err := newNode(nodeConfig{dataDir: *data, gateway: *gw, maxSiteMB: defaultMaxSiteMB})
-		if err != nil {
-			fatal(err)
-		}
-		m, err := n.Publish(fs.Arg(0))
-		if err != nil {
-			fatal(err)
-		}
-		if n.publishWarn != "" {
-			fmt.Printf("Kapija nije prihvatila objavu: %s\n", n.publishWarn)
-			os.Exit(2)
-		}
-		fmt.Printf("Objavljeno: %s (%d fajlova)\n", m.Site, len(m.Files))
+		cliPublish(args)
+	case "check":
+		cliCheck(args)
+	case "status":
+		cliStatus(args)
+	case "history":
+		cliHistory(args)
+	case "rollback":
+		cliRollback(args)
 	case "id":
 		fs := flag.NewFlagSet("id", flag.ExitOnError)
 		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")

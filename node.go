@@ -39,6 +39,7 @@ type Settings struct {
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
 	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
 	City          string            `json:"city,omitempty"`           // shown on the public map of the network; "" = not shown
+	AutoPublish   int               `json:"auto_publish,omitempty"`   // seconds after the last change in the folder; 0 = off
 	ActiveDir     string            `json:"active_dir,omitempty"`     // an older version restored from the history (until the next publish from the folder)
 	Lang          string            `json:"lang,omitempty"`           // jezik panela: "sr" ili "en"
 	LanGateway    bool              `json:"lan_gateway"`
@@ -69,7 +70,8 @@ type Node struct {
 	download       string
 	refused        bool         // the gateway refused this (outdated) version
 	account        *AccountInfo // what the gateway says about our account
-	publishWarn    string       // why the gateway refused the last publish ("" = accepted)
+	auto           autoState
+	publishWarn    string // why the gateway refused the last publish ("" = accepted)
 	replMu         sync.Mutex
 	fc             *frameConn
 	connected      bool
@@ -167,9 +169,15 @@ func runNode(cfg nodeConfig) error {
 }
 
 func (n *Node) Run(panel string) error {
+	if n.settings.Lang != "" {
+		setUILang(n.settings.Lang)
+	} else if brand.Lang == "en" {
+		setUILang("en")
+	}
 	n.logf("identitet: %s, kapija: %s", n.id.SiteID(), n.gw())
 	go n.tunnelLoop()
 	go n.replicationLoop()
+	go n.autoPublishLoop()
 	return n.servePanel(panel)
 }
 
