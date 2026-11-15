@@ -97,34 +97,11 @@ func (n *Node) apiHistoryRestore(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
-	// the restored files stay in history/vraceno: when data changes, Moba
-	// republishes from there (not from the folder) until the owner publishes again
-	dst := filepath.Join(n.dataDir, "history", "vraceno")
-	tmp := dst + ".novo"
-	os.RemoveAll(tmp)
-	if err := n.hist.Extract(ver, tmp); err != nil {
-		os.RemoveAll(tmp)
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	n.mu.Lock()
-	os.RemoveAll(dst)
-	err = os.Rename(tmp, dst)
-	if err == nil {
-		n.settings.ActiveDir = dst
-		n.saveSettings()
-	}
-	n.mu.Unlock()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	m, err := n.publishFrom(dst, false, ver)
+	m, err := n.restoreVersion(ver)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	n.logf("vraćena starija verzija sajta (od %s)", fmtVersionTime(ver))
 	n.mu.Lock()
 	warn := n.publishWarn
 	n.mu.Unlock()
@@ -134,3 +111,33 @@ func (n *Node) apiHistoryRestore(w http.ResponseWriter, r *http.Request) {
 var errBadRequest = errors.New("loš zahtev")
 
 func fmtVersionTime(v int64) string { return time.Unix(0, v).Format("02.01.2006. 15:04") }
+
+// restoreVersion publishes an older version from the history again.
+func (n *Node) restoreVersion(ver int64) (*Manifest, error) {
+	// the restored files stay in history/vraceno: when data changes, Moba
+	// republishes from there (not from the folder) until the owner publishes again
+	dst := filepath.Join(n.dataDir, "history", "vraceno")
+	tmp := dst + ".novo"
+	os.RemoveAll(tmp)
+	if err := n.hist.Extract(ver, tmp); err != nil {
+		os.RemoveAll(tmp)
+		return nil, err
+	}
+	n.mu.Lock()
+	os.RemoveAll(dst)
+	err := os.Rename(tmp, dst)
+	if err == nil {
+		n.settings.ActiveDir = dst
+		n.saveSettings()
+	}
+	n.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	m, err := n.publishFrom(dst, false, ver)
+	if err != nil {
+		return nil, err
+	}
+	n.logf("vraćena starija verzija sajta (od %s)", fmtVersionTime(ver))
+	return m, nil
+}

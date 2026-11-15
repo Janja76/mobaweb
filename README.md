@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.5
+# 🤝 Moba 0.10.6
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -137,6 +137,28 @@ fetch('_data/recenzije', { method: 'POST', headers: { 'Content-Type': 'applicati
 - **Proveri sajt** (i automatski pre svake objave): linkovi i slike koje ne postoje, razlika u velikim i malim slovima (na Windowsu radi, na internetu ne), putanje sa računara (`C:\…`), `http://` resursi, linkovi van foldera, tajni ključevi u fajlovima (Supabase `service_role`, Stripe, AWS, GitHub, privatni ključevi), javni `.sql`/`.bak`/`.env` fajlovi, stranice bez naslova i opisa, prevelike slike. Ako ima grešaka ili upozorenja, Moba pre objave pita „Objavi ipak“ ili „Odustani i popravi“. Sve radi na računaru.
 - **Pregledaj pre objave:** sajt iz foldera otvara se u pregledaču na posebnoj lokalnoj adresi (drugi port, pa skripte sajta ne vide panel). Forme se u pregledu ne šalju; javni podaci (`_data/…`) rade.
 - **Istorija objava:** poslednjih 20 objava čuva se u `history/` (svaki fajl jednom, po sadržaju). Za svaku verziju: šta je dodato, izmenjeno, obrisano; „Pogledaj“ i „Vrati ovu“. Vraćena verzija se objavljuje kao nova potpisana verzija; folder se ne menja, a sledeće „Objavi“ ponovo šalje folder. Objave posle izmene samo podataka ne prave novu stavku.
+
+## Automatsko objavljivanje i komandna linija
+
+- **Automatski objavi** (Početna, ispod dugmadi za proveru): isključeno, 5 s, 15 s ili 1 minut posle poslednje izmene u folderu. Moba poredi folder svake 2 sekunde, pa deset sačuvanih fajlova odjednom daje jednu objavu. Pre objave pokreće proveru; ako ima grešaka, ne objavljuje i u panelu piše zašto. Za sada se šalje ceo sajt; slanje samo izmenjenih fajlova traži izmenu protokola.
+- **Komandna linija.** Kad Moba radi, komande idu preko njenog panela (adresa i token su u `panel.json` u folderu podataka, dostupnom samo korisniku). Kad ne radi, rade direktno nad folderom podataka.
+
+```
+moba status              adresa, kapija, poslednja objava, nalog
+moba check [folder]      provera sajta; izlazni kod 1 ako ima grešaka
+moba publish [folder]    provera pa objava; -force objavljuje i sa greškama
+moba history             poslednjih 20 objava (* = na mreži)
+moba rollback <broj>     ponovo objavljuje verziju sa tim brojem iz „moba history“
+```
+
+Objava posle svakog commit-a u Git-u (`.git/hooks/post-commit`, na Windowsu kroz Git Bash):
+
+```
+#!/bin/sh
+moba publish "$(git rev-parse --show-toplevel)/sajt"
+```
+
+Pažnja: komande koriste ključ sajta sa ovog računara. Ne kopiraj folder podataka Mobe (`identity.key`) na tuđi server ili u CI servis: ko ima ključ, objavljuje u ime tvog sajta.
 
 ## Rezervna kopija
 
