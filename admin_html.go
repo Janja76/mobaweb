@@ -2,7 +2,7 @@ package main
 
 // Operator's page: /_moba/admin
 const adminHTML = `<!doctype html><html lang="sr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Moba kapija: upravljanje</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Moba kapija: upravljanje</title><link rel="icon" href="/_moba/favicon.ico">
 <style>
 :root{--bg:#f4f5fb;--card:#fff;--ink:#17162e;--ink2:#4b4a66;--muted:#7b7a94;--line:#e4e6f1;--side:#16152f;--side2:#232148;--acc:#4b3fd1;--acc-soft:#ecebfd;--ok:#1f7a4a;--warn:#b25e00;--bad:#b3261e;--series:#2a78d6;--series-soft:#e3eefb;--grid:#eceef6}
 *{box-sizing:border-box}[hidden]{display:none!important}
