@@ -231,6 +231,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.NotFound(w, r)
+	case p == "/_moba/favicon.ico":
+		serveFavicon(w, r)
 	case p == "/_moba/api/map":
 		g.handleMap(w)
 	case p == "/_moba/api/public":

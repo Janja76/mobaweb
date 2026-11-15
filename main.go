@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.2"
+const version = "0.10.3"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -69,6 +69,14 @@ func main() {
 	switch cmd {
 	case "help", "-h", "--help", "/?":
 		fmt.Print(usage)
+	case "make-icon":
+		fs := flag.NewFlagSet("make-icon", flag.ExitOnError)
+		out := fs.String("out", ".", "folder")
+		fs.Parse(os.Args[2:])
+		if err := makeIcons(*out); err != nil {
+			fatal(err.Error())
+		}
+		fmt.Println("moba.ico i rsrc_windows_amd64.syso u", *out)
 	case "gateway-backup":
 		// encrypted copy of the gateway's data, for the nightly backup on the server
 		fs := flag.NewFlagSet("gateway-backup", flag.ExitOnError)

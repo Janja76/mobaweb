@@ -37,6 +37,7 @@ func (n *Node) servePanel(addr string) error {
 		w.Write([]byte(page))
 	})
 	serveFonts(mux)
+	mux.HandleFunc("/favicon.ico", serveFavicon)
 	mux.HandleFunc("/api/cities", apiCities)
 	mux.HandleFunc("/api/status", n.apiStatus)
 	mux.HandleFunc("/api/publish", n.apiPublish)
@@ -385,7 +386,7 @@ var panelToken = func() string {
 }()
 
 const panelHTML = `<!doctype html><html lang="sr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Moba</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Moba</title><link rel="icon" href="/favicon.ico">
 <style>
 @font-face{font-family:"Bricolage Grotesque";src:url(/fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
 @font-face{font-family:"Bricolage Grotesque";src:url(/fonts/bricolage-grotesque-latin-ext-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}

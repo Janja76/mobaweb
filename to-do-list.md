@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.2**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.3**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -19,6 +19,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] **Pravnik:** uslovi korišćenja (nacrt postoji: `Moba-uslovi-koriscenja-NACRT.docx`) i pregled politike privatnosti. Pitati i kako se tretiraju delovi koda i tekstova koje je pisao AI.
 - [ ] Objaviti uslove korišćenja na sajtu kad ih pravnik odobri (stranica sada kaže „U pripremi"). **[C]**
 - [ ] **Cene i naplata.** Predlog: probni 30 dana/10 MB besplatno · osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
+- [ ] **Domen mobaweb.rs:** proveriti datum isteka kod registra i uključiti automatsko obnavljanje (ili podsetnik mesec dana pre isteka).
 - [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
 - [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
 - [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu) i privatni git repozitorijum sa istorijom kao dokaz.
@@ -27,16 +28,13 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 3. Izgled i sadržaj sajta
 
-- [ ] Konačne boje i logo. Sadašnji logo (mreža sa čvorištem) je predlog. **[MJ]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
-- [ ] Prijava mobaweb.rs na Public Suffix List, da pregledači poddomene tretiraju kao odvojene sajtove (kao GitHub Pages). Besplatno, odobrenje traje nedeljama. **[C priprema, MJ šalje]**
 
 ## 4. Moba: funkcije koje mogu da uradim [C]
 
 - [ ] Operater može da dodeli rezervisano ime (npr. `janja` tebi).
 - [ ] Obaveštenje mejlom kad stigne poruka ili prijava zloupotrebe sa sajta mobaweb.rs (sada se vidi samo u upravljanju).
 - [ ] Ostatak prevoda Mobe na engleski: meni ikonice pored sata, dnevnik, ređe poruke o greškama, primeri koda.
-- [ ] Ikonica samog `Moba.exe` fajla (sada je podrazumevana Windows ikonica).
 - [ ] Ograničenje od 3 probna naloga po adresi u 30 dana smeta školama (svi dele jednu adresu): izuzetak ili kod za razred.
 - [ ] Filtriranje robota pretraživača u brojaču poseta.
 - [ ] Veći sajtovi: kapija sada svaki fajl učitava ceo u memoriju radi provere potpisa.
@@ -64,6 +62,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## 6. Veći poslovi, kasnije [C]
 
+- [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odloženo do prvih stvarnih korisnika (odluka MJ, 15. 11.). Tada: produžiti mobaweb.rs na bar 2 godine do isteka, pull request na `publicsuffix/list` (opis priprema C), TXT zapis `_psl.mobaweb.rs` sa adresom pull request-a, ostaviti ga zauvek. Besplatno, odobrenje traje nedeljama. **[MJ + C]**
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
 - [ ] Ograničenja po korisniku: broj fajlova, zahtevi, protok, istovremene veze. *(revizija)*
 - [ ] Nadzor: obaveštenje kad kapija ne radi, kad je disk pun ili ima mnogo grešaka. *(revizija)*
@@ -86,6 +85,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.3** Ikonica aplikacije: `Moba.exe` ima Mobin znak (Explorer, traka zadataka), isti znak je ikonica panela na 127.0.0.1:7777 i stranice za upravljanje · boje i logo potvrđeni (MJ).
 - **0.10.2** Provera imena u Mobi prepoznaje vlasnikovo trenutno ime („✓ to je tvoje trenutno ime" umesto „zauzeto"). Potvrdio MJ na sajtu `greendecornm`; prijava „ime sa 1 objavljeno bez 1" se posle toga nije ponovila (otvoriti ponovo ako se javi).
 - **Server (MJ, 15. 11. 2026)** Kapija na 0.10.1 · kopija u oblaku podešena (Cloudflare R2, bucket `moba-kopije`, Account API token samo za taj bucket), prva kopija u bucket-u.
 - **0.10.1** Šifrovana noćna kopija na Cloudflare R2 (dnevno 30 dana, nedeljno sa sajtovima 4 kopije; sadržaj samo odobrenih naloga koji rade ili su u počeku, bez probnih, ugašenih i blokiranih), `instaliraj.sh kopija-r2`, `moba gateway-backup` · stanje poslednje kopije u upravljanju (Bezbednost → Server), znak „!" kad kopija ne uspe ili je starija od 2 dana.
