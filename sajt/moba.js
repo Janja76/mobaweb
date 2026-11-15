@@ -19,7 +19,7 @@ var mp=document.getElementById('mapa');
 if(mp){fetch('/_moba/api/map').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(S){if(!S.length)return;
  var L0=12.5,L1=30,B0=39,B1=49.5,box=mp.querySelector('.dots'),out=[],max=Math.max.apply(null,S.map(function(s){return s.n}));
  S.sort(function(a,b){return b.n-a.n});var lab=0;
- S.forEach(function(s){if(s.lon<L0||s.lon>L1||s.lat<B0||s.lat>B1){out.push(s.name+' ('+s.n+')');return}
+ S.forEach(function(s){if(L==='en'&&s.en)s.name=s.en;if(s.lon<L0||s.lon>L1||s.lat<B0||s.lat>B1){out.push(s.name+' ('+s.n+')');return}
   var d=document.createElement('div');d.className='dot'+(lab++<6?' lab':'');var z=10+10*Math.sqrt(s.n/max);d.style.width=d.style.height=z+'px';
   d.style.left=((s.lon-L0)/(L1-L0)*100)+'%';d.style.top=((B1-s.lat)/(B1-B0)*100)+'%';var t=document.createElement('span');t.textContent=s.name+' · '+s.n;d.appendChild(t);box.appendChild(d)});
  var m=mp.querySelector('.map-more');if(out.length)m.textContent=m.dataset.more+out.join(', ');mp.hidden=false}).catch(function(){})}

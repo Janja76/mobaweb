@@ -29,11 +29,15 @@ func (n *Node) servePanel(addr string) error {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:")
 		lang := "sr"
-		if brand.Lang == "en" {
+		n.mu.Lock()
+		if n.settings.Lang != "" {
+			lang = n.settings.Lang
+		} else if brand.Lang == "en" {
 			lang = "en"
 		}
-		page := strings.ReplaceAll(panelHTML, "'X-Moba-Panel':'1'", "'X-Moba-Panel':'"+panelToken+"'")
-		page = strings.Replace(page, "<script>", "<script>"+strings.Replace(panelI18N, "__LANG__", lang, 1)+"</script><script>", 1)
+		n.mu.Unlock()
+		page := strings.Replace(panelHTML, "<script>", "<script>"+strings.Replace(panelI18N, "__LANG__", lang, 1)+"</script><script>", 1)
+		page = strings.ReplaceAll(page, "'X-Moba-Panel':'1'", "'X-Moba-Panel':'"+panelToken+"'")
 		w.Write([]byte(page))
 	})
 	serveFonts(mux)
@@ -352,6 +356,7 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 		Replicate *bool   `json:"replicate"`
 		ReplicaMB *int64  `json:"replica_mb"`
 		City      *string `json:"city"`
+		Lang      *string `json:"lang"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -363,6 +368,10 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.ReplicaMB != nil && *req.ReplicaMB >= 10 && *req.ReplicaMB <= 1<<20 {
 		n.settings.ReplicaMB = *req.ReplicaMB
+	}
+	if req.Lang != nil && (*req.Lang == "sr" || *req.Lang == "en") {
+		n.settings.Lang = *req.Lang
+		setUILang(*req.Lang)
 	}
 	if req.City != nil {
 		if _, ok := cityByID[*req.City]; ok || *req.City == "" {
@@ -528,7 +537,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
  <div style="overflow-x:auto"><table class="tbl" id="recs"></table></div>
 </div>
 <details style="margin-top:12px"><summary class="muted">Kako da koristim podatke na sajtu?</summary>
-<pre class="log" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;!-- prikaz javne kolekcije --&gt;
+<pre class="log" id="helpData" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;!-- prikaz javne kolekcije --&gt;
 &lt;div id="proizvodi"&gt;&lt;/div&gt;
 &lt;script&gt;
 fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
@@ -556,7 +565,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <div class="row" style="justify-content:space-between"><span class="muted" id="msgHint"></span><span class="row"><a href="/api/messages.csv" class="muted" style="font-size:14px">Izvoz u Excel (CSV)</a><button id="readAll" class="ghost">Označi sve kao pročitano</button></span></div>
 <div id="msgs"></div>
 <details style="margin-top:12px"><summary class="muted">Kako da dodam formu na sajt?</summary>
-<pre class="log" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;form action="_forms/kontakt" method="post"&gt;
+<pre class="log" id="helpForm" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;form action="_forms/kontakt" method="post"&gt;
   &lt;input name="ime" required&gt;
   &lt;input name="email" type="email"&gt;
   &lt;textarea name="poruka"&gt;&lt;/textarea&gt;
@@ -605,7 +614,7 @@ document.addEventListener('input',e=>{if(e.target.id==='gwIn')gwTouched=true;if(
 let mbTouched=false;$('mb').addEventListener('input',()=>mbTouched=true);
 function txt(el,s){el.textContent=s}
 let CITIES=[],cityLoaded=false;
-async function loadCities(){try{CITIES=await (await fetch('/api/cities')).json();const sel=$('city');CITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,'sr')).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o)})}catch(e){}}
+async function loadCities(){try{CITIES=await (await fetch('/api/cities')).json();const sel=$('city');const nm=c=>(LANG==='en'&&c.en)||c.name;CITIES.slice().sort((a,b)=>nm(a).localeCompare(nm(b),LANG==='en'?'en':'sr')).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=nm(c);sel.appendChild(o)})}catch(e){}}
 async function saveCity(v){const m=$('cityMsg');try{await post('/api/settings',{city:v});txt(m,v?'Sačuvano. Tvoj grad je na mapi mreže.':'Sačuvano. Nisi na mapi.')}catch(e){txt(m,e.message)}}
 $('city').onchange=()=>saveCity($('city').value);
 $('cityGeo').onclick=()=>{const m=$('cityMsg');if(!navigator.geolocation||!CITIES.length){txt(m,'Lokacija nije dostupna. Izaberi grad sa spiska.');return}txt(m,'Tražim lokaciju…');
@@ -654,7 +663,7 @@ async function refresh(){
  if(!cityLoaded){cityLoaded=true;await loadCities();$('city').value=s.settings.city||''}
  const reps=s.replicas||[];txt($('repCount'),reps.length);const ul=$('repList');ul.textContent='';
  reps.forEach(r=>{const li=document.createElement('li');li.textContent=r.site+' · '+r.kb+' KB';ul.appendChild(li)});
- txt($('log'),(s.log||[]).slice().reverse().join('\n'));
+ txt($('log'),(s.log||[]).slice().reverse().map(l=>typeof trLog==='function'?trLog(l):l).join('\n'));
  }catch(e){txt($('sub'),'Moba ne odgovara')}
 }
 $('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';txt(m,'Pakujem i potpisujem…');
@@ -787,7 +796,14 @@ async function loadScan(){
 $('scanBtn').onclick=()=>loadScan();
 
 // ---------- templates + HTML snippet ----------
-const TPL=[
+const TPL=(typeof LANG!=='undefined'&&LANG==='en')?[
+ {name:'products',label:'Products',mode:'public',fields:['name','price','description','image','in_stock']},
+ {name:'gallery',label:'Gallery',mode:'public',fields:['title','image','description']},
+ {name:'events',label:'Events',mode:'public',fields:['name','date','place','description']},
+ {name:'pricelist',label:'Price list',mode:'public',fields:['service','price','note']},
+ {name:'reviews',label:'Reviews',mode:'moderated',fields:['name','text','rating']},
+ {name:'orders',label:'Orders',mode:'private',fields:['name','phone','email','message']},
+ {name:'bookings',label:'Bookings',mode:'private',fields:['name','phone','date','time','guests','note']}]:[
  {name:'proizvodi',label:'Proizvodi',mode:'public',fields:['naziv','cena','opis','slika','na_stanju']},
  {name:'galerija',label:'Galerija',mode:'public',fields:['naslov','slika','opis']},
  {name:'dogadjaji',label:'Događaji',mode:'public',fields:['naziv','datum','mesto','opis']},
@@ -803,18 +819,18 @@ $('nmTpl').onclick=()=>{const l=$('tplList');l.hidden=false;l.textContent='';
   try{await post('/api/data',{action:'save',name:name,mode:t.mode,fields:t.fields});$('newMenu').hidden=true;await loadColls();openColl(name.toLowerCase());showSnippet(name.toLowerCase());loadScan()}catch(e){mTell(e.message)}};l.appendChild(b)});
  l.appendChild(mk('div','muted hint','Posle pravljenja dobijaš gotov HTML koji nalepiš na sajt.'))};
 function isImg(f){return /slika|foto|image|img/i.test(f)}
-function isLong(f){return /opis|poruk|tekst|napomen|komentar/i.test(f)}
-function snippetFor(c){const n=c.name,f=c.fields||[];let out='';
+function isLong(f){return /opis|poruk|tekst|napomen|komentar|description|message|text|note|comment/i.test(f)}
+function snippetFor(c){const n=c.name,f=c.fields||[];let out='';const EN=typeof LANG!=='undefined'&&LANG==='en';
  if(c.mode!=='private'){
-  out+='<!-- '+n+': prikaz -->\n<div id="'+n+'"></div>\n<script>\nfetch(\'_data/'+n+'\').then(r => r.json()).then(items => {\n  const box = document.getElementById(\''+n+'\');\n  items.forEach(it => {\n    const d = document.createElement(\'div\');\n    d.className = \''+n+'-stavka\';\n';
+  out+='<!-- '+n+': '+(EN?'display':'prikaz')+' -->\n<div id="'+n+'"></div>\n<script>\nfetch(\'_data/'+n+'\').then(r => r.json()).then(items => {\n  const box = document.getElementById(\''+n+'\');\n  items.forEach(it => {\n    const d = document.createElement(\'div\');\n    d.className = \''+n+(EN?'-item':'-stavka')+'\';\n';
   f.forEach((x,i)=>{const v='it[\''+x+'\']';
    if(isImg(x))out+='    if ('+v+') { const img = document.createElement(\'img\'); img.src = '+v+'; img.alt = \'\'; d.appendChild(img); }\n';
    else out+='\n    const e'+i+' = document.createElement(\''+(i===0?'h3':'div')+'\');\n    e'+i+'.className = \''+x.replace(/ /g,'-')+'\';\n    e'+i+'.textContent = '+v+' || \'\';\n    d.appendChild(e'+i+');\n'});
   out+='    box.appendChild(d);\n  });\n});\n<'+'/script>\n';}
  if(c.mode!=='public'){if(out)out+='\n';
-  out+='<!-- '+n+': forma za posetioce'+(c.mode==='moderated'?' (prikazuje se tek kad odobriš)':'')+' -->\n<form action="_data/'+n+'" method="post">\n';
+  out+='<!-- '+n+': '+(EN?'form for visitors'+(c.mode==='moderated'?' (shown after you approve)':''):'forma za posetioce'+(c.mode==='moderated'?' (prikazuje se tek kad odobriš)':''))+' -->\n<form action="_data/'+n+'" method="post">\n';
   f.forEach(x=>{out+=isLong(x)?'  <textarea name="'+x+'" placeholder="'+x+'"></textarea>\n':'  <input name="'+x+'" placeholder="'+x+'">\n'});
-  out+='  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">\n  <button>Pošalji</button>\n</form>\n'}
+  out+='  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">\n  <button>'+(EN?'Send':'Pošalji')+'</button>\n</form>\n'}
  return out}
 function showSnippet(name){const c=collMeta[name];if(!c)return;txt($('snipTitle'),'HTML za sajt: '+name);$('snipCode').textContent=snippetFor(c);$('snipBox').hidden=false;$('snipBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
 $('snipClose').onclick=()=>{$('snipBox').hidden=true};

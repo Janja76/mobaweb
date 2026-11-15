@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -57,6 +58,8 @@ type Policy struct {
 	GraceDays   int    `json:"grace_days"`    // poček posle isteka
 	TrialsPerIP int    `json:"trials_per_ip"` // novih probnih naloga sa jedne adrese za 30 dana
 	Contact     string `json:"contact"`       // kako korisnik stiže do operatera (prikazuje se u panelu)
+	// IPLimits: izuzeci za pojedine adrese (npr. škola u kojoj svi dele jednu adresu)
+	IPLimits map[string]int `json:"ip_limits,omitempty"`
 }
 
 const reopenNote = "nalog je ranije obrisan, ponovna objava čeka odobrenje"
@@ -143,6 +146,14 @@ func (a *Accounts) SetPolicy(p Policy) error {
 	if len(p.Contact) > 200 {
 		return errors.New("kontakt je predugačak")
 	}
+	if len(p.IPLimits) > 500 {
+		return errors.New("previše izuzetaka")
+	}
+	for ip, n := range p.IPLimits {
+		if net.ParseIP(ip) == nil || n < 1 || n > 10000 {
+			return fmt.Errorf("izuzetak nije ispravan: %s = %d", ip, n)
+		}
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.pol = p
@@ -189,11 +200,11 @@ func (a *Accounts) State(site string) string {
 
 // Open creates the account at first publish. Returns the account, or an error
 // the user can read.
-func (a *Accounts) Open(site, ip string) (Account, error) {
+func (a *Accounts) Open(site, ip string) (Account, bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if x, ok := a.acc[site]; ok {
-		return *x, nil
+		return *x, false, nil
 	}
 	now := time.Now().Unix()
 	x := &Account{Site: site, Created: now, IP: ip}
@@ -208,8 +219,12 @@ func (a *Accounts) Open(site, ip string) (Account, error) {
 				n++
 			}
 		}
-		if n >= a.pol.TrialsPerIP {
-			return Account{}, errors.New("sa ove adrese je već otvoreno više probnih naloga. Javi se operateru kapije.")
+		limit := a.pol.TrialsPerIP
+		if v, ok := a.pol.IPLimits[ip]; ok {
+			limit = v
+		}
+		if n >= limit {
+			return Account{}, false, &ipLimitError{ip: ip, n: n}
 		}
 		x.Status, x.Until, x.MaxMB = accTrial, now+int64(a.pol.TrialDays)*86400, a.pol.TrialMB
 	} else {
@@ -220,7 +235,16 @@ func (a *Accounts) Open(site, ip string) (Account, error) {
 		a.used[site] = now
 		a.saveUsedLocked()
 	}
-	return *x, a.saveLocked()
+	return *x, true, a.saveLocked()
+}
+
+type ipLimitError struct {
+	ip string
+	n  int
+}
+
+func (e *ipLimitError) Error() string {
+	return fmt.Sprintf("sa ove adrese (%s) je već otvoreno %d probnih naloga u poslednjih 30 dana. Javi se operateru kapije.", e.ip, e.n)
 }
 
 // Update changes an account from the admin page.
@@ -265,11 +289,9 @@ func (g *Gateway) offline(site string) bool {
 }
 
 func writeSuspended(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Retry-After", "86400")
-	w.WriteHeader(http.StatusServiceUnavailable)
-	fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Sajt je ugašen</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;padding:0 16px;color:#333"><h1>Sajt je trenutno ugašen</h1><p>Vlasnik sajta treba da produži korišćenje.</p>`)
+	noticePage(w, http.StatusServiceUnavailable, "Sajt je trenutno ugašen", "Vlasnik sajta treba da produži korišćenje.",
+		"This site is switched off", "The owner of the site needs to renew it.")
 }
 
 // AccountInfo is public (by site ID): the owner's panel shows it.
@@ -310,9 +332,16 @@ func (g *Gateway) checkPublish(m *Manifest, ip string) (int, error) {
 	if g.blocked(m.Site) {
 		return http.StatusForbidden, errors.New("ovaj sajt je uklonjen sa kapije")
 	}
-	x, err := g.accounts.Open(m.Site, ip)
+	x, created, err := g.accounts.Open(m.Site, ip)
 	if err != nil {
+		var le *ipLimitError
+		if errors.As(err, &le) {
+			g.limitRefused(le)
+		}
 		return http.StatusForbidden, err
+	}
+	if created {
+		g.newAccount(x)
 	}
 	p := g.accounts.Policy()
 	contact := ""
@@ -434,6 +463,10 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminPolicy(w, r)
 		case "/contact":
 			g.adminContact(w, r)
+		case "/notify":
+			g.adminNotify(w, r, false)
+		case "/notify/test":
+			g.adminNotify(w, r, true)
 		case "/backup":
 			g.adminBackup(w, r)
 		case "/security":
@@ -501,6 +534,7 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		Until  *int64  `json:"until"`  // edit: tačan datum (unix), 0 = bez roka
 		MaxMB  *int64  `json:"max_mb"`
 		Note   *string `json:"note"`
+		Name   *string `json:"name"` // name: dodeli ime (i rezervisano), "" = oslobodi
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -552,6 +586,16 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 				x.Note = *req.Note
 			}
 		})
+	case "name":
+		if req.Name == nil {
+			http.Error(w, "nedostaje ime", http.StatusBadRequest)
+			return
+		}
+		if err := g.names.Assign(req.Site, *req.Name); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		g.tellOwner(req.Site)
 	case "delete":
 		g.takeDown(req.Site)
 		g.stats.Forget(req.Site)
@@ -571,7 +615,11 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("upravljanje: %s %s", req.Action, req.Site)
-	g.sec.audit(g.clientIP(r), req.Action, req.Site)
+	detail := req.Site
+	if req.Action == "name" && req.Name != nil {
+		detail += " → " + *req.Name
+	}
+	g.sec.audit(g.clientIP(r), req.Action, detail)
 	g.notifyHolders(req.Site) // neighbours drop or re-fetch their copies right away
 	writeJSON(w, map[string]any{"ok": true})
 }
@@ -587,6 +635,10 @@ func (g *Gateway) adminPolicy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.Contact = strings.TrimSpace(p.Contact)
+	old := g.accounts.Policy()
+	if p.IPLimits == nil && r.URL.Query().Get("keep_ip") == "1" {
+		p.IPLimits = old.IPLimits
+	}
 	if err := g.accounts.SetPolicy(p); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

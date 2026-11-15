@@ -255,6 +255,7 @@ func (g *Gateway) handleContact(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "poruka nije sačuvana", http.StatusInternalServerError)
 		return
 	}
+	g.contactMail(x)
 	writeJSON(w, map[string]any{"ok": true})
 }
 
@@ -299,4 +300,18 @@ small{display:block;margin-top:22px;color:#7b7a94}small a{color:inherit}</style>
 <a class="b" href="%s/pristup.html">Postavi svoj veb-sajt na ovu adresu već danas!</a>
 <small>This page does not exist. <a href="%s/en/access.html">Put your own website at this address today.</a></small>
 </main></body></html>`, html.EscapeString(addr), home, home)
+}
+
+// noticePage: a short page for visitors, in Serbian and English.
+func noticePage(w http.ResponseWriter, status int, titleSR, textSR, titleEN, textEN string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex")
+	w.WriteHeader(status)
+	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f7fc;color:#141d38;font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:24px;padding:36px 32px;background:#fff;border:1px solid #dfe5f1;border-radius:20px}h1{font-size:26px;line-height:1.2;margin:0 0 10px}p{color:#46526f;margin:0}
+.en{margin-top:22px;padding-top:18px;border-top:1px solid #dfe5f1}.en h2{font-size:17px;margin:0 0 4px}.en p{font-size:15px}</style></head><body><main>
+<h1>%s</h1><p>%s</p><div class="en" lang="en"><h2>%s</h2><p>%s</p></div></main></body></html>`,
+		html.EscapeString(titleSR), html.EscapeString(titleSR), html.EscapeString(textSR), html.EscapeString(titleEN), html.EscapeString(textEN))
 }

@@ -39,6 +39,7 @@ type Settings struct {
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
 	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
 	City          string            `json:"city,omitempty"`           // shown on the public map of the network; "" = not shown
+	Lang          string            `json:"lang,omitempty"`           // jezik panela: "sr" ili "en"
 	LanGateway    bool              `json:"lan_gateway"`
 	LanIP         string            `json:"lan_ip,omitempty"`
 	FormLinks     map[string]string `json:"form_links,omitempty"` // "page.html#2" → "_forms/kontakt" | "_data/porudzbine"
@@ -494,7 +495,12 @@ func (n *Node) runTunnel() error {
 		n.mu.Lock()
 		name := n.settings.Name
 		n.mu.Unlock()
-		if name != "" {
+		// The gateway's answer decides: a name given by the operator (or changed on
+		// another computer) is taken over; only a site that has no name there claims
+		// the saved one again (e.g. after the gateway was restored from a backup).
+		if gn := nameInURL(wl.URL, n.id.SiteID()); gn != "" {
+			n.adoptName(gn)
+		} else if name != "" {
 			if _, err := n.ClaimName(name); err != nil {
 				n.logf("ime %q: %v", name, err)
 			}
@@ -535,6 +541,7 @@ func (n *Node) runTunnel() error {
 				n.mu.Lock()
 				n.publicURL = w.URL
 				n.mu.Unlock()
+				n.adoptName(nameInURL(w.URL, n.id.SiteID()))
 			}
 		}
 	}
@@ -789,4 +796,39 @@ func (n *Node) runTunnelSafe() (err error) {
 		}
 	}()
 	return n.runTunnel()
+}
+
+// nameInURL: the site name in a public address (https://ime.domen/ or …/s/ime/),
+// or "" when the address uses the site ID.
+func nameInURL(u, site string) string {
+	p, err := url.Parse(u)
+	if err != nil {
+		return ""
+	}
+	label := ""
+	if rest, ok := strings.CutPrefix(p.Path, "/s/"); ok {
+		label, _, _ = strings.Cut(rest, "/")
+	} else {
+		label, _, _ = strings.Cut(p.Hostname(), ".")
+	}
+	if label == "" || label == site || !nameRe.MatchString(label) {
+		return ""
+	}
+	return label
+}
+
+func (n *Node) adoptName(name string) {
+	if name == "" {
+		return
+	}
+	n.mu.Lock()
+	changed := n.settings.Name != name
+	if changed {
+		n.settings.Name = name
+		n.saveSettings()
+	}
+	n.mu.Unlock()
+	if changed {
+		n.logf("ime sajta na kapiji: %s", name)
+	}
 }

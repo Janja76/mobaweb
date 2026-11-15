@@ -277,14 +277,14 @@ func (t *tray) showMenu() {
 		p, _ := syscall.UTF16PtrFromString(text)
 		procAppendMenuW.Call(m, flags, id, uintptr(unsafe.Pointer(p)))
 	}
-	add(mfString, menuOpen, "Otvori panel")
+	add(mfString, menuOpen, tr("Otvori panel", "Open panel"))
 	auto := uintptr(mfString)
 	if autostartEnabled() {
 		auto |= mfChecked
 	}
-	add(auto, menuAutostart, "Pokreni sa Windowsom")
+	add(auto, menuAutostart, tr("Pokreni sa Windowsom", "Start with Windows"))
 	add(mfSeparator, 0, "")
-	add(mfString, menuQuit, "Izlaz")
+	add(mfString, menuQuit, tr("Izlaz", "Quit"))
 	var pt struct{ X, Y int32 }
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
 	procSetForegroundWindow.Call(t.hwnd)
@@ -296,7 +296,7 @@ func (t *tray) showMenu() {
 		openBrowser(t.panel)
 	case menuAutostart:
 		if err := setAutostart(!autostartEnabled()); err != nil {
-			showError("Podešavanje automatskog pokretanja nije uspelo: " + err.Error())
+			showError(tr("Podešavanje automatskog pokretanja nije uspelo: ", "Could not change starting with Windows: ") + err.Error())
 		}
 	case menuQuit:
 		t.remove()

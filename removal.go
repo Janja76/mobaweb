@@ -121,10 +121,8 @@ func (g *Gateway) removedList() []string {
 }
 
 func writeUnpublished(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusNotFound)
-	fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Nije objavljen</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;padding:0 16px;color:#333"><h1>Sajt nije objavljen</h1><p>Vlasnik je uklonio ovaj sajt sa mreže.</p>`)
+	noticePage(w, http.StatusNotFound, "Sajt nije objavljen", "Vlasnik je uklonio ovaj sajt sa mreže.",
+		"This site is not published", "The owner has taken this site off the network.")
 }
 
 // ---------- owner's request ----------

@@ -105,7 +105,7 @@ func archiveDataDir(root string, full bool) ([]byte, error) {
 			}
 			return nil
 		}
-		if rel == "admin.key" || rel == "admin-2fa.json" || rel == "backup-status.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
+		if rel == "admin.key" || rel == "admin-2fa.json" || rel == "backup-status.json" || rel == "notify.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
 			return nil
 		}
 		b, err := os.ReadFile(p)

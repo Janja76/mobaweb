@@ -111,9 +111,8 @@ func (g *Gateway) blocked(site string) bool {
 }
 
 func writeGone(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusGone)
-	fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Uklonjeno</title><body style="font-family:system-ui;max-width:560px;margin:80px auto;color:#333"><h1>Sajt je uklonjen</h1><p>Ovaj sajt je uklonjen sa ove kapije.</p>`)
+	noticePage(w, http.StatusGone, "Sajt je uklonjen", "Ovaj sajt je uklonjen sa ove kapije.",
+		"This site has been removed", "This site has been removed from this gateway.")
 }
 
 // ======================= client IP + rate limit =======================
