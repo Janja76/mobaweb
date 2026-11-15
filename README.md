@@ -131,7 +131,6 @@ fetch('_data/recenzije', { method: 'POST', headers: { 'Content-Type': 'applicati
 - Ograničenja: do 50 kolekcija, 10.000 stavki po kolekciji, 50 polja po stavki. Za sada se čuva u JSON fajlovima, a kasnije u SQLite-u, bez izmena na sajtu.
 - Ne može: trenutni odgovor dok si offline („ostala su još 2 komada“). Porudžbina znači „primljeno“, a potvrđuješ je ti.
 
-Gotov primer je u folderu `primer-cvecara` (ponuda iz baze, porudžbine, recenzije uz odobrenje).
 
 ## Provera, pregled i istorija objava
 
