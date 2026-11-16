@@ -39,6 +39,7 @@ type Settings struct {
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
 	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
 	City          string            `json:"city,omitempty"`           // shown on the public map of the network; "" = not shown
+	Preview       *PreviewLink      `json:"preview,omitempty"`        // the current preview link, if any
 	AutoPublish   int               `json:"auto_publish,omitempty"`   // seconds after the last change in the folder; 0 = off
 	ActiveDir     string            `json:"active_dir,omitempty"`     // an older version restored from the history (until the next publish from the folder)
 	Lang          string            `json:"lang,omitempty"`           // jezik panela: "sr" ili "en"
@@ -71,6 +72,7 @@ type Node struct {
 	refused        bool         // the gateway refused this (outdated) version
 	account        *AccountInfo // what the gateway says about our account
 	auto           autoState
+	lastUpload     int64  // bytes sent in the last publication
 	publishWarn    string // why the gateway refused the last publish ("" = accepted)
 	replMu         sync.Mutex
 	fc             *frameConn
@@ -254,7 +256,7 @@ func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Mani
 	if err != nil {
 		return nil, err
 	}
-	raw, m, err := buildBundle(n.id, base64.StdEncoding.EncodeToString(n.inbox.PublicKey().Bytes()), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.formTransform())
+	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.formTransform())
 	if err != nil {
 		return nil, err
 	}
@@ -300,11 +302,33 @@ func (n *Node) uploadOwn() error {
 	if err != nil {
 		return nil // nothing published yet
 	}
-	resp, err := n.client.Post(n.gw()+"/_moba/api/publish", "application/gzip", bytes.NewReader(raw))
+	body, delta, done := n.partialBundle(raw)
+	if done {
+		return nil // the gateway already has exactly this version
+	}
+	u := n.gw() + "/_moba/api/publish"
+	if delta {
+		u += "?delta=1"
+	}
+	resp, err := n.client.Post(u, "application/gzip", bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
+	if delta && resp.StatusCode == http.StatusBadRequest {
+		// the gateway's copy changed meanwhile (or it is older): send everything
+		resp.Body.Close()
+		if resp, err = n.client.Post(n.gw()+"/_moba/api/publish", "application/gzip", bytes.NewReader(raw)); err != nil {
+			return err
+		}
+		delta = false
+	}
 	defer resp.Body.Close()
+	n.mu.Lock()
+	n.lastUpload = int64(len(body))
+	if !delta {
+		n.lastUpload = int64(len(raw))
+	}
+	n.mu.Unlock()
 	if resp.StatusCode == http.StatusConflict || resp.StatusCode == http.StatusOK {
 		return nil
 	}
@@ -869,4 +893,54 @@ func (n *Node) adoptName(name string) {
 	if changed {
 		n.logf("ime sajta na kapiji: %s", name)
 	}
+}
+
+// partialBundle: when the gateway already holds an earlier version, only the
+// files it does not have are sent (with the full signed manifest). done: the
+// gateway has this exact version. Older gateways get the whole bundle.
+func (n *Node) partialBundle(raw []byte) (body []byte, delta, done bool) {
+	resp, err := n.client.Get(n.gw() + "/_moba/api/have/" + n.id.SiteID())
+	if err != nil {
+		return raw, false, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return raw, false, false
+	}
+	var have struct {
+		Version string            `json:"version"`
+		Files   map[string]string `json:"files"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&have) != nil {
+		return raw, false, false
+	}
+	m, files, err := readBundle(bytes.NewReader(raw), n.store.maxBytes)
+	if err != nil {
+		return raw, false, false
+	}
+	if have.Version == strconv.FormatInt(m.Version, 10) {
+		return nil, false, true
+	}
+	if len(have.Files) == 0 {
+		return raw, false, false
+	}
+	send := map[string][]byte{}
+	for p, b := range files {
+		if have.Files[p] != m.Files[p].SHA256 {
+			send[p] = b
+		}
+	}
+	if len(send) == len(files) {
+		return raw, false, false
+	}
+	part, err := packBundle(m, send)
+	if err != nil {
+		return raw, false, false
+	}
+	n.logf("šaljem kapiji samo izmenjene fajlove: %d od %d (%d KB)", len(send), len(files), (len(part)+1023)/1024)
+	return part, true, false
+}
+
+func (n *Node) inboxPubB64() string {
+	return base64.StdEncoding.EncodeToString(n.inbox.PublicKey().Bytes())
 }

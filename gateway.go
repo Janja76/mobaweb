@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -46,6 +47,7 @@ type Gateway struct {
 	started      time.Time
 	stats        *Stats
 	ownerStats   *OwnerStats
+	previews     *Previews
 	totals       *Totals
 	contacts     *Contacts
 	contactLimit *rateLimiter
@@ -107,6 +109,9 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.started = time.Now()
 	g.stats = openStats(cfg.dataDir)
 	g.ownerStats = openOwnerStats(cfg.dataDir)
+	if g.previews, err = openPreviews(cfg.dataDir, cfg.maxSiteMB<<20); err != nil {
+		return nil, err
+	}
 	g.totals = openTotals(cfg.dataDir, g.stats)
 	g.contacts = openContacts(cfg.dataDir)
 	g.notify = openNotifier(cfg.dataDir)
@@ -183,6 +188,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if strings.HasSuffix(host, "."+g.domain) {
 			site := strings.TrimSuffix(host, "."+g.domain)
+			if token, ok := strings.CutPrefix(site, previewPrefix); ok && !strings.Contains(site, ".") {
+				g.servePreview(w, r, token, r.URL.Path)
+				return
+			}
 			if !strings.Contains(site, ".") {
 				if f, ok := strings.CutPrefix(r.URL.Path, "/_forms/"); ok {
 					g.handleForm(w, r, g.resolve(site), f)
@@ -203,6 +212,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/preview" && r.Method == http.MethodPost:
+		g.handlePreview(w, r)
+	case p == "/_moba/api/preview/stop" && r.Method == http.MethodPost:
+		g.handlePreviewStop(w, r)
 	case p == "/_moba/api/owner/stats" && r.Method == http.MethodPost:
 		g.handleOwnerStats(w, r)
 	case p == "/_moba/api/unpublish" && r.Method == http.MethodPost:
@@ -221,6 +234,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleClaimName(w, r)
 	case strings.HasPrefix(p, "/_moba/api/name/"):
 		g.handleCheckName(w, r, strings.TrimPrefix(p, "/_moba/api/name/"))
+	case strings.HasPrefix(p, "/_moba/api/have/"):
+		g.handleHave(w, strings.TrimPrefix(p, "/_moba/api/have/"))
 	case strings.HasPrefix(p, "/_moba/api/bundle/"):
 		g.handleBundle(w, r, strings.TrimPrefix(p, "/_moba/api/bundle/"))
 	case strings.HasPrefix(p, "/_data/"):
@@ -254,6 +269,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		site, sub, found := strings.Cut(rest, "/")
 		if !found {
 			http.Redirect(w, r, "/s/"+site+"/", http.StatusMovedPermanently)
+			return
+		}
+		if token, ok := strings.CutPrefix(site, previewPrefix); ok {
+			g.servePreview(w, r, token, "/"+sub)
 			return
 		}
 		if f, ok := strings.CutPrefix(sub, "_forms/"); ok {
@@ -672,11 +691,23 @@ func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	// verify first, then ask whether this account may publish, and only then store
-	pm, _, err := readBundle(bytes.NewReader(raw), g.store.maxBytes)
+	// verify first, then ask whether this account may publish, and only then store.
+	// Moba may send only the changed files: the rest must be exactly the files of
+	// the version the gateway already holds (checked against the signed hashes).
+	var have func(string, string) ([]byte, bool)
+	if r.URL.Query().Get("delta") == "1" {
+		have = g.store.fileOf
+	}
+	pm, files, filled, err := readBundleFill(bytes.NewReader(raw), g.store.maxBytes, have)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
+	}
+	if filled > 0 { // keep a full bundle, so neighbours can download the whole site
+		if raw, err = packBundle(pm, files); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 	}
 	if pm.Version <= g.tombs.Floor(pm.Site) {
 		// a copy made before the site was taken down: only a new version brings it back
@@ -790,4 +821,19 @@ func (g *Gateway) tellOwner(site string) {
 		wb, _ := json.Marshal(Welcome{Site: site, URL: g.siteURL(site)})
 		s.fc.write(fWelcome, 0, wb)
 	}
+}
+
+// handleHave: which version of a site the gateway holds and the hashes of its
+// files, so Moba can send only what changed. The files are public anyway.
+func (g *Gateway) handleHave(w http.ResponseWriter, site string) {
+	st := g.store.Get(site)
+	if st == nil {
+		writeJSON(w, map[string]any{"version": "0", "files": map[string]string{}})
+		return
+	}
+	files := make(map[string]string, len(st.Manifest.Files))
+	for p, f := range st.Manifest.Files {
+		files[p] = f.SHA256
+	}
+	writeJSON(w, map[string]any{"version": strconv.FormatInt(st.Manifest.Version, 10), "files": files})
 }

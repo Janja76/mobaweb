@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.9**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.10**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -32,10 +32,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.9 [MJ]
-- [ ] Posle nadogradnje: `sudo moba-provera` i pošalji mi ispis ako nešto nije ✓.
-- [ ] Odluka: Cloudflare narandžasti oblak (sakriva adresu servera, štiti od napada; objava najviše 100 MB) ili sivi (direktno na server, kako je instalacija prvobitno zamišljena). Od 0.10.9 radi i jedno i drugo. **[MJ]**
+## 4. Posle nadogradnje na 0.10.10 [MJ]
 
+- [ ] Nadogradi kapiju na 0.10.10 (link za pregled i slanje samo izmenjenih fajlova traže novu kapiju), pa `sudo moba-provera`.
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
 - [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
 - [ ] Dodeli sebi rezervisano ime: Sajtovi → Izmeni → Ime (npr. `janja`).
@@ -52,8 +51,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
-- [ ] **Slanje samo izmenjenih fajlova** pri objavi (automatska objava radi od 0.10.6, ali šalje ceo sajt). Traži izmenu protokola. *Težina: srednja.*
-- [ ] **Privremeni link za pregled preko kapije** (da se pošalje klijentu pre objave). Lokalni pregled je urađen u 0.10.5. *Težina: srednja.*
 - [ ] **Mreža kopija (Mesh Guardian), drugi deo.** Prvi deo (pregled kopija u kartici Statistika) urađen je u 0.10.7. Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
 - [ ] **Sopstveni domen** (`www.mojafirma.rs` umesto poddomena). Vlasnik doda zapis u DNS, kapija proveri vlasništvo, Caddy sam izda sertifikat. Najveći potencijal zarade. *Težina: srednja, uz izmenu Caddy podešavanja.*
 - [ ] **Privatni sajtovi.** Pristup lozinkom ili linkom koji ističe (npr. 7 dana). Takvi sajtovi se ne repliciraju kod komšija, da tamo ne bi stajali nešifrovani; služe ih samo vlasnikov računar i kapija. *Težina: srednja.*
@@ -88,6 +85,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **16. 11. (odluke MJ)** `sudo moba-provera` na serveru: 41 u redu, 0 upozorenja, 0 problema · Cloudflare ostaje narandžasti oblak; uslov za sajtove veće od 100 MB je objava samo izmenjenih fajlova (urađeno u 0.10.10), a prva objava takvog sajta i dalje ide u jednom komadu.
+- **0.10.10** Objava šalje samo izmenjene fajlove (kapija ostale uzima iz svoje kopije i proverava ih po potpisu; ista verzija se ne šalje ponovo) · link za pregled `pregled-….mobaweb.rs` (1–14 dana, bez indeksiranja, forme ne šalju, komšije ga ne dobijaju, uklanja se jednim klikom) · `moba selftest` ima 37 koraka i pokreće se i uz `go test`.
 - **16. 11. (instaliraj.sh)** Greška iz 0.10.3: `kopija-r2` je folderu /etc/moba dao prava 0700, pa Caddy nije mogao da pročita Caddyfile; videlo se tek pri restartu Caddy-ja (sajt je bio ugašen nekoliko minuta). Popravljeno: folder 0755 pri svakoj nadogradnji, Caddy izmene proveravaju da li Caddy može da pročita fajl, `moba-provera` to proverava.
 - **0.10.9** (posle `moba-provera` na serveru, 16. 11.) Kapija iza Cloudflare-a koristi stvarne adrese posetilaca (ograničenja po adresi su ranije važila za Cloudflare servere) · fajlovi sajtova sa `no-cache` i ETag-om, da Cloudflare i pregledači ne prikazuju staru verziju posle objave · HSTS u Caddy-ju (dodaje se pri nadogradnji, sa vraćanjem ako Caddy odbije) · `moba-provera` proverava sertifikat na samom serveru i prepoznaje Cloudflare u DNS-u.
 - **0.10.8** `sudo moba-provera`: provera instalacije (servisi, sertifikati, DNS, firewall, SSH, kopije, disk, dnevnik) i `moba selftest`, 31 korak svih funkcija na privremenoj kapiji; testovi provereni namerno ubačenim greškama.

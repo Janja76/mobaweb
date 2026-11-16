@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.9
+# 🤝 Moba 0.10.10
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -170,6 +170,13 @@ Kartica **Statistika** u Mobi (podaci dolaze sa kapije, na zahtev potpisan klju�
 
 Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje kao posete, ali se njihov saobraćaj računa u prenete podatke. Brojevi se čuvaju 90 dana (`owner-stats.json` u folderu kapije).
 
+## Objava samo izmenjenih fajlova i link za pregled
+
+- **Objava samo izmenjenih fajlova:** pre slanja Moba pita kapiju koje fajlove već ima (`/_moba/api/have/<sajt>`). Šalje potpisan manifest celog sajta i samo fajlove kojih na kapiji nema ili su promenjeni. Kapija ostale fajlove uzima iz verzije koju već čuva i proverava svaki fajl prema potpisanom hash-u, isto kao kod cele objave. Komšijama zatim daje ceo paket. Ako je kapija starija ili joj se kopija u međuvremenu promenila, Moba šalje ceo paket. Kad kapija već ima tu verziju (npr. posle ponovnog povezivanja), ne šalje se ništa. Tako i preko Cloudflare-a (najviše 100 MB po zahtevu) prolaze velike izmene, osim prve objave sajta većeg od 100 MB.
+- **Link za pregled:** dugme „Link za pregled“ šalje kapiji sajt iz foldera, bez objave, i daje adresu `pregled-<nasumično>.mobaweb.rs` koja važi 1, 3, 7 ili 14 dana. Pregled vidi samo onaj ko ima link; pretraživačima je zabranjen (`X-Robots-Tag: noindex`), forme u njemu ništa ne šalju, a komšije ga ne dobijaju. Novi link zamenjuje stari, a „Ukloni link“ ga odmah gasi. Imena koja počinju sa `pregled-` su rezervisana.
+
+`go test` sada pokreće i `moba selftest` (`go test -short` ga preskače).
+
 ## Cloudflare (narandžasti oblak)
 
 Kapija radi i kad domen ide preko Cloudflare proxy-ja. Kapija adresu posetioca uzima iz `CF-Connecting-IP`, ali samo kad je zahtev zaista stigao sa Cloudflare adrese (spisak sa cloudflare.com/ips). Inače bi sva ograničenja po adresi (probni nalozi, forme, prijava u upravljanje) važila za Cloudflare servere umesto za posetioce. Fajlovi sajtova idu sa `Cache-Control: no-cache` i ETag-om, pa ni Cloudflare ni pregledač ne prikazuju staru verziju posle objave (ponovna provera je kratak odgovor 304). Ograničenje Cloudflare-a na besplatnom planu: jedan zahtev najviše 100 MB, pa objava sajta preko 100 MB ne prolazi.
@@ -182,7 +189,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 31 korak: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 37 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 

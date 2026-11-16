@@ -196,3 +196,16 @@ func (s *Store) ServeSite(w http.ResponseWriter, r *http.Request, site, urlPath 
 	w.Header().Set("ETag", fmt.Sprintf(`"%s"`, st.Manifest.Files[rel].SHA256[:32]))
 	http.ServeContent(w, r, rel, time.Unix(0, st.Manifest.Version), bytes.NewReader(b))
 }
+
+// fileOf: the bytes of one file of the site version held now (for partial bundles).
+func (s *Store) fileOf(site, rel string) ([]byte, bool) {
+	st := s.Get(site)
+	if st == nil || !validPath(rel) {
+		return nil, false
+	}
+	if _, ok := st.Manifest.Files[rel]; !ok {
+		return nil, false
+	}
+	b, err := os.ReadFile(filepath.Join(st.Dir, "files", filepath.FromSlash(rel)))
+	return b, err == nil
+}

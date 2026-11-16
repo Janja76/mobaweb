@@ -77,6 +77,7 @@ func (g *Gateway) removedNow(site string) bool {
 func (g *Gateway) takeDown(site string) {
 	g.tombs.Set(site)
 	g.store.Remove(site)
+	g.previews.Stop(site)
 	os.RemoveAll(g.inboxDir(site))
 	g.notifyHolders(site)
 }
