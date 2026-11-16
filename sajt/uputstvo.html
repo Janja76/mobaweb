@@ -11,7 +11,7 @@
  <nav class="menu"><a href="index.html">Početna</a><a href="kako-radi.html">Kako radi</a><a href="mogucnosti.html">Mogućnosti</a><a href="uputstvo.html" aria-current="page">Uputstvo</a><a href="pristup.html">Pristup</a><div class="lang" role="group" aria-label="Jezik / Language"><a href="uputstvo.html" lang="sr" hreflang="sr" aria-current="true">SR</a><a href="en/guide.html" lang="en" hreflang="en">EN</a></div><a class="btn" href="pristup.html">Budi online već danas!</a></nav></div></header>
 <main>
 <section class="page-hero"><div class="wrap"><h1>Uputstvo</h1><p>Od foldera na disku do sajta sa formom i ponudom.</p></div></section><section class="s"><div class="wrap doc"><div class="prose">
-<h2>Objavi sajt</h2><ol><li>Pokreni Mobu. Panel se otvara na adresi <code>http://127.0.0.1:7777</code>, a vidiš ga samo ti.</li><li>Na tabu „Početna“ klikni „Izaberi…“ i pokaži folder u kom je <code>index.html</code>.</li><li>Klikni „Objavi“. Posle svake izmene sajta klikni ponovo.</li><li>U kartici „Ime sajta“ upiši ime (mala slova, cifre i crtica) i klikni „Zauzmi“.</li></ol>
+<h2>Objavi sajt</h2><ol><li>Pokreni Mobu. Panel se otvara na adresi <code>http://127.0.0.1:7777</code>, a vidiš ga samo ti.</li><li>Na kartici „Sajt“ klikni „Izaberi…“ i pokaži folder u kom je <code>index.html</code>.</li><li>Klikni „Objavi“. Posle svake izmene sajta klikni ponovo.</li><li>Na kartici „Adresa i pristup“, u delu „Ime sajta“, upiši ime (mala slova, cifre i crtica) i klikni „Zauzmi“.</li></ol>
 <p>Moba radi dok je ikonica pored sata. Desni klik na nju nudi „Pokreni sa Windowsom“, pa se sama pali kad upališ računar.</p>
 <h2>Kontakt forma</h2><p>Ako sajt već ima formu, otvori tab „Podaci“. U kartici „Predlozi sa sajta“ Moba je pokaže sa svim poljima, a ti klikneš „Poveži kao poruke“. HTML ne menjaš. Poruke stižu u tab „Poruke i mejl“.</p><p>Za novu formu dovoljno je ovo:</p><pre><code>&lt;form action=&quot;_forms/kontakt&quot; method=&quot;post&quot;&gt;
   &lt;input name=&quot;ime&quot; required&gt;
@@ -35,7 +35,7 @@ fetch(&#x27;_data/proizvodi&#x27;).then(r =&gt; r.json()).then(items =&gt; {
 <h2>Obaveštenje mejlom</h2><p>U tabu „Poruke i mejl“ upiši podatke svog mejl naloga i uključi obaveštenje. Za Gmail: server <code>smtp.gmail.com</code>, port 587, a umesto lozinke „App password“ iz Google naloga.</p>
 <h2>Rezervna kopija</h2><p>Na dnu „Početne“ upiši lozinku i klikni „Preuzmi rezervnu kopiju“. Dobijaš jedan fajl sa ključem sajta, podacima i porukama. Čuvaj ga van računara, na USB-u ili u oblaku.</p>
 <p class="note">Ključ postoji samo na tvom računaru. Bez rezervne kopije niko ne može da vrati ime sajta ako računar otkaže, a zaboravljena lozinka kopije ne može da se povrati.</p>
-<h2>Uklanjanje sajta</h2><p>Dugme „Ukloni sajt sa mreže“ na „Početnoj“ briše kopije na kapiji i kod komšija. Fajlovi, podaci i ime ostaju kod tebe, pa sajt možeš ponovo da objaviš.</p>
+<h2>Uklanjanje sajta</h2><p>Dugme „Ukloni sajt sa mreže“ na kartici „Sajt“ briše kopije na kapiji i kod komšija. Fajlovi, podaci i ime ostaju kod tebe, pa sajt možeš ponovo da objaviš.</p>
 <h2>Na šta da paziš u sajtu</h2><ul><li>Folder mora da ima <code>index.html</code>.</li><li>Folder <code>_data</code> je rezervisan za podatke iz panela.</li><li>Tekst koji šalju posetioci prikazuj sa <code>textContent</code>, ne sa <code>innerHTML</code>.</li><li>U probnom periodu sajt može da ima do 10 MB.</li></ul>
 </div></div></section>
 </main>

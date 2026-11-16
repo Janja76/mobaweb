@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.14**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.15**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -31,19 +31,15 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 3. Izgled i sadržaj sajta
 
+- [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.14 [MJ]
+## 4. Posle nadogradnje na 0.10.15 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.14 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest sada ima 53 koraka). Zameni i `Moba.exe` na računaru.
-- [ ] Probaj u Mobi: Statistika → „Najmanje kopija na mreži“ (npr. 3), pa posle nekoliko minuta Osveži; ispod kopija piše koliko fali do cilja.
-- [ ] Cloudflare za mobaweb.rs: zapis `A domeni → 144.91.84.65`, **DNS only** (sivi oblak). Bez njega sopstveni domeni korisnika ne rade.
-- [ ] Proba sopstvenog domena sa nekim svojim domenom (npr. jedan od domena klijenata ili kupljen probni): Moba → Sopstveni domen.
-- [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
-- [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
-- [ ] Dodeli sebi rezervisano ime: Sajtovi → Izmeni → Ime (npr. `janja`).
-- [ ] Ako se javi škola: Pravila → „Izuzeci po adresi", npr. `93.87.12.34 = 40`.
-- [ ] U Mobi prebaci na EN i javi ako negde ostane srpski tekst.
+- [ ] Nadogradi kapiju na 0.10.15 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest sada ima 55 koraka). Zameni i `Moba.exe` na računaru.
+- [ ] **Proveri na Windowsu znak pri pokretanju** (nisam mogao da ga probam na pravom Windowsu): dupli klik na Moba.exe → na sredini ekrana animirani znak, nestaje kad se otvori panel. Javi ako se ne pojavi, ako je mutan ili ako ostane na ekranu. Proveri i na ekranu sa uvećanjem 125–150%.
+- [ ] Pogledaj novi raspored kartica (Sajt · Adresa i pristup · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i javi šta bi drugačije.
+- [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
@@ -86,6 +82,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.15** Animirani znak Mobe na sredini ekrana dok se Moba pokreće na Windowsu (nestaje kad se otvori panel) · kartice panela: Sajt (Kapija na vrhu) · Adresa i pristup · Statistika · Podaci · Poruke i mejl · Ovaj računar (komšije, rezervna kopija, dnevnik; „!“ dok nema rezervne kopije) · Pomoć (opis svake funkcije SR/EN, pretraga) · vodič za prvu objavu u tri klika i poruka „Istraži sam ostale napredne opcije Mobe“ · uputstvo na sajtu prati nove kartice · `moba selftest` 55 koraka.
+- **16. 11. (MJ)** 0.10.14 na serveru: selftest 53/53; optimizacija slika uključena za sve (odluka MJ).
 - **0.10.14** Cilj za broj kopija („Najmanje kopija na mreži“ 2–5 u Statistici): kapija nudi takav sajt komšijama prvog, a puna komšija mu ustupa mesto kopije sajta sa viškom kopija · optimizacija slika uključena za sve (odluka MJ), može da se isključi · provera sajta upozorava na nerazumljivo ili prošlo vreme u `moba-expires` · `moba selftest` 53 koraka.
 - **16. 11. (MJ)** Kapija na 0.10.13: selftest 52/52, sve provere u redu.
 - **0.10.13** Stranice koje ističu (`<meta name="moba-expires">`, kapija posle toga vraća 410, i kad je računar ugašen) · zakazano uklanjanje celog sajta (može se otkazati) · link za ulaz u privatan sajt bez lozinke, važi 1–90 dana, „Poništi sve linkove“ · optimizacija slika pri objavi (do 2000 px, okretanje po EXIF-u, bez EXIF/GPS podataka, originali netaknuti, keš) · politika privatnosti dopunjena (link za ulaz, EXIF) · `moba selftest` 52 koraka.

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.14
+# 🤝 Moba 0.10.15
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -24,11 +24,12 @@ Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vla
 - **Podaci (baza).** U panelu praviš kolekcije (npr. proizvodi, porudžbine, recenzije), a sajt ih čita sa `_data/<ime>` kao JSON. Piše samo vlasnik, pa nema sukoba. Javni podaci idu u potpisani paket i rade i kad si offline, jer ih služe komšije, koje kapija odmah obaveštava o novoj verziji. Posetioci mogu samo da dodaju stavke u kolekcije koje to dozvoljavaju, šifrovano, kroz isti red kao forme. Više u odeljku „Podaci“.
 - **Obaveštenje mejlom.** U panelu upišeš SMTP podatke (za Gmail: `smtp.gmail.com`, port 587, „App password“) i za svaku novu poruku stiže ti mejl. Ako forma ima polje sa mejlom, „Odgovori“ ide pravo pošiljaocu. Lozinka se čuva samo na tvom računaru, a panel je nikad ne prikazuje.
 - **Izvoz u Excel.** Sve poruke preuzimaš kao CSV (UTF-8, `;`), koji Excel otvara direktno. Tekst koji liči na formulu se neutrališe.
-- **Panel** ima tri taba: **Početna** (sajt, ime, kapija, komšije, dnevnik), **Podaci** (baza) i **Poruke i mejl**. Brojevi na tabovima pokazuju šta je novo. Na `http://127.0.0.1:7777` upišeš folder, klikneš „Objavi“ i podesiš koliko prostora daješ komšijama.
+- **Panel** ima sedam kartica: **Sajt** (kapija na vrhu, objava, provera, pregled, zakazivanje, istorija), **Adresa i pristup** (ime sajta, sopstveni domen, privatan sajt), **Statistika**, **Podaci** (baza), **Poruke i mejl**, **Ovaj računar** (komšije, rezervna kopija, dnevnik) i **Pomoć** (opis svake funkcije, sa pretragom). Brojevi na karticama pokazuju šta je novo, a „!“ na „Ovaj računar“ znači da još nema rezervne kopije.
+- **Vodič za prvu objavu:** kad se Moba pokrene prvi put (sajt još nije objavljen), vodič kroz tri klika pokaže „Izaberi…“, „Objavi“ i adresu sajta, pa predloži da korisnik sam istraži napredne opcije u kartici Pomoć. Može se preskočiti i ponovo pokrenuti iz Pomoći („Pokreni vodič“).
 
 ## Najbrže: dupli klik
 
-Pokreni `moba-windows-amd64.exe` duplim klikom. Moba se smesti kao **ikonica pored sata** (narandžasti krug sa „M“), bez crnog prozora, i otvori panel na http://127.0.0.1:7777.
+Pokreni `moba-windows-amd64.exe` duplim klikom. Dok se Moba pokreće, na sredini ekrana je veliki animirani znak Mobe (umesto točkića pored strelice miša); nestane kad se panel otvori u pregledaču, najkasnije posle 25 sekundi. Moba se smesti kao **ikonica pored sata** (plavi znak Mobe), bez crnog prozora, i otvori panel na http://127.0.0.1:7777. Pri tihom pokretanju sa Windowsom znaka nema.
 
 - **Klik na ikonicu** otvara panel.
 - **Desni klik** daje meni: Otvori panel · Pokreni sa Windowsom · Izlaz.
@@ -140,7 +141,7 @@ fetch('_data/recenzije', { method: 'POST', headers: { 'Content-Type': 'applicati
 
 ## Automatsko objavljivanje i komandna linija
 
-- **Automatski objavi** (Početna, ispod dugmadi za proveru): isključeno, 5 s, 15 s ili 1 minut posle poslednje izmene u folderu. Moba poredi folder svake 2 sekunde, pa deset sačuvanih fajlova odjednom daje jednu objavu. Pre objave pokreće proveru; ako ima grešaka, ne objavljuje i u panelu piše zašto. Za sada se šalje ceo sajt; slanje samo izmenjenih fajlova traži izmenu protokola.
+- **Automatski objavi** (kartica Sajt, ispod dugmadi za proveru): isključeno, 5 s, 15 s ili 1 minut posle poslednje izmene u folderu. Moba poredi folder svake 2 sekunde, pa deset sačuvanih fajlova odjednom daje jednu objavu. Pre objave pokreće proveru; ako ima grešaka, ne objavljuje i u panelu piše zašto. Za sada se šalje ceo sajt; slanje samo izmenjenih fajlova traži izmenu protokola.
 - **Komandna linija.** Kad Moba radi, komande idu preko njenog panela (adresa i token su u `panel.json` u folderu podataka, dostupnom samo korisniku). Kad ne radi, rade direktno nad folderom podataka.
 
 ```
@@ -222,7 +223,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 53 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen, stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 55 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen, stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 
