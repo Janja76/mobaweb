@@ -575,6 +575,9 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 				continue // the owner has a version the gateway has not accepted: serve the accepted one
 			}
 			copyHeaders(w.Header(), resp.Header)
+			if w.Header().Get("Cache-Control") == "" { // Moba before 0.10.9 does not set it
+				w.Header().Set("Cache-Control", "no-cache")
+			}
 			w.Header().Set("X-Moba-Served-By", src.by)
 			http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 			return

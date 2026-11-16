@@ -77,7 +77,7 @@ func runSelfTest(keep, verbose bool) int {
 		!t.step("objava sajta (potpisan paket)", t.publishFirst) {
 		return t.summary(start)
 	}
-	t.step("sajt se prikazuje na svom poddomenu", t.serveSite)
+	t.step("sajt se prikazuje na svom poddomenu (i keš se uvek proverava)", t.serveSite)
 	t.step("nepostojeća stranica daje 404 sa stranicom sajta", t.notFound)
 	t.step("nepostojeći sajt daje stranicu kapije", t.noSuchSite)
 	t.step("veliki fajl (preko 1 MB) stiže ceo i ispravan", t.bigFile)
@@ -326,6 +326,17 @@ func (t *selfTest) serveSite() error {
 	a, err := t.page(t.site(), "/")
 	if err := expect(a, err, 200, "VERZIJA-1"); err != nil {
 		return err
+	}
+	if cc := a.hdr.Get("Cache-Control"); cc != "no-cache" {
+		return fmt.Errorf("Cache-Control je „%s“, treba „no-cache“ (inače Cloudflare i pregledači prikazuju staru verziju)", cc)
+	}
+	if et := a.hdr.Get("ETag"); et != "" {
+		b, err := t.visit("GET", t.site(), "/", nil, map[string]string{"If-None-Match": et})
+		if err != nil || b.code != http.StatusNotModified {
+			return fmt.Errorf("ponovni zahtev sa ETag-om treba da da 304, stiglo %d", b.code)
+		}
+	} else {
+		return errors.New("nema ETag zaglavlja")
 	}
 	return expectPage(t, 200, "O nama", t.site(), "/onama") // "page" → page.html
 }

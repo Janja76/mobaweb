@@ -17,7 +17,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.8"
+VERSION="0.10.9"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -114,7 +114,7 @@ if [[ -s $PW ]]; then
   if [[ ${ps[0]} == 0 && ${ps[1]} == 0 && -s "$F.tmp" ]]; then
     mv "$F.tmp" "$F"; chmod 600 "$F"; local_ok=true
     ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | xargs -r rm -f
-    # stare nešifrovane kopije (pre 0.10.8) brišu se kad postoji šifrovana
+    # stare nešifrovane kopije (pre 0.10.9) brišu se kad postoji šifrovana
     rm -f "$D"/moba-kapija-*.tar.gz
     echo "server:  $F ($(du -h "$F" | cut -f1), šifrovano)"
   else
@@ -269,6 +269,22 @@ dodaj_404() {
     echo "caddy:   izmena NIJE primenjena, vraćeno staro podešavanje (sajt radi kao pre). Poruka:"; head -5 /tmp/moba-caddy-provera.txt 2>/dev/null || true
   fi
 }
+# HSTS: pregledač pamti da se mobaweb.rs i sajtovi otvaraju samo preko https.
+dodaj_hsts() {
+  local CF=/etc/moba/Caddyfile TOKEN_FILE=/etc/moba/cloudflare.env
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || return 0
+  grep -q Strict-Transport-Security $CF && return 0
+  korak "Caddy: HSTS (samo https)"
+  cp -p $CF $CF.pre-hsts
+  awk '{print} /^\theader -Server$/ {print "\theader Strict-Transport-Security \"max-age=31536000\""}' $CF.pre-hsts > $CF
+  if ( set -a; . "$TOKEN_FILE"; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile >/dev/null 2>/tmp/moba-caddy-provera.txt ) \
+     && systemctl reload moba-caddy 2>/dev/null; then
+    echo "caddy:   dodato"
+  else
+    cp -p $CF.pre-hsts $CF; systemctl reload moba-caddy 2>/dev/null || true
+    echo "caddy:   izmena NIJE primenjena, vraćeno staro podešavanje (sajt radi kao pre). Poruka:"; head -5 /tmp/moba-caddy-provera.txt 2>/dev/null || true
+  fi
+}
 if [[ "$MODE" == "sajt" ]]; then postavi_sajt; echo "Sajt je osvežen."; exit 0; fi
 if [[ "$MODE" == "kopija-r2" ]]; then
   [[ -x /usr/local/bin/moba && -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana"
@@ -286,6 +302,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   [[ -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana. Pokreni:  bash instaliraj.sh"
   [[ "$MODE" == "nadogradnja" ]] && postavi_sajt
   [[ "$MODE" == "nadogradnja" ]] && dodaj_404
+  [[ "$MODE" == "nadogradnja" ]] && dodaj_hsts
   [[ "$MODE" == "nadogradnja" ]] && postavi_kopiju
   cp -p /etc/systemd/system/moba-gateway.service /etc/systemd/system/moba-gateway.service.prethodna
   postavi_program
@@ -331,8 +348,9 @@ echo "$DOMAIN pokazuje na:   ${DNSIP:-(nema zapisa)}"
 echo "*.$DOMAIN pokazuje na: ${WILDIP:-(nema zapisa)}"
 if [[ -n "$MYIP" && ( "$DNSIP" != "$MYIP" || "$WILDIP" != "$MYIP" ) ]]; then
   echo
-  echo "PAŽNJA: DNS još ne pokazuje na ovaj server. U Cloudflare-u oba A zapisa (@ i *)"
-  echo "treba da imaju adresu $MYIP, sa sivim oblakom (DNS only)."
+  echo "PAŽNJA: DNS ne pokazuje direktno na ovaj server. U Cloudflare-u oba A zapisa (@ i *)"
+  echo "treba da imaju adresu $MYIP. Ako je uključen narandžasti oblak (proxy), adrese"
+  echo "iznad su Cloudflare-ove i to je u redu: kapija od 0.10.9 radi i preko njega."
   read -r -p "Nastaviti svejedno? Sertifikat će raditi, ali sajt neće biti vidljiv dok se DNS ne promeni. [d/N] " a
   [[ "$a" == "d" || "$a" == "D" ]] || exit 1
 fi
@@ -422,6 +440,7 @@ $DOMAIN {
 		}
 	}
 	header -Server
+	header Strict-Transport-Security "max-age=31536000"
 }
 
 www.$DOMAIN {
@@ -437,6 +456,7 @@ www.$DOMAIN {
 		flush_interval -1
 	}
 	header -Server
+	header Strict-Transport-Security "max-age=31536000"
 }
 CADDY
 set -a; . "$TOKEN_FILE"; set +a

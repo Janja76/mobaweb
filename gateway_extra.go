@@ -120,7 +120,11 @@ func writeGone(w http.ResponseWriter) {
 func (g *Gateway) clientIP(r *http.Request) string {
 	if g.trustProxy {
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			return strings.TrimSpace(strings.Split(xff, ",")[0])
+			ip := strings.TrimSpace(strings.Split(xff, ",")[0])
+			if v := visitorBehindCloudflare(r, ip); v != "" {
+				return v
+			}
+			return ip
 		}
 	}
 	h, _, err := net.SplitHostPort(r.RemoteAddr)

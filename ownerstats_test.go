@@ -71,3 +71,35 @@ func TestOwnerRequest(t *testing.T) {
 		t.Error("old request accepted")
 	}
 }
+
+func TestClientIPCloudflare(t *testing.T) {
+	g := &Gateway{trustProxy: true}
+	req := func(xff, cf string) *http.Request {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = "127.0.0.1:5000"
+		if xff != "" {
+			r.Header.Set("X-Forwarded-For", xff)
+		}
+		if cf != "" {
+			r.Header.Set("CF-Connecting-IP", cf)
+		}
+		return r
+	}
+	cases := []struct{ xff, cf, want string }{
+		{"162.158.10.20", "93.87.1.2", "93.87.1.2"},           // through Cloudflare: the visitor
+		{"2a06:98c0:3600::103", "2a02:2f0::1", "2a02:2f0::1"}, // IPv6 Cloudflare
+		{"93.87.9.9", "1.2.3.4", "93.87.9.9"},                 // direct to the server: header ignored
+		{"162.158.10.20", "nije-adresa", "162.158.10.20"},     // broken header
+		{"162.158.10.20", "", "162.158.10.20"},                // no header
+		{"", "1.2.3.4", "127.0.0.1"},                          // no proxy header at all
+	}
+	for _, c := range cases {
+		if got := g.clientIP(req(c.xff, c.cf)); got != c.want {
+			t.Errorf("xff=%q cf=%q: %q, want %q", c.xff, c.cf, got, c.want)
+		}
+	}
+	g.trustProxy = false
+	if got := g.clientIP(req("162.158.10.20", "93.87.1.2")); got != "127.0.0.1" {
+		t.Errorf("without -trust-proxy: %q", got)
+	}
+}
