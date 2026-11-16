@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.15"
+const version = "0.10.16"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -254,6 +254,9 @@ func setupLogFile(toConsole bool) string {
 // runStart is what a double-click does: node + panel, plus a local test
 // gateway when no real gateway is configured. On Windows it lives in the tray.
 func runStart(quiet bool) {
+	if !quiet {
+		showSplash() // first thing: the big animated mark, until the panel opens in the browser
+	}
 	panel := "127.0.0.1:7777"
 	panelURL := "http://" + panel + "/"
 	waitForPort(panel) // after a restore the previous Moba is still closing
@@ -266,9 +269,6 @@ func runStart(quiet bool) {
 		l.Close()
 	}
 	guiMode = hideConsoleIfOwned()
-	if !quiet {
-		showSplash() // the big animated mark until the panel opens in the browser
-	}
 	logPath := setupLogFile(!guiMode)
 	setupCrashLog(defaultDataDir("node"))
 	log.Printf("%s %s", brand.Product, version)

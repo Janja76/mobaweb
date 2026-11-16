@@ -23,18 +23,21 @@ func segDist(px, py, ax, ay, bx, by float64) float64 {
 }
 
 // iconPixels draws the mark as sz×sz ARGB pixels (premultiplied), anti-aliased.
-func iconPixels(sz int) []uint32 {
+func iconPixels(sz int) []uint32 { return iconPixelsSS(sz, 4) }
+
+// iconPixelsSS: the same with ss×ss samples per pixel (fewer is faster; large
+// sizes need fewer for the same smoothness).
+func iconPixelsSS(sz, ss int) []uint32 {
 	px := make([]uint32, sz*sz)
 	k := 32 / float64(sz)
 	type rgb struct{ r, g, b float64 }
 	bg, line, node, hub := rgb{15, 26, 60}, rgb{111, 160, 240}, rgb{159, 198, 255}, rgb{255, 255, 255}
-	const ss = 4
 	for y := 0; y < sz; y++ {
 		for x := 0; x < sz; x++ {
 			var r, g, b, a float64
 			for sy := 0; sy < ss; sy++ {
 				for sx := 0; sx < ss; sx++ {
-					fx, fy := (float64(x)+(float64(sx)+.5)/ss)*k, (float64(y)+(float64(sy)+.5)/ss)*k
+					fx, fy := (float64(x)+(float64(sx)+.5)/float64(ss))*k, (float64(y)+(float64(sy)+.5)/float64(ss))*k
 					if math.Hypot(fx-16, fy-16) > 15.6 {
 						continue // outside the round badge: transparent
 					}

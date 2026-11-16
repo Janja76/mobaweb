@@ -28,7 +28,11 @@ func splashBadge(sz int) []uint32 {
 		return b
 	}
 	inner := int(math.Round(float64(sz) * 32 / splashUnits))
-	px := iconPixels(inner)
+	ss := 4
+	if inner >= 96 {
+		ss = 2 // big enough to be smooth with fewer samples, and four times faster
+	}
+	px := iconPixelsSS(inner, ss)
 	out := make([]uint32, sz*sz)
 	// a dark round plate under everything, so the ring shows on any desktop
 	k := float64(sz) / splashUnits

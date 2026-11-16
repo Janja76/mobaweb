@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.15
+# 🤝 Moba 0.10.16
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -24,7 +24,7 @@ Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vla
 - **Podaci (baza).** U panelu praviš kolekcije (npr. proizvodi, porudžbine, recenzije), a sajt ih čita sa `_data/<ime>` kao JSON. Piše samo vlasnik, pa nema sukoba. Javni podaci idu u potpisani paket i rade i kad si offline, jer ih služe komšije, koje kapija odmah obaveštava o novoj verziji. Posetioci mogu samo da dodaju stavke u kolekcije koje to dozvoljavaju, šifrovano, kroz isti red kao forme. Više u odeljku „Podaci“.
 - **Obaveštenje mejlom.** U panelu upišeš SMTP podatke (za Gmail: `smtp.gmail.com`, port 587, „App password“) i za svaku novu poruku stiže ti mejl. Ako forma ima polje sa mejlom, „Odgovori“ ide pravo pošiljaocu. Lozinka se čuva samo na tvom računaru, a panel je nikad ne prikazuje.
 - **Izvoz u Excel.** Sve poruke preuzimaš kao CSV (UTF-8, `;`), koji Excel otvara direktno. Tekst koji liči na formulu se neutrališe.
-- **Panel** ima sedam kartica: **Sajt** (kapija na vrhu, objava, provera, pregled, zakazivanje, istorija), **Adresa i pristup** (ime sajta, sopstveni domen, privatan sajt), **Statistika**, **Podaci** (baza), **Poruke i mejl**, **Ovaj računar** (komšije, rezervna kopija, dnevnik) i **Pomoć** (opis svake funkcije, sa pretragom). Brojevi na karticama pokazuju šta je novo, a „!“ na „Ovaj računar“ znači da još nema rezervne kopije.
+- **Panel** ima sedam kartica: **Sajt** (kapija na vrhu, objava, provera, pregled, zakazivanje, ime sajta (poddomen), pristup sajtu, istorija), **Sopstveni domen**, **Statistika**, **Podaci** (baza), **Poruke i mejl**, **Ovaj računar** (komšije, rezervna kopija, dnevnik) i **Pomoć** (opis svake funkcije, sa pretragom). Brojevi na karticama pokazuju šta je novo, a „!“ na „Ovaj računar“ znači da još nema rezervne kopije. Znak Mobe u zaglavlju se pomera dok Moba radi; siv je i miruje kad Moba ne odgovara (ugašena) ili nije povezana sa kapijom, a za njim i ikonica kartice u pregledaču.
 - **Vodič za prvu objavu:** kad se Moba pokrene prvi put (sajt još nije objavljen), vodič kroz tri klika pokaže „Izaberi…“, „Objavi“ i adresu sajta, pa predloži da korisnik sam istraži napredne opcije u kartici Pomoć. Može se preskočiti i ponovo pokrenuti iz Pomoći („Pokreni vodič“).
 
 ## Najbrže: dupli klik

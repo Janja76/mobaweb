@@ -460,7 +460,7 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
 .m .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.m dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}
 .m dt{color:var(--muted)}.m dd{margin:0;white-space:pre-wrap;word-break:break-word}.x{background:none;color:var(--muted);padding:0;font-weight:400}.x:hover{background:none;color:var(--ink)}.err{color:#b3261e}ul{padding-left:18px;margin:6px 0}
-.mark{width:44px;height:44px;flex:none}.mk-n{animation:mkn 2.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.mk-run{animation:mkr 5s linear infinite}@keyframes mkn{0%,70%,100%{opacity:.75;transform:scale(1)}35%{opacity:1;transform:scale(1.25)}}@keyframes mkr{to{stroke-dashoffset:-60}}@media (prefers-reduced-motion:reduce){.mk-n,.mk-run{animation:none}}
+.mark{width:44px;height:44px;flex:none;transition:filter .4s}.mark.down{filter:grayscale(1) opacity(.55)}.mark.down *{animation:none!important}.mk-n{animation:mkn 2.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.mk-run{animation:mkr 5s linear infinite}@keyframes mkn{0%,70%,100%{opacity:.75;transform:scale(1)}35%{opacity:1;transform:scale(1.25)}}@keyframes mkr{to{stroke-dashoffset:-60}}@media (prefers-reduced-motion:reduce){.mk-n,.mk-run{animation:none}}
 dialog.mdl{border:0;border-radius:14px;padding:22px 24px 18px;max-width:min(440px,calc(100vw - 32px));color:var(--ink);background:#fff;box-shadow:0 20px 60px rgba(15,26,60,.3);font:inherit}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.tools .muted{font-size:13px}
 button.sm{padding:6px 12px;font-size:14px}
@@ -509,7 +509,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div id="updBox" class="warn" hidden style="margin:-6px 0 18px"></div>
 <nav class="nav" id="nav">
 <button data-t="home" class="on">Sajt</button>
-<button data-t="addr">Adresa i pristup</button>
+<button data-t="domain">Sopstveni domen</button>
 <button data-t="stats">Statistika</button>
 <button data-t="data">Podaci <span id="navData" class="badge"></span></button>
 <button data-t="msgs">Poruke i mejl <span id="navMsgs" class="badge"></span></button>
@@ -544,22 +544,9 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="danger">Ukloni sajt sa mreže</button> <button id="expBtn" class="ghost sm">Zakaži uklanjanje</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div>
 <div id="expInfo" class="autorow" hidden></div></div>
 
-<div class="card" id="histCard" hidden><h2>Istorija objava</h2>
-<div class="muted" style="font-size:14px;margin:-6px 0 12px">Poslednjih 20 objava čuva se na ovom računaru. Staru verziju možeš da pogledaš ili da je ponovo objaviš.</div>
-<div id="histList"></div></div>
-
-</section>
-<section id="t-addr" hidden>
-<div class="card"><h2>Ime sajta</h2>
+<div class="card"><h2>Ime sajta (poddomen)</h2>
 <div class="row"><input type="text" id="name" placeholder="npr. latica" maxlength="32" autocomplete="off"><button id="claim">Zauzmi</button></div>
 <div class="msg muted" id="nameMsg">Izaberi čitljivo ime umesto ID-ja. Ko prvi zauzme, njegovo je.</div></div>
-
-<div class="card"><h2>Sopstveni domen</h2>
-<div class="muted" style="font-size:14px;margin:-6px 0 10px">Sajt na tvom domenu (npr. www.mojafirma.rs), sa sertifikatom za https koji se pravi sam. Domen se kupuje kod registra; ovde ga samo povezuješ.</div>
-<div id="dmForm"><div class="row" style="gap:10px"><input type="text" id="dmIn" placeholder="www.mojafirma.rs" autocomplete="off" spellcheck="false" style="flex:1"><button id="dmGo">Poveži</button></div></div>
-<label class="row" style="margin-top:8px"><input type="checkbox" id="dmRedir"> Adresu na kapiji preusmeri na moj domen (posetioci i Google vide samo domen)</label>
-<div id="dmState"></div>
-<div class="msg" id="dmMsg"></div></div>
 
 <div class="card"><h2>Pristup sajtu</h2>
 <label class="row"><input type="checkbox" id="prOn"> Privatan sajt: posetioci upisuju lozinku</label>
@@ -567,6 +554,19 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div id="alBox" hidden style="margin-top:12px"><div class="autorow"><span>Link za ulaz bez lozinke, važi</span><select id="alDays"><option value="1">1 dan</option><option value="7" selected>7 dana</option><option value="30">30 dana</option><option value="90">90 dana</option></select><button id="alMake" class="ghost sm">Napravi link</button><button id="alRevoke" class="danger sm">Poništi sve linkove</button></div><div id="alInfo" class="autorow" hidden></div></div>
 <div class="muted" style="font-size:14px;margin-top:8px">Kapija pita za lozinku i pamti posetioca 30 dana. Lozinka ostaje samo kod tebe (na kapiju ide samo njen otisak), a privatan sajt se ne kopira kod komšija. Nova lozinka odjavljuje sve.</div>
 <div class="msg" id="prMsg"></div></div>
+
+<div class="card" id="histCard" hidden><h2>Istorija objava</h2>
+<div class="muted" style="font-size:14px;margin:-6px 0 12px">Poslednjih 20 objava čuva se na ovom računaru. Staru verziju možeš da pogledaš ili da je ponovo objaviš.</div>
+<div id="histList"></div></div>
+
+</section>
+<section id="t-domain" hidden>
+<div class="card"><h2>Sopstveni domen</h2>
+<div class="muted" style="font-size:14px;margin:-6px 0 10px">Sajt na tvom domenu (npr. www.mojafirma.rs), sa sertifikatom za https koji se pravi sam. Domen se kupuje kod registra; ovde ga samo povezuješ.</div>
+<div id="dmForm"><div class="row" style="gap:10px"><input type="text" id="dmIn" placeholder="www.mojafirma.rs" autocomplete="off" spellcheck="false" style="flex:1"><button id="dmGo">Poveži</button></div></div>
+<label class="row" style="margin-top:8px"><input type="checkbox" id="dmRedir"> Adresu na kapiji preusmeri na moj domen (posetioci i Google vide samo domen)</label>
+<div id="dmState"></div>
+<div class="msg" id="dmMsg"></div></div>
 
 </section>
 <section id="t-stats" hidden>
@@ -799,12 +799,12 @@ function helpData(){return [
   ['Smanji velike slike','Make large images smaller','Uključeno samo. JPEG i PNG slike veće od 150 KB se u objavljenoj kopiji smanjuju na najviše 2000 px po dužoj strani i bolje kompresuju. Fotografija se okrene kako treba, a iz nje se brišu EXIF podaci, među njima i GPS lokacija. Originali u folderu se ne menjaju. Isključi ako sajt treba da prikazuje slike u punoj veličini.','On by default. JPEG and PNG images over 150 KB are made at most 2000 px on the longer side and better compressed in the published copy. Photos are turned the right way up and their EXIF data, including the GPS location, is removed. The originals in the folder are not changed. Turn it off if the site must show full-size images.'],
   ['Stranica koja ističe','A page that expires','U <head> stranice dodaj \u0060<meta name="moba-expires" content="2026-12-31 18:00">\u0060. Posle tog vremena posetioci umesto stranice vide poruku da više nije dostupna, i kad je tvoj računar ugašen. Sam datum znači kraj tog dana. Dobro za akcije, prijave i oglase.','Add \u0060<meta name="moba-expires" content="2026-12-31 18:00">\u0060 to the page’s <head>. After that time visitors see a notice that the page is no longer available instead of the page, also when your computer is off. A date alone means the end of that day. Good for sales, sign-ups and ads.'],
   ['Ukloni sajt sa mreže','Take the site off the network','„Ukloni sajt sa mreže“ briše sajt sa kapije i kod komšija. Fajlovi i podaci na tvom računaru ostaju, a sajt vraćaš običnom objavom.\n„Zakaži uklanjanje“ radi isto u zadato vreme (do godinu dana unapred), i kad je računar ugašen; može da se otkaže.','“Take the site off the network” deletes the site from the gateway and the neighbours. The files and data on your computer stay, and you bring the site back by publishing.\n“Schedule removal” does the same at a set time (up to a year ahead), also when the computer is off; it can be cancelled.'],
-  ['Istorija objava','Publishing history','Poslednjih 20 objava čuva se na ovom računaru. Za svaku vidiš šta je dodato, izmenjeno i obrisano. „Pogledaj“ je otvara u pregledaču, a „Vrati ovu“ je ponovo objavljuje kao novu verziju. Folder se pri tom ne menja: sledeće „Objavi“ opet šalje folder.','The last 20 publishes are kept on this computer. For each one you see what was added, changed and deleted. “View” opens it in the browser, and “Restore this” publishes it again as a new version. The folder is not changed: the next “Publish” sends the folder again.']]},
- {tab:'addr',h:['Adresa i pristup','Address and access'],items:[
-  ['Ime sajta','Site name','Umesto ID-ja sajt može imati čitljivo ime, pa je adresa kraća i lakša za pamćenje. Ime pripada onome ko ga prvi zauzme i vezano je za ključ tvog sajta. Neka imena su rezervisana.','Instead of the ID the site can have a readable name, so the address is shorter and easier to remember. A name belongs to whoever claims it first and is tied to your site’s key. Some names are reserved.'],
-  ['Sopstveni domen','Your own domain','Sajt na tvom domenu, npr. www.mojafirma.rs. Domen se kupuje kod registra; ovde ga samo povezuješ. Moba pokaže dva zapisa (CNAME i TXT) koja upisuješ u DNS kod registra. Kad ih registar objavi (obično za nekoliko minuta, nekad i par sati), klikni „Poveži“; ako nešto fali, Moba kaže šta. Sertifikat za https se pravi sam.\nPo izboru adresa na kapiji preusmerava na domen, pa posetioci i Google vide samo domen.','The site on your domain, e.g. www.mycompany.com. You buy the domain from a registrar; here you only connect it. Moba shows two records (CNAME and TXT) to add to the DNS at the registrar. Once the registrar publishes them (usually within minutes, sometimes a few hours), click “Connect”; if something is missing, Moba says what. The https certificate is made by itself.\nOptionally the gateway address redirects to the domain, so visitors and Google see only the domain.'],
+  ['Ime sajta (poddomen)','Site name (subdomain)','Umesto ID-ja sajt može imati čitljivo ime, pa dobija kratku adresu na Mobinom domenu (poddomen), npr. latica.mobaweb.rs. Ime pripada onome ko ga prvi zauzme i vezano je za ključ tvog sajta. Neka imena su rezervisana.','Instead of the ID the site can have a readable name, and gets a short address on Moba’s domain (a subdomain), e.g. latica.mobaweb.rs. A name belongs to whoever claims it first and is tied to your site’s key. Some names are reserved.'],
   ['Privatan sajt','Private site','Posetioci moraju da upišu lozinku. Na kapiju ide samo otisak lozinke, a pregledač posle tačne lozinke pamti posetioca 30 dana. Nova lozinka odjavljuje sve. Privatan sajt se ne kopira kod komšija; prikazuje ga kapija iz svoje kopije.','Visitors must enter a password. Only a fingerprint of the password goes to the gateway, and after the right password the browser remembers the visitor for 30 days. A new password signs everyone out. A private site is not copied to neighbours; the gateway shows it from its own copy.'],
-  ['Link za ulaz bez lozinke','Entry link without the password','Za privatan sajt: link koji važi 1, 7, 30 ili 90 dana i otvara sajt bez lozinke. Dobar za klijente i goste. „Poništi sve linkove“ odmah gasi sve linkove i odjavljuje one koji su ušli preko njih; lozinka i dalje važi.','For a private site: a link valid for 1, 7, 30 or 90 days that opens the site without the password. Good for clients and guests. “Revoke all links” turns off every link at once and signs out whoever came in through them; the password still works.']]},
+  ['Link za ulaz bez lozinke','Entry link without the password','Za privatan sajt: link koji važi 1, 7, 30 ili 90 dana i otvara sajt bez lozinke. Dobar za klijente i goste. „Poništi sve linkove“ odmah gasi sve linkove i odjavljuje one koji su ušli preko njih; lozinka i dalje važi.','For a private site: a link valid for 1, 7, 30 or 90 days that opens the site without the password. Good for clients and guests. “Revoke all links” turns off every link at once and signs out whoever came in through them; the password still works.'],
+  ['Istorija objava','Publishing history','Poslednjih 20 objava čuva se na ovom računaru. Za svaku vidiš šta je dodato, izmenjeno i obrisano. „Pogledaj“ je otvara u pregledaču, a „Vrati ovu“ je ponovo objavljuje kao novu verziju. Folder se pri tom ne menja: sledeće „Objavi“ opet šalje folder.','The last 20 publishes are kept on this computer. For each one you see what was added, changed and deleted. “View” opens it in the browser, and “Restore this” publishes it again as a new version. The folder is not changed: the next “Publish” sends the folder again.']]},
+ {tab:'domain',h:['Sopstveni domen','Own domain'],items:[
+  ['Sopstveni domen','Your own domain','Sajt na tvom domenu, npr. www.mojafirma.rs. Domen se kupuje kod registra; ovde ga samo povezuješ. Moba pokaže dva zapisa (CNAME i TXT) koja upisuješ u DNS kod registra. Kad ih registar objavi (obično za nekoliko minuta, nekad i par sati), klikni „Poveži“; ako nešto fali, Moba kaže šta. Sertifikat za https se pravi sam.\nPo izboru adresa na kapiji preusmerava na domen, pa posetioci i Google vide samo domen.','The site on your domain, e.g. www.mycompany.com. You buy the domain from a registrar; here you only connect it. Moba shows two records (CNAME and TXT) to add to the DNS at the registrar. Once the registrar publishes them (usually within minutes, sometimes a few hours), click “Connect”; if something is missing, Moba says what. The https certificate is made by itself.\nOptionally the gateway address redirects to the domain, so visitors and Google see only the domain.']]},
  {tab:'stats',h:['Statistika','Statistics'],items:[
   ['Posete','Visits','Posete po danima za 30 dana, najčitanije stranice, sajtovi sa kojih posetioci dolaze (samo domen, npr. google.com) i adrese koje ne postoje (greška 404, najčešće pokvaren link). Ne pamti se ništa o posetiocu: ni IP adresa, ni kolačić. Roboti pretraživača se ne broje. Brojeve vidi samo vlasnik.','Visits per day for 30 days, the most read pages, the sites visitors come from (only the domain, e.g. google.com) and addresses that do not exist (error 404, most often a broken link). Nothing about the visitor is kept: no IP address, no cookie. Search engine robots are not counted. Only the owner sees the numbers.'],
   ['Kopije kod komšija','Copies at neighbours','Koliko računara čuva kopiju sajta, koji su sada na mreži i da li je kopija ispravna. Kapija proverava svaku kopiju pre prikaza, pa izmenjena kopija nikad ne stiže do posetilaca. Komšije se vide samo po gradu koji su same izabrale.','How many computers keep a copy of the site, which are online now and whether the copy is correct. The gateway checks every copy before showing it, so a changed copy never reaches visitors. Neighbours are shown only by the city they chose.'],
@@ -836,7 +836,17 @@ function showHelp(){const box=$('helpBox');if(box.dataset.l===LANG)return;box.da
    all.push({d,c,k:((en?it[1]:it[0])+' '+(en?it[3]:it[2])).toLowerCase()})});
   box.appendChild(c)});
  q.oninput=()=>{const w=q.value.trim().toLowerCase();const shown=new Set();all.forEach(x=>{const ok=!w||x.k.includes(w);x.d.hidden=!ok;x.d.open=!!w&&ok;if(ok)shown.add(x.c)});all.forEach(x=>{x.c.hidden=!shown.has(x.c)})}}
-var TABS=['home','addr','stats','data','msgs','pc','help'];
+// The logo moves while Moba works; grey and still when Moba does not answer
+// (closed, crashed) or is not connected to the gateway. The tab icon follows.
+var MARK_ST=null;
+function markState(st){if(st===MARK_ST)return;MARK_ST=st;const m=document.querySelector('header .mark');if(!m)return;
+ m.classList.toggle('down',!!st);
+ const tip=st==='off'?T('Moba ne odgovara','Moba is not responding'):st==='nogw'?T('Moba nije povezana sa kapijom','Moba is not connected to the gateway'):T('Moba radi','Moba is running');
+ m.setAttribute('aria-label',tip);let t=m.querySelector('title');if(!t){t=document.createElementNS('http://www.w3.org/2000/svg','title');m.prepend(t)}t.textContent=tip;
+ const base=(document.querySelector('#prod')||{}).textContent||'Moba';document.title=st==='off'?base+' '+T('(ne radi)','(not running)'):base;
+ const ic=document.querySelector('link[rel=icon]');if(ic){if(st){let x=m.outerHTML.replace(/<title>.*?<\/title>/,'').replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"').replace(/class="[^"]*"/g,'');
+  [['#1a2a5e','#7b808a'],['#6fa0f0','#b9bdc5'],['#9fc6ff','#d3d6db'],['#1f6fe5','#7b808a']].forEach(p=>{x=x.split(p[0]).join(p[1])});ic.href='data:image/svg+xml,'+encodeURIComponent(x)}else ic.href='/favicon.ico'}}
+var TABS=['home','domain','stats','data','msgs','pc','help'];
 function showTab(t){if(!TABS.includes(t))t='home';if(t==='stats')loadStats();if(t==='help')showHelp();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  TABS.forEach(x=>{$('t-'+x).hidden=x!==t});
@@ -859,7 +869,7 @@ $('cityGeo').onclick=()=>{const m=$('cityMsg');if(!navigator.geolocation||!CITIE
   if(best&&bd<1.2){$('city').value=best.id;saveCity(best.id)}else txt(m,'Nema grada sa spiska u tvojoj blizini. Izaberi najbliži ručno.')},()=>txt(m,'Lokacija nije dozvoljena ili nije dostupna. Izaberi grad sa spiska.'),{timeout:10000,maximumAge:600000})};
 async function refresh(){
  try{const s=await (await fetch('/api/status')).json();
- txt($('sub'),'identitet '+s.site+' · v'+s.version);
+ txt($('sub'),'identitet '+s.site+' · v'+s.version);markState(s.connected?'':'nogw');
  const u=$('url');u.textContent='';
  if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');
  txt($('ownInfo'),s.own?('Objavljeno '+new Date(s.own.version/1e6).toLocaleString('sr-Latn-RS')+' · '+s.own.files+' fajlova · '+s.own.kb+' KB'):(s.settings.unpublished?'Sajt je uklonjen sa mreže. Objavi ga ponovo kad želiš da se vrati.':'Još nisi objavio sajt.'));$('unpubRow').hidden=!s.own;
@@ -910,7 +920,7 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
  const reps=s.replicas||[];txt($('repCount'),reps.length);const ul=$('repList');ul.textContent='';
  reps.forEach(r=>{const li=document.createElement('li');li.textContent=r.site+' · '+r.kb+' KB';ul.appendChild(li)});
  txt($('log'),(s.log||[]).slice().reverse().map(l=>typeof trLog==='function'?trLog(l):l).join('\n'));
- }catch(e){txt($('sub'),'Moba ne odgovara')}
+ }catch(e){txt($('sub'),T('Moba ne odgovara. Pokreni je ponovo (dupli klik na Moba).','Moba is not responding. Start it again (double-click Moba).'));markState('off')}
 }
 
 function T(sr,en){return LANG==='en'?en:sr}
