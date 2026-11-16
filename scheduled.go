@@ -27,7 +27,7 @@ const scheduleMaxDays = 60
 // how far ahead a publication must be scheduled, and how often the gateway looks (the self-test shortens both)
 var (
 	scheduleMinAhead int64 = 60
-	scheduleTick            = 5 * time.Second
+	scheduleTick           = 5 * time.Second
 )
 
 type schedEntry struct {
