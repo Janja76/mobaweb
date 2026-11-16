@@ -184,7 +184,7 @@ button{width:100%%;padding:11px;border:0;border-radius:10px;background:#1f6feb;c
 <p data-sr="Za ovaj sajt je potrebna lozinka. Dobija se od vlasnika sajta." data-en="This site needs a password. You get it from the site's owner.">Za ovaj sajt je potrebna lozinka. Dobija se od vlasnika sajta.</p>%s
 <input type="password" name="lozinka" autocomplete="current-password" autofocus required aria-label="Lozinka">
 <button data-sr="Uđi" data-en="Enter">Uđi</button></form>
-<script>if(!/^sr/i.test(navigator.language||'')){document.documentElement.lang='en';document.title='Private site';document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en)}</script></body></html>`, html.EscapeString(base), errHTML)
+<script>if(!/^sr/i.test(navigator.language||'')){document.documentElement.lang='en';document.title='Private site';document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en)}</script>%s</body></html>`, html.EscapeString(base), errHTML, pwToggleJS)
 }
 
 // ---------- Moba side ----------

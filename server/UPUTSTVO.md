@@ -283,3 +283,12 @@ Proverava instalaciju (servisi, sertifikati, DNS, firewall, SSH, rezervne kopije
 - `sudo moba-provera -v` uz funkcije prikazuje i dnevnik, ako nešto ne prođe.
 
 Dobro je pokrenuti je posle svake nadogradnje.
+
+## Sopstveni domeni korisnika
+
+Da bi korisnici mogli da povežu svoj domen (npr. www.mojafirma.rs), u Cloudflare-u za mobaweb.rs dodaj jedan zapis:
+
+- Type `A`, Name `domeni`, IPv4 adresa servera (144.91.84.65), Proxy status **DNS only** (sivi oblak).
+
+Mora biti sivi oblak, jer Cloudflare ne propušta tuđe domene preko svog proxy-ja. Caddy se za sopstvene domene podešava sam pri nadogradnji (ili `sudo bash instaliraj.sh caddy`). `sudo moba-provera` proverava oba.
+

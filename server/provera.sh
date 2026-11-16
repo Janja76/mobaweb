@@ -86,6 +86,15 @@ for h in "$DOMAIN" "www.$DOMAIN" "bilo-sta-$RANDOM.$DOMAIN"; do
   elif $BIN cloudflare-ip "$ip" 2>/dev/null; then ok "$h → $ip (Cloudflare, narandžasti oblak)"; CFN=$((CFN+1))
   else upoz "$h → $ip, a adrese servera su: $MOJ"; fi
 done
+# sopstveni domeni korisnika: domeni.<domen> mora direktno na server (sivi oblak)
+dip=$(getent ahostsv4 "domeni.$DOMAIN" | awk 'NR==1{print $1}')
+if [[ -z "$dip" ]]; then upoz "domeni.$DOMAIN nema A zapis (potreban za sopstvene domene korisnika; sivi oblak)"
+elif grep -qw "$dip" <<<"$MOJ"; then ok "domeni.$DOMAIN → $dip (direktno na server, za sopstvene domene)"
+elif $BIN cloudflare-ip "$dip" 2>/dev/null; then los "domeni.$DOMAIN ide preko Cloudflare-a; za sopstvene domene mora „DNS only“ (sivi oblak)"
+else upoz "domeni.$DOMAIN → $dip, a adrese servera su: $MOJ"; fi
+grep -q on_demand_tls /etc/moba/Caddyfile 2>/dev/null && ok "Caddy pravi sertifikate za sopstvene domene (na zahtev, uz dozvolu kapije)" || upoz "Caddy još nije podešen za sopstvene domene (sudo bash instaliraj.sh caddy)"
+c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8080/_moba/api/domain-ok?domain=nepovezan-$RANDOM.test" 2>/dev/null)
+[[ "$c" == 404 ]] && ok "kapija odbija sertifikat za nepovezan domen" || los "kapija za nepovezan domen vraća $c (treba 404)"
 if (( CFN > 0 )); then
   # through Cloudflare the gateway must see the visitors' real addresses (limits per address)
   if $BIN help 2>/dev/null | grep -q selftest && $BIN cloudflare-ip 104.16.0.1 2>/dev/null; then

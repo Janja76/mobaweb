@@ -263,7 +263,7 @@ function render(){
  if(!rows.length){const tr=mk('tr');const td=mk('td','muted','Nema sajtova za prikaz.');td.colSpan=7;tr.appendChild(td);t.appendChild(tr)}
  rows.forEach(a=>{const tr=mk('tr');
   const c1=mk('td');const dot=mk('span','dot'+(a.online?' on':''));dot.title=a.online?'vlasnik je povezan':'vlasnik nije povezan';c1.appendChild(dot);
-  if(a.kb){const l=mk('a','',a.name||a.site);l.href=a.url;l.target='_blank';l.rel='noopener';c1.appendChild(l)}else c1.appendChild(mk('span','',a.name||'(bez imena)'));
+  if(a.kb){const l=mk('a','',a.name||a.site);l.href=a.url;l.target='_blank';l.rel='noopener';c1.appendChild(l)}else c1.appendChild(mk('span','',a.name||'(bez imena)'));if(a.domain)c1.appendChild(mk('div','muted',a.domain));
   c1.appendChild(mk('div','id',a.site+' · otvoren '+dt(a.created)+(a.ip?' · '+a.ip:'')));tr.appendChild(c1);
   const c2=mk('td');c2.appendChild(badge(a));tr.appendChild(c2);
   const c3=mk('td','',dt(a.until));if(a.until&&a.state==='grace')c3.appendChild(mk('div','muted','gasi se '+dt(a.off_at)));if(a.until&&a.state==='ok'){const d=Math.ceil((a.until-S.now)/86400);if(d<=7)c3.appendChild(mk('div','muted','još '+d+' d'))}tr.appendChild(c3);
@@ -337,4 +337,4 @@ async function tfSetup(){const b=$('tfBox');let d;try{d=await api('2fa/setup',{}
 $('outAll').onclick=async()=>{if(!await mAsk('Odjaviti sve prijave, i ovu?','Odjavi sve'))return;try{await api('logout-all',{})}catch(e){}S=null;show(false)};
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S&&view==='home')renderHome()},150)});
 show(false);load();setInterval(()=>{if(!$('app').hidden&&!openEdit)load()},15000);
-</script></body></html>`
+</script>` + pwToggleJS + `</body></html>`

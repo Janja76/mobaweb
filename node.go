@@ -39,6 +39,7 @@ type Settings struct {
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
 	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
 	City          string            `json:"city,omitempty"`           // shown on the public map of the network; "" = not shown
+	Domain        *DomainInfo       `json:"domain,omitempty"`         // own domain (www.mojafirma.rs)
 	Private       *Access           `json:"private,omitempty"`        // the site needs a password (hash only)
 	Scheduled     *SchedInfo        `json:"scheduled,omitempty"`      // a version waiting on the gateway
 	Preview       *PreviewLink      `json:"preview,omitempty"`        // the current preview link, if any

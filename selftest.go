@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -110,6 +111,11 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("privatan sajt: tačna lozinka otvara, kopije kod komšija se brišu", t.privateLogin)
 	t.step("privatan sajt: posle 10 pogrešnih lozinki čeka se", t.privateLimit)
 	t.step("sajt ponovo javan, komšija opet čuva kopiju", t.privateOff)
+	t.step("sopstveni domen: bez TXT zapisa se ne povezuje", t.domainNoTXT)
+	t.step("sopstveni domen: povezan, druga varijanta preusmerava, Caddy dobija dozvolu", t.domainOK)
+	t.step("sopstveni domen: tuđi sajt ga ne može preuzeti, izmenjen zahtev se odbija", t.domainForeign)
+	t.step("sopstveni domen: adresa na kapiji preusmerava na domen", t.domainRedirect)
+	t.step("sopstveni domen: bez TXT zapisa 3 dana se isključuje", t.domainLost)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
 	t.step("upravljanje: zahtev bez zaštitnog zaglavlja se odbija", t.adminCSRF)
@@ -1267,6 +1273,9 @@ func (t *selfTest) privateOn() error {
 	if strings.Contains(a.body, "VERZIJA") {
 		return errors.New("stranica privatnog sajta se vidi bez lozinke")
 	}
+	if !strings.Contains(a.body, "pw-eye") {
+		return errors.New("na stranici za lozinku nema dugmeta za prikaz lozinke")
+	}
 	if b, _ := t.page(t.site(), "/_data/ponuda"); b.code != 401 {
 		return fmt.Errorf("javni podaci privatnog sajta bez lozinke: %d", b.code)
 	}
@@ -1359,4 +1368,167 @@ func (t *selfTest) privateOff() error {
 	}
 	t.neigh.replicateOnce()
 	return until(15*time.Second, "komšija ponovo čuva kopiju", func() bool { return t.neigh.store.Get(t.site()) != nil })
+}
+
+// ---------- custom domains ----------
+
+var stTXT sync.Map // "_moba.<domain>" → value (the test's DNS)
+
+func (t *selfTest) fakeDNS() {
+	t.g.lookupTXT = func(name string) ([]string, error) {
+		if v, ok := stTXT.Load(name); ok {
+			return []string{v.(string)}, nil
+		}
+		return nil, errors.New("no such host")
+	}
+	// "the domain points here": both variants of mojafirma.test reach this gateway
+	t.g.httpCheck = func(host, p string) (string, error) {
+		if !strings.HasSuffix(host, "mojafirma.test") {
+			return "", errors.New("no such host")
+		}
+		req, _ := http.NewRequest("GET", t.gwURL+p, nil)
+		req.Host = host
+		resp, err := stClient.Do(req)
+		if err != nil {
+			return "", err
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
+		return strings.TrimSpace(string(b)), nil
+	}
+}
+
+func (t *selfTest) hostGet(host, p string) (answer, error) {
+	req, _ := http.NewRequest("GET", t.gwURL+p, nil)
+	req.Host = host
+	req.Header.Set("User-Agent", browserUA)
+	resp, err := stClient.Do(req)
+	if err != nil {
+		return answer{}, err
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	return answer{resp.StatusCode, string(b), resp.Header}, nil
+}
+
+func (t *selfTest) domainNoTXT() error {
+	t.fakeDNS()
+	di, err := t.owner.domainCall(signDomainReq(t.owner.id, "www.mojafirma.test", false, false))
+	if err != nil {
+		return err
+	}
+	if di.State == "ok" {
+		return errors.New("domen je povezan bez TXT zapisa")
+	}
+	if di.TXTName != "_moba.www.mojafirma.test" || di.TXTValue != "moba="+t.site() || di.Target != "domeni."+t.domain {
+		return fmt.Errorf("uputstvo za DNS nije dobro: %+v", di)
+	}
+	if a, _ := t.hostGet("www.mojafirma.test", "/"); a.code != 404 {
+		return fmt.Errorf("nepovezan domen daje %d", a.code)
+	}
+	return nil
+}
+
+func (t *selfTest) domainOK() error {
+	stTXT.Store("_moba.www.mojafirma.test", "moba="+t.site())
+	di, err := t.owner.domainCall(signDomainReq(t.owner.id, "www.mojafirma.test", false, false))
+	if err != nil {
+		return err
+	}
+	if di.State != "ok" || di.Alt != "mojafirma.test" {
+		return fmt.Errorf("domen nije povezan: %+v", di)
+	}
+	a, err := t.hostGet("www.mojafirma.test", "/")
+	if err := expect(a, err, 200, "VERZIJA"); err != nil {
+		return err
+	}
+	b, _ := t.hostGet("mojafirma.test", "/onama.html?x=1")
+	if b.code != 301 || b.hdr.Get("Location") != "https://www.mojafirma.test/onama.html?x=1" {
+		return fmt.Errorf("druga varijanta: %d → %s", b.code, b.hdr.Get("Location"))
+	}
+	for host, want := range map[string]int{"www.mojafirma.test": 200, "mojafirma.test": 200, "tudji-domen.test": 404} {
+		c, _ := t.page("", "/_moba/api/domain-ok?domain="+host)
+		if c.code != want {
+			return fmt.Errorf("Caddy pitanje za %s: %d (treba %d)", host, c.code, want)
+		}
+	}
+	t.owner.mu.Lock()
+	d := t.owner.settings.Domain
+	t.owner.mu.Unlock()
+	if d == nil || d.URL != "https://www.mojafirma.test/" {
+		return errors.New("Moba ne prikazuje povezan domen")
+	}
+	return nil
+}
+
+func (t *selfTest) domainForeign() error {
+	other, _ := loadOrCreateIdentity(filepath.Join(t.root, "drugi"))
+	b, _ := json.Marshal(signDomainReq(other, "www.mojafirma.test", false, false))
+	resp, err := stClient.Post(t.gwURL+"/_moba/api/domain", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode == 200 {
+		return errors.New("tuđi sajt je preuzeo domen")
+	}
+	// a signed request with the domain changed afterwards
+	req := signDomainReq(t.owner.id, "www.mojafirma.test", false, false)
+	req.Domain = "www.drugi-domen.test"
+	b, _ = json.Marshal(req)
+	resp, err = stClient.Post(t.gwURL+"/_moba/api/domain", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		return fmt.Errorf("izmenjen zahtev: %d (treba 403)", resp.StatusCode)
+	}
+	return nil
+}
+
+func (t *selfTest) domainRedirect() error {
+	if _, err := t.owner.domainCall(signDomainReq(t.owner.id, "www.mojafirma.test", true, false)); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/onama.html")
+	if err != nil {
+		return err
+	}
+	if a.code != 301 || a.hdr.Get("Location") != "https://www.mojafirma.test/onama.html" {
+		return fmt.Errorf("adresa na kapiji: %d → %s", a.code, a.hdr.Get("Location"))
+	}
+	if _, err := t.owner.domainCall(signDomainReq(t.owner.id, "www.mojafirma.test", false, false)); err != nil {
+		return err
+	}
+	return expectPage(t, 200, "VERZIJA", t.site(), "/")
+}
+
+func (t *selfTest) domainLost() error {
+	stTXT.Delete("_moba.www.mojafirma.test")
+	e, ok := t.g.domains.BySite(t.site())
+	if !ok {
+		return errors.New("nema domena")
+	}
+	now := time.Now().Unix()
+	e.Checked, e.Missing = now-90000, 0
+	t.g.domains.put(e)
+	t.g.domainTick() // first day without the record: still works
+	if a, _ := t.hostGet("www.mojafirma.test", "/"); a.code != 200 {
+		return errors.New("domen je isključen već prvog dana bez TXT zapisa")
+	}
+	e, _ = t.g.domains.BySite(t.site())
+	e.Checked, e.Missing = now-90000, now-4*86400
+	t.g.domains.put(e)
+	t.g.domainTick()
+	if a, _ := t.hostGet("www.mojafirma.test", "/"); a.code != 404 {
+		return fmt.Errorf("domen bez TXT zapisa 4 dana i dalje radi (%d)", a.code)
+	}
+	if _, err := t.owner.domainCall(signDomainReq(t.owner.id, "", false, true)); err != nil {
+		return err
+	}
+	if _, ok := t.g.domains.BySite(t.site()); ok {
+		return errors.New("domen nije odvezan")
+	}
+	return nil
 }

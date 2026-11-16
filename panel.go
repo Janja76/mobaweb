@@ -51,6 +51,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/previewlink", n.apiPreviewLink)
 	mux.HandleFunc("/api/schedule", n.apiSchedule)
 	mux.HandleFunc("/api/private", n.apiPrivate)
+	mux.HandleFunc("/api/domain", n.apiDomain)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
 	mux.HandleFunc("/api/unpublish", n.apiUnpublish)
@@ -478,6 +479,8 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 .kv .b{height:3px;border-radius:2px;background:var(--fire);opacity:.35;margin-top:5px}
 .cp{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.cp:first-child{border-top:0}.cp .c{flex:1}
 .pill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;white-space:nowrap}.pill.ok{background:#e3f4ea;color:var(--ok)}.pill.old{background:var(--soft);color:var(--fire-d)}.pill.bad{background:#fde8e6;color:#b3261e}.pill.noanswer,.pill.offline{background:#eef1f6;color:var(--muted)}
+.dns{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}.dns th,.dns td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}.dns th{font-weight:600;color:var(--muted);font-size:12px;border-top:0}
+.dns code{font:13px ui-monospace,Menlo,monospace;background:#f3f6fb;padding:2px 6px;border-radius:6px;word-break:break-all;cursor:copy}.dmok{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
 dialog.mdl::backdrop{background:rgba(15,26,60,.5)}
 dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
 dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
@@ -507,9 +510,16 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div id="activeInfo" class="warn" hidden></div>
 <div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="danger">Ukloni sajt sa mreže</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div></div>
 
-<div class="card" id="histCard" hidden><h2>Istorija objava</h2>
-<div class="muted" style="font-size:14px;margin:-6px 0 12px">Poslednjih 20 objava čuva se na ovom računaru. Staru verziju možeš da pogledaš ili da je ponovo objaviš.</div>
-<div id="histList"></div></div>
+<div class="card"><h2>Ime sajta</h2>
+<div class="row"><input type="text" id="name" placeholder="npr. latica" maxlength="32" autocomplete="off"><button id="claim">Zauzmi</button></div>
+<div class="msg muted" id="nameMsg">Izaberi čitljivo ime umesto ID-ja. Ko prvi zauzme, njegovo je.</div></div>
+
+<div class="card"><h2>Sopstveni domen</h2>
+<div class="muted" style="font-size:14px;margin:-6px 0 10px">Sajt na tvom domenu (npr. www.mojafirma.rs), sa sertifikatom za https koji se pravi sam. Domen se kupuje kod registra; ovde ga samo povezuješ.</div>
+<div id="dmForm"><div class="row" style="gap:10px"><input type="text" id="dmIn" placeholder="www.mojafirma.rs" autocomplete="off" spellcheck="false" style="flex:1"><button id="dmGo">Poveži</button></div></div>
+<label class="row" style="margin-top:8px"><input type="checkbox" id="dmRedir"> Adresu na kapiji preusmeri na moj domen (posetioci i Google vide samo domen)</label>
+<div id="dmState"></div>
+<div class="msg" id="dmMsg"></div></div>
 
 <div class="card"><h2>Pristup sajtu</h2>
 <label class="row"><input type="checkbox" id="prOn"> Privatan sajt: posetioci upisuju lozinku</label>
@@ -517,9 +527,9 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="muted" style="font-size:14px;margin-top:8px">Kapija pita za lozinku i pamti posetioca 30 dana. Lozinka ostaje samo kod tebe (na kapiju ide samo njen otisak), a privatan sajt se ne kopira kod komšija. Nova lozinka odjavljuje sve.</div>
 <div class="msg" id="prMsg"></div></div>
 
-<div class="card"><h2>Ime sajta</h2>
-<div class="row"><input type="text" id="name" placeholder="npr. latica" maxlength="32" autocomplete="off"><button id="claim">Zauzmi</button></div>
-<div class="msg muted" id="nameMsg">Izaberi čitljivo ime umesto ID-ja. Ko prvi zauzme, njegovo je.</div></div>
+<div class="card" id="histCard" hidden><h2>Istorija objava</h2>
+<div class="muted" style="font-size:14px;margin:-6px 0 12px">Poslednjih 20 objava čuva se na ovom računaru. Staru verziju možeš da pogledaš ili da je ponovo objaviš.</div>
+<div id="histList"></div></div>
 
 <div class="grid">
 <div class="card"><h2>Kapija</h2><div id="gw"></div><div class="muted" id="gwErr"></div>
@@ -734,6 +744,7 @@ async function refresh(){
  {const ai=$('activeInfo');ai.hidden=!s.settings.active_dir||!s.own;if(!ai.hidden)txt(ai,T('Na mreži je vraćena starija verzija iz istorije. Fajlovi u folderu nisu menjani; kad klikneš „Objavi“, ponovo se objavljuje folder.','An older version from the history is live. The files in your folder were not changed; when you click “Publish”, the folder is published again.'));
  {const a=s.settings.auto||{},sel=$('autoSel');if(document.activeElement!==sel)sel.value=String(s.settings.auto_publish||0);const ai2=$('autoInfo');ai2.className=(a.status==='skipped'||a.status==='error')?'err':'muted';
   txt(ai2,!s.settings.auto_publish?'':a.status==='waiting'?T('Izmena primećena, objavljujem uskoro…','Change noticed, publishing shortly…'):a.status==='skipped'?T('Nije objavljeno: provera je našla greške ('+a.errors+'). Popravi ih (Proveri sajt) ili objavi ručno.','Not published: the check found errors ('+a.errors+'). Fix them (Check site) or publish by hand.'):a.status==='error'?T('Nije objavljeno: ','Not published: ')+a.msg:a.last?T('Poslednja automatska objava: ','Last automatic publication: ')+new Date(a.last*1000).toLocaleTimeString(LANG==='en'?'en-GB':'sr-Latn-RS'):T('Moba prati folder i objavljuje posle izmene. Sa greškama u proveri ne objavljuje.','Moba watches the folder and publishes after a change. With check errors it does not publish.'))}
+ {const d=s.settings.domain;const k=JSON.stringify(d||null);if(k!==window._dmk){window._dmk=k;window._dm=d;showDomain(d)}}
  showSch(s.settings.scheduled);window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._privOpen;$('prBox').hidden=!$('prOn').checked;$('prSave').textContent=window._priv?T('Promeni lozinku','Change password'):T('Sačuvaj i objavi','Save and publish');
  {const pl=s.settings.preview;showPL(pl&&pl.until*1000>Date.now()?pl:null)}
  const hv=s.own?s.own.version:0;if(hv!==window._histV){window._histV=hv;loadHist()}}
@@ -843,6 +854,30 @@ $('prOn').onchange=async()=>{const on=$('prOn').checked,m=$('prMsg');
  m.className='msg';txt(m,T('Objavljujem…','Publishing…'));try{await post('/api/private',{on:false});txt(m,T('Sajt je ponovo javan.','The site is public again.'))}catch(e){m.className='msg err';txt(m,e.message)}refresh()};
 $('prSave').onclick=async()=>{const m=$('prMsg'),b=$('prSave');b.disabled=true;m.className='msg';txt(m,T('Objavljujem…','Publishing…'));
  try{await post('/api/private',{on:true,password:$('prPw').value});$('prPw').value='';window._privOpen=false;txt(m,T('Sajt je privatan. Pošalji lozinku onima koji treba da ga vide.','The site is private. Send the password to those who should see it.'))}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh()};
+
+function dnsTable(d){const t=document.createElement('table');t.className='dns';const head=document.createElement('tr');[T('Vrsta','Type'),T('Ime (host)','Name (host)'),T('Vrednost','Value')].forEach(h=>{const th=document.createElement('th');th.textContent=h;head.appendChild(th)});t.appendChild(head);
+ const www=/^www\./.test(d.domain),host=d.domain.split('.').length>2?d.domain.split('.')[0]:'@';
+ const rows=[];if(d.domain.split('.').length>2)rows.push(['CNAME',host,d.target]);else rows.push(['A','@',d.ips||T('(adresa servera)','(server address)')]);
+ rows.push(['TXT','_moba'+(host==='@'?'':'.'+host),d.txt_value]);
+ if(www)rows.push(['A','@',(d.ips||T('(adresa servera)','(server address)'))+T('  (nije obavezno: mojafirma.rs bez www preusmerava na www)','  (optional: the domain without www redirects to www)')]);
+ rows.forEach(r=>{const tr=document.createElement('tr');r.forEach((c,i)=>{const td=document.createElement('td');if(i===0){td.textContent=c}else{const k=document.createElement('code');k.textContent=c.split('  (')[0];k.title=T('Klikni da kopiraš','Click to copy');k.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(k.textContent);td.appendChild(k);const rest=c.split('  (')[1];if(rest){const s=document.createElement('div');s.className='muted';s.style.fontSize='12px';s.textContent='('+rest;td.appendChild(s)}}tr.appendChild(td)});t.appendChild(tr)});return t}
+function showDomain(d){const box=$('dmState');box.textContent='';const has=d&&d.domain;$('dmForm').hidden=!!has;
+ if(!$('dmRedir').matches(':focus'))$('dmRedir').checked=!!(d&&d.redirect);if(!has)return;
+ if(d.state==='ok'){const r=document.createElement('div');r.className='dmok';const ok=document.createElement('span');ok.className='pill ok';ok.textContent=T('Povezan','Connected');
+  const a=document.createElement('a');a.href=d.url;a.target='_blank';a.rel='noopener';a.textContent=d.url;r.append(ok,a);
+  if(d.alt){const s=document.createElement('span');s.className='muted';s.textContent=T('i '+d.alt+' (preusmerava)','and '+d.alt+' (redirects)');r.appendChild(s)}
+  const x=document.createElement('button');x.className='danger sm';x.textContent=T('Odveži domen','Disconnect domain');x.onclick=dmRemove;r.appendChild(x);box.appendChild(r);return}
+ const h=document.createElement('p');h.style.margin='10px 0 0';h.textContent=T('Domen '+d.domain+' još nije povezan. Kod registra domena (u podešavanjima DNS-a) dodaj ove zapise:','The domain '+d.domain+' is not connected yet. At your domain registrar (DNS settings) add these records:');box.appendChild(h);
+ box.appendChild(dnsTable(d));
+ const n=document.createElement('div');n.className='muted';n.style.fontSize='13px';n.textContent=T('Ako je domen na Cloudflare-u, zapisi neka budu „DNS only“ (sivi oblak). Promene u DNS-u mogu da traju do sat vremena; Moba proverava sama na 10 minuta.','If the domain is on Cloudflare, make the records “DNS only” (grey cloud). DNS changes can take up to an hour; Moba checks by itself every 10 minutes.');box.appendChild(n);
+ if(d.error){const e=document.createElement('div');e.className='err';e.style.marginTop='8px';e.textContent=T('Sada: ','Now: ')+d.error;box.appendChild(e)}
+ const r=document.createElement('div');r.className='dmok';const c=document.createElement('button');c.textContent=T('Proveri sada','Check now');
+ c.onclick=async()=>{c.disabled=true;const m=$('dmMsg');m.className='msg';txt(m,T('Proveravam…','Checking…'));try{const x=await post('/api/domain',{});txt(m,x.state==='ok'?T('Domen je povezan.','The domain is connected.'):'');showDomain(x)}catch(e){m.className='msg err';txt(m,e.message)}c.disabled=false};
+ const x=document.createElement('button');x.className='ghost sm';x.textContent=T('Odustani','Cancel');x.onclick=dmRemove;r.append(c,x);box.appendChild(r)}
+async function dmRemove(){if(!await mAsk(T('Odvezati domen? Sajt ostaje na adresi na kapiji.','Disconnect the domain? The site stays at its gateway address.'),T('Odveži','Disconnect')))return;const m=$('dmMsg');try{await post('/api/domain',{remove:true});txt(m,'');showDomain(null)}catch(e){m.className='msg err';txt(m,e.message)}refresh()}
+$('dmGo').onclick=async()=>{const b=$('dmGo'),m=$('dmMsg');b.disabled=true;m.className='msg';txt(m,T('Proveravam domen…','Checking the domain…'));
+ try{const d=await post('/api/domain',{domain:$('dmIn').value,redirect:$('dmRedir').checked});txt(m,d.state==='ok'?T('Domen je povezan.','The domain is connected.'):'');showDomain(d)}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false};
+$('dmRedir').onchange=async()=>{const s=window._dm;if(!s||!s.domain)return;const m=$('dmMsg');try{const d=await post('/api/domain',{domain:s.domain,redirect:$('dmRedir').checked});showDomain(d);txt(m,'')}catch(e){m.className='msg err';txt(m,e.message)}};
 $('autoSel').onchange=async()=>{const v=+$('autoSel').value;try{await post('/api/settings',{auto_publish:v})}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}refresh()};
 $('chk').onclick=async()=>{const b=$('chk');b.disabled=true;try{await runCheck(true)}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('prev').onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await post('/api/preview',{dir:$('dir').value});if(w)w.location=r.url;else location.href=r.url}catch(e){if(w)w.close();const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};
@@ -1082,4 +1117,4 @@ $('rsGo').onclick=async()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.c
 $('readAll').onclick=async()=>{await post('/api/messages',{action:'read_all'});loadMsgs()};
 let lastUnread=-1;
 refresh();loadMsgs();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
-</script></body></html>`
+</script>` + pwToggleJS + `</body></html>`

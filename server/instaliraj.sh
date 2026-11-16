@@ -6,7 +6,7 @@
 #   sudo ./instaliraj.sh program    samo zameni program kapije i ponovo je pokreni
 #   sudo ./instaliraj.sh nadogradnja   nova verzija: program kapije + sajt + broj verzije za korisnike
 #   sudo ./instaliraj.sh kopija-r2     šifrovana noćna kopija na Cloudflare R2 (pita za ključ)
-#   sudo ./instaliraj.sh caddy         samo dopune Caddy-ja (stranica 404, HSTS), sa vraćanjem ako ne uspe
+#   sudo ./instaliraj.sh caddy         samo dopune Caddy-ja (stranica 404, HSTS, sopstveni domeni), sa vraćanjem ako ne uspe
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -18,7 +18,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.11"
+VERSION="0.10.12"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -118,7 +118,7 @@ if [[ -s $PW ]]; then
   if [[ ${ps[0]} == 0 && ${ps[1]} == 0 && -s "$F.tmp" ]]; then
     mv "$F.tmp" "$F"; chmod 600 "$F"; local_ok=true
     ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | xargs -r rm -f
-    # stare nešifrovane kopije (pre 0.10.11) brišu se kad postoji šifrovana
+    # stare nešifrovane kopije (pre 0.10.12) brišu se kad postoji šifrovana
     rm -f "$D"/moba-kapija-*.tar.gz
     echo "server:  $F ($(du -h "$F" | cut -f1), šifrovano)"
   else
@@ -297,6 +297,34 @@ dodaj_404() {
     print "\t\thandle @nema {"; print "\t\t\troot * /var/www/mobaweb"; print "\t\t\trewrite * /404.html"; print "\t\t\tfile_server"; print "\t\t}"; print "\t}"}' $CF.pre-404 > $CF
   primeni_caddy $CF.pre-404
 }
+# Sopstveni domeni (www.mojafirma.rs): sertifikat na zahtev, kapija odobrava domen.
+dodaj_domene() {
+  local CF=/etc/moba/Caddyfile
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || return 0
+  grep -q on_demand_tls $CF && return 0
+  korak "Caddy: sopstveni domeni korisnika"
+  if ! grep -qE '^[[:space:]]+email ' $CF; then
+    echo "caddy:   u Caddyfile-u nema globalnog bloka sa „email“; dodaj ručno (vidi UPUTSTVO.md)"; return 0
+  fi
+  cp -p $CF $CF.pre-domeni
+  awk 'BEGIN{d=0} {print} !d && /^[[:space:]]+email / {print "\ton_demand_tls {"; print "\t\task http://127.0.0.1:8080/_moba/api/domain-ok"; print "\t}"; d=1}' $CF.pre-domeni > $CF
+  cat >> $CF <<'BLOK'
+
+# Sopstveni domeni korisnika: sertifikat na zahtev, samo za domene koje kapija odobri
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+}
+BLOK
+  primeni_caddy $CF.pre-domeni
+}
 # HSTS: pregledač pamti da se mobaweb.rs i sajtovi otvaraju samo preko https.
 dodaj_hsts() {
   local CF=/etc/moba/Caddyfile
@@ -311,7 +339,7 @@ dodaj_hsts() {
   primeni_caddy $CF.pre-hsts
 }
 if [[ "$MODE" == "sajt" ]]; then postavi_sajt; echo "Sajt je osvežen."; exit 0; fi
-if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; exit 0; fi
+if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; dodaj_domene; exit 0; fi
 if [[ "$MODE" == "kopija-r2" ]]; then
   [[ -x /usr/local/bin/moba && -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana"
   # (bez cevi: uz pipefail bi izlazni kod programa oborio proveru)
@@ -329,6 +357,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   [[ "$MODE" == "nadogradnja" ]] && postavi_sajt
   [[ "$MODE" == "nadogradnja" ]] && dodaj_404
   [[ "$MODE" == "nadogradnja" ]] && dodaj_hsts
+  [[ "$MODE" == "nadogradnja" ]] && dodaj_domene
   [[ "$MODE" == "nadogradnja" ]] && postavi_kopiju
   cp -p /etc/systemd/system/moba-gateway.service /etc/systemd/system/moba-gateway.service.prethodna
   postavi_program
@@ -376,7 +405,7 @@ if [[ -n "$MYIP" && ( "$DNSIP" != "$MYIP" || "$WILDIP" != "$MYIP" ) ]]; then
   echo
   echo "PAŽNJA: DNS ne pokazuje direktno na ovaj server. U Cloudflare-u oba A zapisa (@ i *)"
   echo "treba da imaju adresu $MYIP. Ako je uključen narandžasti oblak (proxy), adrese"
-  echo "iznad su Cloudflare-ove i to je u redu: kapija od 0.10.11 radi i preko njega."
+  echo "iznad su Cloudflare-ove i to je u redu: kapija od 0.10.12 radi i preko njega."
   read -r -p "Nastaviti svejedno? Sertifikat će raditi, ali sajt neće biti vidljiv dok se DNS ne promeni. [d/N] " a
   [[ "$a" == "d" || "$a" == "D" ]] || exit 1
 fi
@@ -431,6 +460,9 @@ korak "Caddyfile"
 cat > /etc/moba/Caddyfile <<CADDY
 {
 	email $EMAIL
+	on_demand_tls {
+		ask http://127.0.0.1:8080/_moba/api/domain-ok
+	}
 }
 
 (moba_tls) {
@@ -477,6 +509,19 @@ www.$DOMAIN {
 # Sajtovi korisnika: ime.$DOMAIN
 *.$DOMAIN {
 	import moba_tls
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+# Sopstveni domeni korisnika: sertifikat na zahtev, samo za domene koje kapija odobri
+https:// {
+	tls {
+		on_demand
+	}
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:8080 {
 		flush_interval -1

@@ -497,6 +497,7 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 		Online bool   `json:"online"`
 		Queued int    `json:"queued"`
 		Views7 int    `json:"views7"`
+		Domain string `json:"domain,omitempty"` // own domain ("…, čeka" while not connected)
 	}
 	views, week := g.stats.Series(30)
 	rows := []row{}
@@ -514,6 +515,12 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 		}
 		_, r.Online = g.owners[x.Site]
 		r.Views7 = week[x.Site]
+		if e, ok := g.domains.BySite(x.Site); ok {
+			r.Domain = e.Domain
+			if e.State != "ok" {
+				r.Domain += " (čeka)"
+			}
+		}
 		rows = append(rows, r)
 	}
 	nodes := len(g.sessions)
