@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.11**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.12**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -32,9 +32,11 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.11 [MJ]
+## 4. Posle nadogradnje na 0.10.12 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.11 (zakazana objava i privatni sajtovi traže novu kapiju), pa `sudo moba-provera`.
+- [ ] Nadogradi kapiju na 0.10.12, pa `sudo moba-provera`.
+- [ ] Cloudflare za mobaweb.rs: zapis `A domeni → 144.91.84.65`, **DNS only** (sivi oblak). Bez njega sopstveni domeni korisnika ne rade.
+- [ ] Proba sopstvenog domena sa nekim svojim domenom (npr. jedan od domena klijenata ili kupljen probni): Moba → Sopstveni domen.
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
 - [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
 - [ ] Dodeli sebi rezervisano ime: Sajtovi → Izmeni → Ime (npr. `janja`).
@@ -52,7 +54,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
 - [ ] **Mreža kopija (Mesh Guardian), drugi deo.** Prvi deo (pregled kopija u kartici Statistika) urađen je u 0.10.7. Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
-- [ ] **Sopstveni domen** (`www.mojafirma.rs` umesto poddomena). Vlasnik doda zapis u DNS, kapija proveri vlasništvo, Caddy sam izda sertifikat. Najveći potencijal zarade. *Težina: srednja, uz izmenu Caddy podešavanja.*
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
 - [ ] **Rezervacije bez duplih termina (Business Studio).** Termin se šalje kapiji otvoreno, a ime i kontakt šifrovano; kapija odbija već zauzet termin čak i kad je vlasnik ugašen. Sajt prikazuje slobodne termine. Uz to: statusi porudžbina koje kupac proverava kodom, pravila protiv neželjenih poruka. *Težina: srednja do visoka.*
 - [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
@@ -84,6 +85,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.12** Sopstveni domen (www.mojafirma.rs): TXT zapis + provera da domen stiže do kapije, sertifikat na zahtev uz dozvolu kapije, druga varijanta i adresa na kapiji preusmeravaju na domen, dnevna provera TXT zapisa · dugme za prikaz lozinke u svim poljima za lozinke (Moba, upravljanje, stranica privatnog sajta) · u Mobi kartice Ime sajta, Sopstveni domen i Pristup sajtu iznad istorije objava · `moba selftest` 48 koraka.
 - **0.10.11** Zakazana objava (verzija čeka na kapiji i objavljuje se u zadato vreme, i kad je računar ugašen; može se otkazati) · privatan sajt sa lozinkom (na kapiji samo otisak lozinke, kolačić 30 dana, zaštita od pogađanja, ne kopira se kod komšija) · politika privatnosti dopunjena (kolačić `moba_pristup`) · datumi u Mobi latinicom · `moba selftest` 43 koraka.
 - **16. 11. (odluke MJ)** `sudo moba-provera` na serveru: 41 u redu, 0 upozorenja, 0 problema · Cloudflare ostaje narandžasti oblak; uslov za sajtove veće od 100 MB je objava samo izmenjenih fajlova (urađeno u 0.10.10), a prva objava takvog sajta i dalje ide u jednom komadu.
 - **0.10.10** Objava šalje samo izmenjene fajlove (kapija ostale uzima iz svoje kopije i proverava ih po potpisu; ista verzija se ne šalje ponovo) · link za pregled `pregled-….mobaweb.rs` (1–14 dana, bez indeksiranja, forme ne šalju, komšije ga ne dobijaju, uklanja se jednim klikom) · `moba selftest` ima 37 koraka i pokreće se i uz `go test`.

@@ -30,7 +30,7 @@ var reservedNames = func() map[string]bool {
 		"about", "abuse", "access", "account", "admin", "administrator", "alpha", "amazon", "analytics",
 		"anonymous", "api", "app", "apple", "assets", "auth", "autoconfig", "autodiscover", "bank", "banka", "beta",
 		"billing", "blog", "cdn", "cenovnik", "cert", "cloud", "console", "contact", "cpanel", "css", "cvor",
-		"dashboard", "data", "default", "demo", "dev", "dns", "docs", "download", "email", "euprava", "example",
+		"dashboard", "data", "default", "domeni", "domains", "demo", "dev", "dns", "docs", "download", "email", "euprava", "example",
 		"facebook", "fajlovi", "faq", "files", "fonts", "forum", "ftp", "gateway", "gmail", "google", "guest",
 		"guide", "hearth", "help", "home", "host", "hosting", "hostmaster", "images", "imap", "img", "index",
 		"info", "instagram", "internal", "intranet", "janja", "kapija", "komsija", "komsije", "kontakt", "korisnik",

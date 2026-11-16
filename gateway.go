@@ -49,6 +49,9 @@ type Gateway struct {
 	ownerStats   *OwnerStats
 	previews     *Previews
 	schedules    *Schedules
+	domains      *Domains
+	lookupTXT    func(string) ([]string, error)
+	httpCheck    func(host, path string) (string, error)
 	private      *privateGate
 	totals       *Totals
 	contacts     *Contacts
@@ -115,6 +118,9 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		return nil, err
 	}
 	g.schedules = openSchedules(cfg.dataDir)
+	g.domains = openDomains(cfg.dataDir)
+	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
+	go g.domainLoop()
 	g.private = openPrivateGate(cfg.dataDir)
 	go g.scheduleLoop()
 	g.totals = openTotals(cfg.dataDir, g.stats)
@@ -185,11 +191,20 @@ func (g *Gateway) siteURL(site string) string {
 }
 
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// Subdomain mode: <site>.<domain>
+	// the reachability check for custom domains is answered on any host
+	if code, ok := strings.CutPrefix(r.URL.Path, "/_moba/domain-check/"); ok {
+		g.handleDomainCode(w, code)
+		return
+	}
+	// Subdomain mode: <site>.<domain>, and owners' own domains
 	if g.domain != "" {
 		host := strings.ToLower(r.Host)
 		if h, _, err := net.SplitHostPort(host); err == nil {
 			host = h
+		}
+		if g.isCustomHost(host) {
+			g.serveCustomHost(w, r, host)
+			return
 		}
 		if strings.HasSuffix(host, "."+g.domain) {
 			site := strings.TrimSuffix(host, "."+g.domain)
@@ -199,22 +214,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			if !strings.Contains(site, ".") {
 				id := g.resolve(site)
-				if r.URL.Path == "/_moba/pristup" {
-					g.handlePrivateLogin(w, r, id, "")
+				if g.canonicalRedirect(w, r, id) {
 					return
 				}
-				if !g.privateAccess(w, r, id, "") {
-					return
-				}
-				if f, ok := strings.CutPrefix(r.URL.Path, "/_forms/"); ok {
-					g.handleForm(w, r, id, f)
-					return
-				}
-				if c, ok := strings.CutPrefix(r.URL.Path, "/_data/"); ok {
-					g.handleData(w, r, id, c)
-					return
-				}
-				g.serveSite(w, r, id, r.URL.Path)
+				g.serveSiteHost(w, r, id, "", r.URL.Path)
 				return
 			}
 		}
@@ -225,6 +228,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/domain" && r.Method == http.MethodPost:
+		g.handleDomain(w, r)
+	case p == "/_moba/api/domain-ok":
+		g.handleDomainOK(w, r)
 	case p == "/_moba/api/schedule" && r.Method == http.MethodPost:
 		g.handleSchedule(w, r)
 	case p == "/_moba/api/schedule/cancel" && r.Method == http.MethodPost:
@@ -294,23 +301,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			g.servePreview(w, r, token, "/"+sub)
 			return
 		}
-		id := g.resolve(site)
-		if sub == "_moba/pristup" {
-			g.handlePrivateLogin(w, r, id, "/s/"+site)
-			return
-		}
-		if !g.privateAccess(w, r, id, "/s/"+site) {
-			return
-		}
-		if f, ok := strings.CutPrefix(sub, "_forms/"); ok {
-			g.handleForm(w, r, id, f)
-			return
-		}
-		if c, ok := strings.CutPrefix(sub, "_data/"); ok {
-			g.handleData(w, r, id, c)
-			return
-		}
-		g.serveSite(w, r, id, "/"+sub)
+		g.serveSiteHost(w, r, g.resolve(site), "/s/"+site, "/"+sub)
 	default:
 		http.NotFound(w, r)
 	}
@@ -874,4 +865,25 @@ func (g *Gateway) handleHave(w http.ResponseWriter, site string) {
 		}
 	}
 	writeJSON(w, map[string]any{"version": strconv.FormatInt(st.Manifest.Version, 10), "files": files})
+}
+
+// serveSiteHost: one site's address (subdomain, own domain or /s/<site>/):
+// password page of private sites, forms, data and the files.
+func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base, p string) {
+	if p == "/_moba/pristup" {
+		g.handlePrivateLogin(w, r, id, base)
+		return
+	}
+	if !g.privateAccess(w, r, id, base) {
+		return
+	}
+	if f, ok := strings.CutPrefix(p, "/_forms/"); ok {
+		g.handleForm(w, r, id, f)
+		return
+	}
+	if c, ok := strings.CutPrefix(p, "/_data/"); ok {
+		g.handleData(w, r, id, c)
+		return
+	}
+	g.serveSite(w, r, id, p)
 }

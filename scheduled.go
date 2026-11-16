@@ -324,9 +324,17 @@ func (n *Node) checkSchedule() {
 }
 
 func (n *Node) scheduleLoop() {
-	for {
+	for i := 0; ; i++ {
 		time.Sleep(15 * time.Second)
 		n.checkSchedule()
+		if i%40 == 0 { // every 10 minutes: is the own domain connected yet (or still)?
+			n.mu.Lock()
+			d := n.settings.Domain
+			n.mu.Unlock()
+			if d != nil {
+				n.domainCall(signDomainReq(n.id, "", false, false))
+			}
+		}
 	}
 }
 
