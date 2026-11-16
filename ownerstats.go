@@ -257,7 +257,10 @@ func ownerSigningBytes(what, site string, t int64) []byte {
 }
 
 func signOwnerReq(id *Identity, what string) OwnerReq {
-	t := time.Now().Unix()
+	return signOwnerReqWhat(id, what, time.Now().Unix())
+}
+
+func signOwnerReqWhat(id *Identity, what string, t int64) OwnerReq {
 	return OwnerReq{PubKey: id.PubB64(), Time: t,
 		Sig: base64.StdEncoding.EncodeToString(ed25519.Sign(id.Priv, ownerSigningBytes(what, id.SiteID(), t)))}
 }

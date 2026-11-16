@@ -16,6 +16,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -41,9 +42,10 @@ type Manifest struct {
 	PubKey  string               `json:"pubkey"`
 	Version int64                `json:"version"`
 	Files   map[string]FileEntry `json:"files"`
-	Inbox   string               `json:"inbox,omitempty"`  // X25519 key for encrypted form submissions
-	Submit  map[string]string    `json:"submit,omitempty"` // data collections visitors may add to (name → mode)
-	Access  *Access              `json:"access,omitempty"` // private site: visitors need the password
+	Inbox   string               `json:"inbox,omitempty"`   // X25519 key for encrypted form submissions
+	Submit  map[string]string    `json:"submit,omitempty"`  // data collections visitors may add to (name → mode)
+	Access  *Access              `json:"access,omitempty"`  // private site: visitors need the password
+	Expires map[string]int64     `json:"expires,omitempty"` // page → unix time after which it is gone (<meta name="moba-expires">)
 	Sig     string               `json:"sig,omitempty"`
 }
 
@@ -193,9 +195,16 @@ func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extr
 		if err != nil {
 			return nil, nil, err
 		}
-		if transform != nil {
-			if ext := strings.ToLower(path.Ext(it.rel)); ext == ".html" || ext == ".htm" {
-				b = transform(it.rel, b)
+		ext := strings.ToLower(path.Ext(it.rel))
+		if transform != nil { // every file: form links in pages, smaller images…
+			b = transform(it.rel, b)
+		}
+		if ext == ".html" || ext == ".htm" {
+			if exp := pageExpiry(b); exp > 0 {
+				if m.Expires == nil {
+					m.Expires = map[string]int64{}
+				}
+				m.Expires[it.rel] = exp
 			}
 		}
 		sum := sha256.Sum256(b)
@@ -374,4 +383,40 @@ func packBundle(m *Manifest, files map[string][]byte) ([]byte, error) {
 
 func signManifest(id *Identity, m *Manifest) string {
 	return base64.StdEncoding.EncodeToString(ed25519.Sign(id.Priv, m.signingBytes()))
+}
+
+var reExpiresMeta = regexp.MustCompile(`(?is)<meta[^>]+name\s*=\s*["']moba-expires["'][^>]*>`)
+var reMetaContent = regexp.MustCompile(`(?is)content\s*=\s*["']\s*([^"']+?)\s*["']`)
+
+// pageExpiry reads <meta name="moba-expires" content="2026-12-31 23:59"> (time
+// on the owner's computer; a date alone means the end of that day).
+func pageExpiry(b []byte) int64 {
+	tag := reExpiresMeta.Find(b)
+	if tag == nil {
+		return 0
+	}
+	c := reMetaContent.FindSubmatch(tag)
+	if c == nil {
+		return 0
+	}
+	t, ok := parseLocalTime(string(c[1]))
+	if !ok {
+		return 0
+	}
+	return t.Unix()
+}
+
+func parseLocalTime(s string) (time.Time, bool) {
+	s = strings.TrimSpace(s)
+	for _, l := range []string{time.RFC3339, "2006-01-02T15:04", "2006-01-02 15:04", "2006-01-02T15:04:05", "2006-01-02 15:04:05", "02.01.2006. 15:04", "02.01.2006 15:04"} {
+		if t, err := time.ParseInLocation(l, s, time.Local); err == nil {
+			return t, true
+		}
+	}
+	for _, l := range []string{"2006-01-02", "02.01.2006.", "02.01.2006"} {
+		if t, err := time.ParseInLocation(l, s, time.Local); err == nil {
+			return t.Add(24*time.Hour - time.Second), true
+		}
+	}
+	return time.Time{}, false
 }

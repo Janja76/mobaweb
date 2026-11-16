@@ -9,6 +9,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"image"
+	"image/jpeg"
 	"io"
 	"log"
 	"net"
@@ -116,6 +118,10 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("sopstveni domen: tuđi sajt ga ne može preuzeti, izmenjen zahtev se odbija", t.domainForeign)
 	t.step("sopstveni domen: adresa na kapiji preusmerava na domen", t.domainRedirect)
 	t.step("sopstveni domen: bez TXT zapisa 3 dana se isključuje", t.domainLost)
+	t.step("slike se smanjuju pri objavi, okrenute kako treba, original netaknut", t.imageOpt)
+	t.step("stranica sa rokom važenja nestaje u zadato vreme", t.pageExpiry)
+	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
+	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
 	t.step("upravljanje: zahtev bez zaštitnog zaglavlja se odbija", t.adminCSRF)
@@ -1531,4 +1537,178 @@ func (t *selfTest) domainLost() error {
 		return errors.New("domen nije odvezan")
 	}
 	return nil
+}
+
+// ---------- images, expiry, entry links ----------
+
+// testPhoto: a 3000×1500 JPEG as phones make it: stored sideways, with EXIF
+// orientation 6 ("turn 90° to the right").
+func testPhoto() []byte {
+	img := image.NewRGBA(image.Rect(0, 0, 3000, 1500))
+	for y := 0; y < 1500; y++ {
+		for x := 0; x < 3000; x++ {
+			o := (y*3000 + x) * 4
+			img.Pix[o], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = uint8(x/12), uint8(y/6), uint8((x*y)>>9), 255
+		}
+	}
+	for y := 0; y < 90; y++ { // top-left corner red: after turning it is top-right
+		for x := 0; x < 90; x++ {
+			o := (y*3000 + x) * 4
+			img.Pix[o], img.Pix[o+1], img.Pix[o+2] = 255, 0, 0
+		}
+	}
+	var buf bytes.Buffer
+	jpeg.Encode(&buf, img, &jpeg.Options{Quality: 97})
+	b := buf.Bytes()
+	tiff := []byte("MM\x00\x2a\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00")
+	seg := append([]byte("Exif\x00\x00"), tiff...)
+	app1 := []byte{0xFF, 0xE1, byte((len(seg) + 2) >> 8), byte(len(seg) + 2)}
+	out := append([]byte{}, b[:2]...)
+	out = append(out, app1...)
+	out = append(out, seg...)
+	return append(out, b[2:]...)
+}
+
+func (t *selfTest) imageOpt() error {
+	photo := testPhoto()
+	p := filepath.Join(t.siteDir(), "slike", "foto.jpg")
+	os.MkdirAll(filepath.Dir(p), 0o755)
+	if err := os.WriteFile(p, photo, 0o644); err != nil {
+		return err
+	}
+	defer os.RemoveAll(filepath.Dir(p))
+	t.owner.mu.Lock()
+	t.owner.settings.OptimizeImages = true
+	t.owner.mu.Unlock()
+	defer func() {
+		t.owner.mu.Lock()
+		t.owner.settings.OptimizeImages = false
+		t.owner.mu.Unlock()
+	}()
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/slike/foto.jpg")
+	if err := expect(a, err, 200, ""); err != nil {
+		return err
+	}
+	if len(a.body) >= len(photo)*9/10 {
+		return fmt.Errorf("slika nije manja: %d → %d bajtova", len(photo), len(a.body))
+	}
+	img, err := jpeg.Decode(strings.NewReader(a.body))
+	if err != nil {
+		return fmt.Errorf("objavljena slika nije ispravan JPEG: %v", err)
+	}
+	r := img.Bounds()
+	if r.Dx() != 1000 || r.Dy() != 2000 {
+		return fmt.Errorf("dimenzije %d×%d, a treba 1000×2000 (okrenuto i smanjeno)", r.Dx(), r.Dy())
+	}
+	if rr, gg, bb, _ := img.At(r.Dx()-10, 10).RGBA(); rr>>8 < 120 || gg>>8 > 120 || bb>>8 > 120 {
+		return errors.New("slika nije okrenuta kako treba (crveni ugao nije gore desno)")
+	}
+	if jpegOrientation([]byte(a.body)) != 1 {
+		return errors.New("u objavljenoj slici je ostao EXIF zapis")
+	}
+	if b, _ := os.ReadFile(p); !bytes.Equal(b, photo) {
+		return errors.New("original u folderu je izmenjen")
+	}
+	return nil
+}
+
+func (t *selfTest) pageExpiry() error {
+	past := time.Now().Add(-time.Hour).Format("2006-01-02 15:04")
+	future := time.Now().Add(48 * time.Hour).Format("2006-01-02")
+	writeFiles(t.siteDir(), map[string]string{
+		"akcija.html": `<!doctype html><title>Akcija</title><meta name="description" content="a"><meta name="moba-expires" content="` + past + `"><p>STARA-AKCIJA</p>`,
+		"nova.html":   `<!doctype html><title>Nova</title><meta name="description" content="n"><meta name="moba-expires" content="` + future + `"><p>NOVA-AKCIJA</p>`,
+	})
+	defer os.Remove(filepath.Join(t.siteDir(), "akcija.html"))
+	defer os.Remove(filepath.Join(t.siteDir(), "nova.html"))
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/akcija.html")
+	if err != nil {
+		return err
+	}
+	if a.code != http.StatusGone || strings.Contains(a.body, "STARA-AKCIJA") {
+		return fmt.Errorf("istekla stranica: %d", a.code)
+	}
+	return expectPage(t, 200, "NOVA-AKCIJA", t.site(), "/nova.html")
+}
+
+func (t *selfTest) accessLinks() error {
+	if err := t.owner.SetPrivate(true, stPassword); err != nil {
+		return err
+	}
+	defer t.owner.SetPrivate(false, "")
+	pl, err := t.owner.AccessLink(3, false)
+	if err != nil {
+		return err
+	}
+	u, err := url.Parse(pl.URL)
+	if err != nil {
+		return err
+	}
+	a, err := t.visit("GET", t.site(), u.RequestURI(), nil, nil)
+	if err != nil {
+		return err
+	}
+	if a.code != http.StatusSeeOther {
+		return fmt.Errorf("link za ulaz: %d (treba preusmeravanje)", a.code)
+	}
+	var cookie string
+	for _, c := range (&http.Response{Header: a.hdr}).Cookies() {
+		if c.Name == privateCookie {
+			cookie = c.Name + "=" + c.Value
+		}
+	}
+	if cookie == "" {
+		return errors.New("link za ulaz nije dao kolačić")
+	}
+	if b, _ := t.visit("GET", t.site(), "/", nil, map[string]string{"Cookie": cookie}); b.code != 200 || !strings.Contains(b.body, "VERZIJA") {
+		return fmt.Errorf("posle linka za ulaz: %d", b.code)
+	}
+	if _, err := t.owner.AccessLink(0, true); err != nil {
+		return err
+	}
+	if b, _ := t.visit("GET", t.site(), "/", nil, map[string]string{"Cookie": cookie}); b.code == 200 {
+		return errors.New("posle poništavanja link i dalje otvara sajt")
+	}
+	if b, _ := t.visit("GET", t.site(), u.RequestURI(), nil, nil); b.code == http.StatusSeeOther {
+		return errors.New("poništen link i dalje pušta unutra")
+	}
+	return nil
+}
+
+func (t *selfTest) siteExpiry() error {
+	if err := t.owner.SetExpire(time.Now().Add(-time.Minute).Unix()); err == nil {
+		return errors.New("prihvaćeno vreme uklanjanja u prošlosti")
+	}
+	if err := t.owner.SetExpire(time.Now().Add(3 * time.Second).Unix()); err != nil {
+		return err
+	}
+	if err := expectPage(t, 200, "VERZIJA", t.site(), "/"); err != nil {
+		return fmt.Errorf("sajt je uklonjen pre vremena: %v", err)
+	}
+	if err := until(15*time.Second, "uklanjanje u zadato vreme", func() bool {
+		a, err := t.page(t.site(), "/")
+		return err == nil && !strings.Contains(a.body, "VERZIJA")
+	}); err != nil {
+		return err
+	}
+	t.owner.checkExpire()
+	t.owner.mu.Lock()
+	un, ex := t.owner.settings.Unpublished, t.owner.settings.Expire
+	t.owner.mu.Unlock()
+	if !un || ex != 0 {
+		return errors.New("Moba nije zabeležila da je sajt uklonjen")
+	}
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	return until(10*time.Second, "sajt ponovo na mreži", func() bool {
+		a, err := t.page(t.site(), "/")
+		return err == nil && a.code == 200 && strings.Contains(a.body, "VERZIJA")
+	})
 }

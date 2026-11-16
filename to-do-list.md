@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.12**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.13**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -32,9 +32,11 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.12 [MJ]
+## 4. Posle nadogradnje na 0.10.13 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.12, pa `sudo moba-provera`.
+- [ ] Nadogradi kapiju na 0.10.13 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest sada ima 52 koraka). Zameni i `Moba.exe` na računaru.
+- [ ] Probaj u Mobi: „Smanji velike slike pri objavi“, „Zakaži uklanjanje“ (pa Otkaži), na privatnom sajtu „Napravi link“ i otvori ga u privatnom prozoru, pa „Poništi sve linkove“.
+- [ ] Odluka: da li optimizacija slika treba da bude uključena sama za nove korisnike (sada je isključena dok je vlasnik ne uključi).
 - [ ] Cloudflare za mobaweb.rs: zapis `A domeni → 144.91.84.65`, **DNS only** (sivi oblak). Bez njega sopstveni domeni korisnika ne rade.
 - [ ] Proba sopstvenog domena sa nekim svojim domenom (npr. jedan od domena klijenata ili kupljen probni): Moba → Sopstveni domen.
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
@@ -57,8 +59,9 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
 - [ ] **Rezervacije bez duplih termina (Business Studio).** Termin se šalje kapiji otvoreno, a ime i kontakt šifrovano; kapija odbija već zauzet termin čak i kad je vlasnik ugašen. Sajt prikazuje slobodne termine. Uz to: statusi porudžbina koje kupac proverava kodom, pravila protiv neželjenih poruka. *Težina: srednja do visoka.*
 - [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
-- [ ] **Optimizacija slika.** Manje verzije i bolja kompresija JPEG i PNG slika u kopiji koja se objavljuje; originali ostaju netaknuti. WebP i AVIF kasnije (Go bez dodatnih biblioteka ih ne pravi dobro). *Težina: srednja.*
-- [ ] **Isticanje stranica** (stranica ili ceo sajt nestaje u zadato vreme) i **privatan link koji ističe** umesto lozinke: nadogradnja zakazane objave i privatnih sajtova iz 0.10.11. *Težina: niska do srednja.*
+
+- [ ] **Slike u WebP/AVIF formatu** i više veličina iste slike za telefone (`srcset`): nastavak optimizacije slika iz 0.10.13. Go bez dodatnih biblioteka ih ne pravi dobro. *Težina: srednja.*
+- [ ] **Upozorenje u proveri sajta** kad `moba-expires` ima vreme koje Moba ne razume (sada se takva oznaka tiho zanemaruje). *Težina: mala.*
 
 ## 6. Veći poslovi, kasnije [C]
 
@@ -85,6 +88,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.13** Stranice koje ističu (`<meta name="moba-expires">`, kapija posle toga vraća 410, i kad je računar ugašen) · zakazano uklanjanje celog sajta (može se otkazati) · link za ulaz u privatan sajt bez lozinke, važi 1–90 dana, „Poništi sve linkove“ · optimizacija slika pri objavi (do 2000 px, okretanje po EXIF-u, bez EXIF/GPS podataka, originali netaknuti, keš) · politika privatnosti dopunjena (link za ulaz, EXIF) · `moba selftest` 52 koraka.
+- **16. 11. (MJ)** Kapija na 0.10.12: `moba-provera` 44/0/0, selftest 48/48.
 - **0.10.12** Sopstveni domen (www.mojafirma.rs): TXT zapis + provera da domen stiže do kapije, sertifikat na zahtev uz dozvolu kapije, druga varijanta i adresa na kapiji preusmeravaju na domen, dnevna provera TXT zapisa · dugme za prikaz lozinke u svim poljima za lozinke (Moba, upravljanje, stranica privatnog sajta) · u Mobi kartice Ime sajta, Sopstveni domen i Pristup sajtu iznad istorije objava · `moba selftest` 48 koraka.
 - **0.10.11** Zakazana objava (verzija čeka na kapiji i objavljuje se u zadato vreme, i kad je računar ugašen; može se otkazati) · privatan sajt sa lozinkom (na kapiji samo otisak lozinke, kolačić 30 dana, zaštita od pogađanja, ne kopira se kod komšija) · politika privatnosti dopunjena (kolačić `moba_pristup`) · datumi u Mobi latinicom · `moba selftest` 43 koraka.
 - **16. 11. (odluke MJ)** `sudo moba-provera` na serveru: 41 u redu, 0 upozorenja, 0 problema · Cloudflare ostaje narandžasti oblak; uslov za sajtove veće od 100 MB je objava samo izmenjenih fajlova (urađeno u 0.10.10), a prva objava takvog sajta i dalje ide u jednom komadu.
