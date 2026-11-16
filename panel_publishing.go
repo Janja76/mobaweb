@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -140,4 +143,33 @@ func (n *Node) restoreVersion(ver int64) (*Manifest, error) {
 	}
 	n.logf("vraćena starija verzija sajta (od %s)", fmtVersionTime(ver))
 	return m, nil
+}
+
+// ---------- statistics and copies (from the gateway) ----------
+
+func (n *Node) fetchOwnerStats() (json.RawMessage, error) {
+	b, _ := json.Marshal(signOwnerReq(n.id, "stats"))
+	resp, err := n.client.Post(n.gw()+"/_moba/api/owner/stats", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return nil, fmt.Errorf(tr("kapija nije dostupna: %v", "the gateway is not reachable: %v"), err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed {
+		return nil, errors.New(tr("ova kapija još ne daje statistiku (potrebna je novija verzija kapije)", "this gateway does not give statistics yet (it needs a newer version)"))
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("kapija: %s", bytes.TrimSpace(body))
+	}
+	return json.RawMessage(body), nil
+}
+
+func (n *Node) apiStats(w http.ResponseWriter, r *http.Request) {
+	raw, err := n.fetchOwnerStats()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(raw)
 }

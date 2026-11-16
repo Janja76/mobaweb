@@ -5,7 +5,7 @@ import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"
-VER = "1001"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1002"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -298,7 +298,7 @@ C["terms"] = {
 # Who runs the service. Fill in before relying on this page: name (or company), address, contact.
 OPERATOR_SR = ""   # e.g. "Petar Petrović PR, Ulica 1, 31210 Požega, podrska@mobaweb.rs"
 OPERATOR_EN = ""
-UPDATED_SR, UPDATED_EN = "15. novembar 2026.", "15 November 2026"
+UPDATED_SR, UPDATED_EN = "16. novembar 2026.", "16 November 2026"
 C["priv"] = {
  "sr": ("Politika privatnosti", "Koje podatke mobaweb.rs prikuplja, zašto, koliko ih čuva i koja su tvoja prava.",
   phero("Politika privatnosti", "Koje podatke prikupljamo, zašto, koliko ih čuvamo i koja su tvoja prava. Poslednja izmena: " + UPDATED_SR) + f'''<section class="s"><div class="wrap doc"><div class="prose">
@@ -306,11 +306,11 @@ C["priv"] = {
 <p>Ova politika važi za sajt mobaweb.rs, za program Moba i za kapiju preko koje se sajtovi korisnika prikazuju na adresama oblika ime.mobaweb.rs.</p>
 <h2>Ukratko</h2><ul><li>Sajt ne koristi kolačiće, alate za praćenje ni oglase.</li><li>Ne prodajemo i ne ustupamo podatke drugima.</li><li>Brojimo posete, ali ne beležimo ko je posetilac.</li><li>Poruke sa formi na sajtovima korisnika su šifrovane i mi ne možemo da ih pročitamo.</li></ul>
 <h2>Ako samo posećuješ sajt</h2><p>Kad otvoriš mobaweb.rs ili sajt nekog korisnika, server vidi tvoju IP adresu, jer bez nje stranica ne može da ti se pošalje. Adresu ne upisujemo u evidenciju poseta. Privremeno je koristimo u radnoj memoriji servera da ograničimo broj poruka sa jedne adrese i tako zaustavimo zloupotrebu.</p>
-<p>Za svaki sajt brojimo koliko je stranica prikazano po danu. Uz broj se ne čuva nikakav podatak o posetiocu. Dnevne brojeve čuvamo 90 dana, a ukupan zbir trajno.</p>
+<p>Za svaki sajt brojimo koliko je stranica prikazano po danu, koje su stranice otvarane, koje tražene adrese ne postoje i koliko je podataka preneto. Ako je posetilac došao preko linka sa drugog sajta, pamti se samo domen tog sajta (npr. google.com), ne cela adresa. Uz brojeve se ne čuva nikakav podatak o posetiocu: ni IP adresa, ni kolačić, ni oznaka uređaja. Ove brojeve vidi samo vlasnik sajta, u svom programu. Dnevne brojeve čuvamo 90 dana, a ukupan zbir trajno.</p>
 <p>Fontovi i skripte se učitavaju sa našeg servera, bez spoljnih servisa.</p>
 <h2>Ako nam pišeš preko forme</h2><p>Čuvamo ono što upišeš (ime, mejl ili telefon, željeno ime sajta, poruku), vreme slanja, jezik stranice i IP adresu sa koje je poruka poslata. Podatke koristimo da ti odgovorimo i da obradimo zahtev za pristup. Osnov je tvoj zahtev, odnosno preduzimanje radnji pre zaključenja ugovora.</p><p>Poruke brišemo kad zahtev rešimo, a najkasnije posle 12 meseci.</p>
 <h2>Ako koristiš Mobu</h2><p>Program ne traži registraciju ni lozinku. Na kapiji se o tvom nalogu čuva:</p>
-<ul><li>javni ključ i oznaka sajta, koje program sam napravi,</li><li>ime sajta koje izabereš,</li><li>stanje naloga, rok važenja, dozvoljena veličina i napomena operatera,</li><li>datum otvaranja naloga i IP adresa sa koje je otvoren, radi ograničenja broja probnih naloga,</li><li>grad, samo ako ga sam izabereš za mapu mreže,</li><li>sadržaj sajta koji objaviš, koji je po svojoj nameni javan.</li></ul>
+<ul><li>javni ključ i oznaka sajta, koje program sam napravi,</li><li>ime sajta koje izabereš,</li><li>stanje naloga, rok važenja, dozvoljena veličina i napomena operatera,</li><li>datum otvaranja naloga i IP adresa sa koje je otvoren, radi ograničenja broja probnih naloga,</li><li>grad, samo ako ga sam izabereš za mapu mreže; vlasnik sajta čiju kopiju čuvaš vidi samo taj grad, ne i tvoj sajt,</li><li>sadržaj sajta koji objaviš, koji je po svojoj nameni javan.</li></ul>
 <p>Dok je program povezan, kapija vidi i tvoju trenutnu IP adresu, ali je ne čuva. Privatni ključ, tvoji fajlovi, podaci u kolekcijama i poruke ostaju na tvom računaru.</p>
 <p>Ovi podaci su potrebni da bi usluga radila. Čuvamo ih dok nalog postoji. Kad se nalog obriše, brišu se i ime, kopija sajta i poruke na čekanju. Ostaje samo oznaka ključa i datum, da isti ključ ne bi ponovo dobio probni period.</p>
 <h2>Komšije</h2><p>Ako u programu ostaviš uključeno čuvanje kopija, tvoj računar čuva javne stranice tuđih sajtova, a drugi računari čuvaju tvoje. Komšije ne dobijaju tvoje poruke, privatne kolekcije ni podatke o tebi. Čuvanje možeš da isključiš u programu.</p>
@@ -327,11 +327,11 @@ C["priv"] = {
 <p>This policy covers the mobaweb.rs website, the Moba program and the gateway that shows users' sites at addresses of the form name.mobaweb.rs.</p>
 <h2>In short</h2><ul><li>The site uses no cookies, tracking tools or ads.</li><li>We do not sell or hand over data to others.</li><li>We count visits but do not record who the visitor is.</li><li>Messages from forms on users' sites are encrypted and we cannot read them.</li></ul>
 <h2>If you only visit a site</h2><p>When you open mobaweb.rs or a user's site, the server sees your IP address, because a page cannot be sent to you without it. We do not write the address into any record of visits. We use it briefly in the server's working memory to limit the number of messages from one address and so stop abuse.</p>
-<p>For each site we count how many pages were shown per day. No information about the visitor is stored with the number. Daily numbers are kept for 90 days and the overall total permanently.</p>
+<p>For each site we count how many pages were shown per day, which pages were opened, which requested addresses do not exist and how much data was transferred. If the visitor came through a link on another site, only that site's domain is kept (e.g. google.com), never the full address. Nothing about the visitor is stored with the numbers: no IP address, no cookie, no device identifier. Only the site's owner sees these numbers, in their own program. Daily numbers are kept for 90 days and the overall total permanently.</p>
 <p>Fonts and scripts are loaded from our own server, with no outside services.</p>
 <h2>If you write to us through the form</h2><p>We keep what you enter (name, email or phone, wanted site name, message), the time of sending, the page language and the IP address the message was sent from. We use it to reply and to handle a request for access. The basis is your request, that is, taking steps before entering into a contract.</p><p>We delete messages once the request is dealt with, and after 12 months at the latest.</p>
 <h2>If you use Moba</h2><p>The program asks for no registration and no password. The gateway keeps the following about your account:</p>
-<ul><li>the public key and site ID, which the program creates by itself,</li><li>the site name you choose,</li><li>the account status, expiry date, allowed size and the operator's note,</li><li>the date the account was opened and the IP address it was opened from, to limit the number of trial accounts,</li><li>the city, only if you choose one for the network map,</li><li>the content of the site you publish, which is public by its purpose.</li></ul>
+<ul><li>the public key and site ID, which the program creates by itself,</li><li>the site name you choose,</li><li>the account status, expiry date, allowed size and the operator's note,</li><li>the date the account was opened and the IP address it was opened from, to limit the number of trial accounts,</li><li>the city, only if you choose one for the network map; the owner of a site you keep a copy of sees only that city, not your site,</li><li>the content of the site you publish, which is public by its purpose.</li></ul>
 <p>While the program is connected the gateway also sees your current IP address but does not store it. The private key, your files, the data in your collections and your messages stay on your computer.</p>
 <p>This data is needed for the service to work. We keep it while the account exists. When an account is deleted, the name, the copy of the site and any waiting messages are deleted too. Only the key's ID and a date remain, so that the same key does not get another trial.</p>
 <h2>Neighbours</h2><p>If you leave copy-keeping switched on in the program, your computer keeps the public pages of other people's sites and other computers keep yours. Neighbours do not receive your messages, private collections or any data about you. You can switch this off in the program.</p>

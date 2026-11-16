@@ -651,6 +651,15 @@ func (n *Node) handleTunnelRequest(fc *frameConn, id uint32, p []byte) {
 		n.store.ServeSite(rec, req, site, req.URL.Path)
 	}
 	res := rec.Result()
+	if req != nil {
+		site := req.Header.Get("X-Moba-Site")
+		if site == "" {
+			site = n.id.SiteID()
+		}
+		if st := n.store.Get(site); st != nil {
+			res.Header.Set("X-Moba-Version", strconv.FormatInt(st.Manifest.Version, 10)) // lets the gateway tell an old copy from a wrong one
+		}
+	}
 	res.ContentLength = int64(rec.Body.Len())
 	res.Header.Del("Transfer-Encoding")
 	var buf bytes.Buffer

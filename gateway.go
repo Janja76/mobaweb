@@ -45,6 +45,7 @@ type Gateway struct {
 	sec          *AdminSec
 	started      time.Time
 	stats        *Stats
+	ownerStats   *OwnerStats
 	totals       *Totals
 	contacts     *Contacts
 	contactLimit *rateLimiter
@@ -105,6 +106,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.sec = openAdminSec(cfg.dataDir)
 	g.started = time.Now()
 	g.stats = openStats(cfg.dataDir)
+	g.ownerStats = openOwnerStats(cfg.dataDir)
 	g.totals = openTotals(cfg.dataDir, g.stats)
 	g.contacts = openContacts(cfg.dataDir)
 	g.notify = openNotifier(cfg.dataDir)
@@ -201,6 +203,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/owner/stats" && r.Method == http.MethodPost:
+		g.handleOwnerStats(w, r)
 	case p == "/_moba/api/unpublish" && r.Method == http.MethodPost:
 		g.handleUnpublish(w, r)
 	case p == "/_moba/api/removed":
@@ -347,6 +351,7 @@ func (g *Gateway) handshake(fc *frameConn, remote string) (*session, error) {
 			s.replicas[r] = true
 		}
 	}
+	g.ownerStats.Seen(s.site, h.Replicas)
 	wb, _ := json.Marshal(Welcome{Site: s.site, URL: g.siteURL(s.site)})
 	return s, fc.write(fWelcome, 0, wb)
 }
@@ -397,6 +402,7 @@ func (g *Gateway) readLoop(s *session) {
 				if a.HasCity {
 					g.totals.SetCity(s.site, a.City)
 				}
+				g.ownerStats.Seen(s.site, a.Replicas)
 				s.mu.Lock()
 				s.replicas = map[string]bool{}
 				for _, r := range a.Replicas {
@@ -468,7 +474,7 @@ func (s *session) roundTrip(r *http.Request, body []byte, site, urlPath string, 
 
 func hopHeader(k string) bool {
 	switch http.CanonicalHeaderKey(k) {
-	case "Connection", "Keep-Alive", "Proxy-Connection", "Transfer-Encoding", "Upgrade", "Te", "Trailer", "X-Moba-Site":
+	case "Connection", "Keep-Alive", "Proxy-Connection", "Transfer-Encoding", "Upgrade", "Te", "Trailer", "X-Moba-Site", "X-Moba-Version":
 		return true
 	}
 	return false
@@ -489,9 +495,19 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		writeUnpublished(w)
 		return
 	}
-	if r.Method == http.MethodGet && isPage(urlPath) && !isBot(r.UserAgent()) && g.store.Get(site) != nil {
+	bot := isBot(r.UserAgent())
+	if r.Method == http.MethodGet && isPage(urlPath) && !bot && g.store.Get(site) != nil {
 		g.stats.Hit(site)
 		g.totals.View()
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		cw := &countingWriter{ResponseWriter: w}
+		w = cw
+		defer func() {
+			if g.store.Get(site) != nil {
+				g.ownerStats.Record(site, urlPath, cw.status, cw.n, isPage(urlPath), bot, refHost(r.Referer(), r.Host))
+			}
+		}()
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
 	if err != nil {

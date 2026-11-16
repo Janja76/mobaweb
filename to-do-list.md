@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.6**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.7**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -32,7 +32,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.6 [MJ]
+## 4. Posle nadogradnje na 0.10.7 [MJ]
 
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
 - [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
@@ -52,8 +52,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - [ ] **Slanje samo izmenjenih fajlova** pri objavi (automatska objava radi od 0.10.6, ali šalje ceo sajt). Traži izmenu protokola. *Težina: srednja.*
 - [ ] **Privremeni link za pregled preko kapije** (da se pošalje klijentu pre objave). Lokalni pregled je urađen u 0.10.5. *Težina: srednja.*
-- [ ] **Statistika za vlasnika sajta u Mobi.** Posete po danima, najčitanije stranice, greške 404, preneti podaci. Bez kolačića i bez podataka o posetiocu; nadovezuje se na brojanje koje kapija već radi. Uz ovo dopuniti politiku privatnosti. *Težina: srednja.*
-- [ ] **Mreža kopija (Mesh Guardian), prvi deo.** Vlasnik u Mobi vidi koliko komšija čuva njegov sajt, koliko ih je sada na mreži i da li su kopije ispravne (kapija to već proverava pri svakom prikazu). Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
+- [ ] **Mreža kopija (Mesh Guardian), drugi deo.** Prvi deo (pregled kopija u kartici Statistika) urađen je u 0.10.7. Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
 - [ ] **Sopstveni domen** (`www.mojafirma.rs` umesto poddomena). Vlasnik doda zapis u DNS, kapija proveri vlasništvo, Caddy sam izda sertifikat. Najveći potencijal zarade. *Težina: srednja, uz izmenu Caddy podešavanja.*
 - [ ] **Privatni sajtovi.** Pristup lozinkom ili linkom koji ističe (npr. 7 dana). Takvi sajtovi se ne repliciraju kod komšija, da tamo ne bi stajali nešifrovani; služe ih samo vlasnikov računar i kapija. *Težina: srednja.*
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
@@ -87,6 +86,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.7** Kartica Statistika u Mobi: posete po danima, najčitanije stranice, odakle dolaze (samo domen), adrese koje ne postoje (404), preneti podaci; bez podataka o posetiocu, vidi samo vlasnik · kopije kod komšija: koliko ih ima, ko je na mreži, da li je kopija ispravna (kapija proverava na zahtev) · dopunjena politika privatnosti (16. 11. 2026) · ispravka: u srpskom režimu delovi provere sajta i istorije su se prikazivali na engleskom.
 - **0.10.6** Dugme „Ukloni sajt sa mreže“ u crvenom · automatsko objavljivanje (5 s, 15 s ili 1 min posle izmene u folderu; sa greškama u proveri ne objavljuje) · komandna linija: `moba status`, `check`, `publish` (sa proverom, preko Mobe koja radi), `history`, `rollback`, uputstvo za objavu posle Git commit-a.
 - **GitHub (15. 11. 2026)** Privatni repozitorijum `Janja76/mobaweb` sa istorijom svih verzija od 0.8.1 (bez primera cvećare); uz svaku novu verziju ide commit.
 - **0.10.5** Provera sajta pre objave (linkovi, slike, velika i mala slova, putanje sa računara, http://, tajni ključevi uključujući Supabase service_role, javni .sql/.bak fajlovi, naslov i opis, velike slike), uz pitanje „Objavi ipak“ kad ima problema · lokalni pregled sajta pre objave · istorija poslednjih 20 objava sa spiskom izmena, pregledom i vraćanjem stare verzije.

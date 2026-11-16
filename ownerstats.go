@@ -1,0 +1,470 @@
+package main
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Statistics for the site owner, and the state of the copies kept by
+// neighbours. Only counts: no IP addresses, no cookies, nothing about a
+// visitor. Of the page a visitor came from only the domain is kept
+// (google.com), never the full address. Kept 90 days; only the owner can
+// read them (a request signed with the site key).
+
+const (
+	ownerStatsDays = 90
+	ownerStatsKeys = 300 // distinct pages / referrers / missing pages per site per day
+	otherKey       = "…"
+)
+
+type siteDay struct {
+	Views int            `json:"v,omitempty"`
+	NF    int            `json:"nf,omitempty"` // page requests answered 404
+	Bytes int64          `json:"b,omitempty"`
+	Pages map[string]int `json:"p,omitempty"`
+	Miss  map[string]int `json:"m,omitempty"`
+	Refs  map[string]int `json:"r,omitempty"`
+}
+
+type OwnerStats struct {
+	mu    sync.Mutex
+	path  string
+	data  map[string]map[string]*siteDay // site → day → counts
+	seen  map[string]map[string]int64    // site → neighbour holding a copy → last seen (unix)
+	dirty bool
+}
+
+type ownerStatsFile struct {
+	Data map[string]map[string]*siteDay `json:"data"`
+	Seen map[string]map[string]int64    `json:"seen"`
+}
+
+func openOwnerStats(dataDir string) *OwnerStats {
+	s := &OwnerStats{path: filepath.Join(dataDir, "owner-stats.json"),
+		data: map[string]map[string]*siteDay{}, seen: map[string]map[string]int64{}}
+	if b, err := os.ReadFile(s.path); err == nil {
+		var f ownerStatsFile
+		if json.Unmarshal(b, &f) == nil {
+			if f.Data != nil {
+				s.data = f.Data
+			}
+			if f.Seen != nil {
+				s.seen = f.Seen
+			}
+		}
+	}
+	go func() {
+		for range time.Tick(time.Minute) {
+			s.save()
+		}
+	}()
+	return s
+}
+
+func (s *OwnerStats) save() {
+	s.mu.Lock()
+	if !s.dirty {
+		s.mu.Unlock()
+		return
+	}
+	cut := time.Now().AddDate(0, 0, -ownerStatsDays).Format("2006-01-02")
+	old := time.Now().AddDate(0, 0, -30).Unix()
+	for site, days := range s.data {
+		for d := range days {
+			if d < cut {
+				delete(days, d)
+			}
+		}
+		if len(days) == 0 {
+			delete(s.data, site)
+		}
+	}
+	for site, m := range s.seen {
+		for h, t := range m {
+			if t < old {
+				delete(m, h)
+			}
+		}
+		if len(m) == 0 {
+			delete(s.seen, site)
+		}
+	}
+	b, _ := json.Marshal(ownerStatsFile{s.data, s.seen})
+	s.dirty = false
+	s.mu.Unlock()
+	tmp := s.path + ".tmp"
+	if os.WriteFile(tmp, b, 0o600) == nil {
+		os.Rename(tmp, s.path)
+	}
+}
+
+func bump(m map[string]int, k string) map[string]int {
+	if m == nil {
+		m = map[string]int{}
+	}
+	if _, ok := m[k]; !ok && len(m) >= ownerStatsKeys {
+		k = otherKey
+	}
+	m[k]++
+	return m
+}
+
+// Record one answered request of a site.
+func (s *OwnerStats) Record(site, urlPath string, status int, n int64, page, bot bool, ref string) {
+	day := time.Now().Format("2006-01-02")
+	p := "/" + strings.TrimPrefix(urlPath, "/")
+	if len(p) > 200 {
+		p = p[:200]
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	days := s.data[site]
+	if days == nil {
+		days = map[string]*siteDay{}
+		s.data[site] = days
+	}
+	d := days[day]
+	if d == nil {
+		d = &siteDay{}
+		days[day] = d
+	}
+	d.Bytes += n
+	if page && !bot {
+		switch {
+		case status == http.StatusOK || status == http.StatusNotModified:
+			d.Views++
+			d.Pages = bump(d.Pages, p)
+			if ref != "" {
+				d.Refs = bump(d.Refs, ref)
+			}
+		case status == http.StatusNotFound:
+			d.NF++
+			d.Miss = bump(d.Miss, p)
+		}
+	}
+	s.dirty = true
+}
+
+func (s *OwnerStats) Forget(site string) {
+	s.mu.Lock()
+	delete(s.data, site)
+	delete(s.seen, site)
+	s.dirty = true
+	s.mu.Unlock()
+}
+
+// Seen: a neighbour announced it keeps a copy of these sites.
+func (s *OwnerStats) Seen(holder string, sites []string) {
+	now := time.Now().Unix()
+	s.mu.Lock()
+	for _, site := range sites {
+		m := s.seen[site]
+		if m == nil {
+			m = map[string]int64{}
+			s.seen[site] = m
+		}
+		if len(m) < 200 || m[holder] != 0 {
+			m[holder] = now
+		}
+	}
+	s.dirty = true
+	s.mu.Unlock()
+}
+
+// refHost: the domain of the page the visitor came from; "" for the site
+// itself, for direct visits and for anything that is not a web address.
+func refHost(referer, ownHost string) string {
+	if referer == "" {
+		return ""
+	}
+	u, err := url.Parse(referer)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return ""
+	}
+	h := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	own := strings.TrimPrefix(strings.ToLower(hostOnly(ownHost)), "www.")
+	if h == own {
+		return ""
+	}
+	if len(h) > 80 {
+		h = h[:80]
+	}
+	return h
+}
+
+func hostOnly(h string) string {
+	if i := strings.LastIndexByte(h, ':'); i > 0 && !strings.Contains(h[i:], "]") {
+		return h[:i]
+	}
+	return h
+}
+
+// countingWriter remembers the status and how many bytes went out.
+type countingWriter struct {
+	http.ResponseWriter
+	status int
+	n      int64
+}
+
+func (c *countingWriter) WriteHeader(code int) {
+	if c.status == 0 {
+		c.status = code
+	}
+	c.ResponseWriter.WriteHeader(code)
+}
+
+func (c *countingWriter) Write(b []byte) (int, error) {
+	if c.status == 0 {
+		c.status = http.StatusOK
+	}
+	k, err := c.ResponseWriter.Write(b)
+	c.n += int64(k)
+	return k, err
+}
+
+func (c *countingWriter) Flush() {
+	if f, ok := c.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+// ---------- the owner's request ----------
+
+type OwnerReq struct {
+	PubKey string `json:"pubkey"`
+	Time   int64  `json:"time"`
+	Sig    string `json:"sig"`
+}
+
+func ownerSigningBytes(what, site string, t int64) []byte {
+	return []byte(fmt.Sprintf("moba-owner-%s-v1\n%s\n%d", what, site, t))
+}
+
+func signOwnerReq(id *Identity, what string) OwnerReq {
+	t := time.Now().Unix()
+	return OwnerReq{PubKey: id.PubB64(), Time: t,
+		Sig: base64.StdEncoding.EncodeToString(ed25519.Sign(id.Priv, ownerSigningBytes(what, id.SiteID(), t)))}
+}
+
+// verifyOwner returns the site of a valid owner request, or writes the error.
+func verifyOwner(w http.ResponseWriter, r *http.Request, what string) (string, bool) {
+	var req OwnerReq
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return "", false
+	}
+	pub, err := decodePub(req.PubKey)
+	if err != nil {
+		http.Error(w, "loš ključ", http.StatusBadRequest)
+		return "", false
+	}
+	site := siteIDFromPub(pub)
+	sig, err := base64.StdEncoding.DecodeString(req.Sig)
+	if err != nil || !ed25519.Verify(pub, ownerSigningBytes(what, site, req.Time), sig) {
+		http.Error(w, "potpis nije ispravan", http.StatusForbidden)
+		return "", false
+	}
+	if d := time.Now().Unix() - req.Time; d > 600 || d < -600 {
+		http.Error(w, "zahtev je zastareo (proveri sat na računaru)", http.StatusBadRequest)
+		return "", false
+	}
+	return site, true
+}
+
+type kv struct {
+	K string `json:"k"`
+	N int    `json:"n"`
+}
+
+type StatDay struct {
+	Day   string `json:"day"`
+	Views int    `json:"views"`
+	NF    int    `json:"nf"`
+	Bytes int64  `json:"bytes"`
+}
+
+type CopyState struct {
+	City   string `json:"city,omitempty"`
+	Online bool   `json:"online"`
+	State  string `json:"state"` // ok / old / bad / noanswer / offline
+	Seen   int64  `json:"seen"`  // last time the neighbour was connected (unix)
+}
+
+type OwnerReport struct {
+	Days    []StatDay   `json:"days"`
+	Pages   []kv        `json:"pages"`
+	Refs    []kv        `json:"refs"`
+	Missing []kv        `json:"missing"`
+	Copies  []CopyState `json:"copies"`
+	Version int64       `json:"version"` // the version the gateway accepted
+	Since   string      `json:"since"`   // first day with data
+}
+
+func topN(m map[string]int, n int) []kv {
+	out := make([]kv, 0, len(m))
+	for k, v := range m {
+		out = append(out, kv{k, v})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].N != out[j].N {
+			return out[i].N > out[j].N
+		}
+		return out[i].K < out[j].K
+	})
+	if len(out) > n {
+		out = out[:n]
+	}
+	return out
+}
+
+func (s *OwnerStats) Report(site string, days int) *OwnerReport {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rep := &OwnerReport{Days: []StatDay{}}
+	pages, refs, miss := map[string]int{}, map[string]int{}, map[string]int{}
+	now := time.Now()
+	for i := days - 1; i >= 0; i-- {
+		day := now.AddDate(0, 0, -i).Format("2006-01-02")
+		sd := StatDay{Day: day}
+		if d := s.data[site][day]; d != nil {
+			sd.Views, sd.NF, sd.Bytes = d.Views, d.NF, d.Bytes
+			for k, v := range d.Pages {
+				pages[k] += v
+			}
+			for k, v := range d.Refs {
+				refs[k] += v
+			}
+			for k, v := range d.Miss {
+				miss[k] += v
+			}
+		}
+		rep.Days = append(rep.Days, sd)
+	}
+	for d := range s.data[site] {
+		if rep.Since == "" || d < rep.Since {
+			rep.Since = d
+		}
+	}
+	rep.Pages, rep.Refs, rep.Missing = topN(pages, 15), topN(refs, 10), topN(miss, 15)
+	return rep
+}
+
+func (g *Gateway) handleOwnerStats(w http.ResponseWriter, r *http.Request) {
+	site, ok := verifyOwner(w, r, "stats")
+	if !ok {
+		return
+	}
+	rep := g.ownerStats.Report(site, 30)
+	if st := g.store.Get(site); st != nil {
+		rep.Version = st.Manifest.Version
+	}
+	rep.Copies = g.checkCopies(site)
+	writeJSON(w, rep)
+}
+
+// checkCopies asks every connected neighbour that keeps the site for one file
+// and compares it with the accepted version. Neighbours seen in the last 30
+// days but not connected now are listed as offline. Neighbours are shown only
+// by the city they chose to show on the map, never by their site.
+func (g *Gateway) checkCopies(site string) []CopyState {
+	cached := g.store.Get(site)
+	g.mu.RLock()
+	owner := g.owners[site]
+	var holders []*session
+	for s := range g.sessions {
+		if s != owner && s.hasReplica(site) {
+			holders = append(holders, s)
+		}
+	}
+	g.mu.RUnlock()
+	online := map[string]bool{}
+	for _, h := range holders {
+		online[h.site] = true
+	}
+	// the file to ask for: index.html, or the smallest file of the version
+	rel := ""
+	if cached != nil {
+		if _, ok := cached.Manifest.Files["index.html"]; ok && cached.Manifest.Files["index.html"].Size <= bigFile {
+			rel = "index.html"
+		} else {
+			var best int64 = -1
+			for p, f := range cached.Manifest.Files {
+				if f.Size <= bigFile && (best < 0 || f.Size < best) {
+					rel, best = p, f.Size
+				}
+			}
+		}
+	}
+	if len(holders) > 20 {
+		holders = shuffle(holders)[:20]
+	}
+	out := make([]CopyState, len(holders))
+	var wg sync.WaitGroup
+	for i, h := range holders {
+		out[i] = CopyState{City: g.totals.CityName(h.site), Online: true, State: "noanswer", Seen: time.Now().Unix()}
+		if rel == "" {
+			continue
+		}
+		wg.Add(1)
+		go func(i int, h *session) {
+			defer wg.Done()
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://moba/"+rel, nil)
+			resp, err := h.roundTrip(req, nil, site, "/"+rel, true)
+			if err != nil {
+				return
+			}
+			defer resp.Body.Close()
+			ver, _ := strconv.ParseInt(resp.Header.Get("X-Moba-Version"), 10, 64)
+			if resp.StatusCode != http.StatusOK || (ver != 0 && ver < cached.Manifest.Version) {
+				out[i].State = "old" // will be refreshed: the neighbour downloads the new version by itself
+				return
+			}
+			b, err := io.ReadAll(io.LimitReader(resp.Body, cached.Manifest.Files[rel].Size+1))
+			if err != nil {
+				return
+			}
+			sum := sha256.Sum256(b)
+			if hex.EncodeToString(sum[:]) == cached.Manifest.Files[rel].SHA256 {
+				out[i].State = "ok"
+			} else if ver == 0 {
+				out[i].State = "old" // an older Moba that does not say its version: most likely an old copy
+			} else {
+				out[i].State = "bad"
+				log.Printf("UPOZORENJE: kopija sajta %s kod komšije %s se ne poklapa (%s)", site, h.site, rel)
+			}
+		}(i, h)
+	}
+	wg.Wait()
+	g.ownerStats.mu.Lock()
+	for holder, t := range g.ownerStats.seen[site] {
+		if !online[holder] && holder != site {
+			out = append(out, CopyState{City: g.totals.CityName(holder), State: "offline", Seen: t})
+		}
+	}
+	g.ownerStats.mu.Unlock()
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Online != out[j].Online {
+			return out[i].Online
+		}
+		return out[i].Seen > out[j].Seen
+	})
+	return out
+}
