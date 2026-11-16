@@ -121,6 +121,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("slike se smanjuju pri objavi, okrenute kako treba, original netaknut", t.imageOpt)
 	t.step("stranica sa rokom važenja nestaje u zadato vreme", t.pageExpiry)
 	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
+	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
@@ -1577,14 +1578,7 @@ func (t *selfTest) imageOpt() error {
 		return err
 	}
 	defer os.RemoveAll(filepath.Dir(p))
-	t.owner.mu.Lock()
-	t.owner.settings.OptimizeImages = true
-	t.owner.mu.Unlock()
-	defer func() {
-		t.owner.mu.Lock()
-		t.owner.settings.OptimizeImages = false
-		t.owner.mu.Unlock()
-	}()
+	// On by default: a fresh Moba optimizes without any setting.
 	if _, err := t.owner.Publish(t.siteDir()); err != nil {
 		return err
 	}
@@ -1612,6 +1606,25 @@ func (t *selfTest) imageOpt() error {
 	if b, _ := os.ReadFile(p); !bytes.Equal(b, photo) {
 		return errors.New("original u folderu je izmenjen")
 	}
+	// Turned off by the owner: the original goes out unchanged.
+	t.owner.mu.Lock()
+	t.owner.settings.NoOptimizeImages = true
+	t.owner.mu.Unlock()
+	defer func() {
+		t.owner.mu.Lock()
+		t.owner.settings.NoOptimizeImages = false
+		t.owner.mu.Unlock()
+	}()
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	a, err = t.page(t.site(), "/slike/foto.jpg")
+	if err := expect(a, err, 200, ""); err != nil {
+		return err
+	}
+	if a.body != string(photo) {
+		return errors.New("optimizacija je isključena, a slika je ipak izmenjena")
+	}
 	return nil
 }
 
@@ -1624,6 +1637,20 @@ func (t *selfTest) pageExpiry() error {
 	})
 	defer os.Remove(filepath.Join(t.siteDir(), "akcija.html"))
 	defer os.Remove(filepath.Join(t.siteDir(), "nova.html"))
+	// The check before publishing warns about the page that already expired, not the other one.
+	rep, err := checkSite(t.siteDir())
+	if err != nil {
+		return err
+	}
+	warned := map[string]bool{}
+	for _, i := range rep.Issues {
+		if strings.Contains(i.Msg, "moba-expires") {
+			warned[i.File] = true
+		}
+	}
+	if !warned["akcija.html"] || warned["nova.html"] {
+		return fmt.Errorf("provera sajta i rok važenja stranica: %v", warned)
+	}
 	if _, err := t.owner.Publish(t.siteDir()); err != nil {
 		return err
 	}
@@ -1704,6 +1731,9 @@ func (t *selfTest) siteExpiry() error {
 	if !un || ex != 0 {
 		return errors.New("Moba nije zabeležila da je sajt uklonjen")
 	}
+	if t.g.copyGoals.Get(t.site()) != 0 {
+		return errors.New("uklonjen sajt je zadržao cilj za broj kopija")
+	}
 	if _, err := t.owner.Publish(t.siteDir()); err != nil {
 		return err
 	}
@@ -1711,4 +1741,129 @@ func (t *selfTest) siteExpiry() error {
 		a, err := t.page(t.site(), "/")
 		return err == nil && a.code == 200 && strings.Contains(a.body, "VERZIJA")
 	})
+}
+
+func (t *selfTest) copyGoal() error {
+	holders := func(site string) (int, int) {
+		for _, e := range t.g.catalog() {
+			if e.Site == site {
+				return e.Holders, e.Want
+			}
+		}
+		return -1, 0
+	}
+	// Another site, X, placed straight into the gateway (no new trial account).
+	idX, err := loadOrCreateIdentity(filepath.Join(t.root, "sajt-x"))
+	if err != nil {
+		return err
+	}
+	dirX := filepath.Join(t.root, "sajt-x-fajlovi")
+	writeFiles(dirX, map[string]string{"index.html": "<title>X</title><p>SAJT-X</p>"})
+	rawX, _, err := buildBundle(idX, "", dirX, 50<<20, nil, nil, nil)
+	if err != nil {
+		return err
+	}
+	x := idX.SiteID()
+	if _, err := t.g.store.Put(rawX); err != nil {
+		return err
+	}
+	defer t.g.store.Remove(x)
+	if t.neigh == nil {
+		return errors.New("nema komšije iz ranijeg koraka")
+	}
+	t.neigh.replicateOnce()
+	// A second neighbour with room for one copy only, holding X.
+	n2, err := newTestNode(filepath.Join(t.root, "komsija-2"), t.gwURL, true)
+	if err != nil {
+		return err
+	}
+	if err := until(15*time.Second, "povezivanje druge komšije", n2.isConnected); err != nil {
+		return err
+	}
+	n2.mu.Lock()
+	n2.settings.ReplicaMax = 1
+	n2.mu.Unlock()
+	n2.replMu.Lock() // a copy taken on connecting is replaced by X
+	for _, s := range n2.replicaList() {
+		n2.store.Remove(s)
+	}
+	_, err = n2.store.Put(rawX)
+	n2.replMu.Unlock()
+	if err != nil {
+		return err
+	}
+	n2.announce()
+	n2has := func(site string) bool {
+		t.g.mu.RLock()
+		defer t.g.mu.RUnlock()
+		for s := range t.g.sessions {
+			if s.site == n2.id.SiteID() && s.hasReplica(site) {
+				return true
+			}
+		}
+		return false
+	}
+	if err := until(10*time.Second, "kapija vidi kopije druge komšije", func() bool { return n2has(x) && !n2has(t.site()) }); err != nil {
+		return err
+	}
+	base, _ := holders(t.site())
+	if base < 1 || base >= 3 {
+		return fmt.Errorf("sajt vlasnika čuva %d komšija, a za ovaj korak treba 1 ili 2", base)
+	}
+	// Without a goal a full neighbour keeps what it has.
+	n2.replicateOnce()
+	if n2.store.Get(t.site()) != nil || n2.store.Get(x) == nil {
+		return errors.New("puna komšija je zamenila kopiju iako vlasnik nije tražio više kopija")
+	}
+	if err := t.owner.SetCopyGoal(9); err == nil {
+		return errors.New("prihvaćen cilj od 9 kopija")
+	}
+	if err := t.owner.SetCopyGoal(3); err != nil {
+		return err
+	}
+	cat := t.g.catalog()
+	if len(cat) == 0 || cat[0].Site != t.site() || cat[0].Want != 3 {
+		return fmt.Errorf("sajt kome fale kopije nije prvi u katalogu: %+v", cat)
+	}
+	raw, err := t.owner.fetchOwnerStats()
+	if err != nil {
+		return err
+	}
+	var r OwnerReport
+	if json.Unmarshal(raw, &r) != nil || r.Want != 3 {
+		return errors.New("statistika za vlasnika ne pokazuje cilj za broj kopija")
+	}
+	// X also asks for 2 copies and has exactly 2: no copy of X may be given away.
+	t.g.copyGoals.Set(x, 2)
+	n2.replicateOnce()
+	if n2.store.Get(x) == nil {
+		return errors.New("puna komšija je dala kopiju sajta koji ima tačno onoliko kopija koliko traži")
+	}
+	t.g.copyGoals.Set(x, 0)
+	// The catalog order itself: the site below its goal comes before a site with fewer copies.
+	order := []CatalogEntry{{Site: "a", Holders: 0}, {Site: "b", Holders: 2, Want: 5}}
+	sortCatalog(order)
+	if order[0].Site != "b" {
+		return errors.New("katalog ne stavlja na prvo mesto sajt kome fale kopije")
+	}
+	// Now the full neighbour drops X (two copies, needs one) and keeps the owner's site.
+	n2.replicateOnce()
+	if n2.store.Get(t.site()) == nil || n2.store.Get(x) != nil {
+		return errors.New("puna komšija nije napravila mesto sajtu kome fale kopije")
+	}
+	if err := until(10*time.Second, "kapija vidi novu kopiju", func() bool {
+		a, _ := holders(t.site())
+		b, _ := holders(x)
+		return a == base+1 && b == 1
+	}); err != nil {
+		a, _ := holders(t.site())
+		b, _ := holders(x)
+		return fmt.Errorf("%v (kopije vlasnikovog sajta %d, a treba %d; sajta X %d, a treba 1)", err, a, base+1, b)
+	}
+	// Stable: X now has only the copy it needs, so nothing more moves.
+	n2.replicateOnce()
+	if n2.store.Get(t.site()) == nil || n2.store.Get(x) != nil {
+		return errors.New("kopije se premeštaju u krug")
+	}
+	return nil
 }

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.13
+# 🤝 Moba 0.10.14
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -184,10 +184,18 @@ Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje 
 
 ## Isticanje, link za ulaz i slike
 
-- **Stranica koja ističe:** u `<head>` stranice `<meta name="moba-expires" content="2026-12-31 18:00">` (prihvata i `2026-12-31T18:00`, `31.12.2026. 18:00`, RFC3339; sam datum znači kraj tog dana, po vremenu računara vlasnika). Vreme ulazi u potpisani manifest, pa ga komšije ne mogu promeniti. Posle tog trenutka kapija za tu stranicu vraća 410 „Stranica više nije dostupna“, i kad je vlasnik ugašen.
+- **Stranica koja ističe:** u `<head>` stranice `<meta name="moba-expires" content="2026-12-31 18:00">` (prihvata i `2026-12-31T18:00`, `31.12.2026. 18:00`, RFC3339; sam datum znači kraj tog dana, po vremenu računara vlasnika). Provera sajta upozorava na vreme koje Moba ne razume i na stranicu koja je već istekla. Vreme ulazi u potpisani manifest, pa ga komšije ne mogu promeniti. Posle tog trenutka kapija za tu stranicu vraća 410 „Stranica više nije dostupna“, i kad je vlasnik ugašen.
 - **Zakaži uklanjanje:** ceo sajt se u zadato vreme sam uklanja sa mreže (kao „Ukloni sajt sa mreže“: kapija, komšije, linkovi za ulaz), i kad je računar ugašen. Najmanje minut, najviše godinu dana unapred; potpisan zahtev, može se otkazati. Fajlovi i podaci na računaru ostaju, a sajt se vraća običnom objavom.
 - **Link za ulaz u privatan sajt:** u kartici „Pristup sajtu“ vlasnik pravi link koji važi 1, 7, 30 ili 90 dana (`…/_moba/pristup?k=…`). Ko ga otvori dobija isti kolačić kao posle lozinke, ali vezan za link i najviše do isteka linka. „Poništi sve linkove“ odmah odjavljuje sve koji su ušli preko linkova; lozinka i dalje važi. Uklanjanje sajta poništava i linkove.
-- **Optimizacija slika** (uključuje se u Mobi, kartica „Tvoj sajt“): JPEG i PNG veći od 150 KB se u objavljenoj kopiji smanjuju na najviše 2000 px po dužoj strani i ponovo kompresuju (JPEG kvalitet 82). Fotografija se okreće po EXIF oznaci, a EXIF (i GPS lokacija) se ne objavljuje. Nova verzija se zadržava samo ako je bar 10% manja. Originali u folderu se ne menjaju; rezultat se pamti, pa sledeća objava ne radi isto ponovo.
+- **Optimizacija slika** (uključena sama, od 0.10.14; isključuje se u Mobi, kartica „Tvoj sajt“): JPEG i PNG veći od 150 KB se u objavljenoj kopiji smanjuju na najviše 2000 px po dužoj strani i ponovo kompresuju (JPEG kvalitet 82). Fotografija se okreće po EXIF oznaci, a EXIF (i GPS lokacija) se ne objavljuje. Nova verzija se zadržava samo ako je bar 10% manja. Originali u folderu se ne menjaju; rezultat se pamti, pa sledeća objava ne radi isto ponovo.
+
+## Cilj za broj kopija
+
+U kartici Statistika → „Kopije kod komšija“ vlasnik bira „Najmanje kopija na mreži“ (2–5, ili bez cilja). Zahtev je potpisan ključem sajta; cilj čuva kapija (`copy-goals.json`), a uklanjanje sajta ga briše. Privatan sajt ne može imati cilj.
+
+- Katalog koji komšije čitaju ide redom: prvo sajtovi kojima do cilja fali najviše kopija (sajt bez cilja traži jednu), pa oni sa najmanje kopija.
+- Komšija čije je mesto popunjeno (broj sajtova ili MB) pravi mesto sajtu ispod cilja tako što ispusti kopiju sajta koji i posle toga ima bar svoj cilj i bar dve kopije (onog sa najvećim viškom). Stara kopija se briše tek kad je nova preuzeta i proverena. Kopija uzeta u istom krugu se ne ispušta, pa se kopije ne premeštaju u krug. Niko ne čuva više nego što je dozvolio.
+- U Statistici vlasnik vidi koliko kopija fali do cilja.
 
 ## Sopstveni domen
 
@@ -214,7 +222,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 52 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen, stranice koje ističu, zakazano uklanjanje, optimizacija slika, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 53 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen, stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 

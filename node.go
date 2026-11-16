@@ -28,31 +28,32 @@ import (
 // keeps replicas of neighbours' sites, and offers a local control panel.
 
 type Settings struct {
-	SiteDir        string            `json:"site_dir"`
-	Name           string            `json:"name"`
-	Replicate      bool              `json:"replicate"`
-	ReplicaMB      int64             `json:"replica_mb"`
-	ReplicaMax     int               `json:"replica_max"`
-	LastPublished  int64             `json:"last_published"`
-	LastBackup     int64             `json:"last_backup,omitempty"`
-	Gateway        string            `json:"gateway"`
-	GatewayCustom  bool              `json:"gateway_custom,omitempty"`  // the user chose another gateway under "Napredno"
-	Unpublished    bool              `json:"unpublished,omitempty"`     // the owner took the site off the network
-	City           string            `json:"city,omitempty"`            // shown on the public map of the network; "" = not shown
-	OptimizeImages bool              `json:"optimize_images,omitempty"` // smaller JPEG/PNG in the published copy
-	Expire         int64             `json:"expire,omitempty"`          // the site goes off the network at this time
-	AccessLink     *PreviewLink      `json:"access_link,omitempty"`     // last entry link of a private site
-	Domain         *DomainInfo       `json:"domain,omitempty"`          // own domain (www.mojafirma.rs)
-	Private        *Access           `json:"private,omitempty"`         // the site needs a password (hash only)
-	Scheduled      *SchedInfo        `json:"scheduled,omitempty"`       // a version waiting on the gateway
-	Preview        *PreviewLink      `json:"preview,omitempty"`         // the current preview link, if any
-	AutoPublish    int               `json:"auto_publish,omitempty"`    // seconds after the last change in the folder; 0 = off
-	ActiveDir      string            `json:"active_dir,omitempty"`      // an older version restored from the history (until the next publish from the folder)
-	Lang           string            `json:"lang,omitempty"`            // jezik panela: "sr" ili "en"
-	LanGateway     bool              `json:"lan_gateway"`
-	LanIP          string            `json:"lan_ip,omitempty"`
-	FormLinks      map[string]string `json:"form_links,omitempty"` // "page.html#2" → "_forms/kontakt" | "_data/porudzbine"
-	Mail           MailSettings      `json:"mail"`
+	SiteDir          string            `json:"site_dir"`
+	Name             string            `json:"name"`
+	Replicate        bool              `json:"replicate"`
+	ReplicaMB        int64             `json:"replica_mb"`
+	ReplicaMax       int               `json:"replica_max"`
+	LastPublished    int64             `json:"last_published"`
+	LastBackup       int64             `json:"last_backup,omitempty"`
+	Gateway          string            `json:"gateway"`
+	GatewayCustom    bool              `json:"gateway_custom,omitempty"`     // the user chose another gateway under "Napredno"
+	Unpublished      bool              `json:"unpublished,omitempty"`        // the owner took the site off the network
+	City             string            `json:"city,omitempty"`               // shown on the public map of the network; "" = not shown
+	NoOptimizeImages bool              `json:"no_optimize_images,omitempty"` // image optimization is on unless the owner turns it off
+	CopyGoal         int               `json:"copy_goal,omitempty"`          // at least this many copies at neighbours
+	Expire           int64             `json:"expire,omitempty"`             // the site goes off the network at this time
+	AccessLink       *PreviewLink      `json:"access_link,omitempty"`        // last entry link of a private site
+	Domain           *DomainInfo       `json:"domain,omitempty"`             // own domain (www.mojafirma.rs)
+	Private          *Access           `json:"private,omitempty"`            // the site needs a password (hash only)
+	Scheduled        *SchedInfo        `json:"scheduled,omitempty"`          // a version waiting on the gateway
+	Preview          *PreviewLink      `json:"preview,omitempty"`            // the current preview link, if any
+	AutoPublish      int               `json:"auto_publish,omitempty"`       // seconds after the last change in the folder; 0 = off
+	ActiveDir        string            `json:"active_dir,omitempty"`         // an older version restored from the history (until the next publish from the folder)
+	Lang             string            `json:"lang,omitempty"`               // jezik panela: "sr" ili "en"
+	LanGateway       bool              `json:"lan_gateway"`
+	LanIP            string            `json:"lan_ip,omitempty"`
+	FormLinks        map[string]string `json:"form_links,omitempty"` // "page.html#2" → "_forms/kontakt" | "_data/porudzbine"
+	Mail             MailSettings      `json:"mail"`
 }
 
 type Node struct {
@@ -798,6 +799,11 @@ func (n *Node) replicateOnce() error {
 		}
 	}
 	changed := dropped
+	byCat := make(map[string]CatalogEntry, len(cat))
+	for _, e := range cat {
+		byCat[e.Site] = e
+	}
+	fresh := map[string]bool{} // copies taken in this round are never given away in it
 	for _, e := range cat {
 		if e.Site == own {
 			continue
@@ -806,8 +812,24 @@ func (n *Node) replicateOnce() error {
 		if have != nil && have.Manifest.Version >= e.Version {
 			continue
 		}
+		victim := ""
 		if have == nil && (count >= s.ReplicaMax || used+e.Size > s.ReplicaMB<<20) {
-			continue
+			// Full. A site below the copy goal its owner set gets room from a
+			// site that has more copies than it needs.
+			held := map[string]int64{}
+			for _, st := range n.store.List() {
+				if st.Manifest.Site != own && !fresh[st.Manifest.Site] {
+					held[st.Manifest.Site] = st.BundleSize
+				}
+			}
+			need := used + e.Size - s.ReplicaMB<<20
+			if need < 0 {
+				need = 0
+			}
+			victim = pickEviction(e, held, byCat, need)
+			if victim == "" || e.Size > s.ReplicaMB<<20 {
+				continue
+			}
 		}
 		r, err := n.client.Get(n.gw() + "/_moba/api/bundle/" + url.PathEscape(e.Site))
 		if err != nil {
@@ -827,7 +849,21 @@ func (n *Node) replicateOnce() error {
 			used += int64(len(raw))
 			count++
 		}
+		if victim != "" { // only now that the new copy is verified and stored
+			vs := n.store.Get(victim)
+			n.store.Remove(victim)
+			if vs != nil {
+				used -= vs.BundleSize
+			}
+			count--
+			if v, ok := byCat[victim]; ok {
+				v.Holders--
+				byCat[victim] = v
+			}
+			n.logf("kopija sajta %s ustupa mesto sajtu %s, kome nedostaju kopije", victim, e.Site)
+		}
 		changed = true
+		fresh[m.Site] = true
 		n.logf("čuvam kopiju sajta %s (verzija %d)", m.Site, m.Version)
 	}
 	if changed {

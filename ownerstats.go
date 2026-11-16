@@ -315,6 +315,7 @@ type OwnerReport struct {
 	Refs    []kv        `json:"refs"`
 	Missing []kv        `json:"missing"`
 	Copies  []CopyState `json:"copies"`
+	Want    int         `json:"want"`    // copy goal (0 = none)
 	Version int64       `json:"version"` // the version the gateway accepted
 	Since   string      `json:"since"`   // first day with data
 }
@@ -378,6 +379,7 @@ func (g *Gateway) handleOwnerStats(w http.ResponseWriter, r *http.Request) {
 		rep.Version = st.Manifest.Version
 	}
 	rep.Copies = g.checkCopies(site)
+	rep.Want = g.copyGoals.Get(site)
 	writeJSON(w, rep)
 }
 
