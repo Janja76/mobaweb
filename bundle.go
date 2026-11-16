@@ -43,7 +43,16 @@ type Manifest struct {
 	Files   map[string]FileEntry `json:"files"`
 	Inbox   string               `json:"inbox,omitempty"`  // X25519 key for encrypted form submissions
 	Submit  map[string]string    `json:"submit,omitempty"` // data collections visitors may add to (name → mode)
+	Access  *Access              `json:"access,omitempty"` // private site: visitors need the password
 	Sig     string               `json:"sig,omitempty"`
+}
+
+// Access: a private site. Only a salted PBKDF2 hash of the password is in the
+// (signed) manifest; the password itself never leaves the owner's computer.
+type Access struct {
+	Salt string `json:"salt"`
+	Hash string `json:"hash"`
+	Iter int    `json:"iter"`
 }
 
 func (m *Manifest) signingBytes() []byte {
@@ -120,7 +129,7 @@ func resolvePath(m *Manifest, urlPath string) (string, bool) {
 // buildBundle packs a folder into a signed bundle.
 // extra: generated files (the public data snapshot, _data/*.json) added to the site.
 // transform (optional) may change an HTML file in the published copy only.
-func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extra map[string][]byte, submit map[string]string, transform func(rel string, b []byte) []byte) ([]byte, *Manifest, error) {
+func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extra map[string][]byte, submit map[string]string, transform func(rel string, b []byte) []byte, opts ...func(*Manifest)) ([]byte, *Manifest, error) {
 	m := &Manifest{
 		Format:  bundleFormat,
 		Site:    id.SiteID(),
@@ -129,6 +138,9 @@ func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extr
 		Files:   map[string]FileEntry{},
 		Inbox:   inboxPub,
 		Submit:  submit,
+	}
+	for _, o := range opts {
+		o(m)
 	}
 	type item struct{ rel, abs string }
 	var items []item

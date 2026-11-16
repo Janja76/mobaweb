@@ -384,6 +384,9 @@ func (g *Gateway) handleOwnerStats(w http.ResponseWriter, r *http.Request) {
 // by the city they chose to show on the map, never by their site.
 func (g *Gateway) checkCopies(site string) []CopyState {
 	cached := g.store.Get(site)
+	if cached != nil && isPrivate(cached.Manifest) {
+		return []CopyState{} // private sites have no copies at neighbours
+	}
 	g.mu.RLock()
 	owner := g.owners[site]
 	var holders []*session
