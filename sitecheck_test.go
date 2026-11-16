@@ -37,6 +37,9 @@ func TestCheckSite(t *testing.T) {
 		"img/pozadina.jpg":     "x",
 		"js/config.js":         `const supabaseKey = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UifQ.abcdefghijklmnop";`,
 		"baza.sql":             "drop table x;",
+		"akcija.html":          `<title>A</title><meta name="description" content="a"><meta name="moba-expires" content="sutra uveče">`,
+		"stara.html":           `<title>S</title><meta name="description" content="s"><meta name="moba-expires" content="2020-01-01 10:00">`,
+		"nova.html":            `<title>N</title><meta name="description" content="n"><meta name="moba-expires" content="31.12.2099. 18:00">`,
 	})
 	r, err := checkSite(dir)
 	if err != nil {
@@ -60,18 +63,20 @@ func TestCheckSite(t *testing.T) {
 		"warn | js/config.js | Supabase „service_role“",
 		"warn | baza.sql | ovaj fajl će biti javno dostupan",
 		"tip | onama.html | stranica nema opis",
+		"warn | akcija.html | „sutra uveče“ u <meta name=\"moba-expires\"> nije vreme koje Moba razume",
+		"warn | stara.html | stranica je istekla 01.01.2020. 10:00",
 	}
 	for _, w := range want {
 		if !strings.Contains(txt, w) {
 			t.Errorf("missing: %s\n--- got:\n%s", w, txt)
 		}
 	}
-	for _, bad := range []string{"komentar.png", "nepostoji.html", "onama“", "google", "mailto", "_forms", "„/“", "podfolder/“", "pozadina.jpg“", "#gore"} {
+	for _, bad := range []string{"komentar.png", "nepostoji.html", "onama“", "google", "mailto", "_forms", "„/“", "podfolder/“", "pozadina.jpg“", "#gore", "nova.html"} {
 		if strings.Contains(txt, bad) {
 			t.Errorf("false alarm %q:\n%s", bad, txt)
 		}
 	}
-	if r.Pages != 3 {
+	if r.Pages != 6 {
 		t.Errorf("pages = %d", r.Pages)
 	}
 	// a clean site

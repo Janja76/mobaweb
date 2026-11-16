@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.13**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.14**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -20,6 +20,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Objaviti uslove korišćenja na sajtu kad ih pravnik odobri (stranica sada kaže „U pripremi"). **[C]**
 - [ ] **Cene i naplata.** Predlog: probni 30 dana/10 MB besplatno · osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
 - [ ] **Domen mobaweb.rs:** proveriti datum isteka kod registra i uključiti automatsko obnavljanje (ili podsetnik mesec dana pre isteka).
+- [ ] **Cilj za broj kopija u paketima?** Sada svako može da traži 2–5 kopija. Odluka: da li veći cilj (npr. 4–5) bude samo u plaćenom paketu.
 - [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
 - [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
 - [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu).
@@ -32,11 +33,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.13 [MJ]
+## 4. Posle nadogradnje na 0.10.14 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.13 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest sada ima 52 koraka). Zameni i `Moba.exe` na računaru.
-- [ ] Probaj u Mobi: „Smanji velike slike pri objavi“, „Zakaži uklanjanje“ (pa Otkaži), na privatnom sajtu „Napravi link“ i otvori ga u privatnom prozoru, pa „Poništi sve linkove“.
-- [ ] Odluka: da li optimizacija slika treba da bude uključena sama za nove korisnike (sada je isključena dok je vlasnik ne uključi).
+- [ ] Nadogradi kapiju na 0.10.14 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest sada ima 53 koraka). Zameni i `Moba.exe` na računaru.
+- [ ] Probaj u Mobi: Statistika → „Najmanje kopija na mreži“ (npr. 3), pa posle nekoliko minuta Osveži; ispod kopija piše koliko fali do cilja.
 - [ ] Cloudflare za mobaweb.rs: zapis `A domeni → 144.91.84.65`, **DNS only** (sivi oblak). Bez njega sopstveni domeni korisnika ne rade.
 - [ ] Proba sopstvenog domena sa nekim svojim domenom (npr. jedan od domena klijenata ili kupljen probni): Moba → Sopstveni domen.
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
@@ -55,13 +55,11 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
-- [ ] **Mreža kopija (Mesh Guardian), drugi deo.** Prvi deo (pregled kopija u kartici Statistika) urađen je u 0.10.7. Drugi deo: podešavanje „najmanje 3 kopije", kapija daje prednost takvim sajtovima. Ključevi i poruke se već ne repliciraju. *Težina: srednja, drugi deo visoka.*
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
 - [ ] **Rezervacije bez duplih termina (Business Studio).** Termin se šalje kapiji otvoreno, a ime i kontakt šifrovano; kapija odbija već zauzet termin čak i kad je vlasnik ugašen. Sajt prikazuje slobodne termine. Uz to: statusi porudžbina koje kupac proverava kodom, pravila protiv neželjenih poruka. *Težina: srednja do visoka.*
 - [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
 
 - [ ] **Slike u WebP/AVIF formatu** i više veličina iste slike za telefone (`srcset`): nastavak optimizacije slika iz 0.10.13. Go bez dodatnih biblioteka ih ne pravi dobro. *Težina: srednja.*
-- [ ] **Upozorenje u proveri sajta** kad `moba-expires` ima vreme koje Moba ne razume (sada se takva oznaka tiho zanemaruje). *Težina: mala.*
 
 ## 6. Veći poslovi, kasnije [C]
 
@@ -88,6 +86,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.14** Cilj za broj kopija („Najmanje kopija na mreži“ 2–5 u Statistici): kapija nudi takav sajt komšijama prvog, a puna komšija mu ustupa mesto kopije sajta sa viškom kopija · optimizacija slika uključena za sve (odluka MJ), može da se isključi · provera sajta upozorava na nerazumljivo ili prošlo vreme u `moba-expires` · `moba selftest` 53 koraka.
+- **16. 11. (MJ)** Kapija na 0.10.13: selftest 52/52, sve provere u redu.
 - **0.10.13** Stranice koje ističu (`<meta name="moba-expires">`, kapija posle toga vraća 410, i kad je računar ugašen) · zakazano uklanjanje celog sajta (može se otkazati) · link za ulaz u privatan sajt bez lozinke, važi 1–90 dana, „Poništi sve linkove“ · optimizacija slika pri objavi (do 2000 px, okretanje po EXIF-u, bez EXIF/GPS podataka, originali netaknuti, keš) · politika privatnosti dopunjena (link za ulaz, EXIF) · `moba selftest` 52 koraka.
 - **16. 11. (MJ)** Kapija na 0.10.12: `moba-provera` 44/0/0, selftest 48/48.
 - **0.10.12** Sopstveni domen (www.mojafirma.rs): TXT zapis + provera da domen stiže do kapije, sertifikat na zahtev uz dozvolu kapije, druga varijanta i adresa na kapiji preusmeravaju na domen, dnevna provera TXT zapisa · dugme za prikaz lozinke u svim poljima za lozinke (Moba, upravljanje, stranica privatnog sajta) · u Mobi kartice Ime sajta, Sopstveni domen i Pristup sajtu iznad istorije objava · `moba selftest` 48 koraka.

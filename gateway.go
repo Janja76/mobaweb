@@ -17,7 +17,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -51,6 +50,7 @@ type Gateway struct {
 	schedules    *Schedules
 	domains      *Domains
 	expiries     *Expiries
+	copyGoals    *CopyGoals
 	lookupTXT    func(string) ([]string, error)
 	httpCheck    func(host, path string) (string, error)
 	private      *privateGate
@@ -121,6 +121,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.schedules = openSchedules(cfg.dataDir)
 	g.domains = openDomains(cfg.dataDir)
 	g.expiries = openExpiries(cfg.dataDir)
+	g.copyGoals = openCopyGoals(cfg.dataDir)
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
 	go g.domainLoop()
 	g.private = openPrivateGate(cfg.dataDir)
@@ -230,6 +231,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/copies" && r.Method == http.MethodPost:
+		g.handleCopyGoal(w, r)
 	case p == "/_moba/api/expire" && r.Method == http.MethodPost:
 		g.handleExpire(w, r)
 	case p == "/_moba/api/access-link" && r.Method == http.MethodPost:
@@ -777,6 +780,7 @@ type CatalogEntry struct {
 	Size    int64  `json:"size"`
 	Holders int    `json:"holders"`
 	Online  bool   `json:"owner_online"`
+	Want    int    `json:"want,omitempty"` // the owner asks for at least this many copies
 }
 
 func (g *Gateway) catalog() []CatalogEntry {
@@ -787,7 +791,7 @@ func (g *Gateway) catalog() []CatalogEntry {
 		if g.offline(st.Manifest.Site) || isPrivate(st.Manifest) {
 			continue // private sites are not copied to neighbours
 		}
-		e := CatalogEntry{Site: st.Manifest.Site, Version: st.Manifest.Version, Size: st.BundleSize}
+		e := CatalogEntry{Site: st.Manifest.Site, Version: st.Manifest.Version, Size: st.BundleSize, Want: g.copyGoals.Get(st.Manifest.Site)}
 		_, e.Online = g.owners[e.Site]
 		for s := range g.sessions {
 			if s.hasReplica(e.Site) {
@@ -796,7 +800,7 @@ func (g *Gateway) catalog() []CatalogEntry {
 		}
 		out = append(out, e)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Holders < out[j].Holders })
+	sortCatalog(out)
 	return out
 }
 

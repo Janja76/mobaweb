@@ -53,6 +53,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/private", n.apiPrivate)
 	mux.HandleFunc("/api/domain", n.apiDomain)
 	mux.HandleFunc("/api/expire", n.apiExpire)
+	mux.HandleFunc("/api/copies", n.apiCopyGoal)
 	mux.HandleFunc("/api/accesslink", n.apiAccessLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
@@ -388,7 +389,7 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 		setUILang(*req.Lang)
 	}
 	if req.OptImg != nil {
-		n.settings.OptimizeImages = *req.OptImg
+		n.settings.NoOptimizeImages = !*req.OptImg
 	}
 	if req.Auto != nil && autoDelays[*req.Auto] {
 		n.settings.AutoPublish = *req.Auto
@@ -581,7 +582,9 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="tiles" id="stTiles"></div><div class="chart" id="stChart"></div></div>
 <div class="grid2" style="margin-bottom:18px"><div class="card"><h2>Najčitanije stranice</h2><ul class="kv" id="stPages"></ul></div><div class="card"><h2>Odakle dolaze</h2><ul class="kv" id="stRefs"></ul></div></div>
 <div class="card"><h2>Stranice koje ne postoje</h2><div class="muted" style="font-size:14px;margin:-6px 0 10px">Posetioci su tražili ove adrese i dobili grešku 404. Najčešće je to pokvaren link na tvom ili na tuđem sajtu.</div><ul class="kv" id="stMiss"></ul></div>
-<div class="card"><h2>Kopije kod komšija</h2><div class="muted" style="font-size:14px;margin:-6px 0 10px" id="stCopySum"></div><div id="stCopies"></div></div>
+<div class="card"><h2>Kopije kod komšija</h2><div class="muted" style="font-size:14px;margin:-6px 0 10px" id="stCopySum"></div><div id="stCopies"></div>
+<div class="autorow" style="margin-top:12px"><span>Najmanje kopija na mreži</span><select id="cpGoal"><option value="0">bez cilja</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+<div class="muted" style="font-size:13px;margin-top:6px" id="cpGoalInfo">Dok sajt ima manje kopija od cilja, kapija ga nudi komšijama prvog, a komšija bez slobodnog mesta mu ustupa mesto kopije sajta koji ima više kopija nego što mu treba.</div><div id="cpMsg" class="msg"></div></div>
 </section>
 
 <section id="t-data" hidden>
@@ -718,11 +721,13 @@ async function loadStats(){if(stBusy)return;stBusy=true;const m=$('stMsg');m.cla
   const cps=r.copies||[],on=cps.filter(c=>c.online),ok=cps.filter(c=>c.state==='ok').length,box=$('stCopies');box.textContent='';
   txt($('stCopySum'),!cps.length?T('Još niko ne čuva kopiju tvog sajta. Kopije čuvaju računari sa uključenim „Čuvaj sajtove drugih“. Kad si ti van mreže, sajt i dalje prikazuje kapija iz svoje kopije.','Nobody keeps a copy of your site yet. Copies are kept by computers with “Keep other sites” on. When you are offline, the gateway still shows the site from its own copy.')
    :T('Komšije koje čuvaju kopiju (poslednjih 30 dana): '+cps.length+' · sada na mreži: '+on.length+' · sa ispravnom kopijom: '+ok+'. Kapija svaku kopiju proverava pre prikaza, pa izmenjena kopija nikad ne stiže do posetilaca.','Neighbours keeping a copy (last 30 days): '+cps.length+' · online now: '+on.length+' · with a correct copy: '+ok+'. The gateway checks every copy before showing it, so a changed copy never reaches visitors.'));
+  $('cpGoal').value=String(r.want||0);if(r.want){const w=document.createElement('div');w.className='muted';w.style.cssText='font-size:14px;margin:0 0 8px';w.textContent=on.length>=r.want?T('Cilj je ispunjen: na mreži je sada '+on.length+', a cilj je najmanje '+r.want+'.','Goal met: '+on.length+' of at least '+r.want+' copies are online now.'):T('Do cilja fali još '+(r.want-on.length)+' (sada na mreži '+on.length+' od najmanje '+r.want+'). Kapija tvoj sajt nudi komšijama prvog.','Still '+(r.want-on.length)+' short of the goal ('+on.length+' of at least '+r.want+' online now). The gateway offers your site to neighbours first.');box.appendChild(w)}
   cps.forEach(c=>{const d=document.createElement('div');d.className='cp';const a=document.createElement('span');a.className='c';a.textContent=c.city||T('Grad nije naveden','City not given');
    const p=document.createElement('span');p.className='pill '+c.state;const l=COPY[c.state]||[c.state,c.state];p.textContent=T(l[0],l[1])+(c.state==='offline'?' · '+new Date(c.seen*1000).toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS'):'');d.append(a,p);box.appendChild(d)});
   trIf($('t-stats'));
  }catch(e){m.className='msg err';txt(m,e.message)}stBusy=false}
 $('stReload').onclick=()=>loadStats();
+$('cpGoal').onchange=async()=>{const m=$('cpMsg'),v=+$('cpGoal').value;try{await post('/api/copies',{copies:v});m.className='msg';txt(m,v?T('Cilj je sačuvan: najmanje '+v+' '+(v<5?'kopije':'kopija')+'. Komšije ga ispunjavaju u narednih nekoliko minuta.','Goal saved: at least '+v+' copies. Neighbours meet it over the next few minutes.'):T('Cilj je isključen.','The goal is off.'));loadStats()}catch(e){m.className='msg err';txt(m,e.message)}};
 
 function showTab(t){if(!['home','stats','data','msgs'].includes(t))t='home';if(t==='stats')loadStats();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));

@@ -34,7 +34,7 @@ const (
 func (n *Node) publishTransform() func(string, []byte) []byte {
 	forms := n.formTransform()
 	n.mu.Lock()
-	opt := n.settings.OptimizeImages
+	opt := !n.settings.NoOptimizeImages
 	n.mu.Unlock()
 	cache := filepath.Join(n.dataDir, "imgcache")
 	return func(rel string, b []byte) []byte {

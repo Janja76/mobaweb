@@ -81,6 +81,7 @@ func (g *Gateway) takeDown(site string) {
 	g.schedules.Cancel(site)
 	g.domains.Remove(site)
 	g.expiries.Set(site, 0)
+	g.copyGoals.Set(site, 0)
 	g.private.revoke(site)
 	os.RemoveAll(g.inboxDir(site))
 	g.notifyHolders(site)

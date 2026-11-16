@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Check of a site folder before publishing. Everything runs on the owner's
@@ -299,6 +300,16 @@ func checkSite(dir string) (*CheckReport, error) {
 			}
 			for _, m := range reStyleTag.FindAllStringSubmatch(body, -1) {
 				checkCSS(rel, m[1]+m[2], checkRef)
+			}
+			if tag := reExpiresMeta.FindString(text); tag != "" {
+				c := reMetaContent.FindStringSubmatch(tag)
+				if c == nil {
+					add("warn", rel, tr("<meta name=\"moba-expires\"> nema vreme (content); stranica neće isteći", "<meta name=\"moba-expires\"> has no time (content); the page will not expire"))
+				} else if at, ok := parseLocalTime(c[1]); !ok {
+					add("warn", rel, fmt.Sprintf(tr("„%s“ u <meta name=\"moba-expires\"> nije vreme koje Moba razume, pa stranica neće isteći; primer: 2026-12-31 18:00", "„%s“ in <meta name=\"moba-expires\"> is not a time Moba understands, so the page will not expire; example: 2026-12-31 18:00"), c[1]))
+				} else if at.Before(time.Now()) {
+					add("warn", rel, fmt.Sprintf(tr("stranica je istekla %s (<meta name=\"moba-expires\">); posetioci će videti da više nije dostupna", "the page expired on %s (<meta name=\"moba-expires\">); visitors will see it is no longer available"), at.Format("02.01.2006. 15:04")))
+				}
 			}
 			if path.Base(rel) != "404.html" && !strings.HasPrefix(rel, "google") {
 				t := reTitle.FindStringSubmatch(text)
