@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Moba — provera servera jednom komandom:   sudo moba-provera
+#
+# 1) instalacija: servisi, HTTPS i sertifikati, DNS, firewall, SSH, rezervne
+#    kopije, disk, sat, prava na fajlovima, greške u dnevniku
+# 2) sve funkcije kapije i Mobe na privremenoj kapiji (moba selftest)
+#
+# Samo čita: ništa ne menja na pravoj kapiji, ne otvara naloge i ne šalje mejl.
+# Opcije:  --brzo   samo instalacija (bez funkcionalnih testova)
+#          -v       uz funkcionalne testove prikaži i dnevnik
+
+set -uo pipefail
+DOMAIN="mobaweb.rs"
+DATA=/var/lib/moba
+BIN=/usr/local/bin/moba
+BRZO=0; VERB=""
+for a in "$@"; do
+  case "$a" in --brzo) BRZO=1 ;; -v) VERB="-v" ;; -h|--help) sed -n '2,10p' "$0"; exit 0 ;; esac
+done
+[[ $EUID -eq 0 ]] || { echo "Pokreni kao root:  sudo moba-provera"; exit 1; }
+[[ -f /etc/moba/domen ]] && DOMAIN="$(cat /etc/moba/domen)"
+
+OK=0; LOS=0; UPOZ=0
+ok()   { echo "  ✓ $*"; OK=$((OK+1)); }
+los()  { echo "  ✗ $*"; LOS=$((LOS+1)); }
+upoz() { echo "  ! $*"; UPOZ=$((UPOZ+1)); }
+deo()  { echo; echo "$*"; }
+
+dana_do() { # days until a certificate expires: host
+  local end
+  end="$(echo | timeout 10 openssl s_client -servername "$1" -connect "$1:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+  [[ -z "$end" ]] && { echo -1; return; }
+  echo $(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+}
+
+echo "Provera Moba servera ($DOMAIN) — $(date '+%d.%m.%Y. %H:%M')"
+
+deo "Program i servisi"
+if [[ -x $BIN ]]; then ok "program: $($BIN help 2>/dev/null | head -1)"; else los "nema $BIN"; fi
+for s in moba-gateway moba-caddy moba-kopija.timer; do
+  if systemctl is-active --quiet "$s" 2>/dev/null; then ok "$s radi"; else los "$s ne radi  (journalctl -u ${s%.timer} -n 30)"; fi
+  systemctl is-enabled --quiet "$s" 2>/dev/null || upoz "$s se ne pokreće sam posle restarta"
+done
+R=$(systemctl show moba-gateway -p NRestarts --value 2>/dev/null || echo 0)
+[[ "${R:-0}" -gt 3 ]] && upoz "kapija se restartovala $R puta od pokretanja servisa" || ok "kapija stabilna (restartovanja: ${R:-0})"
+if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8080/_moba/api/public 2>/dev/null; then ok "kapija odgovara lokalno (127.0.0.1:8080)"; else los "kapija ne odgovara na 127.0.0.1:8080"; fi
+if command -v ss >/dev/null && ss -tln | grep -qE '0\.0\.0\.0:8080\s|\*:8080\s|\[::\]:8080\s'; then los "kapija je dostupna spolja na portu 8080 (treba samo 127.0.0.1)"; else ok "port 8080 nije otvoren ka internetu"; fi
+
+deo "HTTPS i sertifikati"
+c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/")
+[[ "$c" == 200 ]] && ok "https://$DOMAIN/ radi" || los "https://$DOMAIN/ vraća $c"
+c=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "http://$DOMAIN/")
+[[ "$c" == 30[18]\ https://* ]] && ok "http:// preusmerava na https://" || los "http:// ne preusmerava na https:// ($c)"
+for h in "$DOMAIN" "provera-$(date +%s).$DOMAIN"; do
+  d=$(dana_do "$h")
+  label="$h"; [[ "$h" == provera-* ]] && label="poddomeni (*.$DOMAIN)"
+  if (( d < 0 )); then los "sertifikat za $label nije dostupan"
+  elif (( d < 14 )); then los "sertifikat za $label ističe za $d dana (Caddy treba sam da ga obnovi)"
+  else ok "sertifikat za $label važi još $d dana"; fi
+done
+HD=$(curl -sI --max-time 10 "https://$DOMAIN/")
+grep -qi '^strict-transport-security:' <<<"$HD" && ok "HSTS uključen" || upoz "nema zaglavlja Strict-Transport-Security"
+c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://nepostoji-provera-$RANDOM.$DOMAIN/")
+[[ "$c" == 404 ]] && ok "nepostojeći poddomen daje 404" || los "nepostojeći poddomen vraća $c (treba 404)"
+AH=$(curl -sI --max-time 10 "https://$DOMAIN/_moba/admin")
+if grep -q ' 200' <<<"$(head -1 <<<"$AH")"; then
+  grep -qi '^x-frame-options: *deny' <<<"$AH" && grep -qi '^cache-control: *no-store' <<<"$AH" \
+    && ok "stranica za upravljanje radi, sa zaštitnim zaglavljima" || upoz "stranici za upravljanje nedostaju zaštitna zaglavlja"
+else los "stranica za upravljanje ne odgovara"; fi
+c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/_moba/admin/state")
+[[ "$c" == 401 ]] && ok "podaci upravljanja traže prijavu" || los "/_moba/admin/state bez prijave vraća $c (treba 401)"
+curl -fsS --max-time 10 "https://$DOMAIN/_moba/api/public" 2>/dev/null | grep -q '{' && ok "javni API radi" || los "javni API (/_moba/api/public) ne radi"
+
+deo "DNS"
+MOJ=$(hostname -I 2>/dev/null)
+for h in "$DOMAIN" "www.$DOMAIN" "bilo-sta-$RANDOM.$DOMAIN"; do
+  ip=$(getent ahostsv4 "$h" | awk 'NR==1{print $1}')
+  if [[ -z "$ip" ]]; then los "$h se ne razrešava"
+  elif grep -qw "$ip" <<<"$MOJ"; then ok "$h → $ip (ovaj server)"
+  else upoz "$h → $ip, a adrese servera su: $MOJ"; fi
+done
+
+deo "Zaštita servera"
+if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+  ok "firewall (ufw) uključen"
+  EXTRA=$(ufw status | awk 'NR>4 && $2 ~ /ALLOW/ {print $1}' | grep -vE '^(22|80|443)(/tcp|/udp)?$|^(OpenSSH|WWW Full|Nginx Full)$' | sort -u | tr '\n' ' ')
+  [[ -n "$EXTRA" ]] && upoz "otvoreni i drugi portovi: $EXTRA" || ok "otvoreni samo 22, 80 i 443"
+else los "firewall (ufw) nije uključen"; fi
+SSHD=$(sshd -T 2>/dev/null)
+grep -qi '^passwordauthentication no' <<<"$SSHD" && ok "SSH: prijava lozinkom isključena" || upoz "SSH: prijava lozinkom je dozvoljena"
+grep -qiE '^permitrootlogin (no|prohibit-password|without-password)' <<<"$SSHD" && ok "SSH: root bez lozinke" || upoz "SSH: root može lozinkom"
+if timedatectl show -p NTPSynchronized --value 2>/dev/null | grep -q yes; then ok "sat je usklađen (NTP)"; else upoz "sat nije usklađen; potpisani zahtevi traže tačno vreme"; fi
+U=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst .*security' || true)
+[[ "$U" -gt 0 ]] && upoz "$U bezbednosnih ispravki čeka (apt upgrade)" || ok "nema bezbednosnih ispravki na čekanju"
+
+deo "Podaci i rezervne kopije"
+[[ -d $DATA ]] && [[ "$(stat -c %U $DATA)" == moba ]] && ok "$DATA pripada korisniku moba" || los "$DATA ne postoji ili ne pripada korisniku moba"
+for f in admin.key admin-2fa.json notify.json; do
+  [[ -f $DATA/$f ]] || continue
+  p=$(stat -c %a "$DATA/$f"); [[ "$p" == 600 ]] && ok "$f dostupan samo kapiji ($p)" || los "$f ima prava $p (treba 600)"
+done
+[[ -f $DATA/admin-2fa.json ]] && grep -q '"enabled": *true' $DATA/admin-2fa.json && ok "dvostepena prijava uključena" || upoz "dvostepena prijava za upravljanje nije uključena"
+[[ -s /etc/moba/kopija.lozinka && "$(stat -c %a /etc/moba/kopija.lozinka)" == 600 ]] && ok "lozinka za kopije postoji (600)" || los "nema /etc/moba/kopija.lozinka ili su prava pogrešna"
+L=$(ls -1t /var/backups/moba/moba-kapija-*.tar.gz.enc 2>/dev/null | head -1)
+if [[ -z "$L" ]]; then los "nema šifrovane noćne kopije u /var/backups/moba"
+else
+  h=$(( ( $(date +%s) - $(stat -c %Y "$L") ) / 3600 ))
+  (( h <= 26 )) && ok "poslednja noćna kopija pre $h h ($(du -h "$L" | cut -f1))" || los "poslednja noćna kopija je stara $h h"
+  if openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass file:/etc/moba/kopija.lozinka -in "$L" 2>/dev/null | tar -tz >/dev/null 2>&1; then
+    ok "poslednja kopija se otvara lozinkom i ispravna je"
+  else los "poslednja kopija se ne otvara (lozinka ili oštećen fajl)"; fi
+fi
+ls /var/backups/moba/moba-kapija-*.tar.gz >/dev/null 2>&1 && upoz "ima starih nešifrovanih kopija (.tar.gz) u /var/backups/moba"
+if [[ -f /etc/moba/r2.env ]]; then
+  ST=$DATA/backup-status.json
+  if [[ -f $ST ]] && grep -q '"remote_ok": *true' $ST; then ok "kopija u oblaku (R2): poslednja uspela"; else los "kopija u oblaku (R2) nije uspela ili nema podataka"; fi
+else upoz "kopija u oblaku nije podešena (sudo bash instaliraj.sh kopija-r2)"; fi
+
+deo "Disk i dnevnik"
+P=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+(( P < 85 )) && ok "disk zauzet $P%" || los "disk zauzet $P%"
+[[ -d $DATA ]] && ok "podaci kapije: $(du -sh $DATA 2>/dev/null | cut -f1), kopije: $(du -sh /var/backups/moba 2>/dev/null | cut -f1)"
+E=$(journalctl -u moba-gateway --since "24 hours ago" --no-pager 2>/dev/null | grep -ciE 'panic|fatal|pad ' || true)
+[[ "$E" -gt 0 ]] && los "$E padova u dnevniku kapije za 24 h (journalctl -u moba-gateway --since -24h)" || ok "nema padova u dnevniku za 24 h"
+W=$(journalctl -u moba-gateway --since "24 hours ago" --no-pager 2>/dev/null | grep -c 'UPOZORENJE' || true)
+[[ "$W" -gt 0 ]] && upoz "$W upozorenja u dnevniku za 24 h (npr. izmenjene kopije kod komšija)" || ok "nema upozorenja u dnevniku za 24 h"
+
+if (( BRZO == 0 )); then
+  deo "Funkcije kapije i Mobe (privremena kapija na ovom serveru)"
+  T=$(mktemp -d /tmp/moba-provera.XXXXXX); chown nobody "$T" 2>/dev/null
+  if (cd "$T" && TMPDIR="$T" runuser -u nobody -- $BIN selftest $VERB) | sed 's/^/  /'; then
+    ok "sve funkcije rade"
+  else los "neke funkcije ne rade (spisak iznad)"; fi
+  rm -rf "$T"
+fi
+
+echo
+echo "Ukupno: u redu $OK, upozorenja $UPOZ, problema $LOS"
+(( LOS == 0 )) && exit 0 || exit 1

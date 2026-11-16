@@ -1,0 +1,940 @@
+package main
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// moba selftest: checks every function of the gateway and of Moba end to end,
+// on the machine it runs on, without touching the real gateway. It starts a
+// temporary gateway on 127.0.0.1 with its own empty data folder, plus
+// temporary owner and neighbour computers, and goes through publishing,
+// names, forms, data, copies at neighbours, integrity checks, statistics,
+// history, administration, limits, removal and backups. Everything is deleted
+// at the end (-keep leaves it for inspection).
+
+type selfTest struct {
+	root     string
+	gwURL    string
+	domain   string
+	g        *Gateway
+	owner    *Node
+	neigh    *Node
+	pass     int
+	fail     int
+	verbose  bool
+	admin    *http.Client
+	stopped  bool
+	firstVer int64
+}
+
+func cliSelfTest(args []string) {
+	fs := flag.NewFlagSet("selftest", flag.ExitOnError)
+	keep := fs.Bool("keep", false, "ne briši privremene fajlove (za pregled)")
+	verbose := fs.Bool("v", false, "prikaži i dnevnik kapije i Mobe")
+	fs.Parse(args)
+	os.Exit(runSelfTest(*keep, *verbose))
+}
+
+func runSelfTest(keep, verbose bool) int {
+	t := &selfTest{verbose: verbose, domain: "moba.test"}
+	if !verbose {
+		log.SetOutput(io.Discard)
+	}
+	root, err := os.MkdirTemp("", "moba-selftest-")
+	if err != nil {
+		fmt.Println("✗ privremeni folder:", err)
+		return 1
+	}
+	t.root = root
+	defer func() {
+		if keep {
+			fmt.Println("privremeni fajlovi:", root)
+		} else {
+			os.RemoveAll(root)
+		}
+	}()
+	fmt.Printf("Moba %s — provera svih funkcija (privremena kapija, ne dira pravu)\n\n", version)
+	start := time.Now()
+
+	if !t.step("kapija se pokreće sa praznim folderom", t.startGateway) ||
+		!t.step("Moba vlasnika se povezuje sa kapijom", t.startOwner) ||
+		!t.step("objava sajta (potpisan paket)", t.publishFirst) {
+		return t.summary(start)
+	}
+	t.step("sajt se prikazuje na svom poddomenu", t.serveSite)
+	t.step("nepostojeća stranica daje 404 sa stranicom sajta", t.notFound)
+	t.step("nepostojeći sajt daje stranicu kapije", t.noSuchSite)
+	t.step("veliki fajl (preko 1 MB) stiže ceo i ispravan", t.bigFile)
+	t.step("izmenjen fajl na računaru vlasnika ne stiže do posetilaca", t.ownerTamper)
+	t.step("ime sajta: zauzimanje i prikaz na imenu", t.claimName)
+	t.step("rezervisana i zauzeta imena se odbijaju", t.badNames)
+	t.step("forma: poruka stiže šifrovana do vlasnika", t.formMessage)
+	t.step("javna kolekcija se objavljuje (_data)", t.publicData)
+	t.step("posetilac upisuje u privatnu kolekciju", t.visitorData)
+	t.step("komšija preuzima kopiju sajta", t.neighbourCopy)
+	t.step("vlasnik je van mreže: sajt daje komšija", t.servedByNeighbour)
+	t.step("izmenjena kopija kod komšije se ne prikazuje", t.neighbourTamper)
+	t.step("vlasnik je opet na mreži", t.ownerBack)
+	t.step("statistika za vlasnika (potpisan zahtev)", t.ownerStats)
+	t.step("tuđi potpis za statistiku se odbija", t.ownerStatsForged)
+	t.step("istorija objava i vraćanje starije verzije", t.history)
+	t.step("provera sajta pre objave nalazi pokvaren link", t.siteCheck)
+	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
+	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
+	t.step("upravljanje: zahtev bez zaštitnog zaglavlja se odbija", t.adminCSRF)
+	t.step("upravljanje: blokiran sajt se ne prikazuje, odblokiran opet radi", t.adminBlock)
+	t.step("upravljanje: operater dodeljuje ime", t.adminName)
+	t.step("najviše 3 probna naloga sa jedne adrese, izuzetak radi", t.ipLimit)
+	t.step("rezervna kopija kapije: šifrovanje, lozinka, bez tajnih fajlova", t.gatewayBackup)
+	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
+	t.step("komšija briše kopiju uklonjenog sajta", t.neighbourDrops)
+	t.step("ponovna objava posle uklanjanja", t.republish)
+	return t.summary(start)
+}
+
+func (t *selfTest) step(name string, f func() error) bool {
+	s := time.Now()
+	err := func() (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("pad: %v", r)
+			}
+		}()
+		return f()
+	}()
+	d := time.Since(s).Round(10 * time.Millisecond)
+	if err != nil {
+		t.fail++
+		fmt.Printf("✗ %s (%s)\n    %v\n", name, d, err)
+		return false
+	}
+	t.pass++
+	fmt.Printf("✓ %s (%s)\n", name, d)
+	return true
+}
+
+func (t *selfTest) summary(start time.Time) int {
+	fmt.Printf("\nUspešno: %d, neuspešno: %d, trajanje %s\n", t.pass, t.fail, time.Since(start).Round(time.Second))
+	if t.fail > 0 {
+		fmt.Println("Ponovi sa -v da vidiš dnevnik kapije i Mobe, ili sa -keep da ostanu privremeni fajlovi.")
+		return 1
+	}
+	fmt.Println("Sve funkcije rade.")
+	return 0
+}
+
+func until(d time.Duration, what string, ok func() bool) error {
+	end := time.Now().Add(d)
+	for time.Now().Before(end) {
+		if ok() {
+			return nil
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	return errors.New("isteklo vreme čekanja: " + what)
+}
+
+// ---------- helpers ----------
+
+type answer struct {
+	code int
+	body string
+	hdr  http.Header
+}
+
+var stClient = &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+// visit: a request to <label>.moba.test on the temporary gateway.
+func (t *selfTest) visit(method, label, p string, body io.Reader, hdr map[string]string) (answer, error) {
+	req, err := http.NewRequest(method, t.gwURL+p, body)
+	if err != nil {
+		return answer{}, err
+	}
+	if label != "" {
+		req.Host = label + "." + t.domain
+	}
+	req.Header.Set("User-Agent", browserUA)
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	resp, err := stClient.Do(req)
+	if err != nil {
+		return answer{}, err
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	return answer{resp.StatusCode, string(b), resp.Header}, nil
+}
+
+func (t *selfTest) page(label, p string) (answer, error) { return t.visit("GET", label, p, nil, nil) }
+
+func expect(a answer, err error, code int, contains string) error {
+	if err != nil {
+		return err
+	}
+	if a.code != code {
+		return fmt.Errorf("očekivan status %d, stigao %d: %s", code, a.code, short(strings.TrimSpace(stripTags(a.body))))
+	}
+	if contains != "" && !strings.Contains(a.body, contains) {
+		return fmt.Errorf("u odgovoru nema „%s“: %s", contains, short(strings.TrimSpace(stripTags(a.body))))
+	}
+	return nil
+}
+
+func expectPage(t *selfTest, code int, contains string, label, p string) error {
+	a, err := t.page(label, p)
+	return expect(a, err, code, contains)
+}
+
+func stripTags(s string) string {
+	var b strings.Builder
+	in := false
+	for _, r := range s {
+		switch {
+		case r == '<':
+			in = true
+		case r == '>':
+			in = false
+		case !in:
+			b.WriteRune(r)
+		}
+	}
+	return strings.Join(strings.Fields(b.String()), " ")
+}
+
+func (t *selfTest) site() string { return t.owner.id.SiteID() }
+
+func writeFiles(dir string, files map[string]string) error {
+	for p, c := range files {
+		fp := filepath.Join(dir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(fp), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(fp, []byte(c), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t *selfTest) siteDir() string { return filepath.Join(t.root, "sajt") }
+
+func siteFiles(marker string) map[string]string {
+	return map[string]string{
+		"index.html": `<!doctype html><html><head><title>Proba</title><meta name="description" content="proba"></head><body><h1>` + marker + `</h1>
+<a href="onama.html">O nama</a>
+<form action="_forms/kontakt" method="post"><input name="ime"><textarea name="poruka"></textarea><button>Pošalji</button></form>
+<div id="ponuda"></div></body></html>`,
+		"onama.html": `<!doctype html><title>O nama</title><meta name="description" content="o nama"><p>O nama</p>`,
+		"404.html":   `<!doctype html><title>Nema</title><p>MOJA-404</p>`,
+	}
+}
+
+func newTestNode(dir, gw string, replicate bool) (*Node, error) {
+	n, err := newNode(nodeConfig{dataDir: dir, gateway: gw, gatewayExplicit: true, replicate: replicate, maxSiteMB: 50})
+	if err != nil {
+		return nil, err
+	}
+	go n.tunnelLoop()
+	return n, nil
+}
+
+func (n *Node) isConnected() bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.connected
+}
+
+// ---------- steps ----------
+
+func (t *selfTest) startGateway() error {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	t.gwURL = "http://" + l.Addr().String()
+	_, port, _ := net.SplitHostPort(l.Addr().String())
+	g, err := newGateway(gwConfig{dataDir: filepath.Join(t.root, "kapija"), base: "http://" + t.domain + ":" + port, domain: t.domain, maxSiteMB: 50})
+	if err != nil {
+		return err
+	}
+	t.g = g
+	go http.Serve(l, g)
+	if _, err := os.Stat(filepath.Join(t.root, "kapija", "admin.key")); err != nil {
+		return errors.New("kapija nije napravila ključ za upravljanje")
+	}
+	return expectPage(t, 200, "", "", "/")
+}
+
+func (t *selfTest) startOwner() error {
+	n, err := newTestNode(filepath.Join(t.root, "vlasnik"), t.gwURL, false)
+	if err != nil {
+		return err
+	}
+	t.owner = n
+	return until(15*time.Second, "povezivanje", n.isConnected)
+}
+
+func (t *selfTest) publishFirst() error {
+	if err := writeFiles(t.siteDir(), siteFiles("VERZIJA-1")); err != nil {
+		return err
+	}
+	big := bytes.Repeat([]byte("0123456789abcdef"), 90000) // ~1.4 MB
+	if err := os.WriteFile(filepath.Join(t.siteDir(), "veliki.bin"), big, 0o644); err != nil {
+		return err
+	}
+	// collections first, so the published version already accepts them
+	if err := t.owner.data.SaveCollection(Collection{Name: "ponuda", Mode: modePublic, Fields: []string{"naziv", "cena"}}); err != nil {
+		return err
+	}
+	if err := t.owner.data.SaveCollection(Collection{Name: "porudzbine", Mode: modePrivate, Fields: []string{"ime", "artikal"}}); err != nil {
+		return err
+	}
+	m, err := t.owner.Publish(t.siteDir())
+	if err != nil {
+		return err
+	}
+	if t.owner.publishWarn != "" {
+		return errors.New("kapija nije prihvatila: " + t.owner.publishWarn)
+	}
+	t.firstVer = m.Version
+	if st := t.g.store.Get(t.site()); st == nil || st.Manifest.Version != m.Version {
+		return errors.New("kapija nema prihvaćenu verziju")
+	}
+	return nil
+}
+
+func (t *selfTest) serveSite() error {
+	a, err := t.page(t.site(), "/")
+	if err := expect(a, err, 200, "VERZIJA-1"); err != nil {
+		return err
+	}
+	return expectPage(t, 200, "O nama", t.site(), "/onama") // "page" → page.html
+}
+
+func (t *selfTest) notFound() error {
+	return expectPage(t, 404, "MOJA-404", t.site(), "/nema-ove-stranice")
+}
+
+func (t *selfTest) noSuchSite() error {
+	a, err := t.page("ovaj-sajt-ne-postoji", "/")
+	if err != nil {
+		return err
+	}
+	if a.code != 404 {
+		return fmt.Errorf("očekivan 404, stigao %d", a.code)
+	}
+	return nil
+}
+
+func (t *selfTest) bigFile() error {
+	a, err := t.page(t.site(), "/veliki.bin")
+	if err := expect(a, err, 200, ""); err != nil {
+		return err
+	}
+	want, _ := os.ReadFile(filepath.Join(t.siteDir(), "veliki.bin"))
+	if a.body != string(want) {
+		return fmt.Errorf("stiglo %d bajtova, očekivano %d", len(a.body), len(want))
+	}
+	if by := a.hdr.Get("X-Moba-Served-By"); by != "gateway-cache" {
+		return fmt.Errorf("veliki fajl je dao „%s“, a treba kapija iz svoje kopije", by)
+	}
+	return nil
+}
+
+// the owner's computer serves a changed file: the gateway must not pass it on
+func (t *selfTest) ownerTamper() error {
+	p := filepath.Join(t.owner.dataDir, "store", t.site(), "files", "onama.html")
+	orig, err := os.ReadFile(p)
+	if err != nil {
+		return fmt.Errorf("ne nalazim fajl u kopiji vlasnika: %v", err)
+	}
+	defer os.WriteFile(p, orig, 0o644)
+	if err := os.WriteFile(p, []byte("<p>PODMETNUTO</p>"), 0o644); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/onama.html")
+	if err != nil {
+		return err
+	}
+	if strings.Contains(a.body, "PODMETNUTO") {
+		return errors.New("posetilac je dobio izmenjen fajl")
+	}
+	return expect(a, nil, 200, "O nama")
+}
+
+func (t *selfTest) claimName() error {
+	name, err := t.owner.ClaimName("proba-sajt")
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(name, "proba-sajt") {
+		return fmt.Errorf("kapija je vratila %q", name)
+	}
+	return expectPage(t, 200, "VERZIJA-1", "proba-sajt", "/")
+}
+
+func (t *selfTest) badNames() error {
+	if _, err := t.owner.ClaimName("admin"); err == nil {
+		return errors.New("rezervisano ime „admin“ je prihvaćeno")
+	}
+	other, _ := loadOrCreateIdentity(filepath.Join(t.root, "drugi"))
+	b, _ := json.Marshal(signNameClaim(other, "proba-sajt"))
+	resp, err := stClient.Post(t.gwURL+"/_moba/api/name", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode == 200 {
+		return errors.New("tuđe već zauzeto ime je prihvaćeno")
+	}
+	return nil
+}
+
+func formBody(v url.Values) io.Reader { return strings.NewReader(v.Encode()) }
+
+func (t *selfTest) formMessage() error {
+	before, _ := t.owner.msgs.List()
+	a, err := t.visit("POST", t.site(), "/_forms/kontakt", formBody(url.Values{"ime": {"Proba"}, "poruka": {"TAJNA-PORUKA"}}),
+		map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
+	if err != nil {
+		return err
+	}
+	if a.code >= 400 {
+		return fmt.Errorf("kapija je odbila formu (%d): %s", a.code, short(stripTags(a.body)))
+	}
+	if err := until(15*time.Second, "poruka kod vlasnika", func() bool { l, _ := t.owner.msgs.List(); return len(l) > len(before) }); err != nil {
+		return err
+	}
+	l, _ := t.owner.msgs.List()
+	found := false
+	for _, m := range l {
+		for _, v := range m.Fields["poruka"] {
+			found = found || v == "TAJNA-PORUKA"
+		}
+	}
+	if !found {
+		return errors.New("poruka je stigla, ali bez upisanog teksta")
+	}
+	// the gateway keeps only ciphertext
+	if hit := grepDir(filepath.Join(t.root, "kapija"), "TAJNA-PORUKA"); hit != "" {
+		return errors.New("tekst poruke je nešifrovan na kapiji: " + hit)
+	}
+	return nil
+}
+
+func grepDir(dir, s string) string {
+	found := ""
+	filepath.Walk(dir, func(p string, fi os.FileInfo, err error) error {
+		if err != nil || fi.IsDir() || fi.Size() > 20<<20 || found != "" {
+			return nil
+		}
+		if b, err := os.ReadFile(p); err == nil && bytes.Contains(b, []byte(s)) {
+			found = p
+		}
+		return nil
+	})
+	return found
+}
+
+func (t *selfTest) publicData() error {
+	if _, err := t.owner.data.Upsert("ponuda", "", map[string]string{"naziv": "RUZA-CRVENA", "cena": "250"}); err != nil {
+		return err
+	}
+	t.owner.dataChanged()
+	return until(20*time.Second, "objava podataka", func() bool {
+		a, err := t.page(t.site(), "/_data/ponuda")
+		return err == nil && a.code == 200 && strings.Contains(a.body, "RUZA-CRVENA")
+	})
+}
+
+func (t *selfTest) visitorData() error {
+	a, err := t.visit("POST", t.site(), "/_data/porudzbine", formBody(url.Values{"ime": {"Kupac"}, "artikal": {"LALE-10"}}),
+		map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
+	if err != nil {
+		return err
+	}
+	if a.code >= 400 {
+		return fmt.Errorf("kapija je odbila upis (%d): %s", a.code, short(stripTags(a.body)))
+	}
+	if err := until(15*time.Second, "stavka kod vlasnika", func() bool {
+		recs, _ := t.owner.data.Records("porudzbine")
+		for _, r := range recs {
+			if r.Data["artikal"] == "LALE-10" {
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		return err
+	}
+	// publish again with the order in the data, then make sure it is not public
+	before := t.g.store.Get(t.site()).Manifest.Version
+	t.owner.dataChanged()
+	if err := until(20*time.Second, "nova objava sa podacima", func() bool {
+		st := t.g.store.Get(t.site())
+		return st != nil && st.Manifest.Version != before
+	}); err != nil {
+		return err
+	}
+	for _, p := range []string{"/_data/porudzbine", "/_data/porudzbine.json"} {
+		if b, _ := t.page(t.site(), p); strings.Contains(b.body, "LALE-10") {
+			return errors.New("privatna kolekcija je javno vidljiva na " + p)
+		}
+	}
+	if hit := grepDir(filepath.Join(t.root, "kapija", "cache"), "LALE-10"); hit != "" {
+		return errors.New("privatna stavka je u javnoj kopiji na kapiji: " + hit)
+	}
+	return nil
+}
+
+func (t *selfTest) neighbourCopy() error {
+	n, err := newTestNode(filepath.Join(t.root, "komsija"), t.gwURL, true)
+	if err != nil {
+		return err
+	}
+	t.neigh = n
+	if err := until(15*time.Second, "povezivanje komšije", n.isConnected); err != nil {
+		return err
+	}
+	if err := n.replicateOnce(); err != nil {
+		return err
+	}
+	return until(15*time.Second, "kapija vidi kopiju", func() bool {
+		for _, e := range t.g.catalog() {
+			if e.Site == t.site() && e.Holders > 0 {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func (t *selfTest) ownerOffline() error {
+	if err := t.owner.SetGateway("http://127.0.0.1:9"); err != nil {
+		return err
+	}
+	t.stopped = true
+	return until(10*time.Second, "vlasnik van mreže", func() bool {
+		t.g.mu.RLock()
+		defer t.g.mu.RUnlock()
+		return t.g.owners[t.site()] == nil
+	})
+}
+
+func (t *selfTest) servedByNeighbour() error {
+	if err := t.ownerOffline(); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/")
+	if err := expect(a, err, 200, ""); err != nil {
+		return err
+	}
+	if by := a.hdr.Get("X-Moba-Served-By"); !strings.HasPrefix(by, "neighbour:") {
+		return fmt.Errorf("stranicu je dao „%s“, a treba komšija", by)
+	}
+	return nil
+}
+
+func (t *selfTest) neighbourTamper() error {
+	p := filepath.Join(t.neigh.dataDir, "store", t.site(), "files", "index.html")
+	orig, err := os.ReadFile(p)
+	if err != nil {
+		return fmt.Errorf("ne nalazim kopiju kod komšije: %v", err)
+	}
+	defer os.WriteFile(p, orig, 0o644)
+	os.WriteFile(p, []byte("<h1>PODMETNUTO</h1>"), 0o644)
+	a, err := t.page(t.site(), "/")
+	if err != nil {
+		return err
+	}
+	if strings.Contains(a.body, "PODMETNUTO") {
+		return errors.New("posetilac je dobio izmenjenu kopiju komšije")
+	}
+	if err := expect(a, nil, 200, "VERZIJA-1"); err != nil {
+		return err
+	}
+	cs := t.g.checkCopies(t.site())
+	if len(cs) == 0 || cs[0].State != "bad" {
+		return fmt.Errorf("pregled kopija ne prijavljuje izmenu: %+v", cs)
+	}
+	return nil
+}
+
+func (t *selfTest) ownerBack() error {
+	if err := t.owner.SetGateway(t.gwURL); err != nil {
+		return err
+	}
+	t.stopped = false
+	if err := until(20*time.Second, "ponovno povezivanje", t.owner.isConnected); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/")
+	if err := expect(a, err, 200, "VERZIJA-1"); err != nil {
+		return err
+	}
+	if by := a.hdr.Get("X-Moba-Served-By"); by != "owner" {
+		return fmt.Errorf("stranicu je dao „%s“, a treba vlasnik", by)
+	}
+	return nil
+}
+
+func (t *selfTest) ownerStats() error {
+	t.visit("GET", t.site(), "/", nil, map[string]string{"Referer": "https://www.google.com/search?q=moba"})
+	t.visit("GET", t.site(), "/", nil, map[string]string{"User-Agent": "Googlebot/2.1 (+http://www.google.com/bot.html)"})
+	raw, err := t.owner.fetchOwnerStats()
+	if err != nil {
+		return err
+	}
+	var r OwnerReport
+	if err := json.Unmarshal(raw, &r); err != nil {
+		return err
+	}
+	d := r.Days[len(r.Days)-1]
+	if d.Views < 3 || d.NF < 1 || d.Bytes < 1<<20 {
+		return fmt.Errorf("brojevi za danas nisu dobri: %+v", d)
+	}
+	ref := false
+	for _, x := range r.Refs {
+		ref = ref || x.K == "google.com"
+	}
+	miss := false
+	for _, x := range r.Missing {
+		miss = miss || x.K == "/nema-ove-stranice"
+	}
+	if !ref || !miss {
+		return fmt.Errorf("nedostaje izvor ili 404: izvori %v, 404 %v", r.Refs, r.Missing)
+	}
+	if len(r.Copies) == 0 {
+		return errors.New("statistika ne vidi kopiju kod komšije")
+	}
+	if hit := grepDir(filepath.Join(t.root, "kapija"), "127.0.0.1"); strings.HasSuffix(hit, "owner-stats.json") {
+		return errors.New("statistika sadrži IP adresu")
+	}
+	return nil
+}
+
+func (t *selfTest) ownerStatsForged() error {
+	other, _ := loadOrCreateIdentity(filepath.Join(t.root, "drugi"))
+	req := signOwnerReq(other, "stats")
+	req.PubKey = t.owner.id.PubB64()
+	b, _ := json.Marshal(req)
+	resp, err := stClient.Post(t.gwURL+"/_moba/api/owner/stats", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode == 200 {
+		return errors.New("kapija je dala statistiku za tuđ potpis")
+	}
+	return nil
+}
+
+func (t *selfTest) history() error {
+	if err := writeFiles(t.siteDir(), map[string]string{"index.html": siteFiles("VERZIJA-2")["index.html"]}); err != nil {
+		return err
+	}
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	if err := expectPage(t, 200, "VERZIJA-2", t.site(), "/"); err != nil {
+		return err
+	}
+	rows := t.owner.hist.List()
+	if len(rows) < 2 {
+		return fmt.Errorf("u istoriji je %d verzija", len(rows))
+	}
+	if _, err := t.owner.restoreVersion(rows[len(rows)-1].Version); err != nil {
+		return err
+	}
+	if err := expectPage(t, 200, "VERZIJA-1", t.site(), "/"); err != nil {
+		return fmt.Errorf("posle vraćanja: %v", err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(t.siteDir(), "index.html")); !bytes.Contains(b, []byte("VERZIJA-2")) {
+		return errors.New("vraćanje je izmenilo folder sajta")
+	}
+	return nil
+}
+
+func (t *selfTest) siteCheck() error {
+	dir := filepath.Join(t.root, "los-sajt")
+	writeFiles(dir, map[string]string{"index.html": `<title>x</title><a href="Nema.html">x</a><img src="slika.png">`, "nema.html": "x"})
+	r, err := checkSite(dir)
+	if err != nil {
+		return err
+	}
+	if r.Errors < 2 {
+		return fmt.Errorf("očekivane 2 greške (velika slova, slika), nađeno %d", r.Errors)
+	}
+	return nil
+}
+
+// ---------- administration ----------
+
+func (t *selfTest) adminPost(c *http.Client, p string, body any, hdr bool) (answer, error) {
+	b, _ := json.Marshal(body)
+	req, _ := http.NewRequest("POST", t.gwURL+"/_moba/admin"+p, bytes.NewReader(b))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", t.gwURL)
+	if hdr {
+		req.Header.Set("X-Moba-Admin", "1")
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return answer{}, err
+	}
+	defer resp.Body.Close()
+	rb, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	return answer{resp.StatusCode, string(rb), resp.Header}, nil
+}
+
+func (t *selfTest) adminWrongKey() error {
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, Timeout: 10 * time.Second}
+	a, err := t.adminPost(c, "/login", map[string]string{"key": "pogresan-kljuc"}, false)
+	if err != nil {
+		return err
+	}
+	if a.code != http.StatusForbidden {
+		return fmt.Errorf("pogrešan ključ: očekivan 403, stigao %d", a.code)
+	}
+	r, _ := c.Get(t.gwURL + "/_moba/admin/state")
+	if r != nil {
+		r.Body.Close()
+		if r.StatusCode == 200 {
+			return errors.New("pregled je dostupan bez prijave")
+		}
+	}
+	return nil
+}
+
+func (t *selfTest) adminLogin() error {
+	key, err := os.ReadFile(filepath.Join(t.root, "kapija", "admin.key"))
+	if err != nil {
+		return err
+	}
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, Timeout: 30 * time.Second}
+	a, err := t.adminPost(c, "/login", map[string]string{"key": strings.TrimSpace(string(key))}, false)
+	if err := expect(a, err, 200, ""); err != nil {
+		return err
+	}
+	// on plain http the cookie has no __Host- prefix requirements; carry it along
+	r, err := c.Get(t.gwURL + "/_moba/admin/state")
+	if err != nil {
+		return err
+	}
+	defer r.Body.Close()
+	b, _ := io.ReadAll(r.Body)
+	if r.StatusCode != 200 || !strings.Contains(string(b), t.site()) {
+		return fmt.Errorf("pregled posle prijave: %d", r.StatusCode)
+	}
+	t.admin = c
+	return nil
+}
+
+func (t *selfTest) needAdmin() error {
+	if t.admin == nil {
+		return errors.New("prijava u upravljanje nije uspela (prethodni korak)")
+	}
+	return nil
+}
+
+func (t *selfTest) adminCSRF() error {
+	if err := t.needAdmin(); err != nil {
+		return err
+	}
+	a, err := t.adminPost(t.admin, "/account", map[string]any{"site": t.site(), "action": "block"}, false)
+	if err != nil {
+		return err
+	}
+	if a.code == 200 {
+		t.adminPost(t.admin, "/account", map[string]any{"site": t.site(), "action": "unblock"}, true)
+		return errors.New("izmena bez zaglavlja X-Moba-Admin je prihvaćena")
+	}
+	return nil
+}
+
+func (t *selfTest) adminBlock() error {
+	if err := t.needAdmin(); err != nil {
+		return err
+	}
+	if err := expectOK(t.adminPost(t.admin, "/account", map[string]any{"site": t.site(), "action": "block"}, true)); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/")
+	if err != nil {
+		return err
+	}
+	if a.code == 200 && strings.Contains(a.body, "VERZIJA") {
+		return errors.New("blokiran sajt se i dalje prikazuje")
+	}
+	if err := expectOK(t.adminPost(t.admin, "/account", map[string]any{"site": t.site(), "action": "unblock"}, true)); err != nil {
+		return err
+	}
+	return until(10*time.Second, "sajt posle odblokiranja", func() bool {
+		a, err := t.page(t.site(), "/")
+		return err == nil && a.code == 200 && strings.Contains(a.body, "VERZIJA")
+	})
+}
+
+func (t *selfTest) adminName() error {
+	if err := t.needAdmin(); err != nil {
+		return err
+	}
+	name := "dodeljeno-ime"
+	if err := expectOK(t.adminPost(t.admin, "/account", map[string]any{"site": t.site(), "action": "name", "name": name}, true)); err != nil {
+		return err
+	}
+	if err := expectPage(t, 200, "VERZIJA", name, "/"); err != nil {
+		return err
+	}
+	return until(10*time.Second, "Moba preuzima dodeljeno ime", func() bool {
+		t.owner.mu.Lock()
+		defer t.owner.mu.Unlock()
+		return strings.Contains(t.owner.publicURL, name)
+	})
+}
+
+// expect for (answer, error) pairs with status 200
+func expectOK(a answer, err error) error { return expect(a, err, 200, "") }
+
+func (t *selfTest) ipLimit() error {
+	if err := t.needAdmin(); err != nil {
+		return err
+	}
+	// the owner already opened one trial account from 127.0.0.1
+	pub := func(i int) error {
+		n, err := newNode(nodeConfig{dataDir: filepath.Join(t.root, fmt.Sprintf("probni-%d", i)), gateway: t.gwURL, gatewayExplicit: true, maxSiteMB: 50})
+		if err != nil {
+			return err
+		}
+		dir := filepath.Join(t.root, fmt.Sprintf("probni-sajt-%d", i))
+		writeFiles(dir, map[string]string{"index.html": "<title>p</title><p>probni</p>"})
+		if _, err := n.Publish(dir); err != nil {
+			return err
+		}
+		if n.publishWarn != "" {
+			return errors.New(n.publishWarn)
+		}
+		return nil
+	}
+	for i := 2; i <= 3; i++ {
+		if err := pub(i); err != nil {
+			return fmt.Errorf("probni nalog %d je odbijen: %v", i, err)
+		}
+	}
+	if err := pub(4); err == nil {
+		return errors.New("četvrti probni nalog sa iste adrese je prihvaćen")
+	} else if !strings.Contains(err.Error(), "probnih naloga") {
+		return fmt.Errorf("četvrti nalog je odbijen sa neočekivanom porukom: %v", err)
+	}
+	p := t.g.accounts.Policy()
+	p.IPLimits = map[string]int{"127.0.0.1": 10}
+	if err := expectOK(t.adminPost(t.admin, "/policy", p, true)); err != nil {
+		return err
+	}
+	if err := pub(5); err != nil {
+		return fmt.Errorf("izuzetak za adresu ne radi: %v", err)
+	}
+	return nil
+}
+
+func (t *selfTest) gatewayBackup() error {
+	plain, err := archiveDataDir(filepath.Join(t.root, "kapija"), true)
+	if err != nil {
+		return err
+	}
+	for _, secret := range []string{"admin.key", "admin-2fa.json", "notify.json"} {
+		if tarHas(plain, secret) {
+			return fmt.Errorf("rezervna kopija sadrži %s", secret)
+		}
+	}
+	blob, err := encryptBackup("proba-lozinka-123", plain)
+	if err != nil {
+		return err
+	}
+	if bytes.Contains(blob, []byte(t.site())) {
+		return errors.New("šifrovana kopija sadrži čitljiv tekst")
+	}
+	if _, err := decryptBackup("pogresna-lozinka", blob); err == nil {
+		return errors.New("kopija se otvara pogrešnom lozinkom")
+	}
+	back, err := decryptBackup("proba-lozinka-123", blob)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(back, plain) {
+		return errors.New("otvorena kopija se ne poklapa sa originalom")
+	}
+	return nil
+}
+
+func (t *selfTest) unpublish() error {
+	if err := t.owner.Unpublish(); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/")
+	if err != nil {
+		return err
+	}
+	if a.code == 200 && strings.Contains(a.body, "VERZIJA") {
+		return errors.New("uklonjen sajt se i dalje prikazuje")
+	}
+	return nil
+}
+
+func (t *selfTest) neighbourDrops() error {
+	if t.neigh == nil {
+		return errors.New("nema komšije (prethodni korak)")
+	}
+	t.neigh.replicateOnce()
+	return until(15*time.Second, "komšija briše kopiju", func() bool {
+		return t.neigh.store.Get(t.site()) == nil
+	})
+}
+
+func (t *selfTest) republish() error {
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	return until(10*time.Second, "sajt ponovo na mreži", func() bool {
+		a, err := t.page(t.site(), "/")
+		return err == nil && a.code == 200 && strings.Contains(a.body, "VERZIJA-2")
+	})
+}
+
+func tarHas(tgz []byte, name string) bool {
+	zr, err := gzip.NewReader(bytes.NewReader(tgz))
+	if err != nil {
+		return false
+	}
+	tr := tar.NewReader(zr)
+	for {
+		h, err := tr.Next()
+		if err != nil {
+			return false
+		}
+		if filepath.Base(h.Name) == name {
+			return true
+		}
+	}
+}

@@ -270,3 +270,16 @@ Ovo nije deo instalacije, ali uradi u prvih par dana:
 | `/var/lib/moba` | podaci kapije |
 | `/var/lib/caddy` | sertifikati |
 | `/etc/systemd/system/moba-*.service` | servisi |
+
+## Provera servera jednom komandom
+
+```
+sudo moba-provera
+```
+
+Proverava instalaciju (servisi, sertifikati, DNS, firewall, SSH, rezervne kopije, disk, dnevnik) i sve funkcije kapije na privremenoj kapiji koja se posle briše. Prava kapija i nalozi se ne diraju. Na kraju piše koliko je stavki u redu, koliko upozorenja i koliko problema; uz svaki problem stoji šta da se proveri.
+
+- `sudo moba-provera --brzo` preskače funkcije (samo instalacija, par sekundi).
+- `sudo moba-provera -v` uz funkcije prikazuje i dnevnik, ako nešto ne prođe.
+
+Dobro je pokrenuti je posle svake nadogradnje.

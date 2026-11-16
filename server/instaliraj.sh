@@ -17,7 +17,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.7"
+VERSION="0.10.8"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -49,6 +49,7 @@ postavi_program() {
   install -m 0755 "$HERE/bin/moba" /usr/local/bin/moba.novo
   /usr/local/bin/moba.novo help >/dev/null 2>&1 || { rm -f /usr/local/bin/moba.novo; die "novi program ne može da se pokrene na ovom serveru"; }
   mv /usr/local/bin/moba.novo /usr/local/bin/moba
+  install -m 0755 "$HERE/provera.sh" /usr/local/bin/moba-provera   # sudo moba-provera
 }
 # Da li kapija stvarno odgovara (ne samo da li je servis pokrenut).
 kapija_radi() {
@@ -113,7 +114,7 @@ if [[ -s $PW ]]; then
   if [[ ${ps[0]} == 0 && ${ps[1]} == 0 && -s "$F.tmp" ]]; then
     mv "$F.tmp" "$F"; chmod 600 "$F"; local_ok=true
     ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | xargs -r rm -f
-    # stare nešifrovane kopije (pre 0.10.7) brišu se kad postoji šifrovana
+    # stare nešifrovane kopije (pre 0.10.8) brišu se kad postoji šifrovana
     rm -f "$D"/moba-kapija-*.tar.gz
     echo "server:  $F ($(du -h "$F" | cut -f1), šifrovano)"
   else

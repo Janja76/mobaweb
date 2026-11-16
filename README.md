@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.7
+# 🤝 Moba 0.10.8
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -169,6 +169,18 @@ Kartica **Statistika** u Mobi (podaci dolaze sa kapije, na zahtev potpisan klju�
 - **kopije kod komšija:** koliko računara čuva sajt (u poslednjih 30 dana), koji su sada na mreži i da li je kopija ispravna. Kapija pri otvaranju kartice traži od svake komšije jedan fajl i poredi ga sa prihvaćenom verzijom: „ispravna“, „stara verzija“ (osveži se sama), „ne poklapa se“ (kapija je ionako ne prikazuje) ili „ne odgovara“. Komšije su prikazane samo po gradu koji su same izabrale za mapu.
 
 Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje kao posete, ali se njihov saobraćaj računa u prenete podatke. Brojevi se čuvaju 90 dana (`owner-stats.json` u folderu kapije).
+
+## Provera servera i funkcija
+
+```
+sudo moba-provera          instalacija + sve funkcije (oko 10 s)
+sudo moba-provera --brzo   samo instalacija
+moba selftest              samo funkcije (radi i na računaru, bez servera)
+```
+
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 31 korak: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+
+`moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 
 ## Rezervna kopija
 

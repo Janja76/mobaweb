@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.7"
+const version = "0.10.8"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -30,6 +30,7 @@ Komande:
   moba status   stanje: adresa, kapija, poslednja objava, nalog
   moba history  poslednjih 20 objava
   moba rollback <broj>  ponovo objavljuje stariju verziju iz istorije
+  moba selftest proverava sve funkcije kapije i Mobe na privremenoj kapiji (ne dira pravu)
   moba id       ispisuje identitet (ime sajta) ovog čvora
 
 Primeri:
@@ -173,6 +174,8 @@ func main() {
 		cliHistory(args)
 	case "rollback":
 		cliRollback(args)
+	case "selftest":
+		cliSelfTest(args)
 	case "id":
 		fs := flag.NewFlagSet("id", flag.ExitOnError)
 		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")
