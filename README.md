@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.16
+# 🤝 Moba 0.10.17
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -209,6 +209,10 @@ Kapija poveže domen kad su oba ispunjena: TXT zapis postoji i domen zaista sti�
 
 Na serveru: zapis `domeni.mobaweb.rs` mora da pokazuje direktno na server (Cloudflare „DNS only“, sivi oblak), a Caddy dobija `on_demand_tls` i blok `https://` pri nadogradnji (`sudo bash instaliraj.sh caddy`).
 
+**Pomoć pri podešavanju (0.10.17).** Kapija iz NS zapisa nađe zonu domena (i za `mojafirma.co.rs`) i provajdera DNS-a (Cloudflare, Loopia, GoDaddy, Namecheap, Hostinger, Hetzner, Route 53, OVHcloud, DigitalOcean, Contabo, Wix, Squarespace). Moba pokaže gde se kod tog provajdera dodaju zapisi i imena kako se upisuju u panel (`www`, `_moba.www`, `@`). Kad domen nije povezan, poruka kaže tačan razlog: TXT zapis pod imenom sa duplom zonom, TXT na pogrešnom imenu, pogrešna vrednost, CNAME koji pokazuje na stari hosting, adresa koja nije adresa kapije, Cloudflare proxy (narandžasti oblak) koji treba prebaciti na „DNS only“. Poruke su na srpskom i engleskom.
+
+**Praćenje povezanog domena.** Kapija svakog dana (i kad vlasnik otvori karticu, najviše na 6 sati) proverava da li domen stiže do nje i koji https sertifikat posetioci dobijaju (do kada važi, ko ga je izdao). Problem (domen više ne pokazuje na kapiju, sertifikat ne radi ili ističe za manje od 14 dana bez obnove, TXT zapis nestao) ne isključuje domen, nego ga Moba prikaže u kartici i javi jednom: dnevnik, obaveštenje pored sata i mejl (ako je obaveštenje mejlom uključeno). Kad problem prođe, Moba to upiše u dnevnik. Isključuje ga samo TXT zapis koji nedostaje duže od 3 dana.
+
 Sva polja za lozinke (Moba, upravljanje kapijom, stranica privatnog sajta) imaju dugme za prikaz lozinke.
 
 ## Cloudflare (narandžasti oblak)
@@ -223,7 +227,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 55 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen, stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 57 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 

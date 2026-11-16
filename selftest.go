@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -114,7 +115,9 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("privatan sajt: posle 10 pogrešnih lozinki čeka se", t.privateLimit)
 	t.step("sajt ponovo javan, komšija opet čuva kopiju", t.privateOff)
 	t.step("sopstveni domen: bez TXT zapisa se ne povezuje", t.domainNoTXT)
+	t.step("sopstveni domen: Moba kaže šta tačno ne valja u DNS-u (ime zapisa, CNAME, Cloudflare)", t.domainDiagnose)
 	t.step("sopstveni domen: povezan, druga varijanta preusmerava, Caddy dobija dozvolu", t.domainOK)
+	t.step("sopstveni domen: kapija prati sertifikat i DNS, Moba javi problem jednom i kad prođe", t.domainHealth)
 	t.step("sopstveni domen: tuđi sajt ga ne može preuzeti, izmenjen zahtev se odbija", t.domainForeign)
 	t.step("sopstveni domen: adresa na kapiji preusmerava na domen", t.domainRedirect)
 	t.step("sopstveni domen: bez TXT zapisa 3 dana se isključuje", t.domainLost)
@@ -1381,7 +1384,13 @@ func (t *selfTest) privateOff() error {
 
 // ---------- custom domains ----------
 
-var stTXT sync.Map // "_moba.<domain>" → value (the test's DNS)
+var (
+	stTXT     sync.Map // "_moba.<domain>" → value (the test's DNS)
+	stCNAME   sync.Map // host → CNAME target
+	stIPs     sync.Map // host → []string
+	stUnreach atomic.Bool
+	stCertTTL atomic.Int64 // seconds the fake certificate is still valid
+)
 
 func (t *selfTest) fakeDNS() {
 	t.g.lookupTXT = func(name string) ([]string, error) {
@@ -1390,9 +1399,40 @@ func (t *selfTest) fakeDNS() {
 		}
 		return nil, errors.New("no such host")
 	}
+	t.g.lookupNS = func(name string) ([]string, error) {
+		switch name {
+		case "mojafirma.test":
+			return []string{"ns1.loopia.se", "ns2.loopia.se"}, nil
+		case "oblak.test":
+			return []string{"ana.ns.cloudflare.com"}, nil
+		}
+		return nil, errors.New("no such host")
+	}
+	t.g.lookupCNAME = func(host string) (string, error) {
+		if v, ok := stCNAME.Load(host); ok {
+			return v.(string), nil
+		}
+		return "", nil
+	}
+	t.g.lookupIPs = func(host string) ([]string, error) {
+		if v, ok := stIPs.Load(host); ok {
+			return v.([]string), nil
+		}
+		if strings.HasSuffix(host, "mojafirma.test") || strings.HasPrefix(host, domainsTarget+".") {
+			return []string{"127.0.0.1"}, nil
+		}
+		return nil, errors.New("no such host")
+	}
+	stCertTTL.Store(60 * 86400)
+	t.g.certCheck = func(host string) (int64, string, error) {
+		if !strings.HasSuffix(host, "mojafirma.test") {
+			return 0, "", errors.New("no such host")
+		}
+		return time.Now().Unix() + stCertTTL.Load(), "Let's Encrypt", nil
+	}
 	// "the domain points here": both variants of mojafirma.test reach this gateway
 	t.g.httpCheck = func(host, p string) (string, error) {
-		if !strings.HasSuffix(host, "mojafirma.test") {
+		if !strings.HasSuffix(host, "mojafirma.test") || stUnreach.Load() {
 			return "", errors.New("no such host")
 		}
 		req, _ := http.NewRequest("GET", t.gwURL+p, nil)
@@ -1432,6 +1472,9 @@ func (t *selfTest) domainNoTXT() error {
 	if di.TXTName != "_moba.www.mojafirma.test" || di.TXTValue != "moba="+t.site() || di.Target != "domeni."+t.domain {
 		return fmt.Errorf("uputstvo za DNS nije dobro: %+v", di)
 	}
+	if di.Zone != "mojafirma.test" || di.Host != "www" || di.TXTHost != "_moba.www" || di.Provider != "Loopia" || di.ProviderHow == "" {
+		return fmt.Errorf("uputstvo za DNS provajdera nije dobro: zona %q, ime %q, TXT ime %q, provajder %q", di.Zone, di.Host, di.TXTHost, di.Provider)
+	}
 	if a, _ := t.hostGet("www.mojafirma.test", "/"); a.code != 404 {
 		return fmt.Errorf("nepovezan domen daje %d", a.code)
 	}
@@ -1466,6 +1509,9 @@ func (t *selfTest) domainOK() error {
 	t.owner.mu.Unlock()
 	if d == nil || d.URL != "https://www.mojafirma.test/" {
 		return errors.New("Moba ne prikazuje povezan domen")
+	}
+	if d.CertUntil < time.Now().Unix()+50*86400 || d.CertIssuer != "Let's Encrypt" || d.Problem != "" {
+		return fmt.Errorf("Moba ne vidi https sertifikat domena: do %d, izdavač %q, problem %q", d.CertUntil, d.CertIssuer, d.Problem)
 	}
 	return nil
 }
@@ -1525,6 +1571,15 @@ func (t *selfTest) domainLost() error {
 	t.g.domainTick() // first day without the record: still works
 	if a, _ := t.hostGet("www.mojafirma.test", "/"); a.code != 200 {
 		return errors.New("domen je isključen već prvog dana bez TXT zapisa")
+	}
+	if di, _ := t.owner.domainCall(signDomainReq(t.owner.id, "", false, false)); di == nil || di.TXTMissing == 0 {
+		return errors.New("Moba ne vidi da je TXT zapis nestao")
+	}
+	t.owner.mu.Lock()
+	al := t.owner.settings.DomainAlert
+	t.owner.mu.Unlock()
+	if al != "txt" {
+		return fmt.Errorf("Moba nije upozorila da je TXT zapis nestao (%q)", al)
 	}
 	e, _ = t.g.domains.BySite(t.site())
 	e.Checked, e.Missing = now-90000, now-4*86400
@@ -1981,4 +2036,152 @@ func (t *selfTest) panelTabs() error {
 		return fmt.Errorf("završen vodič se ne pamti (%v)", err)
 	}
 	return nil
+}
+
+func (t *selfTest) domainDiagnose() error {
+	want := "moba=" + t.site()
+	ask := func(domain string) (*DomainInfo, error) {
+		return t.owner.domainCall(signDomainReq(t.owner.id, domain, false, false))
+	}
+	check := func(what string, di *DomainInfo, err error, needs ...string) error {
+		if err != nil {
+			return err
+		}
+		if di.State == "ok" {
+			return fmt.Errorf("%s: domen je povezan", what)
+		}
+		for _, n := range needs {
+			if !strings.Contains(di.Err+" | "+di.ErrEN, n) {
+				return fmt.Errorf("%s: poruka ne kaže %q: %s", what, n, di.Err)
+			}
+		}
+		return nil
+	}
+	// the panel added the zone again: _moba.www.mojafirma.test.mojafirma.test
+	stTXT.Store("_moba.www.mojafirma.test.mojafirma.test", want)
+	di, err := ask("www.mojafirma.test")
+	stTXT.Delete("_moba.www.mojafirma.test.mojafirma.test")
+	if err := check("TXT pod pogrešnim imenom", di, err, "samo _moba.www", "only _moba.www"); err != nil {
+		return err
+	}
+	stTXT.Store("_moba.www.mojafirma.test", "moba=pogresno")
+	di, err = ask("www.mojafirma.test")
+	stTXT.Delete("_moba.www.mojafirma.test")
+	if err := check("pogrešna vrednost TXT zapisa", di, err, "moba=pogresno", want); err != nil {
+		return err
+	}
+	// a domain behind the Cloudflare proxy
+	stTXT.Store("_moba.www.oblak.test", want)
+	stIPs.Store("www.oblak.test", []string{"104.16.1.1"})
+	di, err = ask("www.oblak.test")
+	if err := check("Cloudflare proxy", di, err, "Cloudflare", "DNS only"); err != nil {
+		return err
+	}
+	if !di.Proxied || di.Provider != "Cloudflare" || !strings.Contains(di.Err, "zapisa za www") {
+		return fmt.Errorf("Cloudflare: proxy %v, provajder %q, poruka %s", di.Proxied, di.Provider, di.Err)
+	}
+	// a CNAME left pointing at the old hosting
+	stTXT.Store("_moba.www.drugo.test", want)
+	stCNAME.Store("www.drugo.test", "stari-hosting.test")
+	stIPs.Store("www.drugo.test", []string{"5.6.7.8"})
+	di, err = ask("www.drugo.test")
+	if err := check("CNAME na starom hostingu", di, err, "stari-hosting.test", "domeni."+t.domain); err != nil {
+		return err
+	}
+	for _, k := range []string{"_moba.www.oblak.test", "_moba.www.drugo.test"} {
+		stTXT.Delete(k)
+	}
+	_, err = t.owner.domainCall(signDomainReq(t.owner.id, "", false, true))
+	return err
+}
+
+func (t *selfTest) domainHealth() error {
+	var mails []string
+	var mu sync.Mutex
+	alerts := 0
+	origMail := sendAlertMail
+	sendAlertMail = func(m MailSettings, subject, body string) error {
+		mu.Lock()
+		mails = append(mails, subject+"\n"+body)
+		mu.Unlock()
+		return nil
+	}
+	t.owner.mu.Lock()
+	origSettings := t.owner.settings.Mail
+	t.owner.settings.Mail = MailSettings{Enabled: true, Host: "smtp.test", Port: 587, To: "vlasnik@mojafirma.test"}
+	t.owner.OnAlert = func(title, msg string) { mu.Lock(); alerts++; mu.Unlock() }
+	t.owner.mu.Unlock()
+	defer func() {
+		sendAlertMail = origMail
+		stUnreach.Store(false)
+		stCertTTL.Store(60 * 86400)
+		t.owner.mu.Lock()
+		t.owner.settings.Mail = origSettings
+		t.owner.OnAlert = nil
+		t.owner.mu.Unlock()
+	}()
+	tick := func() {
+		e, _ := t.g.domains.BySite(t.site())
+		e.Checked = time.Now().Unix() - 90000
+		t.g.domains.put(e)
+		t.g.domainTick()
+	}
+	status := func() *DomainInfo {
+		di, _ := t.owner.domainCall(signDomainReq(t.owner.id, "", false, false))
+		return di
+	}
+	count := func() (int, int) {
+		time.Sleep(200 * time.Millisecond) // mail and notification go out in the background
+		mu.Lock()
+		defer mu.Unlock()
+		return len(mails), alerts
+	}
+	// the domain stops reaching the gateway
+	stUnreach.Store(true)
+	tick()
+	di := status()
+	if di == nil || di.State != "ok" || di.Problem == "" {
+		return fmt.Errorf("kapija ne vidi da domen ne stiže do nje: %+v", di)
+	}
+	if a, _ := t.hostGet("www.mojafirma.test", "/"); a.code != 200 {
+		return errors.New("problem sa DNS-om je isključio domen (treba samo da upozori)")
+	}
+	status() // asked again: no second message
+	if m, a := count(); m != 1 || a != 1 {
+		return fmt.Errorf("posle problema: %d mejlova i %d obaveštenja (treba po 1)", m, a)
+	}
+	mu.Lock()
+	first := mails[0]
+	mu.Unlock()
+	if !strings.Contains(first, "www.mojafirma.test") {
+		return errors.New("mejl ne kaže koji domen")
+	}
+	// it works again
+	stUnreach.Store(false)
+	tick()
+	if di := status(); di == nil || di.Problem != "" {
+		return errors.New("problem je ostao i kad je domen proradio")
+	}
+	if !strings.Contains(t.owner.logText(), "ponovo radi") {
+		return errors.New("Moba ne kaže da domen ponovo radi")
+	}
+	// the certificate is not renewed in time
+	stCertTTL.Store(5 * 86400)
+	tick()
+	if di := status(); di == nil || !strings.Contains(di.Problem, "ističe") {
+		return fmt.Errorf("kapija ne upozorava na sertifikat koji ističe: %+v", di)
+	}
+	if m, _ := count(); m != 2 {
+		return fmt.Errorf("za sertifikat koji ističe: %d mejlova (treba ukupno 2)", m)
+	}
+	stCertTTL.Store(60 * 86400)
+	tick()
+	status()
+	return nil
+}
+
+func (n *Node) logText() string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return strings.Join(n.log, "\n")
 }

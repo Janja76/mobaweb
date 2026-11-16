@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.16"
+const version = "0.10.17"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -295,6 +295,7 @@ func runStart(quiet bool) {
 	}
 	n.mu.Unlock()
 	if notify, ok := startTray(panelURL, brand.Product+tr(" — tvoj sajt radi", " — your site is running"), nil); ok {
+		n.OnAlert = func(title, msg string) { notify(title, msg) }
 		n.OnMessage = func(s Submission) {
 			if s.Collection != "" {
 				notify(tr("Nova stavka sa sajta", "New item from your site"), tr("Kolekcija „"+s.Collection+"“ — klikni da otvoriš panel.", "Collection “"+s.Collection+"” — click to open the panel."))

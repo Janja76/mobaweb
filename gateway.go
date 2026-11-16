@@ -53,6 +53,10 @@ type Gateway struct {
 	copyGoals    *CopyGoals
 	lookupTXT    func(string) ([]string, error)
 	httpCheck    func(host, path string) (string, error)
+	lookupCNAME  func(string) (string, error)
+	lookupIPs    func(string) ([]string, error)
+	lookupNS     func(string) ([]string, error)
+	certCheck    func(string) (int64, string, error)
 	private      *privateGate
 	totals       *Totals
 	contacts     *Contacts
@@ -123,6 +127,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.expiries = openExpiries(cfg.dataDir)
 	g.copyGoals = openCopyGoals(cfg.dataDir)
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
+	g.lookupCNAME, g.lookupIPs, g.lookupNS, g.certCheck = defaultLookupCNAME, defaultLookupIPs, defaultLookupNS, defaultCertCheck
 	go g.domainLoop()
 	g.private = openPrivateGate(cfg.dataDir)
 	go g.scheduleLoop()

@@ -46,6 +46,16 @@ type DomainEntry struct {
 	Checked  int64  `json:"checked"`           // last check
 	Asked    int64  `json:"asked"`             // when the owner asked for it
 	Missing  int64  `json:"missing,omitempty"` // first time the TXT record was not found (ok domains)
+	ErrEN    string `json:"error_en,omitempty"`
+	Proxied  bool   `json:"proxied,omitempty"` // goes through the Cloudflare proxy
+	// health of a connected domain
+	CertUntil    int64  `json:"cert_until,omitempty"`
+	CertIssuer   string `json:"cert_issuer,omitempty"`
+	CertErr      string `json:"cert_error,omitempty"`
+	CertChecked  int64  `json:"cert_checked,omitempty"`
+	Problem      string `json:"problem,omitempty"`
+	ProblemEN    string `json:"problem_en,omitempty"`
+	ProblemSince int64  `json:"problem_since,omitempty"`
 }
 
 type Domains struct {
@@ -234,21 +244,27 @@ func (g *Gateway) hasTXT(domain, site string) bool {
 // verify checks the domain now and stores the result.
 func (g *Gateway) verifyDomain(e *DomainEntry) {
 	e.Checked = time.Now().Unix()
+	e.Proxied = false
 	switch {
 	case !g.hasTXT(e.Domain, e.Site):
-		e.State, e.Err = "pending", "u DNS-u još nema TXT zapisa _moba."+e.Domain+" = "+domainTXTValue(e.Site)
+		zone, _ := g.dnsZone(e.Domain)
+		e.State = "pending"
+		e.Err, e.ErrEN = g.diagnoseTXT(e.Domain, e.Site, zone)
 	case !g.reaches(e.Domain):
-		e.State, e.Err = "pending", "domen "+e.Domain+" još ne pokazuje na kapiju (proveri CNAME ili A zapis; promene u DNS-u mogu da traju do sat vremena)"
+		zone, _ := g.dnsZone(e.Domain)
+		e.State = "pending"
+		e.Err, e.ErrEN, e.Proxied = g.diagnoseReach(e.Domain, zone)
 	default:
 		if e.State != "ok" {
 			e.Since = time.Now().Unix()
 			log.Printf("domen %s povezan sa sajtom %s", e.Domain, e.Site)
 		}
-		e.State, e.Err, e.Missing = "ok", "", 0
+		e.State, e.Err, e.ErrEN, e.Missing = "ok", "", "", 0
 		e.Alt = ""
 		if o := otherVariant(e.Domain); o != "" && g.reaches(o) {
 			e.Alt = o
 		}
+		g.checkHealth(e)
 	}
 	g.domains.put(e)
 }
@@ -269,12 +285,14 @@ func (g *Gateway) domainTick() {
 			switch {
 			case e.State == "ok" && now-e.Checked > 86400:
 				e.Checked = now
+				g.checkHealth(e)
 				if g.hasTXT(e.Domain, e.Site) {
 					e.Missing = 0
 				} else if e.Missing == 0 {
 					e.Missing = now
 				} else if now-e.Missing > 3*86400 {
 					e.State, e.Err = "pending", "TXT zapis _moba."+e.Domain+" je uklonjen iz DNS-a; domen je isključen"
+					e.ErrEN = "the TXT record _moba." + e.Domain + " was removed from the DNS; the domain is disconnected"
 					log.Printf("domen %s isključen: nema TXT zapisa", e.Domain)
 				}
 				g.domains.put(e)
@@ -324,6 +342,24 @@ type DomainInfo struct {
 	IPs      string `json:"ips"`      // A records for a domain without www
 	TXTName  string `json:"txt_name"` // _moba.<domain>
 	TXTValue string `json:"txt_value"`
+	// help with the DNS: the names as typed into the provider's panel
+	Zone        string `json:"zone,omitempty"`
+	Host        string `json:"host,omitempty"`     // "www", or "@" for the domain itself
+	TXTHost     string `json:"txt_host,omitempty"` // "_moba.www"
+	Provider    string `json:"provider,omitempty"`
+	ProviderHow string `json:"provider_how,omitempty"`
+	ProviderEN  string `json:"provider_how_en,omitempty"`
+	NS          string `json:"ns,omitempty"`
+	ErrEN       string `json:"error_en,omitempty"`
+	Proxied     bool   `json:"proxied,omitempty"`
+	// health of a connected domain
+	CertUntil    int64  `json:"cert_until,omitempty"`
+	CertIssuer   string `json:"cert_issuer,omitempty"`
+	CertErr      string `json:"cert_error,omitempty"`
+	Problem      string `json:"problem,omitempty"`
+	ProblemEN    string `json:"problem_en,omitempty"`
+	ProblemSince int64  `json:"problem_since,omitempty"`
+	TXTMissing   int64  `json:"txt_missing,omitempty"` // the TXT record is gone since; off 3 days later
 }
 
 func (g *Gateway) domainInfo(site string, e *DomainEntry) DomainInfo {
@@ -343,6 +379,15 @@ func (g *Gateway) domainInfo(site string, e *DomainEntry) DomainInfo {
 		di.TXTName = "_moba." + e.Domain
 		if e.State == "ok" {
 			di.URL = "https://" + e.Domain + "/"
+		}
+		di.ErrEN, di.Proxied = e.ErrEN, e.Proxied
+		di.CertUntil, di.CertIssuer, di.CertErr = e.CertUntil, e.CertIssuer, e.CertErr
+		di.Problem, di.ProblemEN, di.ProblemSince, di.TXTMissing = e.Problem, e.ProblemEN, e.ProblemSince, e.Missing
+		zone, ns := g.dnsZone(e.Domain)
+		di.Zone, di.Host, di.TXTHost = zone, relHost(e.Domain, zone), relHost(di.TXTName, zone)
+		di.NS = strings.Join(ns, ", ")
+		if p := providerFor(ns); p != nil {
+			di.Provider, di.ProviderHow, di.ProviderEN = p.name, p.how, p.en
 		}
 	}
 	return di
@@ -377,6 +422,9 @@ func (g *Gateway) handleDomain(w http.ResponseWriter, r *http.Request) {
 		if ok && e.State == "pending" && time.Now().Unix()-e.Checked > 20 {
 			g.verifyDomain(e)
 			e, _ = g.domains.BySite(site)
+		} else if ok && e.State == "ok" && (time.Now().Unix()-e.CertChecked > 6*3600 || e.CertErr != "" && time.Now().Unix()-e.CertChecked > 120) {
+			g.checkHealth(e)
+			g.domains.put(e)
 		}
 		if !ok {
 			e = nil
@@ -507,6 +555,7 @@ func (n *Node) domainCall(req DomainReq) (*DomainInfo, error) {
 	if di.State == "ok" && (old == nil || old.State != "ok" || old.Domain != di.Domain) {
 		n.logf("sopstveni domen je povezan: %s", di.URL)
 	}
+	n.alertDomain(old, &di)
 	return &di, nil
 }
 
