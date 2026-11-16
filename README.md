@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.6
+# 🤝 Moba 0.10.7
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -159,6 +159,16 @@ moba publish "$(git rev-parse --show-toplevel)/sajt"
 ```
 
 Pažnja: komande koriste ključ sajta sa ovog računara. Ne kopiraj folder podataka Mobe (`identity.key`) na tuđi server ili u CI servis: ko ima ključ, objavljuje u ime tvog sajta.
+
+## Statistika i kopije kod komšija
+
+Kartica **Statistika** u Mobi (podaci dolaze sa kapije, na zahtev potpisan ključem sajta, pa ih vidi samo vlasnik):
+
+- posete po danima za 30 dana, danas, preneti podaci i broj grešaka 404;
+- najčitanije stranice, domeni sa kojih posetioci dolaze (samo domen, npr. `google.com`) i adrese koje ne postoje;
+- **kopije kod komšija:** koliko računara čuva sajt (u poslednjih 30 dana), koji su sada na mreži i da li je kopija ispravna. Kapija pri otvaranju kartice traži od svake komšije jedan fajl i poredi ga sa prihvaćenom verzijom: „ispravna“, „stara verzija“ (osveži se sama), „ne poklapa se“ (kapija je ionako ne prikazuje) ili „ne odgovara“. Komšije su prikazane samo po gradu koji su same izabrale za mapu.
+
+Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje kao posete, ali se njihov saobraćaj računa u prenete podatke. Brojevi se čuvaju 90 dana (`owner-stats.json` u folderu kapije).
 
 ## Rezervna kopija
 

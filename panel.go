@@ -46,6 +46,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/status", n.apiStatus)
 	mux.HandleFunc("/api/publish", n.apiPublish)
 	mux.HandleFunc("/api/check", n.apiCheck)
+	mux.HandleFunc("/api/stats", n.apiStats)
 	mux.HandleFunc("/api/preview", n.apiPreview)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
@@ -462,6 +463,18 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 .hv .ch{color:var(--muted);margin-top:2px}.hv .act{margin-left:auto;display:flex;gap:6px;flex:none}
 .pl{color:var(--ok)}.mn{color:#b3261e}.hv details{margin-top:4px}.hv summary{cursor:pointer;color:var(--fire);font-size:13px}
 .hv .fl{font:12px/1.6 ui-monospace,Menlo,monospace;color:#46526f;margin-top:4px;word-break:break-all}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 18px}.tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile .n{font:700 26px/1.1 var(--head);color:var(--ink);font-variant-numeric:tabular-nums}.tile .l{font-size:13px;color:var(--muted);margin-top:4px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.chart{position:relative}.chart svg{width:100%;height:auto;display:block}.chart .bar{fill:var(--fire)}.chart .bar.z{fill:var(--line)}.chart .hit{fill:transparent;cursor:default}
+.chart .hit:hover+.bar,.chart .bar.hl{fill:var(--fire-d)}.chart text{font:11px system-ui,sans-serif;fill:var(--muted)}.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .read{font-size:13px;color:var(--muted);min-height:20px;margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}.grid2 .card{margin:0}
+.kv{list-style:none;margin:0;padding:0}.kv li{padding:7px 0;border-top:1px solid var(--line);font-size:14px}.kv li:first-child{border-top:0}
+.kv .r{display:flex;gap:10px}.kv .k{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}.kv .v{font-variant-numeric:tabular-nums;font-weight:600}
+.kv .b{height:3px;border-radius:2px;background:var(--fire);opacity:.35;margin-top:5px}
+.cp{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.cp:first-child{border-top:0}.cp .c{flex:1}
+.pill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;white-space:nowrap}.pill.ok{background:#e3f4ea;color:var(--ok)}.pill.old{background:var(--soft);color:var(--fire-d)}.pill.bad{background:#fde8e6;color:#b3261e}.pill.noanswer,.pill.offline{background:#eef1f6;color:var(--muted)}
 dialog.mdl::backdrop{background:rgba(15,26,60,.5)}
 dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
 dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
@@ -471,6 +484,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div id="updBox" class="warn" hidden style="margin:-6px 0 18px"></div>
 <nav class="nav" id="nav">
 <button data-t="home" class="on">Početna</button>
+<button data-t="stats">Statistika</button>
 <button data-t="data">Podaci <span id="navData" class="badge"></span></button>
 <button data-t="msgs">Poruke i mejl <span id="navMsgs" class="badge"></span></button>
 </nav>
@@ -530,6 +544,16 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 
 <div class="card"><h2>Dnevnik</h2><div class="log" id="log"></div></div>
 </section>
+<section id="t-stats" hidden>
+<div class="card"><div style="display:flex;gap:10px;align-items:center"><h2 style="margin:0">Posete u poslednjih 30 dana</h2><button id="stReload" class="ghost sm" style="margin-left:auto">Osveži</button></div>
+<div class="muted" style="font-size:14px;margin-top:6px">Broje se prikazane stranice, bez robota pretraživača. Kapija ne pamti adrese, kolačiće ni bilo šta o posetiocu; od stranice sa koje je neko došao pamti se samo domen.</div>
+<div class="msg" id="stMsg"></div>
+<div class="tiles" id="stTiles"></div><div class="chart" id="stChart"></div></div>
+<div class="grid2" style="margin-bottom:18px"><div class="card"><h2>Najčitanije stranice</h2><ul class="kv" id="stPages"></ul></div><div class="card"><h2>Odakle dolaze</h2><ul class="kv" id="stRefs"></ul></div></div>
+<div class="card"><h2>Stranice koje ne postoje</h2><div class="muted" style="font-size:14px;margin:-6px 0 10px">Posetioci su tražili ove adrese i dobili grešku 404. Najčešće je to pokvaren link na tvom ili na tuđem sajtu.</div><ul class="kv" id="stMiss"></ul></div>
+<div class="card"><h2>Kopije kod komšija</h2><div class="muted" style="font-size:14px;margin:-6px 0 10px" id="stCopySum"></div><div id="stCopies"></div></div>
+</section>
+
 <section id="t-data" hidden>
 <div class="card"><h2>Predlozi sa sajta</h2>
 <div class="row" style="justify-content:space-between"><span class="muted" id="scanHint" style="font-size:14px"></span><button id="scanBtn" class="ghost">Pregledaj sajt ponovo</button></div>
@@ -634,9 +658,45 @@ function modal(text,o){o=o||{};return new Promise(res=>{const d=document.createE
  document.body.appendChild(d);d.showModal();(inp||ok).focus();if(inp)inp.select()})}
 const mAsk=(t,ok)=>modal(t,{ok:ok||'Potvrdi'}),mTell=t=>modal(t,{cancel:false}),mText=(t,v)=>modal(t,{input:v,ok:'Sačuvaj'});
 const $=id=>document.getElementById(id);
-function showTab(t){if(!['home','data','msgs'].includes(t))t='home';
+
+function fmtB(b){const u=['B','KB','MB','GB'];let i=0;while(b>=1024&&i<3){b/=1024;i++}return (i?b.toFixed(b<10?1:0):b)+' '+u[i]}
+function fmtD(d,long){const x=new Date(d+'T12:00:00');return x.toLocaleDateString(LANG==='en'?'en-GB':'sr-RS',long?{weekday:'short',day:'numeric',month:'numeric'}:{day:'numeric',month:'numeric'})}
+function kvList(el,items,empty){el.textContent='';if(!items||!items.length){const li=document.createElement('li');li.className='muted';li.textContent=empty;el.appendChild(li);return}
+ const mx=items[0].n||1;items.forEach(i=>{const li=document.createElement('li');const r=document.createElement('div');r.className='r';const k=document.createElement('span');k.className='k';k.textContent=i.k==='…'?T('(ostalo)','(other)'):i.k;k.title=i.k;
+ const v=document.createElement('span');v.className='v';v.textContent=i.n;r.append(k,v);const b=document.createElement('div');b.className='b';b.style.width=Math.max(2,i.n/mx*100)+'%';li.append(r,b);el.appendChild(li)})}
+function drawChart(days){const el=$('stChart');el.textContent='';const W=600,H=150,P=22,n=days.length,bw=W/n,mx=Math.max(1,...days.map(d=>d.views));
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+(H+P));svg.setAttribute('role','img');
+ const tot=days.reduce((a,d)=>a+d.views,0);svg.setAttribute('aria-label',T('Posete po danima, ukupno ','Visits per day, total ')+tot);
+ const mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ svg.appendChild(mk('line',{x1:0,x2:W,y1:H+.5,y2:H+.5,class:'gl'}));
+ const tm=mk('text',{x:2,y:11});tm.textContent=mx;svg.appendChild(tm);svg.appendChild(mk('line',{x1:0,x2:W,y1:.5,y2:.5,class:'gl','stroke-dasharray':'3 4'}));
+ const read=document.createElement('div');read.className='read';
+ days.forEach((d,i)=>{const h=d.views?Math.max(3,d.views/mx*(H-16)):2,x=i*bw+bw*.18,w=bw*.64,y=H-h;
+  const hit=mk('rect',{x:i*bw,y:0,width:bw,height:H,class:'hit'});const bar=mk('rect',{x,y,width:w,height:h,rx:Math.min(3,w/2),class:d.views?'bar':'bar z'});
+  const say=()=>{read.textContent=fmtD(d.day,true)+': '+d.views+T(' poseta',' visits')+(d.nf?' · 404: '+d.nf:'')+' · '+fmtB(d.bytes)};
+  hit.addEventListener('mouseenter',()=>{bar.classList.add('hl');say()});hit.addEventListener('mouseleave',()=>{bar.classList.remove('hl');read.textContent=''});
+  svg.append(hit,bar);if(i%7===(n-1)%7){const last=i===n-1,t=mk('text',{x:last?W-1:i*bw+bw/2,y:H+15,'text-anchor':last?'end':'middle'});t.textContent=fmtD(d.day);svg.appendChild(t)}});
+ el.append(svg,read)}
+var COPY={ok:['Kopija je ispravna','Copy is correct'],old:['Stara verzija, osvežava se sama','Old version, updates by itself'],bad:['Kopija se ne poklapa; kapija je ne prikazuje','Copy does not match; the gateway does not show it'],noanswer:['Ne odgovara','Not answering'],offline:['Van mreže','Offline']};
+var stBusy=false;
+async function loadStats(){if(stBusy)return;stBusy=true;const m=$('stMsg');m.className='msg';txt(m,T('Učitavam sa kapije…','Loading from the gateway…'));
+ try{const resp=await fetch('/api/stats');if(!resp.ok)throw new Error((await resp.text()).trim());const r=await resp.json();txt(m,'');
+  const days=r.days||[],sum=days.reduce((a,d)=>a+d.views,0),nf=days.reduce((a,d)=>a+d.nf,0),by=days.reduce((a,d)=>a+d.bytes,0),today=days.length?days[days.length-1].views:0;
+  const tiles=$('stTiles');tiles.textContent='';[[sum,T('poseta za 30 dana','visits in 30 days')],[today,T('danas','today')],[fmtB(by),T('preneto za 30 dana','transferred in 30 days')],[nf,T('grešaka 404','404 errors')]].forEach(t=>{const d=document.createElement('div');d.className='tile';const a=document.createElement('div');a.className='n';a.textContent=t[0];const b=document.createElement('div');b.className='l';b.textContent=t[1];d.append(a,b);tiles.appendChild(d)});
+  drawChart(days);
+  kvList($('stPages'),r.pages,T('Još nema poseta.','No visits yet.'));kvList($('stRefs'),r.refs,T('Svi su došli direktno ili sa pretrage bez domena.','Everyone came directly or without a referring site.'));kvList($('stMiss'),r.missing,T('Nema. Svi linkovi koje su posetioci otvorili rade.','None. Every link visitors opened works.'));
+  const cps=r.copies||[],on=cps.filter(c=>c.online),ok=cps.filter(c=>c.state==='ok').length,box=$('stCopies');box.textContent='';
+  txt($('stCopySum'),!cps.length?T('Još niko ne čuva kopiju tvog sajta. Kopije čuvaju računari sa uključenim „Čuvaj sajtove drugih“. Kad si ti van mreže, sajt i dalje prikazuje kapija iz svoje kopije.','Nobody keeps a copy of your site yet. Copies are kept by computers with “Keep other sites” on. When you are offline, the gateway still shows the site from its own copy.')
+   :T('Komšije koje čuvaju kopiju (poslednjih 30 dana): '+cps.length+' · sada na mreži: '+on.length+' · sa ispravnom kopijom: '+ok+'. Kapija svaku kopiju proverava pre prikaza, pa izmenjena kopija nikad ne stiže do posetilaca.','Neighbours keeping a copy (last 30 days): '+cps.length+' · online now: '+on.length+' · with a correct copy: '+ok+'. The gateway checks every copy before showing it, so a changed copy never reaches visitors.'));
+  cps.forEach(c=>{const d=document.createElement('div');d.className='cp';const a=document.createElement('span');a.className='c';a.textContent=c.city||T('Grad nije naveden','City not given');
+   const p=document.createElement('span');p.className='pill '+c.state;const l=COPY[c.state]||[c.state,c.state];p.textContent=T(l[0],l[1])+(c.state==='offline'?' · '+new Date(c.seen*1000).toLocaleDateString(LANG==='en'?'en-GB':'sr-RS'):'');d.append(a,p);box.appendChild(d)});
+  trIf($('t-stats'));
+ }catch(e){m.className='msg err';txt(m,e.message)}stBusy=false}
+$('stReload').onclick=()=>loadStats();
+
+function showTab(t){if(!['home','stats','data','msgs'].includes(t))t='home';if(t==='stats')loadStats();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
- ['home','data','msgs'].forEach(x=>{$('t-'+x).hidden=x!==t});
+ ['home','stats','data','msgs'].forEach(x=>{$('t-'+x).hidden=x!==t});
  try{history.replaceState(null,'','#'+t)}catch(e){}}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 showTab(location.hash.slice(1));
@@ -705,7 +765,8 @@ async function refresh(){
  }catch(e){txt($('sub'),'Moba ne odgovara')}
 }
 
-const T=(sr,en)=>LANG==='en'?en:sr;
+function T(sr,en){return LANG==='en'?en:sr}
+function trIf(el){if(LANG==='en'&&typeof trNode==='function')trNode(el)}
 function lvName(l){return l==='error'?T('Greška','Error'):l==='warn'?T('Upozorenje','Warning'):T('Preporuka','Tip')}
 function chkBox(r,closable){const box=document.createElement('div');box.className='chk';
  const hd=document.createElement('div');hd.className='hd';const b=document.createElement('b');
@@ -718,7 +779,7 @@ function chkBox(r,closable){const box=document.createElement('div');box.classNam
   const t=document.createElement('div');const tt=document.createElement('div');tt.className='t';tt.textContent=i.msg;t.appendChild(tt);
   if(i.file){const f=document.createElement('div');f.className='f';f.textContent=i.file;t.appendChild(f)}li.appendChild(t);ul.appendChild(li)});box.appendChild(ul)}
  if(r.more){const m=document.createElement('div');m.className='muted';m.style.marginTop='6px';m.textContent=T('I još '+r.more+' (prvo popravi ove).','And '+r.more+' more (fix these first).');box.appendChild(m)}
- if(typeof trNode==='function')trNode(box);return box}
+ trIf(box);return box}
 async function runCheck(show){const r=await post('/api/check',{dir:$('dir').value});if(show){const o=$('chkOut');o.textContent='';o.appendChild(chkBox(r,true))}return r}
 function chkDialog(r){return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl wide';
  const p=document.createElement('p');p.textContent=r.errors?T('Provera je našla greške: neki delovi sajta neće raditi na internetu.','The check found errors: some parts of the site will not work online.'):T('Provera je našla upozorenja.','The check found warnings.');d.appendChild(p);
@@ -726,7 +787,7 @@ function chkDialog(r){return new Promise(res=>{const d=document.createElement('d
  const done=v=>{d.close();d.remove();res(v)};
  const c=document.createElement('button');c.className='ghost';c.textContent=T('Odustani i popravi','Cancel and fix');c.onclick=()=>done(false);row.appendChild(c);
  const ok=document.createElement('button');ok.textContent=T('Objavi ipak','Publish anyway');ok.onclick=()=>done(true);row.appendChild(ok);d.appendChild(row);
- d.addEventListener('cancel',e=>{e.preventDefault();done(false)});if(typeof trNode==='function')trNode(d);document.body.appendChild(d);d.showModal();c.focus()})}
+ d.addEventListener('cancel',e=>{e.preventDefault();done(false)});trIf(d);document.body.appendChild(d);d.showModal();c.focus()})}
 $('autoSel').onchange=async()=>{const v=+$('autoSel').value;try{await post('/api/settings',{auto_publish:v})}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}refresh()};
 $('chk').onclick=async()=>{const b=$('chk');b.disabled=true;try{await runCheck(true)}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('prev').onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await post('/api/preview',{dir:$('dir').value});if(w)w.location=r.url;else location.href=r.url}catch(e){if(w)w.close();const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};
@@ -747,7 +808,7 @@ async function loadHist(){try{const r=await (await fetch('/api/history')).json()
   if(v.version!==r.current){const rb=document.createElement('button');rb.className='sm';rb.textContent=T('Vrati ovu','Restore');rb.onclick=async()=>{
    if(!await mAsk(T('Ponovo objaviti verziju od '+fmtT(v.version)+'?\n\nPosetioci će odmah videti tu verziju. Fajlovi u tvom folderu se ne menjaju; sledeći put kad klikneš „Objavi“, objavljuje se opet folder.','Publish the version from '+fmtT(v.version)+' again?\n\nVisitors will see that version right away. The files in your folder are not changed; the next time you click “Publish”, the folder is published again.'),T('Vrati ovu verziju','Restore this version')))return;
    rb.disabled=true;try{const x=await post('/api/history/restore',{version:v.version});const m=$('pubMsg');if(x.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+x.warning)}else{m.className='msg';txt(m,T('Vraćena verzija od ','Restored the version from ')+fmtT(v.version)+'.')}}catch(e){await modal(e.message,{cancel:false})}refresh()};act.appendChild(rb)}
-  row.appendChild(act);L.appendChild(row)});if(typeof trNode==='function')trNode(L)}catch(e){}}
+  row.appendChild(act);L.appendChild(row)});trIf(L)}catch(e){}}
 $('pub').onclick=async()=>{const b=$('pub'),m=$('pubMsg');b.disabled=true;m.className='msg';$('chkOut').textContent='';txt(m,T('Proveravam sajt…','Checking the site…'));
  try{const ck=await runCheck(false).catch(()=>null);if(ck&&(ck.errors||ck.warns)&&!await chkDialog(ck)){txt(m,T('Objava je otkazana. Popravi i klikni Objavi ponovo.','Publishing cancelled. Fix it and click Publish again.'));const o=$('chkOut');o.appendChild(chkBox(ck,true));b.disabled=false;return}
  txt(m,'Pakujem i potpisujem…');const r=await post('/api/publish',{dir:$('dir').value});if(r.warning){m.className='msg err';txt(m,'Kapija nije prihvatila objavu: '+r.warning)}else txt(m,T('Objavljeno: '+r.files+' fajlova.','Published: '+r.files+' files.')+(ck&&ck.tips?T(' Provera ima i preporuke ('+ck.tips+'): klikni „Proveri sajt“.',' The check also has tips ('+ck.tips+'): click “Check site”.'):''));dirTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh();loadScan()};

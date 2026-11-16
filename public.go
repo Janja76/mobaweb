@@ -86,6 +86,14 @@ func (t *Totals) Seen(site string) {
 }
 
 // SetCity records the city a computer's owner chose ("" = do not show).
+// CityName: the city a node chose to show on the map ("" if none).
+func (t *Totals) CityName(site string) string {
+	t.mu.Lock()
+	id := t.City[site]
+	t.mu.Unlock()
+	return cityByID[id].Name
+}
+
 func (t *Totals) SetCity(site, city string) {
 	if _, ok := cityByID[city]; !ok {
 		city = ""
