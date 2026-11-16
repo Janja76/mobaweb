@@ -242,3 +242,25 @@ func sameFiles(a, b map[string]string) bool {
 	}
 	return true
 }
+
+// RecordFiles: a version that did not come from the folder (a scheduled one
+// published by the gateway), from the files of its bundle.
+func (h *History) RecordFiles(files map[string][]byte, version int64) error {
+	os.MkdirAll(h.dir, 0o700)
+	dir, err := os.MkdirTemp(h.dir, "zakazano-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	for rel, b := range files {
+		if strings.HasPrefix(rel, "_data/") || !validPath(rel) {
+			continue
+		}
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(p), 0o700)
+		if err := os.WriteFile(p, b, 0o600); err != nil {
+			return err
+		}
+	}
+	return h.Record(dir, version, 0)
+}

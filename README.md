@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.10
+# 🤝 Moba 0.10.11
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -177,6 +177,11 @@ Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje 
 
 `go test` sada pokreće i `moba selftest` (`go test -short` ga preskače).
 
+## Zakazano objavljivanje i privatni sajtovi
+
+- **Zakaži objavu:** sajt iz foldera, onakav kakav je sada, potpisuje se sa vremenom objave kao brojem verzije i čeka na kapiji (najmanje minut, najviše 60 dana unapred). U to vreme kapija ga sama objavi, i kad je računar vlasnika ugašen. Moba vlasnika ga posle preuzme u svoju kopiju i u istoriju. Po sajtu može biti jedna zakazana objava i može se otkazati. Ako se u međuvremenu objavi verzija novija od zakazanog vremena, zakazana se ne objavljuje i Moba prijavljuje razlog.
+- **Privatan sajt:** posetioci upisuju lozinku na stranici kapije. U potpisanom manifestu je samo PBKDF2 otisak lozinke (120.000 ponavljanja, so); lozinka ne napušta računar vlasnika. Posle tačne lozinke pregledač dobija kolačić `moba_pristup` (30 dana, HttpOnly, potpisan ključem kapije i vezan za otisak, pa nova lozinka odjavljuje sve). Posle 10 pogrešnih pokušaja za 10 minuta sa iste adrese kapija čeka. Zaštićeni su stranice, javni podaci (`_data`) i forme. Privatan sajt se ne nudi komšijama, postojeće kopije oni brišu, a paket sajta se ne izdaje. Privatnost uključuje i isključuje vlasnik u kartici „Pristup sajtu“; svaka promena je nova objava.
+
 ## Cloudflare (narandžasti oblak)
 
 Kapija radi i kad domen ide preko Cloudflare proxy-ja. Kapija adresu posetioca uzima iz `CF-Connecting-IP`, ali samo kad je zahtev zaista stigao sa Cloudflare adrese (spisak sa cloudflare.com/ips). Inače bi sva ograničenja po adresi (probni nalozi, forme, prijava u upravljanje) važila za Cloudflare servere umesto za posetioce. Fajlovi sajtova idu sa `Cache-Control: no-cache` i ETag-om, pa ni Cloudflare ni pregledač ne prikazuju staru verziju posle objave (ponovna provera je kratak odgovor 304). Ograničenje Cloudflare-a na besplatnom planu: jedan zahtev najviše 100 MB, pa objava sajta preko 100 MB ne prolazi.
@@ -189,7 +194,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 37 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 43 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 

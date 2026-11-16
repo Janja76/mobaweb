@@ -48,6 +48,8 @@ type Gateway struct {
 	stats        *Stats
 	ownerStats   *OwnerStats
 	previews     *Previews
+	schedules    *Schedules
+	private      *privateGate
 	totals       *Totals
 	contacts     *Contacts
 	contactLimit *rateLimiter
@@ -112,6 +114,9 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	if g.previews, err = openPreviews(cfg.dataDir, cfg.maxSiteMB<<20); err != nil {
 		return nil, err
 	}
+	g.schedules = openSchedules(cfg.dataDir)
+	g.private = openPrivateGate(cfg.dataDir)
+	go g.scheduleLoop()
 	g.totals = openTotals(cfg.dataDir, g.stats)
 	g.contacts = openContacts(cfg.dataDir)
 	g.notify = openNotifier(cfg.dataDir)
@@ -193,15 +198,23 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if !strings.Contains(site, ".") {
+				id := g.resolve(site)
+				if r.URL.Path == "/_moba/pristup" {
+					g.handlePrivateLogin(w, r, id, "")
+					return
+				}
+				if !g.privateAccess(w, r, id, "") {
+					return
+				}
 				if f, ok := strings.CutPrefix(r.URL.Path, "/_forms/"); ok {
-					g.handleForm(w, r, g.resolve(site), f)
+					g.handleForm(w, r, id, f)
 					return
 				}
 				if c, ok := strings.CutPrefix(r.URL.Path, "/_data/"); ok {
-					g.handleData(w, r, g.resolve(site), c)
+					g.handleData(w, r, id, c)
 					return
 				}
-				g.serveSite(w, r, g.resolve(site), r.URL.Path)
+				g.serveSite(w, r, id, r.URL.Path)
 				return
 			}
 		}
@@ -212,6 +225,12 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/schedule" && r.Method == http.MethodPost:
+		g.handleSchedule(w, r)
+	case p == "/_moba/api/schedule/cancel" && r.Method == http.MethodPost:
+		g.handleScheduleCancel(w, r)
+	case p == "/_moba/api/schedule/status" && r.Method == http.MethodPost:
+		g.handleScheduleStatus(w, r)
 	case p == "/_moba/api/preview" && r.Method == http.MethodPost:
 		g.handlePreview(w, r)
 	case p == "/_moba/api/preview/stop" && r.Method == http.MethodPost:
@@ -275,15 +294,23 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			g.servePreview(w, r, token, "/"+sub)
 			return
 		}
+		id := g.resolve(site)
+		if sub == "_moba/pristup" {
+			g.handlePrivateLogin(w, r, id, "/s/"+site)
+			return
+		}
+		if !g.privateAccess(w, r, id, "/s/"+site) {
+			return
+		}
 		if f, ok := strings.CutPrefix(sub, "_forms/"); ok {
-			g.handleForm(w, r, g.resolve(site), f)
+			g.handleForm(w, r, id, f)
 			return
 		}
 		if c, ok := strings.CutPrefix(sub, "_data/"); ok {
-			g.handleData(w, r, g.resolve(site), c)
+			g.handleData(w, r, id, c)
 			return
 		}
-		g.serveSite(w, r, g.resolve(site), "/"+sub)
+		g.serveSite(w, r, id, "/"+sub)
 	default:
 		http.NotFound(w, r)
 	}
@@ -559,6 +586,9 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 			from = append(from, source{owner, "owner", false}) // 1) the owner's own computer
 		}
 		for _, h := range shuffle(holders) { // 2) a neighbour's replica
+			if isPrivate(cached.Manifest) {
+				break // private sites are not served from neighbours
+			}
 			from = append(from, source{h, "neighbour:" + h.site, true})
 		}
 		rel, ok := resolvePath(cached.Manifest, urlPath)
@@ -691,33 +721,40 @@ func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	// verify first, then ask whether this account may publish, and only then store.
+	m, code, err := g.acceptBundle(raw, g.clientIP(r), r.URL.Query().Get("delta") == "1")
+	if err != nil {
+		http.Error(w, err.Error(), code)
+		return
+	}
+	writeJSON(w, map[string]any{"site": m.Site, "version": m.Version, "url": g.siteURL(m.Site)})
+}
+
+// acceptBundle verifies a version, asks whether the account may publish, and
+// only then stores it and tells the neighbours. Used for publishing and for
+// scheduled publications (ip "" then: the account already exists).
+func (g *Gateway) acceptBundle(raw []byte, ip string, delta bool) (*Manifest, int, error) {
 	// Moba may send only the changed files: the rest must be exactly the files of
 	// the version the gateway already holds (checked against the signed hashes).
 	var have func(string, string) ([]byte, bool)
-	if r.URL.Query().Get("delta") == "1" {
+	if delta {
 		have = g.store.fileOf
 	}
 	pm, files, filled, err := readBundleFill(bytes.NewReader(raw), g.store.maxBytes, have)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
+		return nil, http.StatusBadRequest, err
 	}
 	if filled > 0 { // keep a full bundle, so neighbours can download the whole site
 		if raw, err = packBundle(pm, files); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+			return nil, http.StatusInternalServerError, err
 		}
 	}
 	if pm.Version <= g.tombs.Floor(pm.Site) {
 		// a copy made before the site was taken down: only a new version brings it back
-		http.Error(w, "sajt je uklonjen sa mreže. Objavi ga ponovo ako želiš da se vrati.", http.StatusGone)
-		return
+		return nil, http.StatusGone, errors.New("sajt je uklonjen sa mreže. Objavi ga ponovo ako želiš da se vrati.")
 	}
-	if code, err := g.checkPublish(pm, g.clientIP(r)); err != nil {
+	if code, err := g.checkPublish(pm, ip); err != nil {
 		log.Printf("objava odbijena za %s: %v", pm.Site, err)
-		http.Error(w, err.Error(), code)
-		return
+		return nil, code, err
 	}
 	m, err := g.store.Put(raw)
 	if err != nil {
@@ -725,13 +762,12 @@ func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, errStale) {
 			code = http.StatusConflict
 		}
-		http.Error(w, err.Error(), code)
-		return
+		return nil, code, err
 	}
 	log.Printf("objavljen %s (verzija %d, %d fajlova)", m.Site, m.Version, len(m.Files))
 	// tell neighbours holding a copy to fetch the new version right away
 	g.notifyHolders(m.Site)
-	writeJSON(w, map[string]any{"site": m.Site, "version": m.Version, "url": g.siteURL(m.Site)})
+	return m, 0, nil
 }
 
 type CatalogEntry struct {
@@ -747,8 +783,8 @@ func (g *Gateway) catalog() []CatalogEntry {
 	defer g.mu.RUnlock()
 	out := []CatalogEntry{}
 	for _, st := range g.store.List() {
-		if g.offline(st.Manifest.Site) {
-			continue
+		if g.offline(st.Manifest.Site) || isPrivate(st.Manifest) {
+			continue // private sites are not copied to neighbours
 		}
 		e := CatalogEntry{Site: st.Manifest.Site, Version: st.Manifest.Version, Size: st.BundleSize}
 		_, e.Online = g.owners[e.Site]
@@ -769,7 +805,7 @@ func (g *Gateway) handleCatalog(w http.ResponseWriter, r *http.Request) {
 
 func (g *Gateway) handleBundle(w http.ResponseWriter, r *http.Request, site string) {
 	b, err := g.store.Bundle(site)
-	if err != nil || g.offline(site) {
+	if st := g.store.Get(site); err != nil || g.offline(site) || st == nil || isPrivate(st.Manifest) {
 		http.NotFound(w, r)
 		return
 	}
@@ -833,7 +869,9 @@ func (g *Gateway) handleHave(w http.ResponseWriter, site string) {
 	}
 	files := make(map[string]string, len(st.Manifest.Files))
 	for p, f := range st.Manifest.Files {
-		files[p] = f.SHA256
+		if !isPrivate(st.Manifest) { // a private site: Moba then sends the whole bundle
+			files[p] = f.SHA256
+		}
 	}
 	writeJSON(w, map[string]any{"version": strconv.FormatInt(st.Manifest.Version, 10), "files": files})
 }

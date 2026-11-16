@@ -78,6 +78,7 @@ func (g *Gateway) takeDown(site string) {
 	g.tombs.Set(site)
 	g.store.Remove(site)
 	g.previews.Stop(site)
+	g.schedules.Cancel(site)
 	os.RemoveAll(g.inboxDir(site))
 	g.notifyHolders(site)
 }

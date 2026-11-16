@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -54,6 +55,7 @@ func cliSelfTest(args []string) {
 
 func runSelfTest(keep, verbose bool) int {
 	t := &selfTest{verbose: verbose, domain: "moba.test"}
+	scheduleMinAhead, scheduleTick = 2, 300*time.Millisecond
 	if !verbose {
 		log.SetOutput(io.Discard)
 	}
@@ -102,6 +104,12 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("u pregledu se forme ne šalju", t.previewForm)
 	t.step("uklonjen ili pogrešan link za pregled ne važi", t.previewStop)
 	t.step("provera sajta pre objave nalazi pokvaren link", t.siteCheck)
+	t.step("zakazana objava se objavljuje u zadato vreme, i kad je vlasnik ugašen", t.scheduled)
+	t.step("otkazana zakazana objava se ne objavljuje", t.scheduleCancel)
+	t.step("privatan sajt traži lozinku (stranice, podaci, forme)", t.privateOn)
+	t.step("privatan sajt: tačna lozinka otvara, kopije kod komšija se brišu", t.privateLogin)
+	t.step("privatan sajt: posle 10 pogrešnih lozinki čeka se", t.privateLimit)
+	t.step("sajt ponovo javan, komšija opet čuva kopiju", t.privateOff)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
 	t.step("upravljanje: zahtev bez zaštitnog zaglavlja se odbija", t.adminCSRF)
@@ -1162,4 +1170,193 @@ func (t *selfTest) previewStop() error {
 		return errors.New("kapija je zadržala fajlove pregleda")
 	}
 	return nil
+}
+
+// ---------- scheduled publishing ----------
+
+func (t *selfTest) scheduled() error {
+	dir := filepath.Join(t.root, "zakazano")
+	if err := writeFiles(dir, siteFiles("VERZIJA-ZAKAZANA")); err != nil {
+		return err
+	}
+	at := time.Now().Add(3 * time.Second)
+	si, err := t.owner.Schedule(dir, at)
+	if err != nil {
+		return err
+	}
+	if a, _ := t.page(t.site(), "/"); strings.Contains(a.body, "VERZIJA-ZAKAZANA") {
+		return errors.New("zakazana verzija se vidi pre vremena")
+	}
+	if err := t.ownerOffline(); err != nil {
+		return err
+	}
+	defer func() { // whatever happens, the owner comes back for the next steps
+		if t.stopped {
+			t.owner.SetGateway(t.gwURL)
+			until(20*time.Second, "vlasnik ponovo povezan", t.owner.isConnected)
+			t.stopped = false
+		}
+	}()
+	if err := until(15*time.Second, "objava u zadato vreme", func() bool {
+		a, err := t.page(t.site(), "/")
+		return err == nil && strings.Contains(a.body, "VERZIJA-ZAKAZANA")
+	}); err != nil {
+		return err
+	}
+	if time.Now().Before(at.Truncate(time.Second)) { // the time is kept to the second
+		return errors.New("objavljeno pre zadatog vremena")
+	}
+	if err := t.owner.SetGateway(t.gwURL); err != nil {
+		return err
+	}
+	t.stopped = false
+	if err := until(20*time.Second, "vlasnik ponovo povezan", t.owner.isConnected); err != nil {
+		return err
+	}
+	t.owner.checkSchedule()
+	st := t.owner.store.Get(t.site())
+	if st == nil || st.Manifest.Version != si.Version {
+		return errors.New("Moba vlasnika nije preuzela zakazanu verziju")
+	}
+	t.owner.mu.Lock()
+	left := t.owner.settings.Scheduled
+	t.owner.mu.Unlock()
+	if left != nil {
+		return errors.New("Moba i dalje prikazuje zakazanu objavu")
+	}
+	return expectPage(t, 200, "VERZIJA-ZAKAZANA", t.site(), "/")
+}
+
+func (t *selfTest) scheduleCancel() error {
+	dir := filepath.Join(t.root, "zakazano")
+	writeFiles(dir, siteFiles("VERZIJA-OTKAZANA"))
+	if _, err := t.owner.Schedule(dir, time.Now().Add(-time.Hour)); err == nil {
+		return errors.New("prihvaćeno vreme u prošlosti")
+	}
+	if _, err := t.owner.Schedule(dir, time.Now().Add(3*time.Second)); err != nil {
+		return err
+	}
+	if err := t.owner.CancelSchedule(); err != nil {
+		return err
+	}
+	time.Sleep(4 * time.Second)
+	if a, _ := t.page(t.site(), "/"); strings.Contains(a.body, "VERZIJA-OTKAZANA") {
+		return errors.New("otkazana objava je ipak objavljena")
+	}
+	if _, has := t.g.schedules.Get(t.site()); has {
+		return errors.New("kapija je zadržala otkazanu objavu")
+	}
+	return nil
+}
+
+// ---------- private sites ----------
+
+const stPassword = "tajna-lozinka-7"
+
+func (t *selfTest) privateOn() error {
+	if err := t.owner.SetPrivate(true, "kratk"); err == nil {
+		return errors.New("prihvaćena prekratka lozinka")
+	}
+	if err := t.owner.SetPrivate(true, stPassword); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/")
+	if err := expect(a, err, 401, "Privatan sajt"); err != nil {
+		return err
+	}
+	if strings.Contains(a.body, "VERZIJA") {
+		return errors.New("stranica privatnog sajta se vidi bez lozinke")
+	}
+	if b, _ := t.page(t.site(), "/_data/ponuda"); b.code != 401 {
+		return fmt.Errorf("javni podaci privatnog sajta bez lozinke: %d", b.code)
+	}
+	if b, _ := t.visit("POST", t.site(), "/_forms/kontakt", formBody(url.Values{"ime": {"x"}}), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}); b.code != 401 {
+		return fmt.Errorf("forma privatnog sajta bez lozinke: %d", b.code)
+	}
+	if b, _ := t.page("", "/_moba/api/bundle/"+t.site()); b.code == 200 {
+		return errors.New("paket privatnog sajta se može preuzeti")
+	}
+	for _, e := range t.g.catalog() {
+		if e.Site == t.site() {
+			return errors.New("privatan sajt je u spisku za komšije")
+		}
+	}
+	if hit := grepDir(filepath.Join(t.root, "kapija"), stPassword); hit != "" {
+		return errors.New("lozinka je na kapiji u čitljivom obliku: " + hit)
+	}
+	if hit := grepDir(t.owner.dataDir, stPassword); hit != "" {
+		return errors.New("lozinka je sačuvana u Mobi u čitljivom obliku: " + hit)
+	}
+	return nil
+}
+
+func (t *selfTest) login(pw string) (answer, error) {
+	return t.visit("POST", t.site(), "/_moba/pristup", formBody(url.Values{"lozinka": {pw}}), map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
+}
+
+func (t *selfTest) privateLogin() error {
+	a, err := t.login("pogresna-lozinka")
+	if err := expect(a, err, 401, "nije tačna"); err != nil {
+		return err
+	}
+	a, err = t.login(stPassword)
+	if err != nil {
+		return err
+	}
+	if a.code != http.StatusSeeOther {
+		return fmt.Errorf("tačna lozinka: očekivano preusmeravanje, stiglo %d", a.code)
+	}
+	var cookie string
+	for _, c := range (&http.Response{Header: a.hdr}).Cookies() {
+		if c.Name == privateCookie {
+			cookie = c.Name + "=" + c.Value
+			if !c.HttpOnly {
+				return errors.New("kolačić nije HttpOnly")
+			}
+		}
+	}
+	if cookie == "" {
+		return errors.New("posle tačne lozinke nema kolačića")
+	}
+	b, err := t.visit("GET", t.site(), "/", nil, map[string]string{"Cookie": cookie})
+	if err := expect(b, err, 200, "VERZIJA"); err != nil {
+		return err
+	}
+	// a cookie changed by hand (longer validity) does not work
+	parts := strings.SplitN(strings.TrimPrefix(cookie, privateCookie+"="), ".", 2)
+	forged := privateCookie + "=" + strconv.FormatInt(time.Now().Add(9999*time.Hour).Unix(), 10) + "." + parts[1]
+	if c, _ := t.visit("GET", t.site(), "/", nil, map[string]string{"Cookie": forged}); c.code == 200 {
+		return errors.New("izmenjen kolačić je prihvaćen")
+	}
+	// the neighbour gives up its copy
+	t.neigh.replicateOnce()
+	return until(10*time.Second, "komšija briše kopiju privatnog sajta", func() bool { return t.neigh.store.Get(t.site()) == nil })
+}
+
+func (t *selfTest) privateLimit() error {
+	for i := 0; i < 12; i++ {
+		t.login("pogresna-" + strconv.Itoa(i))
+	}
+	a, err := t.login(stPassword)
+	if err != nil {
+		return err
+	}
+	if a.code != http.StatusTooManyRequests {
+		return fmt.Errorf("posle 12 pogrešnih pokušaja: %d (treba 429)", a.code)
+	}
+	t.g.private.mu.Lock()
+	t.g.private.tries = map[string][]time.Time{}
+	t.g.private.mu.Unlock()
+	return nil
+}
+
+func (t *selfTest) privateOff() error {
+	if err := t.owner.SetPrivate(false, ""); err != nil {
+		return err
+	}
+	if err := expectPage(t, 200, "VERZIJA", t.site(), "/"); err != nil {
+		return err
+	}
+	t.neigh.replicateOnce()
+	return until(15*time.Second, "komšija ponovo čuva kopiju", func() bool { return t.neigh.store.Get(t.site()) != nil })
 }

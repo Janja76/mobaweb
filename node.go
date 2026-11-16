@@ -39,6 +39,8 @@ type Settings struct {
 	GatewayCustom bool              `json:"gateway_custom,omitempty"` // the user chose another gateway under "Napredno"
 	Unpublished   bool              `json:"unpublished,omitempty"`    // the owner took the site off the network
 	City          string            `json:"city,omitempty"`           // shown on the public map of the network; "" = not shown
+	Private       *Access           `json:"private,omitempty"`        // the site needs a password (hash only)
+	Scheduled     *SchedInfo        `json:"scheduled,omitempty"`      // a version waiting on the gateway
 	Preview       *PreviewLink      `json:"preview,omitempty"`        // the current preview link, if any
 	AutoPublish   int               `json:"auto_publish,omitempty"`   // seconds after the last change in the folder; 0 = off
 	ActiveDir     string            `json:"active_dir,omitempty"`     // an older version restored from the history (until the next publish from the folder)
@@ -180,6 +182,7 @@ func (n *Node) Run(panel string) error {
 	go n.tunnelLoop()
 	go n.replicationLoop()
 	go n.autoPublishLoop()
+	go n.scheduleLoop()
 	return n.servePanel(panel)
 }
 
@@ -256,7 +259,7 @@ func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Mani
 	if err != nil {
 		return nil, err
 	}
-	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.formTransform())
+	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.formTransform(), n.accessOpt())
 	if err != nil {
 		return nil, err
 	}
