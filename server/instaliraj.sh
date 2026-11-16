@@ -18,7 +18,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.9"
+VERSION="0.10.10"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -118,7 +118,7 @@ if [[ -s $PW ]]; then
   if [[ ${ps[0]} == 0 && ${ps[1]} == 0 && -s "$F.tmp" ]]; then
     mv "$F.tmp" "$F"; chmod 600 "$F"; local_ok=true
     ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | xargs -r rm -f
-    # stare nešifrovane kopije (pre 0.10.9) brišu se kad postoji šifrovana
+    # stare nešifrovane kopije (pre 0.10.10) brišu se kad postoji šifrovana
     rm -f "$D"/moba-kapija-*.tar.gz
     echo "server:  $F ($(du -h "$F" | cut -f1), šifrovano)"
   else
@@ -376,7 +376,7 @@ if [[ -n "$MYIP" && ( "$DNSIP" != "$MYIP" || "$WILDIP" != "$MYIP" ) ]]; then
   echo
   echo "PAŽNJA: DNS ne pokazuje direktno na ovaj server. U Cloudflare-u oba A zapisa (@ i *)"
   echo "treba da imaju adresu $MYIP. Ako je uključen narandžasti oblak (proxy), adrese"
-  echo "iznad su Cloudflare-ove i to je u redu: kapija od 0.10.9 radi i preko njega."
+  echo "iznad su Cloudflare-ove i to je u redu: kapija od 0.10.10 radi i preko njega."
   read -r -p "Nastaviti svejedno? Sertifikat će raditi, ali sajt neće biti vidljiv dok se DNS ne promeni. [d/N] " a
   [[ "$a" == "d" || "$a" == "D" ]] || exit 1
 fi

@@ -85,7 +85,7 @@ func checkName(name string) error {
 	if !nameRe.MatchString(name) || strings.Contains(name, "--") {
 		return errors.New("ime: 3–32 znaka, samo mala slova a–z, cifre i crtica (ne na početku i kraju)")
 	}
-	if isReserved(name) {
+	if isReserved(name) || strings.HasPrefix(name, previewPrefix) {
 		return errors.New("to ime je rezervisano")
 	}
 	if siteIDRe.MatchString(name) {
@@ -263,6 +263,9 @@ func setReservedFile(dataDir string) {
 func checkNameFormat(name string) error {
 	if !nameRe.MatchString(name) || strings.Contains(name, "--") {
 		return errors.New("ime: 3–32 znaka, samo mala slova a–z, cifre i crtica (ne na početku i kraju)")
+	}
+	if strings.HasPrefix(name, previewPrefix) {
+		return errors.New("imena koja počinju sa „pregled-“ služe za linkove za pregled")
 	}
 	if siteIDRe.MatchString(name) {
 		return errors.New("ime ne sme da liči na ID sajta")

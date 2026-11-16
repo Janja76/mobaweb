@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -93,7 +94,13 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("vlasnik je opet na mreži", t.ownerBack)
 	t.step("statistika za vlasnika (potpisan zahtev)", t.ownerStats)
 	t.step("tuđi potpis za statistiku se odbija", t.ownerStatsForged)
+	t.step("nova objava šalje samo izmenjene fajlove", t.deltaPublish)
+	t.step("komšija dobija ceo sajt i posle delimične objave", t.deltaNeighbour)
+	t.step("delimična objava sa fajlom koji kapija nema se odbija", t.deltaForged)
 	t.step("istorija objava i vraćanje starije verzije", t.history)
+	t.step("link za pregled pokazuje neobjavljenu verziju", t.previewLink)
+	t.step("u pregledu se forme ne šalju", t.previewForm)
+	t.step("uklonjen ili pogrešan link za pregled ne važi", t.previewStop)
 	t.step("provera sajta pre objave nalazi pokvaren link", t.siteCheck)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
@@ -297,7 +304,8 @@ func (t *selfTest) publishFirst() error {
 	if err := writeFiles(t.siteDir(), siteFiles("VERZIJA-1")); err != nil {
 		return err
 	}
-	big := bytes.Repeat([]byte("0123456789abcdef"), 90000) // ~1.4 MB
+	big := make([]byte, 1400000) // ~1.4 MB that does not compress, like photos
+	rand.Read(big)
 	if err := os.WriteFile(filepath.Join(t.siteDir(), "veliki.bin"), big, 0o644); err != nil {
 		return err
 	}
@@ -948,4 +956,210 @@ func tarHas(tgz []byte, name string) bool {
 			return true
 		}
 	}
+}
+
+// ---------- publishing only the changed files ----------
+
+func (t *selfTest) deltaPublish() error {
+	full, err := t.owner.store.Bundle(t.site())
+	if err != nil {
+		return err
+	}
+	os.WriteFile(filepath.Join(t.siteDir(), "onama.html"), []byte(`<!doctype html><title>O nama</title><meta name="description" content="o nama"><p>O nama IZMENA-DELTA</p>`), 0o644)
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	if t.owner.publishWarn != "" {
+		return errors.New(t.owner.publishWarn)
+	}
+	if err := expectPage(t, 200, "IZMENA-DELTA", t.site(), "/onama.html"); err != nil {
+		return err
+	}
+	if err := expectPage(t, 200, "", t.site(), "/veliki.bin"); err != nil {
+		return fmt.Errorf("fajl koji nije poslat ponovo: %v", err)
+	}
+	t.owner.mu.Lock()
+	sent := t.owner.lastUpload
+	t.owner.mu.Unlock()
+	if sent <= 0 || sent*10 > int64(len(full)) {
+		return fmt.Errorf("poslato %d bajtova, a ceo paket ima %d: nije poslat samo izmenjeni deo", sent, len(full))
+	}
+	// the same version again (e.g. after reconnecting) sends nothing
+	t.owner.mu.Lock()
+	t.owner.lastUpload = -1
+	t.owner.mu.Unlock()
+	if err := t.owner.uploadOwn(); err != nil {
+		return err
+	}
+	t.owner.mu.Lock()
+	again := t.owner.lastUpload
+	t.owner.mu.Unlock()
+	if again != -1 {
+		return fmt.Errorf("ista verzija je ponovo poslata (%d bajtova)", again)
+	}
+	return nil
+}
+
+func (t *selfTest) deltaNeighbour() error {
+	resp, err := stClient.Get(t.gwURL + "/_moba/api/bundle/" + t.site())
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	m, files, err := readBundle(bytes.NewReader(raw), 200<<20)
+	if err != nil {
+		return fmt.Errorf("paket za komšije nije ceo i ispravan: %v", err)
+	}
+	if len(files) != len(m.Files) || !strings.Contains(string(files["onama.html"]), "IZMENA-DELTA") {
+		return errors.New("paket za komšije nema sve fajlove nove verzije")
+	}
+	return nil
+}
+
+func (t *selfTest) deltaForged() error {
+	raw, err := t.owner.store.Bundle(t.site())
+	if err != nil {
+		return err
+	}
+	m, _, err := readBundle(bytes.NewReader(raw), 200<<20)
+	if err != nil {
+		return err
+	}
+	// a signed version listing a file the gateway never received, sent without it
+	m2 := *m
+	m2.Files = map[string]FileEntry{}
+	for k, v := range m.Files {
+		m2.Files[k] = v
+	}
+	m2.Files["nepoznat.html"] = FileEntry{SHA256: strings.Repeat("ab", 32), Size: 10}
+	m2.Version = time.Now().UnixNano()
+	m2.Sig = ""
+	m2.Sig = signManifest(t.owner.id, &m2)
+	part, err := packBundle(&m2, map[string][]byte{})
+	if err != nil {
+		return err
+	}
+	resp, err := stClient.Post(t.gwURL+"/_moba/api/publish?delta=1", "application/gzip", bytes.NewReader(part))
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode == 200 {
+		return errors.New("kapija je prihvatila verziju sa fajlom koji nema")
+	}
+	// and a different site cannot borrow this site's files
+	other, _ := loadOrCreateIdentity(filepath.Join(t.root, "drugi"))
+	m3 := *m
+	m3.Site, m3.PubKey, m3.Version, m3.Sig = other.SiteID(), other.PubB64(), time.Now().UnixNano(), ""
+	m3.Sig = signManifest(other, &m3)
+	part, _ = packBundle(&m3, map[string][]byte{})
+	resp, err = stClient.Post(t.gwURL+"/_moba/api/publish?delta=1", "application/gzip", bytes.NewReader(part))
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode == 200 {
+		return errors.New("tuđi sajt je preuzeo fajlove ovog sajta")
+	}
+	return nil
+}
+
+// ---------- preview links ----------
+
+func (t *selfTest) previewLabel() (string, error) {
+	t.owner.mu.Lock()
+	pl := t.owner.settings.Preview
+	t.owner.mu.Unlock()
+	if pl == nil {
+		return "", errors.New("Moba nema link za pregled")
+	}
+	u, err := url.Parse(pl.URL)
+	if err != nil {
+		return "", err
+	}
+	host := u.Hostname()
+	if !strings.HasPrefix(host, previewPrefix) || !strings.HasSuffix(host, "."+t.domain) {
+		return "", fmt.Errorf("neočekivana adresa pregleda: %s", pl.URL)
+	}
+	return strings.TrimSuffix(host, "."+t.domain), nil
+}
+
+func (t *selfTest) previewLink() error {
+	dir := filepath.Join(t.root, "pregled")
+	if err := writeFiles(dir, siteFiles("VERZIJA-PREGLED")); err != nil {
+		return err
+	}
+	liveBefore := t.g.store.Get(t.site()).Manifest.Version
+	pl, err := t.owner.MakePreview(dir, 3)
+	if err != nil {
+		return err
+	}
+	if d := time.Until(time.Unix(pl.Until, 0)); d < 71*time.Hour || d > 73*time.Hour {
+		return fmt.Errorf("link važi %s, a traženo je 3 dana", d.Round(time.Hour))
+	}
+	label, err := t.previewLabel()
+	if err != nil {
+		return err
+	}
+	a, err := t.page(label, "/")
+	if err := expect(a, err, 200, "VERZIJA-PREGLED"); err != nil {
+		return err
+	}
+	if !strings.Contains(a.hdr.Get("X-Robots-Tag"), "noindex") {
+		return errors.New("pregled nema X-Robots-Tag: noindex")
+	}
+	if b, _ := t.page(t.site(), "/"); strings.Contains(b.body, "VERZIJA-PREGLED") {
+		return errors.New("pregled je završio na pravom sajtu")
+	}
+	if st := t.g.store.Get(t.site()); st.Manifest.Version != liveBefore {
+		return errors.New("pravljenje pregleda je promenilo objavljenu verziju")
+	}
+	if t.neigh != nil && t.neigh.store.Get(t.site()) != nil {
+		if t.neigh.store.Get(t.site()).Manifest.Version > liveBefore {
+			return errors.New("komšija je dobio verziju iz pregleda")
+		}
+	}
+	if _, err := t.owner.ClaimName(previewPrefix + "moje"); err == nil {
+		return errors.New("ime „pregled-…“ je prihvaćeno")
+	}
+	return nil
+}
+
+func (t *selfTest) previewForm() error {
+	label, err := t.previewLabel()
+	if err != nil {
+		return err
+	}
+	before, _ := t.owner.msgs.List()
+	a, err := t.visit("POST", label, "/_forms/kontakt", formBody(url.Values{"ime": {"Klijent"}, "poruka": {"IZ-PREGLEDA"}}),
+		map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
+	if err := expect(a, err, 200, "pregled"); err != nil {
+		return err
+	}
+	time.Sleep(1500 * time.Millisecond)
+	if l, _ := t.owner.msgs.List(); len(l) != len(before) {
+		return errors.New("poruka iz pregleda je stigla vlasniku")
+	}
+	return nil
+}
+
+func (t *selfTest) previewStop() error {
+	label, err := t.previewLabel()
+	if err != nil {
+		return err
+	}
+	if err := expectPage(t, 404, "", previewPrefix+"pogresan0kod0", "/"); err != nil {
+		return fmt.Errorf("pogrešan link: %v", err)
+	}
+	if err := t.owner.StopPreview(); err != nil {
+		return err
+	}
+	if err := expectPage(t, 404, "", label, "/"); err != nil {
+		return fmt.Errorf("uklonjen link: %v", err)
+	}
+	if t.g.previews.store.Get(t.site()) != nil {
+		return errors.New("kapija je zadržala fajlove pregleda")
+	}
+	return nil
 }

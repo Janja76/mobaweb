@@ -48,6 +48,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/check", n.apiCheck)
 	mux.HandleFunc("/api/stats", n.apiStats)
 	mux.HandleFunc("/api/preview", n.apiPreview)
+	mux.HandleFunc("/api/previewlink", n.apiPreviewLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
 	mux.HandleFunc("/api/unpublish", n.apiUnpublish)
@@ -496,8 +497,9 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div id="accInfo" hidden style="margin-top:10px;font-size:14px"></div>
 <div class="row" style="margin-top:14px"><input type="text" id="dir" placeholder="Putanja do foldera sa sajtom, npr. C:\Sajtovi\latica"><button id="pick" class="ghost">Izaberi…</button><button id="pub">Objavi</button></div>
 <div class="msg" id="pubMsg"></div>
-<div class="tools"><button id="chk" class="ghost sm">Proveri sajt</button><button id="prev" class="ghost sm">Pregledaj pre objave</button><span class="muted">Linkovi, slike i ključevi u fajlovima se proveravaju na ovom računaru; ništa se ne šalje.</span></div>
+<div class="tools"><button id="chk" class="ghost sm">Proveri sajt</button><button id="prev" class="ghost sm">Pregledaj pre objave</button><button id="plink" class="ghost sm">Link za pregled</button><span class="muted">Linkovi, slike i ključevi u fajlovima se proveravaju na ovom računaru; ništa se ne šalje.</span></div>
 <div class="autorow"><label for="autoSel">Automatski objavi</label><select id="autoSel"><option value="0">isključeno</option><option value="5">5 sekundi posle izmene</option><option value="15">15 sekundi posle izmene</option><option value="60">1 minut posle izmene</option></select><span id="autoInfo" class="muted"></span></div>
+<div id="plInfo" class="autorow" hidden></div>
 <div id="chkOut"></div>
 <div id="activeInfo" class="warn" hidden></div>
 <div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="danger">Ukloni sajt sa mreže</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div></div>
@@ -723,6 +725,7 @@ async function refresh(){
  {const ai=$('activeInfo');ai.hidden=!s.settings.active_dir||!s.own;if(!ai.hidden)txt(ai,T('Na mreži je vraćena starija verzija iz istorije. Fajlovi u folderu nisu menjani; kad klikneš „Objavi“, ponovo se objavljuje folder.','An older version from the history is live. The files in your folder were not changed; when you click “Publish”, the folder is published again.'));
  {const a=s.settings.auto||{},sel=$('autoSel');if(document.activeElement!==sel)sel.value=String(s.settings.auto_publish||0);const ai2=$('autoInfo');ai2.className=(a.status==='skipped'||a.status==='error')?'err':'muted';
   txt(ai2,!s.settings.auto_publish?'':a.status==='waiting'?T('Izmena primećena, objavljujem uskoro…','Change noticed, publishing shortly…'):a.status==='skipped'?T('Nije objavljeno: provera je našla greške ('+a.errors+'). Popravi ih (Proveri sajt) ili objavi ručno.','Not published: the check found errors ('+a.errors+'). Fix them (Check site) or publish by hand.'):a.status==='error'?T('Nije objavljeno: ','Not published: ')+a.msg:a.last?T('Poslednja automatska objava: ','Last automatic publication: ')+new Date(a.last*1000).toLocaleTimeString(LANG==='en'?'en-GB':'sr-RS'):T('Moba prati folder i objavljuje posle izmene. Sa greškama u proveri ne objavljuje.','Moba watches the folder and publishes after a change. With check errors it does not publish.'))}
+ {const pl=s.settings.preview;showPL(pl&&pl.until*1000>Date.now()?pl:null)}
  const hv=s.own?s.own.version:0;if(hv!==window._histV){window._histV=hv;loadHist()}}
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
  OWN=s.site||OWN;
@@ -781,13 +784,32 @@ function chkBox(r,closable){const box=document.createElement('div');box.classNam
  if(r.more){const m=document.createElement('div');m.className='muted';m.style.marginTop='6px';m.textContent=T('I još '+r.more+' (prvo popravi ove).','And '+r.more+' more (fix these first).');box.appendChild(m)}
  trIf(box);return box}
 async function runCheck(show){const r=await post('/api/check',{dir:$('dir').value});if(show){const o=$('chkOut');o.textContent='';o.appendChild(chkBox(r,true))}return r}
-function chkDialog(r){return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl wide';
+function chkDialog(r,okText){return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl wide';
  const p=document.createElement('p');p.textContent=r.errors?T('Provera je našla greške: neki delovi sajta neće raditi na internetu.','The check found errors: some parts of the site will not work online.'):T('Provera je našla upozorenja.','The check found warnings.');d.appendChild(p);
  d.appendChild(chkBox(r,false));const row=document.createElement('div');row.className='mdl-row';
  const done=v=>{d.close();d.remove();res(v)};
  const c=document.createElement('button');c.className='ghost';c.textContent=T('Odustani i popravi','Cancel and fix');c.onclick=()=>done(false);row.appendChild(c);
- const ok=document.createElement('button');ok.textContent=T('Objavi ipak','Publish anyway');ok.onclick=()=>done(true);row.appendChild(ok);d.appendChild(row);
+ const ok=document.createElement('button');ok.textContent=okText||T('Objavi ipak','Publish anyway');ok.onclick=()=>done(true);row.appendChild(ok);d.appendChild(row);
  d.addEventListener('cancel',e=>{e.preventDefault();done(false)});trIf(d);document.body.appendChild(d);d.showModal();c.focus()})}
+
+function plDialog(){return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl';
+ const h=document.createElement('p');h.textContent=T('Link za pregled pokazuje sajt iz foldera, onakav kakav je sada, bez objave. Pošalji ga klijentu ili prijatelju. Pretraživači ga ne indeksiraju, a forme u pregledu ne šalju poruke. Novi link zamenjuje stari.','A preview link shows the site from the folder as it is now, without publishing. Send it to a client or a friend. Search engines do not index it, and forms in the preview send nothing. A new link replaces the old one.');d.appendChild(h);
+ const row=document.createElement('div');row.className='autorow';const l=document.createElement('label');l.textContent=T('Važi','Valid for');const s=document.createElement('select');
+ [[1,T('1 dan','1 day')],[3,T('3 dana','3 days')],[7,T('7 dana','7 days')],[14,T('14 dana','14 days')]].forEach(o=>{const op=document.createElement('option');op.value=o[0];op.textContent=o[1];s.appendChild(op)});s.value='7';row.append(l,s);d.appendChild(row);
+ const br=document.createElement('div');br.className='mdl-row';const done=v=>{d.close();d.remove();res(v)};
+ const c=document.createElement('button');c.className='ghost';c.textContent=T('Odustani','Cancel');c.onclick=()=>done(0);
+ const ok=document.createElement('button');ok.textContent=T('Napravi link','Make link');ok.onclick=()=>done(+s.value);br.append(c,ok);d.appendChild(br);
+ d.addEventListener('cancel',e=>{e.preventDefault();done(0)});document.body.appendChild(d);d.showModal();ok.focus()})}
+function showPL(pl){const box=$('plInfo');box.textContent='';box.hidden=!pl;if(!pl)return;
+ const l=document.createElement('span');l.textContent=T('Link za pregled:','Preview link:');const a=document.createElement('a');a.href=pl.url;a.target='_blank';a.rel='noopener';a.textContent=pl.url.replace(/^https?:\/\//,'').replace(/\/$/,'');
+ const u=document.createElement('span');u.className='muted';u.textContent=T('važi do ','valid until ')+new Date(pl.until*1000).toLocaleString(LANG==='en'?'en-GB':'sr-RS',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+ const cp=document.createElement('button');cp.className='ghost sm';cp.textContent=T('Kopiraj','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(pl.url);cp.textContent=T('Kopirano','Copied')}catch(e){}};
+ const rm=document.createElement('button');rm.className='danger sm';rm.textContent=T('Ukloni link','Remove link');rm.onclick=async()=>{rm.disabled=true;try{await post('/api/previewlink',{stop:true})}catch(e){await modal(e.message,{cancel:false})}refresh()};
+ box.append(l,a,u,cp,rm)}
+$('plink').onclick=async()=>{const days=await plDialog();if(!days)return;const b=$('plink'),m=$('pubMsg');b.disabled=true;m.className='msg';txt(m,T('Pravim link za pregled…','Making the preview link…'));
+ try{const ck=await runCheck(false).catch(()=>null);if(ck&&ck.errors&&!await chkDialog(ck,T('Napravi link ipak','Make the link anyway'))){txt(m,'');b.disabled=false;return}
+  const r=await post('/api/previewlink',{dir:$('dir').value,days});txt(m,T('Link za pregled je spreman.','The preview link is ready.'));showPL(r);try{await navigator.clipboard.writeText(r.url)}catch(e){}}
+ catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('autoSel').onchange=async()=>{const v=+$('autoSel').value;try{await post('/api/settings',{auto_publish:v})}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}refresh()};
 $('chk').onclick=async()=>{const b=$('chk');b.disabled=true;try{await runCheck(true)}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('prev').onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await post('/api/preview',{dir:$('dir').value});if(w)w.location=r.url;else location.href=r.url}catch(e){if(w)w.close();const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};

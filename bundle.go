@@ -227,6 +227,39 @@ func writeTar(tw *tar.Writer, name string, b []byte) {
 
 // readBundle unpacks and fully verifies a bundle: signature, every hash, no extras.
 func readBundle(r io.Reader, maxBytes int64) (*Manifest, map[string][]byte, error) {
+	m, files, _, err := readBundleFill(r, maxBytes, nil)
+	return m, files, err
+}
+
+// readBundleFill also accepts a partial bundle ("only the changed files"):
+// a file listed in the signed manifest but not sent is taken from have, which
+// returns the bytes the receiver already holds for that path. Every file is
+// then checked against the signed hash exactly as in a full bundle. filled
+// tells how many files came from have.
+func readBundleFill(r io.Reader, maxBytes int64, have func(site, rel string) ([]byte, bool)) (*Manifest, map[string][]byte, int, error) {
+	m, files, err := readBundleRaw(r, maxBytes)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	filled := 0
+	if have != nil {
+		for p, e := range m.Files {
+			if _, ok := files[p]; ok {
+				continue
+			}
+			if b, ok := have(m.Site, p); ok && int64(len(b)) == e.Size {
+				files[p] = b
+				filled++
+			}
+		}
+	}
+	if err := checkBundleFiles(m, files); err != nil {
+		return nil, nil, 0, err
+	}
+	return m, files, filled, nil
+}
+
+func readBundleRaw(r io.Reader, maxBytes int64) (*Manifest, map[string][]byte, error) {
 	gz, err := gzip.NewReader(io.LimitReader(r, maxBytes+(1<<20)))
 	if err != nil {
 		return nil, nil, errors.New("paket nije gzip")
@@ -277,18 +310,56 @@ func readBundle(r io.Reader, maxBytes int64) (*Manifest, map[string][]byte, erro
 	if m.TotalSize() > maxBytes {
 		return nil, nil, errors.New("sajt je prevelik")
 	}
+	for p := range files {
+		if _, ok := m.Files[p]; !ok {
+			return nil, nil, fmt.Errorf("fajl %s nije u manifestu", p)
+		}
+	}
+	return m, files, nil
+}
+
+func checkBundleFiles(m *Manifest, files map[string][]byte) error {
 	if len(files) != len(m.Files) {
-		return nil, nil, errors.New("broj fajlova ne odgovara manifestu")
+		for p := range m.Files {
+			if _, ok := files[p]; !ok {
+				return fmt.Errorf("nedostaje %s", p)
+			}
+		}
+		return errors.New("broj fajlova ne odgovara manifestu")
 	}
 	for p, e := range m.Files {
 		b, ok := files[p]
 		if !ok {
-			return nil, nil, fmt.Errorf("nedostaje %s", p)
+			return fmt.Errorf("nedostaje %s", p)
 		}
 		sum := sha256.Sum256(b)
 		if hex.EncodeToString(sum[:]) != e.SHA256 || int64(len(b)) != e.Size {
-			return nil, nil, fmt.Errorf("hash se ne poklapa: %s", p)
+			return fmt.Errorf("hash se ne poklapa: %s", p)
 		}
 	}
-	return m, files, nil
+	return nil
+}
+
+// packBundle writes a bundle: the signed manifest and the given files (all
+// of them, or only those the receiver does not have yet).
+func packBundle(m *Manifest, files map[string][]byte) ([]byte, error) {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	mb, _ := json.MarshalIndent(m, "", "  ")
+	writeTar(tw, "manifest.json", mb)
+	for rel, b := range files {
+		writeTar(tw, "files/"+rel, b)
+	}
+	if err := tw.Close(); err != nil {
+		return nil, err
+	}
+	if err := gz.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func signManifest(id *Identity, m *Manifest) string {
+	return base64.StdEncoding.EncodeToString(ed25519.Sign(id.Priv, m.signingBytes()))
 }
