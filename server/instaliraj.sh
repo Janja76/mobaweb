@@ -59,7 +59,7 @@ postavi_program() {
 kapija_radi() {
   local i
   for i in 1 2 3 4 5 6 7 8 9 10; do
-    if systemctl is-active --quiet moba-gateway && curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/_moba/api/public; then return 0; fi
+    if systemctl is-active --quiet moba-gateway && curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/_moba/api/public 2>/dev/null; then return 0; fi
     sleep 1
   done
   return 1
