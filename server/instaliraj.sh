@@ -6,6 +6,7 @@
 #   sudo ./instaliraj.sh program    samo zameni program kapije i ponovo je pokreni
 #   sudo ./instaliraj.sh nadogradnja   nova verzija: program kapije + sajt + broj verzije za korisnike
 #   sudo ./instaliraj.sh kopija-r2     šifrovana noćna kopija na Cloudflare R2 (pita za ključ)
+#   sudo ./instaliraj.sh caddy         samo dopune Caddy-ja (stranica 404, HSTS), sa vraćanjem ako ne uspe
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -250,10 +251,32 @@ RC
   fi
   echo " Ponovo je vidiš sa:  cat /etc/moba/kopija.lozinka"
 }
+# Izmena Caddyfile-a sa proverom i vraćanjem: primeni_caddy <rezervna kopija> <naziv>
+# 1) caddy validate, 2) reload (ako ne uspe: restart), 3) da li https zaista odgovara.
+# Ako bilo šta ne uspe, vraća se stari fajl i ispisuje se tačan razlog.
+primeni_caddy() {
+  local CF=/etc/moba/Caddyfile TOKEN_FILE=/etc/moba/cloudflare.env BAK="$1" STEP="" OUT=/tmp/moba-caddy-provera.txt
+  if ! ( set -a; . "$TOKEN_FILE"; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile ) >$OUT 2>&1; then
+    STEP="provera Caddyfile-a (caddy validate)"
+  elif ! systemctl reload moba-caddy >>$OUT 2>&1; then
+    echo "caddy:   reload nije uspeo, pokušavam restart" >>$OUT
+    systemctl restart moba-caddy >>$OUT 2>&1 || STEP="restart Caddy-ja"
+  fi
+  if [[ -z "$STEP" ]]; then
+    sleep 2
+    curl -fsS -o /dev/null --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" >>$OUT 2>&1 || STEP="https posle izmene ne odgovara"
+  fi
+  if [[ -z "$STEP" ]]; then echo "caddy:   dodato"; return 0; fi
+  cp -p "$BAK" $CF; systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy 2>/dev/null || true
+  echo "caddy:   izmena NIJE primenjena ($STEP); vraćeno staro podešavanje, sajt radi kao pre."
+  echo "         Razlog:"
+  grep -v '"level":"info"' $OUT | tail -8 | sed 's/^/         /'
+  journalctl -u moba-caddy -n 8 --no-pager 2>/dev/null | grep -iE 'error|fail' | tail -4 | sed 's/^/         /' || true
+  return 0
+}
 # Stranica „ne postoji“ na glavnom domenu: dodaje se u postojeći Caddyfile.
-# Ako Caddy odbije izmenu, vraća se stari fajl i sve radi kao pre.
 dodaj_404() {
-  local CF=/etc/moba/Caddyfile TOKEN_FILE=/etc/moba/cloudflare.env
+  local CF=/etc/moba/Caddyfile
   [[ -f $CF && -x /usr/local/bin/caddy ]] || return 0
   grep -q handle_errors $CF && return 0
   korak "Caddy: stranica za nepostojeću adresu"
@@ -261,31 +284,23 @@ dodaj_404() {
   awk 'BEGIN{d=0} {print} !d && /^\t\tfile_server$/ {getline; print; d=1;
     print "\thandle_errors {"; print "\t\t@nema {"; print "\t\t\texpression {http.error.status_code} == 404"; print "\t\t}";
     print "\t\thandle @nema {"; print "\t\t\troot * /var/www/mobaweb"; print "\t\t\trewrite * /404.html"; print "\t\t\tfile_server"; print "\t\t}"; print "\t}"}' $CF.pre-404 > $CF
-  if ( set -a; . "$TOKEN_FILE"; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile >/dev/null 2>/tmp/moba-caddy-provera.txt ) \
-     && systemctl reload moba-caddy 2>/dev/null; then
-    echo "caddy:   dodato"
-  else
-    cp -p $CF.pre-404 $CF; systemctl reload moba-caddy 2>/dev/null || true
-    echo "caddy:   izmena NIJE primenjena, vraćeno staro podešavanje (sajt radi kao pre). Poruka:"; head -5 /tmp/moba-caddy-provera.txt 2>/dev/null || true
-  fi
+  primeni_caddy $CF.pre-404
 }
 # HSTS: pregledač pamti da se mobaweb.rs i sajtovi otvaraju samo preko https.
 dodaj_hsts() {
-  local CF=/etc/moba/Caddyfile TOKEN_FILE=/etc/moba/cloudflare.env
+  local CF=/etc/moba/Caddyfile
   [[ -f $CF && -x /usr/local/bin/caddy ]] || return 0
   grep -q Strict-Transport-Security $CF && return 0
   korak "Caddy: HSTS (samo https)"
-  cp -p $CF $CF.pre-hsts
-  awk '{print} /^\theader -Server$/ {print "\theader Strict-Transport-Security \"max-age=31536000\""}' $CF.pre-hsts > $CF
-  if ( set -a; . "$TOKEN_FILE"; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile >/dev/null 2>/tmp/moba-caddy-provera.txt ) \
-     && systemctl reload moba-caddy 2>/dev/null; then
-    echo "caddy:   dodato"
-  else
-    cp -p $CF.pre-hsts $CF; systemctl reload moba-caddy 2>/dev/null || true
-    echo "caddy:   izmena NIJE primenjena, vraćeno staro podešavanje (sajt radi kao pre). Poruka:"; head -5 /tmp/moba-caddy-provera.txt 2>/dev/null || true
+  if ! grep -qE '^[[:space:]]+header -Server[[:space:]]*$' $CF; then
+    echo "caddy:   u Caddyfile-u nema reda „header -Server“; HSTS dodaj ručno"; return 0
   fi
+  cp -p $CF $CF.pre-hsts
+  awk '{print} /^[[:space:]]+header -Server[[:space:]]*$/ {match($0,/^[[:space:]]+/); print substr($0,1,RLENGTH) "header Strict-Transport-Security \"max-age=31536000\""}' $CF.pre-hsts > $CF
+  primeni_caddy $CF.pre-hsts
 }
 if [[ "$MODE" == "sajt" ]]; then postavi_sajt; echo "Sajt je osvežen."; exit 0; fi
+if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; exit 0; fi
 if [[ "$MODE" == "kopija-r2" ]]; then
   [[ -x /usr/local/bin/moba && -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana"
   # (bez cevi: uz pipefail bi izlazni kod programa oborio proveru)
