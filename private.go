@@ -64,6 +64,60 @@ type privateGate struct {
 	key   []byte
 	mu    sync.Mutex
 	tries map[string][]time.Time // site|ip → wrong passwords in the last 10 minutes
+	path  string
+	links map[string]accessLink // token → site, expiry: entry without the password
+}
+
+type accessLink struct {
+	Site  string `json:"site"`
+	Until int64  `json:"until"`
+}
+
+func (pg *privateGate) saveLinksLocked() {
+	b, _ := json.Marshal(pg.links)
+	if os.WriteFile(pg.path+".tmp", b, 0o600) == nil {
+		os.Rename(pg.path+".tmp", pg.path)
+	}
+}
+
+// link: the site of a valid entry link.
+func (pg *privateGate) link(token string) (accessLink, bool) {
+	pg.mu.Lock()
+	defer pg.mu.Unlock()
+	l, ok := pg.links[token]
+	if !ok || l.Until < time.Now().Unix() {
+		return accessLink{}, false
+	}
+	return l, true
+}
+
+func (pg *privateGate) newLink(site string, days int) (string, int64) {
+	b := make([]byte, 15)
+	rand.Read(b)
+	token := strings.TrimRight(base64.RawURLEncoding.EncodeToString(b), "=")
+	until := time.Now().Add(time.Duration(days) * 24 * time.Hour).Unix()
+	pg.mu.Lock()
+	now := time.Now().Unix()
+	for t, l := range pg.links {
+		if l.Until < now {
+			delete(pg.links, t)
+		}
+	}
+	pg.links[token] = accessLink{site, until}
+	pg.saveLinksLocked()
+	pg.mu.Unlock()
+	return token, until
+}
+
+func (pg *privateGate) revoke(site string) {
+	pg.mu.Lock()
+	for t, l := range pg.links {
+		if l.Site == site {
+			delete(pg.links, t)
+		}
+	}
+	pg.saveLinksLocked()
+	pg.mu.Unlock()
 }
 
 func openPrivateGate(dataDir string) *privateGate {
@@ -74,13 +128,23 @@ func openPrivateGate(dataDir string) *privateGate {
 		rand.Read(key)
 		os.WriteFile(p, key, 0o600)
 	}
-	return &privateGate{key: key, tries: map[string][]time.Time{}}
+	pg := &privateGate{key: key, tries: map[string][]time.Time{}, path: filepath.Join(dataDir, "private-links.json"), links: map[string]accessLink{}}
+	if b, err := os.ReadFile(pg.path); err == nil {
+		json.Unmarshal(b, &pg.links)
+	}
+	return pg
 }
 
-func (pg *privateGate) cookieValue(site string, a *Access, until int64) string {
+// cookieValue: "until.mac" after the password, "until.token.mac" after an
+// entry link (then the link must still exist: revoking it logs those visitors out).
+func (pg *privateGate) cookieValue(site string, a *Access, until int64, token string) string {
 	mac := hmac.New(sha256.New, pg.key)
-	fmt.Fprintf(mac, "%s|%d|%s", site, until, a.Hash)
-	return strconv.FormatInt(until, 10) + "." + hex.EncodeToString(mac.Sum(nil))
+	fmt.Fprintf(mac, "%s|%d|%s|%s", site, until, a.Hash, token)
+	v := strconv.FormatInt(until, 10) + "."
+	if token != "" {
+		v += token + "."
+	}
+	return v + hex.EncodeToString(mac.Sum(nil))
 }
 
 func (pg *privateGate) allowed(r *http.Request, site string, a *Access) bool {
@@ -88,12 +152,22 @@ func (pg *privateGate) allowed(r *http.Request, site string, a *Access) bool {
 	if err != nil {
 		return false
 	}
-	us, _, ok := strings.Cut(c.Value, ".")
-	until, err := strconv.ParseInt(us, 10, 64)
-	if !ok || err != nil || until < time.Now().Unix() {
+	parts := strings.Split(c.Value, ".")
+	if len(parts) != 2 && len(parts) != 3 {
 		return false
 	}
-	return hmac.Equal([]byte(c.Value), []byte(pg.cookieValue(site, a, until)))
+	until, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil || until < time.Now().Unix() {
+		return false
+	}
+	token := ""
+	if len(parts) == 3 {
+		token = parts[1]
+		if l, ok := pg.link(token); !ok || l.Site != site {
+			return false
+		}
+	}
+	return hmac.Equal([]byte(c.Value), []byte(pg.cookieValue(site, a, until, token)))
 }
 
 func (pg *privateGate) limited(key string) bool {
@@ -141,6 +215,16 @@ func (g *Gateway) handlePrivateLogin(w http.ResponseWriter, r *http.Request, sit
 		return
 	}
 	if r.Method != http.MethodPost {
+		if k := r.URL.Query().Get("k"); k != "" { // an entry link from the owner
+			l, ok := g.private.link(k)
+			if !ok || l.Site != site {
+				privatePage(w, http.StatusUnauthorized, base, "Ovaj link za ulaz je istekao ili ga je vlasnik poništio. Upiši lozinku.|This entry link has expired or the owner revoked it. Enter the password.")
+				return
+			}
+			g.setPrivateCookie(w, site, st.Manifest.Access, l.Until, k, base)
+			http.Redirect(w, r, base+"/", http.StatusSeeOther)
+			return
+		}
 		privatePage(w, http.StatusOK, base, "")
 		return
 	}
@@ -155,11 +239,54 @@ func (g *Gateway) handlePrivateLogin(w http.ResponseWriter, r *http.Request, sit
 		privatePage(w, http.StatusUnauthorized, base, "Lozinka nije tačna.|The password is not correct.")
 		return
 	}
-	until := time.Now().Add(privateDays * 24 * time.Hour).Unix()
-	path := base + "/"
-	http.SetCookie(w, &http.Cookie{Name: privateCookie, Value: g.private.cookieValue(site, st.Manifest.Access, until), Path: path,
+	g.setPrivateCookie(w, site, st.Manifest.Access, time.Now().Add(privateDays*24*time.Hour).Unix(), "", base)
+	http.Redirect(w, r, base+"/", http.StatusSeeOther)
+}
+
+func (g *Gateway) setPrivateCookie(w http.ResponseWriter, site string, a *Access, until int64, token, base string) {
+	http.SetCookie(w, &http.Cookie{Name: privateCookie, Value: g.private.cookieValue(site, a, until, token), Path: base + "/",
 		Expires: time.Unix(until, 0), HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
-	http.Redirect(w, r, path, http.StatusSeeOther)
+}
+
+// POST /_moba/api/access-link  body: owner request "access-link|<days>" or "access-revoke"
+func (g *Gateway) handleAccessLink(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		OwnerReq
+		Days   int  `json:"days"`
+		Revoke bool `json:"revoke"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	what := "access-link|" + strconv.Itoa(req.Days)
+	if req.Revoke {
+		what = "access-revoke"
+	}
+	site, err := verifyOwnerReq(req.OwnerReq, what)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+	if req.Revoke {
+		g.private.revoke(site)
+		writeJSON(w, map[string]any{"ok": true})
+		return
+	}
+	st := g.store.Get(site)
+	if st == nil || st.Manifest.Access == nil {
+		http.Error(w, "link za ulaz postoji samo za privatan sajt", http.StatusBadRequest)
+		return
+	}
+	if req.Days < 1 || req.Days > 90 {
+		req.Days = 7
+	}
+	token, until := g.private.newLink(site, req.Days)
+	u := g.siteURL(site)
+	if e, ok := g.domains.BySite(site); ok && e.State == "ok" {
+		u = "https://" + e.Domain + "/"
+	}
+	writeJSON(w, map[string]any{"url": u + "_moba/pristup?k=" + token, "until": until})
 }
 
 func privatePage(w http.ResponseWriter, status int, base, msg string) {
@@ -237,6 +364,66 @@ func (n *Node) SetPrivate(on bool, password string) error {
 		return errors.New(warn)
 	}
 	return nil
+}
+
+func (n *Node) AccessLink(days int, revoke bool) (*PreviewLink, error) {
+	what := "access-link|" + strconv.Itoa(days)
+	if revoke {
+		what = "access-revoke"
+	}
+	req := struct {
+		OwnerReq
+		Days   int  `json:"days"`
+		Revoke bool `json:"revoke"`
+	}{signOwnerReqWhat(n.id, what, time.Now().Unix()), days, revoke}
+	b, _ := json.Marshal(req)
+	resp, err := n.client.Post(n.gw()+"/_moba/api/access-link", "application/json", strings.NewReader(string(b)))
+	if err != nil {
+		return nil, fmt.Errorf(tr("kapija nije dostupna: %v", "the gateway is not reachable: %v"), err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed {
+		return nil, errors.New(tr("ova kapija još ne pravi linkove za ulaz (potrebna je novija verzija kapije)", "this gateway does not make entry links yet (it needs a newer version)"))
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, errors.New(strings.TrimSpace(string(body)))
+	}
+	if revoke {
+		n.mu.Lock()
+		n.settings.AccessLink = nil
+		n.saveSettings()
+		n.mu.Unlock()
+		n.logf("svi linkovi za ulaz su poništeni")
+		return nil, nil
+	}
+	var pl PreviewLink
+	if err := json.Unmarshal(body, &pl); err != nil {
+		return nil, err
+	}
+	n.mu.Lock()
+	n.settings.AccessLink = &pl
+	n.saveSettings()
+	n.mu.Unlock()
+	n.logf("napravljen link za ulaz u privatan sajt (važi do %s)", time.Unix(pl.Until, 0).Format("02.01.2006."))
+	return &pl, nil
+}
+
+func (n *Node) apiAccessLink(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Days   int  `json:"days"`
+		Revoke bool `json:"revoke"`
+	}
+	if r.Method != http.MethodPost || json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req) != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	pl, err := n.AccessLink(req.Days, req.Revoke)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, map[string]any{"link": pl})
 }
 
 func (n *Node) apiPrivate(w http.ResponseWriter, r *http.Request) {

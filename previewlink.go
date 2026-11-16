@@ -217,7 +217,7 @@ func (n *Node) MakePreview(dir string, days int) (*PreviewLink, error) {
 	if err != nil {
 		return nil, err
 	}
-	raw, _, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.formTransform())
+	raw, _, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.publishTransform())
 	if err != nil {
 		return nil, err
 	}

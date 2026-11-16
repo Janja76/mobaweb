@@ -120,6 +120,7 @@ func (g *Gateway) scheduleLoop() {
 }
 
 func (g *Gateway) runSchedules() {
+	g.runExpiries()
 	for _, site := range g.schedules.due() {
 		raw, err := os.ReadFile(g.schedules.bundlePath(site))
 		if err != nil {
@@ -223,7 +224,7 @@ func (n *Node) Schedule(dir string, at time.Time) (*SchedInfo, error) {
 	if sec*1e9 <= last {
 		return nil, errors.New(tr("već je objavljena novija verzija od tog vremena", "a version newer than that time is already published"))
 	}
-	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.formTransform(),
+	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.publishTransform(),
 		func(m *Manifest) { m.Version = sec * 1e9 }, n.accessOpt())
 	if err != nil {
 		return nil, err
@@ -327,6 +328,7 @@ func (n *Node) scheduleLoop() {
 	for i := 0; ; i++ {
 		time.Sleep(15 * time.Second)
 		n.checkSchedule()
+		n.checkExpire()
 		if i%40 == 0 { // every 10 minutes: is the own domain connected yet (or still)?
 			n.mu.Lock()
 			d := n.settings.Domain

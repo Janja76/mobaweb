@@ -50,6 +50,7 @@ type Gateway struct {
 	previews     *Previews
 	schedules    *Schedules
 	domains      *Domains
+	expiries     *Expiries
 	lookupTXT    func(string) ([]string, error)
 	httpCheck    func(host, path string) (string, error)
 	private      *privateGate
@@ -119,6 +120,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	}
 	g.schedules = openSchedules(cfg.dataDir)
 	g.domains = openDomains(cfg.dataDir)
+	g.expiries = openExpiries(cfg.dataDir)
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
 	go g.domainLoop()
 	g.private = openPrivateGate(cfg.dataDir)
@@ -228,6 +230,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/expire" && r.Method == http.MethodPost:
+		g.handleExpire(w, r)
+	case p == "/_moba/api/access-link" && r.Method == http.MethodPost:
+		g.handleAccessLink(w, r)
 	case p == "/_moba/api/domain" && r.Method == http.MethodPost:
 		g.handleDomain(w, r)
 	case p == "/_moba/api/domain-ok":
@@ -583,6 +589,10 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 			from = append(from, source{h, "neighbour:" + h.site, true})
 		}
 		rel, ok := resolvePath(cached.Manifest, urlPath)
+		if ok && g.pageExpired(cached.Manifest, rel) {
+			writePageExpired(w)
+			return
+		}
 		if ok && cached.Manifest.Files[rel].Size > bigFile {
 			// large files come straight from the gateway's verified copy on disk:
 			// checking them through the owner would hold the whole file in memory

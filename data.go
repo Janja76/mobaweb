@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -553,7 +554,12 @@ func (n *Node) formTransform() func(string, []byte) []byte {
 	if len(links) == 0 {
 		return nil
 	}
-	return func(rel string, b []byte) []byte { return rewriteForms(rel, b, links) }
+	return func(rel string, b []byte) []byte {
+		if ext := strings.ToLower(path.Ext(rel)); ext != ".html" && ext != ".htm" {
+			return b
+		}
+		return rewriteForms(rel, b, links)
+	}
 }
 
 var targetRe = regexp.MustCompile(`^_(forms|data)/([a-z0-9][a-z0-9_-]{0,39})$`)

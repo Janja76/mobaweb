@@ -52,6 +52,8 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/schedule", n.apiSchedule)
 	mux.HandleFunc("/api/private", n.apiPrivate)
 	mux.HandleFunc("/api/domain", n.apiDomain)
+	mux.HandleFunc("/api/expire", n.apiExpire)
+	mux.HandleFunc("/api/accesslink", n.apiAccessLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
 	mux.HandleFunc("/api/unpublish", n.apiUnpublish)
@@ -368,6 +370,7 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 		City      *string `json:"city"`
 		Lang      *string `json:"lang"`
 		Auto      *int    `json:"auto_publish"`
+		OptImg    *bool   `json:"optimize_images"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -383,6 +386,9 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 	if req.Lang != nil && (*req.Lang == "sr" || *req.Lang == "en") {
 		n.settings.Lang = *req.Lang
 		setUILang(*req.Lang)
+	}
+	if req.OptImg != nil {
+		n.settings.OptimizeImages = *req.OptImg
 	}
 	if req.Auto != nil && autoDelays[*req.Auto] {
 		n.settings.AutoPublish = *req.Auto
@@ -504,11 +510,13 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="msg" id="pubMsg"></div>
 <div class="tools"><button id="chk" class="ghost sm">Proveri sajt</button><button id="prev" class="ghost sm">Pregledaj pre objave</button><button id="plink" class="ghost sm">Link za pregled</button><button id="sched" class="ghost sm">Zakaži objavu</button><span class="muted">Linkovi, slike i ključevi u fajlovima se proveravaju na ovom računaru; ništa se ne šalje.</span></div>
 <div class="autorow"><label for="autoSel">Automatski objavi</label><select id="autoSel"><option value="0">isključeno</option><option value="5">5 sekundi posle izmene</option><option value="15">15 sekundi posle izmene</option><option value="60">1 minut posle izmene</option></select><span id="autoInfo" class="muted"></span></div>
+<label class="row" style="margin-top:8px;font-size:14px"><input type="checkbox" id="optImg"> Smanji velike slike pri objavi (do 2000 px; originali u folderu ostaju, a iz fotografija se brišu i GPS podaci)</label>
 <div id="plInfo" class="autorow" hidden></div>
 <div id="schInfo" class="autorow" hidden></div>
 <div id="chkOut"></div>
 <div id="activeInfo" class="warn" hidden></div>
-<div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="danger">Ukloni sajt sa mreže</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div></div>
+<div id="unpubRow" hidden style="margin-top:12px;font-size:14px"><button id="unpub" class="danger">Ukloni sajt sa mreže</button> <button id="expBtn" class="ghost sm">Zakaži uklanjanje</button> <span class="muted">Briše kopije na kapiji i kod komšija. Fajlovi na tvom računaru ostaju.</span></div>
+<div id="expInfo" class="autorow" hidden></div></div>
 
 <div class="card"><h2>Ime sajta</h2>
 <div class="row"><input type="text" id="name" placeholder="npr. latica" maxlength="32" autocomplete="off"><button id="claim">Zauzmi</button></div>
@@ -524,6 +532,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="card"><h2>Pristup sajtu</h2>
 <label class="row"><input type="checkbox" id="prOn"> Privatan sajt: posetioci upisuju lozinku</label>
 <div id="prBox" hidden style="margin-top:10px"><div class="row" style="gap:10px"><input type="password" id="prPw" autocomplete="new-password" placeholder="Nova lozinka (bar 6 znakova)" style="flex:1"><button id="prSave">Sačuvaj i objavi</button></div></div>
+<div id="alBox" hidden style="margin-top:12px"><div class="autorow"><span>Link za ulaz bez lozinke, važi</span><select id="alDays"><option value="1">1 dan</option><option value="7" selected>7 dana</option><option value="30">30 dana</option><option value="90">90 dana</option></select><button id="alMake" class="ghost sm">Napravi link</button><button id="alRevoke" class="danger sm">Poništi sve linkove</button></div><div id="alInfo" class="autorow" hidden></div></div>
 <div class="muted" style="font-size:14px;margin-top:8px">Kapija pita za lozinku i pamti posetioca 30 dana. Lozinka ostaje samo kod tebe (na kapiju ide samo njen otisak), a privatan sajt se ne kopira kod komšija. Nova lozinka odjavljuje sve.</div>
 <div class="msg" id="prMsg"></div></div>
 
@@ -745,7 +754,8 @@ async function refresh(){
  {const a=s.settings.auto||{},sel=$('autoSel');if(document.activeElement!==sel)sel.value=String(s.settings.auto_publish||0);const ai2=$('autoInfo');ai2.className=(a.status==='skipped'||a.status==='error')?'err':'muted';
   txt(ai2,!s.settings.auto_publish?'':a.status==='waiting'?T('Izmena primećena, objavljujem uskoro…','Change noticed, publishing shortly…'):a.status==='skipped'?T('Nije objavljeno: provera je našla greške ('+a.errors+'). Popravi ih (Proveri sajt) ili objavi ručno.','Not published: the check found errors ('+a.errors+'). Fix them (Check site) or publish by hand.'):a.status==='error'?T('Nije objavljeno: ','Not published: ')+a.msg:a.last?T('Poslednja automatska objava: ','Last automatic publication: ')+new Date(a.last*1000).toLocaleTimeString(LANG==='en'?'en-GB':'sr-Latn-RS'):T('Moba prati folder i objavljuje posle izmene. Sa greškama u proveri ne objavljuje.','Moba watches the folder and publishes after a change. With check errors it does not publish.'))}
  {const d=s.settings.domain;const k=JSON.stringify(d||null);if(k!==window._dmk){window._dmk=k;window._dm=d;showDomain(d)}}
- showSch(s.settings.scheduled);window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._privOpen;$('prBox').hidden=!$('prOn').checked;$('prSave').textContent=window._priv?T('Promeni lozinku','Change password'):T('Sačuvaj i objavi','Save and publish');
+ showSch(s.settings.scheduled);showExp(s.settings.expire);if(document.activeElement!==$('optImg'))$('optImg').checked=!!s.settings.optimize_images;$('alBox').hidden=!s.settings.private;{const k=JSON.stringify(s.settings.access_link||null);if(k!==window._alk){window._alk=k;showAL(s.settings.access_link)}}
+window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._privOpen;$('prBox').hidden=!$('prOn').checked;$('prSave').textContent=window._priv?T('Promeni lozinku','Change password'):T('Sačuvaj i objavi','Save and publish');
  {const pl=s.settings.preview;showPL(pl&&pl.until*1000>Date.now()?pl:null)}
  const hv=s.own?s.own.version:0;if(hv!==window._histV){window._histV=hv;loadHist()}}
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
@@ -832,13 +842,13 @@ $('plink').onclick=async()=>{const days=await plDialog();if(!days)return;const b
   const r=await post('/api/previewlink',{dir:$('dir').value,days});txt(m,T('Link za pregled je spreman.','The preview link is ready.'));showPL(r);try{await navigator.clipboard.writeText(r.url)}catch(e){}}
  catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false};
 
-function schDialog(){return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl';
- const h=document.createElement('p');h.textContent=T('Sajt iz foldera, onakav kakav je sada, čeka na kapiji i objavljuje se u zadato vreme, i kad je tvoj računar ugašen. Jedna zakazana objava po sajtu; nova zamenjuje staru.','The site from the folder, as it is now, waits on the gateway and is published at the chosen time, also when your computer is off. One scheduled publication per site; a new one replaces the old.');d.appendChild(h);
+function schDialog(text,okText){return new Promise(res=>{const d=document.createElement('dialog');d.className='mdl';
+ const h=document.createElement('p');h.textContent=text||T('Sajt iz foldera, onakav kakav je sada, čeka na kapiji i objavljuje se u zadato vreme, i kad je tvoj računar ugašen. Jedna zakazana objava po sajtu; nova zamenjuje staru.','The site from the folder, as it is now, waits on the gateway and is published at the chosen time, also when your computer is off. One scheduled publication per site; a new one replaces the old.');d.appendChild(h);
  const i=document.createElement('input');i.type='datetime-local';const pad=x=>String(x).padStart(2,'0');const loc=t=>t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())+'T'+pad(t.getHours())+':'+pad(t.getMinutes());
  const t0=new Date(Date.now()+3600e3);t0.setMinutes(0);i.value=loc(t0);i.min=loc(new Date(Date.now()+120e3));d.appendChild(i);
  const br=document.createElement('div');br.className='mdl-row';const done=v=>{d.close();d.remove();res(v)};
  const c=document.createElement('button');c.className='ghost';c.textContent=T('Odustani','Cancel');c.onclick=()=>done(0);
- const ok=document.createElement('button');ok.textContent=T('Zakaži','Schedule');ok.onclick=()=>{const t=new Date(i.value).getTime();if(t)done(Math.floor(t/1000))};br.append(c,ok);d.appendChild(br);
+ const ok=document.createElement('button');ok.textContent=okText||T('Zakaži','Schedule');ok.onclick=()=>{const t=new Date(i.value).getTime();if(t)done(Math.floor(t/1000))};br.append(c,ok);d.appendChild(br);
  d.addEventListener('cancel',e=>{e.preventDefault();done(0)});document.body.appendChild(d);d.showModal();i.focus()})}
 function showSch(si){const box=$('schInfo');box.textContent='';box.hidden=!si;if(!si)return;
  const l=document.createElement('span');l.textContent=T('Zakazana objava:','Scheduled publication:');const b=document.createElement('b');b.textContent=new Date(si.at*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});box.append(l,b);
@@ -878,6 +888,19 @@ async function dmRemove(){if(!await mAsk(T('Odvezati domen? Sajt ostaje na adres
 $('dmGo').onclick=async()=>{const b=$('dmGo'),m=$('dmMsg');b.disabled=true;m.className='msg';txt(m,T('Proveravam domen…','Checking the domain…'));
  try{const d=await post('/api/domain',{domain:$('dmIn').value,redirect:$('dmRedir').checked});txt(m,d.state==='ok'?T('Domen je povezan.','The domain is connected.'):'');showDomain(d)}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('dmRedir').onchange=async()=>{const s=window._dm;if(!s||!s.domain)return;const m=$('dmMsg');try{const d=await post('/api/domain',{domain:s.domain,redirect:$('dmRedir').checked});showDomain(d);txt(m,'')}catch(e){m.className='msg err';txt(m,e.message)}};
+
+function fmtWhen(sec){return new Date(sec*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}
+function showExp(at){const box=$('expInfo');box.textContent='';box.hidden=!at;if(!at)return;const l=document.createElement('span');l.textContent=T('Sajt se uklanja sa mreže:','The site goes off the network:');const b=document.createElement('b');b.textContent=fmtWhen(at);
+ const x=document.createElement('button');x.className='ghost sm';x.textContent=T('Otkaži','Cancel');x.onclick=async()=>{x.disabled=true;try{await post('/api/expire',{at:0})}catch(e){await modal(e.message,{cancel:false})}refresh()};box.append(l,b,x)}
+$('expBtn').onclick=async()=>{const at=await schDialog(T('Sajt se u zadato vreme sam uklanja sa mreže (na kapiji i kod komšija), i kad je tvoj računar ugašen. Fajlovi i podaci na računaru ostaju, a sajt vraćaš običnom objavom.','At the set time the site takes itself off the network (gateway and neighbours), also when your computer is off. Files and data on your computer stay; you bring the site back by publishing.'),T('Zakaži uklanjanje','Schedule removal'));if(!at)return;
+ const m=$('pubMsg');try{await post('/api/expire',{at});m.className='msg';txt(m,T('Uklanjanje je zakazano.','The removal is scheduled.'))}catch(e){m.className='msg err';txt(m,e.message)}refresh()};
+$('optImg').onchange=async()=>{try{await post('/api/settings',{optimize_images:$('optImg').checked})}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};
+function showAL(l){const box=$('alInfo');box.textContent='';box.hidden=!l||l.until*1000<Date.now();if(box.hidden)return;
+ const a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent=l.url.replace(/^https?:\/\//,'');a.style.wordBreak='break-all';
+ const u=document.createElement('span');u.className='muted';u.textContent=T('važi do ','valid until ')+fmtWhen(l.until);
+ const cp=document.createElement('button');cp.className='ghost sm';cp.textContent=T('Kopiraj','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(l.url);cp.textContent=T('Kopirano','Copied')}catch(e){}};box.append(a,u,cp)}
+$('alMake').onclick=async()=>{const m=$('prMsg');try{const r=await post('/api/accesslink',{days:+$('alDays').value});showAL(r.link);try{await navigator.clipboard.writeText(r.link.url)}catch(e){}m.className='msg';txt(m,T('Link za ulaz je napravljen i kopiran. Ko ga otvori, ulazi bez lozinke dok link važi.','The entry link is made and copied. Whoever opens it gets in without the password while it is valid.'))}catch(e){m.className='msg err';txt(m,e.message)}};
+$('alRevoke').onclick=async()=>{if(!await mAsk(T('Poništiti sve linkove za ulaz? Ko je ušao preko njih, moraće da upiše lozinku.','Revoke all entry links? Whoever came in through them will have to enter the password.'),T('Poništi','Revoke')))return;const m=$('prMsg');try{await post('/api/accesslink',{revoke:true});showAL(null);m.className='msg';txt(m,T('Svi linkovi za ulaz su poništeni.','All entry links are revoked.'))}catch(e){m.className='msg err';txt(m,e.message)}};
 $('autoSel').onchange=async()=>{const v=+$('autoSel').value;try{await post('/api/settings',{auto_publish:v})}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}refresh()};
 $('chk').onclick=async()=>{const b=$('chk');b.disabled=true;try{await runCheck(true)}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('prev').onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await post('/api/preview',{dir:$('dir').value});if(w)w.location=r.url;else location.href=r.url}catch(e){if(w)w.close();const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};
