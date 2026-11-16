@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.16**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.17**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -20,6 +20,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Objaviti uslove korišćenja na sajtu kad ih pravnik odobri (stranica sada kaže „U pripremi"). **[C]**
 - [ ] **Cene i naplata.** Predlog: probni 30 dana/10 MB besplatno · osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
 - [ ] **Domen mobaweb.rs:** proveriti datum isteka kod registra i uključiti automatsko obnavljanje (ili podsetnik mesec dana pre isteka).
+- [ ] **Sopstveni domen u paketima?** Da li je sopstveni domen samo u plaćenom paketu (predlog „MOBA Advanced“: najveći izvor zarade).
 - [ ] **Cilj za broj kopija u paketima?** Sada svako može da traži 2–5 kopija. Odluka: da li veći cilj (npr. 4–5) bude samo u plaćenom paketu.
 - [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
 - [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
@@ -34,9 +35,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.16 [MJ]
+## 4. Posle nadogradnje na 0.10.17 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.16 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 55 koraka). Zameni i `Moba.exe` na računaru.
+- [ ] Nadogradi kapiju na 0.10.17 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 57 koraka). Zameni i `Moba.exe` na računaru.
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
 - [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
 - [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
@@ -52,6 +53,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
+- [ ] **Sopstveni domen: više domena za jedan sajt** (npr. `mojafirma.rs` i `mojafirma.com`, svi preusmeravaju na glavni). Sada samo par sa i bez www. *Težina: srednja.*
+- [ ] **Sopstveni domen bez www, bez vezivanja za IP adresu.** Sada `mojafirma.rs` traži A zapis sa IP adresom VPS-a; pri promeni servera svi takvi korisnici menjaju DNS. Preporučiti www kao glavni (CNAME), proveriti podršku za ALIAS/ANAME zapis kod provajdera. *Težina: mala do srednja.*
+- [ ] **Sopstveni domen: provera mejl zapisa.** Pre povezivanja upozoriti ako bi izmena DNS-a mogla da pokvari mejl na domenu (MX zapisi). *Težina: mala.*
+- [ ] **Sopstveni domen i Google:** `sitemap.xml` i `canonical` adrese sa domenom u objavljenoj kopiji, da Google ne vidi sajt dvaput (domen i poddomen). *Težina: srednja.*
 - [ ] **Rezervacije bez duplih termina (Business Studio).** Termin se šalje kapiji otvoreno, a ime i kontakt šifrovano; kapija odbija već zauzet termin čak i kad je vlasnik ugašen. Sajt prikazuje slobodne termine. Uz to: statusi porudžbina koje kupac proverava kodom, pravila protiv neželjenih poruka. *Težina: srednja do visoka.*
 - [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
 
@@ -82,6 +87,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.17** Sopstveni domen: kapija pronađe zonu i provajdera DNS-a i Moba pokaže gde se kod njega upisuju zapisi i tačna imena (`www`, `_moba.www`, `@`) · poruke o grešci kažu tačan razlog (TXT pod imenom sa duplom zonom ili na pogrešnom mestu, pogrešna vrednost, CNAME na stari hosting, pogrešna adresa, Cloudflare proxy) · praćenje povezanog domena: da li stiže do kapije, https sertifikat (do kada važi, ko ga je izdao, upozorenje 14 dana pre isteka) · Moba javi problem jednom (dnevnik, obaveštenje pored sata, mejl) i kad prođe · `moba selftest` 57 koraka.
+- **16. 11. (MJ)** Odluka: kartica „Sopstveni domen“ dobija stanje sertifikata, uputstvo po provajderu i Cloudflare proveru; ostale ideje za domen upisane u deo 5.
 - **0.10.16** Znak Mobe u zaglavlju panela i ikonica kartice u pregledaču posive i stanu kad Moba ne odgovara ili nije povezana sa kapijom; naslov kartice „(ne radi)“ · ime sajta (poddomen) i pristup sajtu vraćeni na prvu karticu, druga kartica je „Sopstveni domen“ (odluka MJ) · znak pri pokretanju se pojavljuje ranije (prva stvar u programu, prvi kadar oko 4 puta brži, kraće pojavljivanje).
 - **16. 11. (MJ)** 0.10.15 na Windowsu: znak pri pokretanju radi (sa kašnjenjem); vodič se nije pokrenuo jer sajt već postoji (tako je zamišljeno, pokreće se iz Pomoći).
 - **0.10.15** Animirani znak Mobe na sredini ekrana dok se Moba pokreće na Windowsu (nestaje kad se otvori panel) · kartice panela: Sajt (Kapija na vrhu) · Adresa i pristup · Statistika · Podaci · Poruke i mejl · Ovaj računar (komšije, rezervna kopija, dnevnik; „!“ dok nema rezervne kopije) · Pomoć (opis svake funkcije SR/EN, pretraga) · vodič za prvu objavu u tri klika i poruka „Istraži sam ostale napredne opcije Mobe“ · uputstvo na sajtu prati nove kartice · `moba selftest` 55 koraka.
