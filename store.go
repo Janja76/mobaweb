@@ -185,6 +185,9 @@ func (s *Store) ServeSite(w http.ResponseWriter, r *http.Request, site, urlPath 
 	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// browsers and Cloudflare may keep a copy, but must ask again each time
+	// (a quick 304 thanks to the ETag), so a new version shows at once
+	w.Header().Set("Cache-Control", "no-cache")
 	if status != http.StatusOK {
 		w.WriteHeader(status)
 		w.Write(b)

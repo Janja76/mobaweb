@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.8"
+const version = "0.10.9"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -176,6 +176,11 @@ func main() {
 		cliRollback(args)
 	case "selftest":
 		cliSelfTest(args)
+	case "cloudflare-ip": // for moba-provera: exit 0 when the address belongs to Cloudflare
+		if len(args) == 1 && isCloudflare(args[0]) {
+			os.Exit(0)
+		}
+		os.Exit(1)
 	case "id":
 		fs := flag.NewFlagSet("id", flag.ExitOnError)
 		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")

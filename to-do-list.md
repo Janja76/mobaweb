@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 15. 11. 2026, uz verziju **0.10.8**
+Poslednja izmena: 15. 11. 2026, uz verziju **0.10.9**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -32,8 +32,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.8 [MJ]
+## 4. Posle nadogradnje na 0.10.9 [MJ]
 - [ ] Posle nadogradnje: `sudo moba-provera` i pošalji mi ispis ako nešto nije ✓.
+- [ ] Odluka: Cloudflare narandžasti oblak (sakriva adresu servera, štiti od napada; objava najviše 100 MB) ili sivi (direktno na server, kako je instalacija prvobitno zamišljena). Od 0.10.9 radi i jedno i drugo. **[MJ]**
 
 - [ ] Nadogradnja servera (`sudo bash instaliraj.sh nadogradnja`), pa ručno `sudo moba-kopija`: u `/var/backups/moba` treba da ostanu samo fajlovi `.tar.gz.enc`.
 - [ ] Mejl obaveštenja: Pravila → „Obaveštenja mejlom". Za Gmail: `smtp.gmail.com`, port 587, „App password" iz Google naloga (Bezbednost → Prijava u dva koraka → Lozinke aplikacija). Zatim „Pošalji probni mejl".
@@ -87,6 +88,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.9** (posle `moba-provera` na serveru, 16. 11.) Kapija iza Cloudflare-a koristi stvarne adrese posetilaca (ograničenja po adresi su ranije važila za Cloudflare servere) · fajlovi sajtova sa `no-cache` i ETag-om, da Cloudflare i pregledači ne prikazuju staru verziju posle objave · HSTS u Caddy-ju (dodaje se pri nadogradnji, sa vraćanjem ako Caddy odbije) · `moba-provera` proverava sertifikat na samom serveru i prepoznaje Cloudflare u DNS-u.
 - **0.10.8** `sudo moba-provera`: provera instalacije (servisi, sertifikati, DNS, firewall, SSH, kopije, disk, dnevnik) i `moba selftest`, 31 korak svih funkcija na privremenoj kapiji; testovi provereni namerno ubačenim greškama.
 - **0.10.7** Kartica Statistika u Mobi: posete po danima, najčitanije stranice, odakle dolaze (samo domen), adrese koje ne postoje (404), preneti podaci; bez podataka o posetiocu, vidi samo vlasnik · kopije kod komšija: koliko ih ima, ko je na mreži, da li je kopija ispravna (kapija proverava na zahtev) · dopunjena politika privatnosti (16. 11. 2026) · ispravka: u srpskom režimu delovi provere sajta i istorije su se prikazivali na engleskom.
 - **0.10.6** Dugme „Ukloni sajt sa mreže“ u crvenom · automatsko objavljivanje (5 s, 15 s ili 1 min posle izmene u folderu; sa greškama u proveri ne objavljuje) · komandna linija: `moba status`, `check`, `publish` (sa proverom, preko Mobe koja radi), `history`, `rollback`, uputstvo za objavu posle Git commit-a.

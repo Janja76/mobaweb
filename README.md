@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.8
+# 🤝 Moba 0.10.9
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -169,6 +169,10 @@ Kartica **Statistika** u Mobi (podaci dolaze sa kapije, na zahtev potpisan klju�
 - **kopije kod komšija:** koliko računara čuva sajt (u poslednjih 30 dana), koji su sada na mreži i da li je kopija ispravna. Kapija pri otvaranju kartice traži od svake komšije jedan fajl i poredi ga sa prihvaćenom verzijom: „ispravna“, „stara verzija“ (osveži se sama), „ne poklapa se“ (kapija je ionako ne prikazuje) ili „ne odgovara“. Komšije su prikazane samo po gradu koji su same izabrale za mapu.
 
 Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje kao posete, ali se njihov saobraćaj računa u prenete podatke. Brojevi se čuvaju 90 dana (`owner-stats.json` u folderu kapije).
+
+## Cloudflare (narandžasti oblak)
+
+Kapija radi i kad domen ide preko Cloudflare proxy-ja. Kapija adresu posetioca uzima iz `CF-Connecting-IP`, ali samo kad je zahtev zaista stigao sa Cloudflare adrese (spisak sa cloudflare.com/ips). Inače bi sva ograničenja po adresi (probni nalozi, forme, prijava u upravljanje) važila za Cloudflare servere umesto za posetioce. Fajlovi sajtova idu sa `Cache-Control: no-cache` i ETag-om, pa ni Cloudflare ni pregledač ne prikazuju staru verziju posle objave (ponovna provera je kratak odgovor 304). Ograničenje Cloudflare-a na besplatnom planu: jedan zahtev najviše 100 MB, pa objava sajta preko 100 MB ne prolazi.
 
 ## Provera servera i funkcija
 
