@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.14"
+const version = "0.10.15"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -203,6 +203,7 @@ var guiMode bool
 // "press Enter" pause when a double-clicked console would otherwise vanish.
 func fatal(v ...any) {
 	log.Print(v...)
+	splashDone()
 	if guiMode {
 		showError(fmt.Sprint(v...))
 	} else if runtime.GOOS == "windows" {
@@ -265,6 +266,9 @@ func runStart(quiet bool) {
 		l.Close()
 	}
 	guiMode = hideConsoleIfOwned()
+	if !quiet {
+		showSplash() // the big animated mark until the panel opens in the browser
+	}
 	logPath := setupLogFile(!guiMode)
 	setupCrashLog(defaultDataDir("node"))
 	log.Printf("%s %s", brand.Product, version)

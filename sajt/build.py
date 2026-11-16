@@ -232,7 +232,7 @@ fetch('_data/products').then(r => r.json()).then(items => {
 C["guide"] = {
  "sr": ("Uputstvo za Mobu", "Od foldera na disku do sajta sa formom i ponudom, korak po korak.",
   phero("Uputstvo", "Od foldera na disku do sajta sa formom i ponudom.") + f'''<section class="s"><div class="wrap doc"><div class="prose">
-<h2>Objavi sajt</h2><ol><li>Pokreni Mobu. Panel se otvara na adresi <code>http://127.0.0.1:7777</code>, a vidiš ga samo ti.</li><li>Na tabu „Početna“ klikni „Izaberi…“ i pokaži folder u kom je <code>index.html</code>.</li><li>Klikni „Objavi“. Posle svake izmene sajta klikni ponovo.</li><li>U kartici „Ime sajta“ upiši ime (mala slova, cifre i crtica) i klikni „Zauzmi“.</li></ol>
+<h2>Objavi sajt</h2><ol><li>Pokreni Mobu. Panel se otvara na adresi <code>http://127.0.0.1:7777</code>, a vidiš ga samo ti.</li><li>Na kartici „Sajt“ klikni „Izaberi…“ i pokaži folder u kom je <code>index.html</code>.</li><li>Klikni „Objavi“. Posle svake izmene sajta klikni ponovo.</li><li>Na kartici „Adresa i pristup“, u delu „Ime sajta“, upiši ime (mala slova, cifre i crtica) i klikni „Zauzmi“.</li></ol>
 <p>Moba radi dok je ikonica pored sata. Desni klik na nju nudi „Pokreni sa Windowsom“, pa se sama pali kad upališ računar.</p>
 <h2>Kontakt forma</h2><p>Ako sajt već ima formu, otvori tab „Podaci“. U kartici „Predlozi sa sajta“ Moba je pokaže sa svim poljima, a ti klikneš „Poveži kao poruke“. HTML ne menjaš. Poruke stižu u tab „Poruke i mejl“.</p><p>Za novu formu dovoljno je ovo:</p><pre><code>{FORM}</code></pre>
 <p>Skriveno polje <code>_gotcha</code> zaustavlja robote. Poruke su šifrovane tvojim ključem i čekaju te i kad je računar ugašen.</p>
@@ -241,12 +241,12 @@ C["guide"] = {
 <h2>Obaveštenje mejlom</h2><p>U tabu „Poruke i mejl“ upiši podatke svog mejl naloga i uključi obaveštenje. Za Gmail: server <code>smtp.gmail.com</code>, port 587, a umesto lozinke „App password“ iz Google naloga.</p>
 <h2>Rezervna kopija</h2><p>Na dnu „Početne“ upiši lozinku i klikni „Preuzmi rezervnu kopiju“. Dobijaš jedan fajl sa ključem sajta, podacima i porukama. Čuvaj ga van računara, na USB-u ili u oblaku.</p>
 <p class="note">Ključ postoji samo na tvom računaru. Bez rezervne kopije niko ne može da vrati ime sajta ako računar otkaže, a zaboravljena lozinka kopije ne može da se povrati.</p>
-<h2>Uklanjanje sajta</h2><p>Dugme „Ukloni sajt sa mreže“ na „Početnoj“ briše kopije na kapiji i kod komšija. Fajlovi, podaci i ime ostaju kod tebe, pa sajt možeš ponovo da objaviš.</p>
+<h2>Uklanjanje sajta</h2><p>Dugme „Ukloni sajt sa mreže“ na kartici „Sajt“ briše kopije na kapiji i kod komšija. Fajlovi, podaci i ime ostaju kod tebe, pa sajt možeš ponovo da objaviš.</p>
 <h2>Na šta da paziš u sajtu</h2><ul><li>Folder mora da ima <code>index.html</code>.</li><li>Folder <code>_data</code> je rezervisan za podatke iz panela.</li><li>Tekst koji šalju posetioci prikazuj sa <code>textContent</code>, ne sa <code>innerHTML</code>.</li><li>U probnom periodu sajt može da ima do 10 MB.</li></ul>
 </div></div></section>'''),
  "en": ("Moba guide", "From a folder on your disk to a site with a form and a product list, step by step.",
   phero("Guide", "From a folder on your disk to a site with a form and a product list.") + f'''<section class="s"><div class="wrap doc"><div class="prose">
-<h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the “Home” tab click “Browse…” and select the folder that contains <code>index.html</code>.</li><li>Click “Publish”. Click it again after every change to the site.</li><li>In the “Site name” card type a name (lowercase letters, digits and hyphens) and click “Claim”. To switch the panel to English, click EN in its top right corner.</li></ol>
+<h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the “Site” tab click “Browse…” and select the folder that contains <code>index.html</code>.</li><li>Click “Publish”. Click it again after every change to the site.</li><li>On the “Address and access” tab, in the “Site name” card, type a name (lowercase letters, digits and hyphens) and click “Claim”. To switch the panel to English, click EN in its top right corner.</li></ol>
 <p>Moba is running while its icon is next to the clock. Right-click it and choose “Pokreni sa Windowsom” (Start with Windows) to start it together with Windows.</p>
 <h2>Contact form</h2><p>If the site already has a form, open the “Data” tab. The “Suggestions from your site” card lists it with all its fields; click “Connect as messages”. You do not change the HTML. Messages arrive in the “Messages and email” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM_EN}</code></pre>
 <p>The hidden <code>_gotcha</code> field stops robots. Messages are encrypted with your key and wait for you while the computer is off.</p>
@@ -255,7 +255,7 @@ C["guide"] = {
 <h2>Email notification</h2><p>On the “Messages and email” tab enter your mail account details and turn the notification on. For Gmail: server <code>smtp.gmail.com</code>, port 587, and an “App password” from your Google account instead of your password.</p>
 <h2>Backup</h2><p>At the bottom of “Home” type a password and click “Download backup”. You get one file with the site key, data and messages. Keep it away from the computer, on a USB stick or in the cloud.</p>
 <p class="note">The key exists only on your computer. Without a backup nobody can restore the site name if the computer fails, and a forgotten backup password cannot be recovered.</p>
-<h2>Taking the site down</h2><p>The “Take the site off the network” button on “Home” deletes the copies on the gateway and on neighbours. Your files, data and name stay with you, so you can publish again.</p>
+<h2>Taking the site down</h2><p>The “Take the site off the network” button on the “Site” tab deletes the copies on the gateway and on neighbours. Your files, data and name stay with you, so you can publish again.</p>
 <h2>Things to watch in your site</h2><ul><li>The folder must contain <code>index.html</code>.</li><li>The <code>_data</code> folder is reserved for data from the panel.</li><li>Show text sent by visitors with <code>textContent</code>, not <code>innerHTML</code>.</li><li>During the trial a site can be up to 10 MB.</li></ul>
 </div></div></section>'''),
 }

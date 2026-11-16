@@ -40,6 +40,7 @@ type Settings struct {
 	Unpublished      bool              `json:"unpublished,omitempty"`        // the owner took the site off the network
 	City             string            `json:"city,omitempty"`               // shown on the public map of the network; "" = not shown
 	NoOptimizeImages bool              `json:"no_optimize_images,omitempty"` // image optimization is on unless the owner turns it off
+	TourDone         bool              `json:"tour_done,omitempty"`          // the first-run guide was finished or skipped
 	CopyGoal         int               `json:"copy_goal,omitempty"`          // at least this many copies at neighbours
 	Expire           int64             `json:"expire,omitempty"`             // the site goes off the network at this time
 	AccessLink       *PreviewLink      `json:"access_link,omitempty"`        // last entry link of a private site

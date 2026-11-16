@@ -123,6 +123,8 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
 	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
+	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
+	t.step("panel: kartice, vodič za prvu objavu i pomoć za svaku karticu", t.panelTabs)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
 	t.step("upravljanje: zahtev bez zaštitnog zaglavlja se odbija", t.adminCSRF)
@@ -1864,6 +1866,104 @@ func (t *selfTest) copyGoal() error {
 	n2.replicateOnce()
 	if n2.store.Get(t.site()) == nil || n2.store.Get(x) != nil {
 		return errors.New("kopije se premeštaju u krug")
+	}
+	return nil
+}
+
+func (t *selfTest) splashFrames() error {
+	const sz = 120
+	a, b := splashFrame(sz, 0.1, 1), splashFrame(sz, 0.7, 1)
+	opaque, diff := 0, 0
+	for i := range a {
+		if a[i]>>24 > 200 {
+			opaque++
+		}
+		if a[i] != b[i] {
+			diff++
+		}
+	}
+	if opaque < sz*sz/2 {
+		return fmt.Errorf("znak je skoro prazan (%d neprovidnih tačaka)", opaque)
+	}
+	if a[0]>>24 != 0 {
+		return errors.New("uglovi prozora nisu providni")
+	}
+	if diff < 100 {
+		return errors.New("znak se ne pomera (animacija stoji)")
+	}
+	for _, p := range splashFrame(sz, 0.4, 0) {
+		if p != 0 {
+			return errors.New("posle bleđenja znak nije potpuno nestao")
+		}
+	}
+	return nil
+}
+
+func (t *selfTest) panelTabs() error {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	addr := l.Addr().String()
+	l.Close()
+	go t.owner.servePanel(addr)
+	base := "http://" + addr
+	var page string
+	if err := until(5*time.Second, "panel se otvara", func() bool {
+		r, err := stClient.Get(base + "/")
+		if err != nil {
+			return false
+		}
+		b, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		page = string(b)
+		return r.StatusCode == 200
+	}); err != nil {
+		return err
+	}
+	tabs := []string{"home", "addr", "stats", "data", "msgs", "pc", "help"}
+	for _, id := range tabs {
+		if !strings.Contains(page, `data-t="`+id+`"`) || !strings.Contains(page, `<section id="t-`+id+`"`) {
+			return fmt.Errorf("nema kartice %q", id)
+		}
+		if id != "help" && !strings.Contains(page, "{tab:'"+id+"'") {
+			return fmt.Errorf("pomoć ne opisuje karticu %q", id)
+		}
+	}
+	// Kapija is the first card on the first tab
+	home := page[strings.Index(page, `<section id="t-home">`):]
+	if i := strings.Index(home, "<h2>"); i < 0 || !strings.HasPrefix(home[i:], "<h2>Kapija</h2>") {
+		return errors.New("kartica Kapija nije na vrhu prve kartice")
+	}
+	if !strings.Contains(page, `id="tourBox"`) || !strings.Contains(page, "function tourStart") {
+		return errors.New("nema vodiča za prvu objavu")
+	}
+	status := func() (bool, error) {
+		r, err := stClient.Get(base + "/api/status")
+		if err != nil {
+			return false, err
+		}
+		defer r.Body.Close()
+		var s struct {
+			Settings struct {
+				TourDone bool `json:"tour_done"`
+			} `json:"settings"`
+		}
+		return s.Settings.TourDone, json.NewDecoder(r.Body).Decode(&s)
+	}
+	if done, err := status(); err != nil || done {
+		return fmt.Errorf("vodič je označen kao završen pre nego što je pokrenut (%v)", err)
+	}
+	req, _ := http.NewRequest("POST", base+"/api/settings", strings.NewReader(`{"tour_done":true}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Moba-Panel", panelToken)
+	r, err := stClient.Do(req)
+	if err != nil {
+		return err
+	}
+	r.Body.Close()
+	if done, err := status(); err != nil || !done {
+		return fmt.Errorf("završen vodič se ne pamti (%v)", err)
 	}
 	return nil
 }
