@@ -51,6 +51,9 @@ postavi_program() {
   /usr/local/bin/moba.novo help >/dev/null 2>&1 || { rm -f /usr/local/bin/moba.novo; die "novi program ne može da se pokrene na ovom serveru"; }
   mv /usr/local/bin/moba.novo /usr/local/bin/moba
   install -m 0755 "$HERE/provera.sh" /usr/local/bin/moba-provera   # sudo moba-provera
+  # popravka iz 0.10.3 (kopija-r2 je folderu dala 0700, pa Caddy nije mogao da pročita Caddyfile)
+  [[ -d /etc/moba ]] && chmod 755 /etc/moba
+  [[ -f /etc/moba/Caddyfile ]] && chmod 644 /etc/moba/Caddyfile
 }
 # Da li kapija stvarno odgovara (ne samo da li je servis pokrenut).
 kapija_radi() {
@@ -205,7 +208,7 @@ podesi_r2() {
   [[ "$ACC" =~ ^[a-z0-9]{16,64}$ ]] || die "Account ID nije ispravan (kopiraj ga iz Cloudflare-a: R2 → Overview)"
   [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] || die "ime bucket-a nije ispravno"
   [[ -n "$AK" && -n "$SK" ]] || die "nedostaje Access Key ID ili Secret Access Key"
-  install -d -m 0700 /etc/moba
+  install -d -m 0755 /etc/moba   # Caddy (korisnik caddy) mora da čita Caddyfile; tajni fajlovi su pojedinačno 600
   ( umask 077
     cat > /etc/moba/rclone.conf.novo <<RC
 [r2]
@@ -256,7 +259,10 @@ RC
 # Ako bilo šta ne uspe, vraća se stari fajl i ispisuje se tačan razlog.
 primeni_caddy() {
   local CF=/etc/moba/Caddyfile TOKEN_FILE=/etc/moba/cloudflare.env BAK="$1" STEP="" OUT=/tmp/moba-caddy-provera.txt
-  if ! ( set -a; . "$TOKEN_FILE"; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile ) >$OUT 2>&1; then
+  chmod 755 /etc/moba; chmod 644 $CF
+  if ! runuser -u caddy -- test -r $CF 2>/dev/null; then
+    STEP="korisnik caddy ne može da pročita $CF"
+  elif ! ( set -a; . "$TOKEN_FILE"; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile ) >$OUT 2>&1; then
     STEP="provera Caddyfile-a (caddy validate)"
   elif ! systemctl reload moba-caddy >>$OUT 2>&1; then
     echo "caddy:   reload nije uspeo, pokušavam restart" >>$OUT
@@ -267,8 +273,13 @@ primeni_caddy() {
     curl -fsS -o /dev/null --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" >>$OUT 2>&1 || STEP="https posle izmene ne odgovara"
   fi
   if [[ -z "$STEP" ]]; then echo "caddy:   dodato"; return 0; fi
-  cp -p "$BAK" $CF; systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy 2>/dev/null || true
-  echo "caddy:   izmena NIJE primenjena ($STEP); vraćeno staro podešavanje, sajt radi kao pre."
+  cp -p "$BAK" $CF; chmod 644 $CF
+  systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy 2>/dev/null || true
+  sleep 2
+  if ! systemctl is-active --quiet moba-caddy; then
+    echo "caddy:   PAŽNJA: Caddy ne radi ni sa starim podešavanjem. Pogledaj:  journalctl -u moba-caddy -n 20"
+  fi
+  echo "caddy:   izmena NIJE primenjena ($STEP); vraćeno staro podešavanje."
   echo "         Razlog:"
   grep -v '"level":"info"' $OUT | tail -8 | sed 's/^/         /'
   journalctl -u moba-caddy -n 8 --no-pager 2>/dev/null | grep -iE 'error|fail' | tail -4 | sed 's/^/         /' || true

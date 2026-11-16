@@ -43,6 +43,10 @@ for s in moba-gateway moba-caddy moba-kopija.timer; do
 done
 R=$(systemctl show moba-gateway -p NRestarts --value 2>/dev/null || echo 0)
 [[ "${R:-0}" -gt 3 ]] && upoz "kapija se restartovala $R puta od pokretanja servisa" || ok "kapija stabilna (restartovanja: ${R:-0})"
+if [[ -f /etc/moba/Caddyfile ]]; then
+  runuser -u caddy -- test -r /etc/moba/Caddyfile 2>/dev/null && ok "Caddy može da pročita svoje podešavanje" \
+    || los "korisnik caddy ne može da pročita /etc/moba/Caddyfile (sledeći restart Caddy-ja bi ugasio sajt): sudo chmod 755 /etc/moba"
+fi
 if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8080/_moba/api/public 2>/dev/null; then ok "kapija odgovara lokalno (127.0.0.1:8080)"; else los "kapija ne odgovara na 127.0.0.1:8080"; fi
 if command -v ss >/dev/null && ss -tln | grep -qE '0\.0\.0\.0:8080\s|\*:8080\s|\[::\]:8080\s'; then los "kapija je dostupna spolja na portu 8080 (treba samo 127.0.0.1)"; else ok "port 8080 nije otvoren ka internetu"; fi
 
