@@ -28,7 +28,7 @@ const (
 	wmTimer         = 0x0113
 	wmSplashClose   = wmApp + 2
 	splashMinShown  = 1200 * time.Millisecond
-	splashFadeIn    = 250 * time.Millisecond
+	splashFadeIn    = 120 * time.Millisecond
 	splashFadeOut   = 300 * time.Millisecond
 	splashMaxShown  = 25 * time.Second
 	splashSizeAt96  = 240

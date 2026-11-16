@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.15**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.16**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -34,11 +34,11 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.15 [MJ]
+## 4. Posle nadogradnje na 0.10.16 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.15 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest sada ima 55 koraka). Zameni i `Moba.exe` na računaru.
-- [ ] **Proveri na Windowsu znak pri pokretanju** (nisam mogao da ga probam na pravom Windowsu): dupli klik na Moba.exe → na sredini ekrana animirani znak, nestaje kad se otvori panel. Javi ako se ne pojavi, ako je mutan ili ako ostane na ekranu. Proveri i na ekranu sa uvećanjem 125–150%.
-- [ ] Pogledaj novi raspored kartica (Sajt · Adresa i pristup · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i javi šta bi drugačije.
+- [ ] Nadogradi kapiju na 0.10.16 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 55 koraka). Zameni i `Moba.exe` na računaru.
+- [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
+- [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
 - [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
 
 ## 4a. Moba: manje stvari za kasnije [C]
@@ -82,6 +82,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.16** Znak Mobe u zaglavlju panela i ikonica kartice u pregledaču posive i stanu kad Moba ne odgovara ili nije povezana sa kapijom; naslov kartice „(ne radi)“ · ime sajta (poddomen) i pristup sajtu vraćeni na prvu karticu, druga kartica je „Sopstveni domen“ (odluka MJ) · znak pri pokretanju se pojavljuje ranije (prva stvar u programu, prvi kadar oko 4 puta brži, kraće pojavljivanje).
+- **16. 11. (MJ)** 0.10.15 na Windowsu: znak pri pokretanju radi (sa kašnjenjem); vodič se nije pokrenuo jer sajt već postoji (tako je zamišljeno, pokreće se iz Pomoći).
 - **0.10.15** Animirani znak Mobe na sredini ekrana dok se Moba pokreće na Windowsu (nestaje kad se otvori panel) · kartice panela: Sajt (Kapija na vrhu) · Adresa i pristup · Statistika · Podaci · Poruke i mejl · Ovaj računar (komšije, rezervna kopija, dnevnik; „!“ dok nema rezervne kopije) · Pomoć (opis svake funkcije SR/EN, pretraga) · vodič za prvu objavu u tri klika i poruka „Istraži sam ostale napredne opcije Mobe“ · uputstvo na sajtu prati nove kartice · `moba selftest` 55 koraka.
 - **16. 11. (MJ)** 0.10.14 na serveru: selftest 53/53; optimizacija slika uključena za sve (odluka MJ).
 - **0.10.14** Cilj za broj kopija („Najmanje kopija na mreži“ 2–5 u Statistici): kapija nudi takav sajt komšijama prvog, a puna komšija mu ustupa mesto kopije sajta sa viškom kopija · optimizacija slika uključena za sve (odluka MJ), može da se isključi · provera sajta upozorava na nerazumljivo ili prošlo vreme u `moba-expires` · `moba selftest` 53 koraka.

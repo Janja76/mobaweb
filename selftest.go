@@ -1921,7 +1921,7 @@ func (t *selfTest) panelTabs() error {
 	}); err != nil {
 		return err
 	}
-	tabs := []string{"home", "addr", "stats", "data", "msgs", "pc", "help"}
+	tabs := []string{"home", "domain", "stats", "data", "msgs", "pc", "help"}
 	for _, id := range tabs {
 		if !strings.Contains(page, `data-t="`+id+`"`) || !strings.Contains(page, `<section id="t-`+id+`"`) {
 			return fmt.Errorf("nema kartice %q", id)
@@ -1934,6 +1934,21 @@ func (t *selfTest) panelTabs() error {
 	home := page[strings.Index(page, `<section id="t-home">`):]
 	if i := strings.Index(home, "<h2>"); i < 0 || !strings.HasPrefix(home[i:], "<h2>Kapija</h2>") {
 		return errors.New("kartica Kapija nije na vrhu prve kartice")
+	}
+	// name (subdomain) and access stay on the first tab, above the history; the domain has its own tab
+	homeSec := home[:strings.Index(home, "</section>")]
+	for _, h := range []string{"<h2>Ime sajta (poddomen)</h2>", "<h2>Pristup sajtu</h2>"} {
+		if i := strings.Index(homeSec, h); i < 0 || i > strings.Index(homeSec, `id="histCard"`) {
+			return fmt.Errorf("%s nije na prvoj kartici iznad istorije", h)
+		}
+	}
+	domSec := page[strings.Index(page, `<section id="t-domain"`):]
+	domSec = domSec[:strings.Index(domSec, "</section>")]
+	if !strings.Contains(domSec, "<h2>Sopstveni domen</h2>") || strings.Count(domSec, "<h2>") != 1 {
+		return errors.New("kartica Sopstveni domen ne sadrži samo sopstveni domen")
+	}
+	if !strings.Contains(page, "function markState") || !strings.Contains(page, ".mark.down{filter:grayscale(1)") {
+		return errors.New("znak u zaglavlju ne postaje siv kad Moba ne odgovara")
 	}
 	if !strings.Contains(page, `id="tourBox"`) || !strings.Contains(page, "function tourStart") {
 		return errors.New("nema vodiča za prvu objavu")

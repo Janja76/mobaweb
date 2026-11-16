@@ -103,7 +103,7 @@ const EX={
 'ova kapija još ne uklanja sajtove u zadato vreme (potrebna je novija verzija kapije)':'this gateway cannot take sites down at a set time yet (it needs a newer version)',
 'sajt nije objavljen':'the site is not published',
 'vreme uklanjanja mora biti bar minut od sada, a najviše godinu dana unapred':'the removal time must be at least a minute from now and at most a year ahead',
-'Sopstveni domen':'Own domain',
+'Sopstveni domen':'Own domain','Ime sajta (poddomen)':'Site name (subdomain)',
 'Sajt na tvom domenu (npr. www.mojafirma.rs), sa sertifikatom za https koji se pravi sam. Domen se kupuje kod registra; ovde ga samo povezuješ.':'Your site on your own domain (e.g. www.mycompany.com), with an https certificate made automatically. You buy the domain from a registrar; here you only connect it.',
 'Adresu na kapiji preusmeri na moj domen (posetioci i Google vide samo domen)':'Redirect the gateway address to my domain (visitors and Google see only the domain)',
 'ova kapija još ne povezuje sopstvene domene (potrebna je novija verzija kapije)':'this gateway does not connect custom domains yet (it needs a newer version)',
