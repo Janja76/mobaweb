@@ -27,7 +27,7 @@ const panelI18N = `
 const LANG=(()=>{try{return localStorage.getItem('moba_lang')}catch(e){return null}})()||'__LANG__';
 document.documentElement.lang=LANG;
 const EX={
-'Početna':'Home','Sajt':'Site','Adresa i pristup':'Address and access','Ovaj računar':'This computer','Pomoć':'Help','Podrška':'Support','Podaci':'Data','Poruke i mejl':'Messages and email','Pomoć i podrška':'Help and support',
+'Početna':'Home','Sajt':'Site','Adresa i pristup':'Address and access','Ovaj računar':'This computer','Pomoć':'Help','Podrška':'Support','Podaci':'Data','Poruke i mejl':'Messages and email','Poruke':'Messages','Forme':'Forms','Rezervacije':'Bookings','Rezervacije termina':'Booking calendar','Mejl nalog i obaveštenja':'Email account and notifications','Forma napisana ručno':'A hand-written form','Ako formu pišeš sam u HTML-u (ili je već imaš na sajtu), dovoljno je da šalje na':'If you write the form yourself in HTML (or already have it on the site), it only has to send to','Tvoj mejl nalog za obaveštenja o novim porukama, potvrde i podsetnike za termine i mejlove kupcima o porudžbinama.':'Your email account for notices about new messages, booking confirmations and reminders, and emails to customers about orders.','Pomoć i podrška':'Help and support',
 'Tvoj sajt':'Your site','Ime sajta':'Site name','Kapija':'Gateway','Komšije':'Neighbours','Dnevnik':'Log','Događaji':'Events','Rezervna kopija':'Backup',
 'Izaberi…':'Browse…','Objavi':'Publish','Zauzmi':'Claim','Poveži':'Connect','Sačuvaj':'Save','Odustani':'Cancel','Zatvori':'Close','Kopiraj':'Copy','Uvezi':'Import','Vrati':'Restore','Obriši':'Delete','U redu':'OK','Potvrdi':'Confirm',
 'Ukloni sajt sa mreže':'Take the site off the network','Ukloni sajt':'Take the site down',

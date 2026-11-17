@@ -2000,7 +2000,7 @@ func (t *selfTest) panelTabs() error {
 	}); err != nil {
 		return err
 	}
-	tabs := []string{"home", "domain", "stats", "data", "msgs", "pc", "help"}
+	tabs := []string{"home", "domain", "stats", "msgs", "forms", "book", "data", "pc", "help"}
 	for _, id := range tabs {
 		if !strings.Contains(page, `data-t="`+id+`"`) || !strings.Contains(page, `<section id="t-`+id+`"`) {
 			return fmt.Errorf("nema kartice %q", id)
@@ -2032,7 +2032,25 @@ func (t *selfTest) panelTabs() error {
 	if !strings.Contains(domSec, "<h2>Sopstveni domen</h2>") || strings.Count(domSec, "<h2>") != 1 {
 		return errors.New("kartica Sopstveni domen ne sadrži samo sopstveni domen")
 	}
-	if !strings.Contains(page, "s.version!==window._ver){location.reload()") {
+	// what lives where (0.10.32): copies with the neighbours, forms and bookings on their own tabs, mail account on This computer
+	section := func(id string) string {
+		x := page[strings.Index(page, `<section id="t-`+id+`"`):]
+		return x[:strings.Index(x, "</section>")]
+	}
+	for id, hs := range map[string][]string{"pc": {"<h2>Komšije</h2>", "<h2>Kopije kod komšija</h2>", "<h2>Mejl nalog i obaveštenja</h2>"}, "forms": {`id="feBox"`, "<h2>Predlozi sa sajta</h2>", `id="bizBox"`}, "book": {"<h2>Rezervacije termina</h2>"}, "msgs": {"<h2>Poruke sa sajta"}, "data": {"<h2>Podaci (baza)"}} {
+		for _, h := range hs {
+			if !strings.Contains(section(id), h) {
+				return fmt.Errorf("kartica %q nema %s", id, h)
+			}
+		}
+	}
+	if strings.Contains(section("stats"), "Kopije kod komšija") || strings.Count(section("data"), "<h2>") != 1 {
+		return errors.New("statistika ili podaci i dalje sadrže stvari koje su premeštene")
+	}
+	if !strings.Contains(page, "summary','helphd'") || !strings.Contains(page, "x.grp.open=!!w&&") {
+		return errors.New("celine u pomoći nisu zatvorene dok se ne otvore")
+	}
+	if !strings.Contains(page, `s.version!==window._ver){location.reload()`) {
 		return errors.New("panel se ne osveži sam kad nova verzija Mobe preuzme")
 	}
 	if !strings.Contains(page, "function markState") || !strings.Contains(page, ".mark.down{filter:grayscale(1)") {

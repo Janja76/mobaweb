@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.31
+# 🤝 Moba 0.10.32
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -24,7 +24,7 @@ Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vla
 - **Podaci (baza).** U panelu praviš kolekcije (npr. proizvodi, porudžbine, recenzije), a sajt ih čita sa `_data/<ime>` kao JSON. Piše samo vlasnik, pa nema sukoba. Javni podaci idu u potpisani paket i rade i kad si offline, jer ih služe komšije, koje kapija odmah obaveštava o novoj verziji. Posetioci mogu samo da dodaju stavke u kolekcije koje to dozvoljavaju, šifrovano, kroz isti red kao forme. Više u odeljku „Podaci“.
 - **Obaveštenje mejlom.** U panelu upišeš SMTP podatke (za Gmail: `smtp.gmail.com`, port 587, „App password“) i za svaku novu poruku stiže ti mejl. Ako forma ima polje sa mejlom, „Odgovori“ ide pravo pošiljaocu. Lozinka se čuva samo na tvom računaru, a panel je nikad ne prikazuje.
 - **Izvoz u Excel.** Sve poruke preuzimaš kao CSV (UTF-8, `;`), koji Excel otvara direktno. Tekst koji liči na formulu se neutrališe.
-- **Panel** ima sedam kartica: **Sajt** (kapija na vrhu, izbor imena za sajt (poddomen), objava, provera, pregled, zakazivanje, pristup sajtu, istorija), **Sopstveni domen**, **Statistika**, **Podaci** (baza), **Poruke i mejl**, **Ovaj računar** (komšije, rezervna kopija, dnevnik) i **Pomoć** (opis svake funkcije, sa pretragom). Brojevi na karticama pokazuju šta je novo, a „!“ na „Ovaj računar“ znači da još nema rezervne kopije. Znak Mobe u zaglavlju se pomera dok Moba radi; siv je i miruje kad Moba ne odgovara (ugašena) ili nije povezana sa kapijom, a za njim i ikonica kartice u pregledaču.
+- **Panel** ima devet kartica (od 0.10.32): **Sajt** (kapija, ime, objava, provera, pregled, zakazivanje, pristup, istorija), **Sopstveni domen**, **Statistika** (posete), **Poruke** (poruke sa sajta, porudžbine sa statusom, „Neželjeno“), **Forme** (uređivač formi, predlozi sa sajta, ručno napisana forma, pravila za poruke i porudžbine), **Rezervacije**, **Podaci** (baza), **Ovaj računar** (komšije i kopije kod komšija, mejl nalog i obaveštenja, prijava na panel, rezervna kopija, dnevnik) i **Pomoć** (celine i teme zatvorene dok se ne otvore; pretraga otvara ono što nađe). Klik na ikonicu pored sata ne pravi novu karticu pregledača svaki put: nova kartica zatvara staru (a ako pregledač to ne dozvoli, stara pokaže „Moba je otvorena u drugoj kartici“). Brojevi na karticama pokazuju šta je novo, a „!“ na „Ovaj računar“ znači da još nema rezervne kopije. Znak Mobe u zaglavlju se pomera dok Moba radi; siv je i miruje kad Moba ne odgovara (ugašena) ili nije povezana sa kapijom, a za njim i ikonica kartice u pregledaču.
 - **Vodič za prvu objavu:** kad se Moba pokrene prvi put (sajt još nije objavljen), vodič pokaže izbor imena sajta (poddomen, nije obavezno), „Izaberi…“, „Objavi“ i adresu sajta (na svakom koraku čeka „Dalje“, ima „Nazad“, a „Preskoči vodič“ ili Esc ga zatvara), pa predloži da korisnik sam istraži napredne opcije u kartici Pomoć. Može se preskočiti i ponovo pokrenuti iz Pomoći („Pokreni vodič“).
 
 ## Najbrže: dupli klik
@@ -202,7 +202,7 @@ U kartici Statistika → „Kopije kod komšija“ vlasnik bira „Najmanje kopi
 
 ## Rezervacije termina (0.10.23)
 
-Vlasnik u Mobi (Podaci → Rezervacije termina) podesi kalendar: radne dane i vreme, trajanje termina, broj mesta u terminu, koliko dana unapred i koliko najkasnije pre termina, neradne dane. Moba ga šalje kapiji potpisanog (`/_moba/api/booking`, potpis pokriva ceo raspored) i čuva ga i kod sebe. Na sajtu:
+Vlasnik u Mobi (kartica Rezervacije) podesi kalendar: radne dane i vreme, trajanje termina, broj mesta u terminu, koliko dana unapred i koliko najkasnije pre termina, neradne dane. Moba ga šalje kapiji potpisanog (`/_moba/api/booking`, potpis pokriva ceo raspored) i čuva ga i kod sebe. Na sajtu:
 
 ```html
 <div data-moba-termini="termini"></div>
@@ -225,7 +225,7 @@ Dodato u 0.10.24:
 
 ## Poslovno: porudžbine sa kodom, neželjene poruke, podsetnik (0.10.27)
 
-Kartica „Poruke i mejl“ → „Pravila za poruke i porudžbine“:
+Kartica „Forme“ → „Pravila za poruke i porudžbine“ (mejl nalog: Ovaj računar → „Mejl nalog i obaveštenja“):
 
 - **Porudžbine sa kodom.** Za forme koje vlasnik navede (npr. `porudzbina`), kapija pri slanju napravi kod (8 znakova, kao kod rezervacija) i čuva samo njegov otisak sa statusom; sama porudžbina se šifruje kao svaka poruka. Kupac posle slanja vidi kod i link za proveru (ili, uz `_next`, stiže na tvoju stranicu sa `?moba-kod=KOD`; JSON odgovor ima `code` i `check`). Status proverava na `/_status` na adresi sajta (HTML, ili JSON sa `?format=json`; `&lang=en` na engleskom; najviše 30 provera za 10 minuta sa jedne adrese). Vlasnik menja status kod porudžbine u spisku poruka (Primljeno, U pripremi, Spremno za preuzimanje, Poslato, Isporučeno, Otkazano) uz napomenu do 200 znakova; potpisan zahtev `/_moba/api/business`. Uz „Pošalji kupcu kod mejlom“ Moba preko vlasnikovog mejl naloga šalje kupcu kod i mejl pri svakoj promeni statusa. Kapija briše status šest meseci posle poslednje promene.
 - **Neželjene poruke.** Reči i izrazi (do 200) i najveći broj linkova: Moba takvu poruku stavlja u „Neželjeno“ (ne broji se kao nova, bez mejla i obaveštenja); „Nije neželjeno“ je vraća, ništa se ne briše samo. Pravila primenjuje Moba, kapija ih ne vidi.
@@ -248,7 +248,7 @@ Kartica „Poruke i mejl“ → „Pravila za poruke i porudžbine“:
 
 ## Uređivač formi (0.10.28)
 
-Kartica „Poruke i mejl“ → „Uređivač formi“: forma se slaže od polja (naziv, vrsta, obavezno, redosled; vrste: kratak i duži tekst, mejl, telefon, broj, datum, vreme, padajući izbor, jedan od ponuđenih, kvačica), sa polaznim oblicima Kontakt, Porudžbina (sa kodom), Prijava, Upit za ponudu i prazna. Pregled se crta u izolovanom okviru (bez skripti) dok vlasnik kuca. Imena polja nastaju iz naziva (`Šta želite?` → `sta_zelite`, ponovljeno ime dobija `_2`). Sav tekst se ubacuje kao tekst, nikad kao HTML.
+Kartica „Forme“ → „Uređivač formi“: forma se slaže od polja (naziv, vrsta, obavezno, redosled; vrste: kratak i duži tekst, mejl, telefon, broj, datum, vreme, padajući izbor, jedan od ponuđenih, kvačica), sa polaznim oblicima Kontakt, Porudžbina (sa kodom), Prijava, Upit za ponudu i prazna. Pregled se crta u izolovanom okviru (bez skripti) dok vlasnik kuca. Imena polja nastaju iz naziva (`Šta želite?` → `sta_zelite`, ponovljeno ime dobija `_2`). Sav tekst se ubacuje kao tekst, nikad kao HTML.
 
 - „Sačuvaj formu“: forma ostaje u podešavanjima Mobe (do 20) za kasnije izmene; „Porudžbina sa kodom“ odmah upisuje ili briše formu u pravilima kapije.
 - „Napravi stranicu“: `<ime>.html` u folderu sajta sa formom i jednostavnim stilom; postojeći fajl se nikad ne prepisuje, a ime stranice ne može da izađe iz foldera.
