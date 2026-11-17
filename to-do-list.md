@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.33**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.34**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -35,21 +35,21 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 3. Izgled i sadržaj sajta
 
-- [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
+- [x] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.33 [MJ]
+## 4. Posle nadogradnje na 0.10.34 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.33 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
-- [ ] Posle nadogradnje: `sudo moba-provera` → u delu „Bezbednost servera“ pregledaj zapisano stanje (tvoji ključevi, korisnici root i debian, tvoje adrese). Ako vidiš nešto što nije tvoje, javi. Kasnije, posle promene koja je tvoja: `sudo moba-provera --prihvati`.
-- [ ] Sakrij sajt dok je u razvoju: `sudo bash instaliraj.sh u-izradi` → otvori ispisani link jednom u svakom svom pregledaču (link nikome ne šalji) → proveri sa telefona bez linka (mobilni podaci) da se vidi „Uskoro“. Kad bude spreman: `sudo bash instaliraj.sh javno`.
-- [ ] Pogledaj novi izgled panela (početna sa pločicama, meni sa inicijalima gore desno) i probaj prijavu: Ovaj računar → „Prijava na panel“ → postavi lozinku → **sačuvaj kod za oporavak** → po želji „Prijava u dva koraka“ (telefon) → meni → „Zaključaj panel“ → prijavi se ponovo.
-- [ ] Pogledaj novi raspored kartica (Poruke · Forme · Rezervacije · Podaci; kopije kod komšija i mejl nalog su u „Ovaj računar“) i klikni nekoliko puta na ikonicu pored sata: treba da ostane jedna kartica pregledača.
+- [x] Nadogradi kapiju na 0.10.33 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [x] Posle nadogradnje: `sudo moba-provera` → u delu „Bezbednost servera“ pregledaj zapisano stanje (tvoji ključevi, korisnici root i debian, tvoje adrese). Ako vidiš nešto što nije tvoje, javi. Kasnije, posle promene koja je tvoja: `sudo moba-provera --prihvati`.
+- [x] Sakrij sajt dok je u razvoju: `sudo bash instaliraj.sh u-izradi` → otvori ispisani link jednom u svakom svom pregledaču (link nikome ne šalji) → proveri sa telefona bez linka (mobilni podaci) da se vidi „Uskoro“. Kad bude spreman: `sudo bash instaliraj.sh javno`.
+- [x] Pogledaj novi izgled panela (početna sa pločicama, meni sa inicijalima gore desno) i probaj prijavu: Ovaj računar → „Prijava na panel“ → postavi lozinku → **sačuvaj kod za oporavak** → po želji „Prijava u dva koraka“ (telefon) → meni → „Zaključaj panel“ → prijavi se ponovo.
+- [x] Pogledaj novi raspored kartica (Poruke · Forme · Rezervacije · Podaci; kopije kod komšija i mejl nalog su u „Ovaj računar“) i klikni nekoliko puta na ikonicu pored sata: treba da ostane jedna kartica pregledača.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
-- [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
-- [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
+- [x] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
+- [x] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
@@ -91,6 +91,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.34** Znak pri pokretanju nestaje i kad se otvori stranica za prijavu na panel (pre je ostajao preko polja za lozinku).
 - **0.10.33** Server: `instaliraj.sh samo-kljuc` / `lozinka-ponovo` (SSH samo ključem, uz proveru da ova prijava jeste ključem); `moba-provera` ima deo „Bezbednost servera“ (otisak svakog fajla sajta, Moba.exe i programa kapije prema paketu, ključevi za SSH, korisnici, sudo, cron i tajmeri, portovi, SSH prijave sa novih adresa, prijave preko konzole, restart; `--prihvati`), instalacija proverava paket (`SHA256SUMS.txt`) i zapisuje otiske.
 - **0.10.32** Kartice preuređene: Poruke (samo poruke), nova kartica Forme (uređivač, predlozi sa sajta, ručno napisana forma, pravila), nova kartica Rezervacije, Podaci (samo baza), kopije kod komšija i mejl nalog u „Ovaj računar“ · Pomoć: celine i teme zatvorene dok se ne otvore · klik na ikonicu pored sata više ne otvara novu karticu svaki put.
 - **0.10.31** Nova verzija zatvara staru i kad panel stare ima lozinku (0.10.30 to nije mogla: ostajala je stara 0.10.29) · server: sajt u izradi se ne kešira u pregledaču (`no-store`, `Vary: Cookie`), a ponovno `u-izradi` osvežava podešavanje.

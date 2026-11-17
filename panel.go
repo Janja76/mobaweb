@@ -39,6 +39,7 @@ func (n *Node) servePanel(addr string) error {
 		}
 		n.mu.Unlock()
 		if !n.authorized(r) {
+			splashDone() // the login page is open in the browser: the splash must not cover it
 			w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'")
 			page := strings.Replace(loginHTML, "__LANG__", lang, 1)
 			w.Write([]byte(strings.ReplaceAll(page, "'X-Moba-Panel':'1'", "'X-Moba-Panel':'"+panelToken+"'")))
