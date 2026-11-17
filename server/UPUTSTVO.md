@@ -13,6 +13,8 @@ Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
 | `bin/moba` | program kapije za server |
 | `sajt/` | sajt za mobaweb.rs (program za korisnike nije na sajtu, deliš ga lično) |
 | `UPUTSTVO.md` | ovaj fajl |
+| `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` | otisak svakog fajla paketa i potpis izdavača (Ed25519) |
+| `paket.sh`, `paket.pub` | provera potpisa i javni ključ izdavača |
 
 ## Korak 1: Cloudflare (pre servera)
 
@@ -102,9 +104,15 @@ Imena koja si zauzimao tokom proba kod kuće važila su na probnoj kapiji. Na `m
 Prebaci novi `mobaweb-server.zip` na server (Korak 2), pa:
 
 ```
-cd /root && unzip -o mobaweb-server.zip && cd mobaweb-server
-bash instaliraj.sh nadogradnja
+cd /root && unzip -o mobaweb-server.zip
+sudo moba-paket nadogradi /root/mobaweb-server
 ```
+
+`moba-paket` je već na serveru (od 0.10.38): prvo proveri potpis paketa ključem koji server već ima (`/etc/moba/paket.pub`) i otisak svakog fajla, pa tek onda pokrene nadogradnju. Paket koji nije potpisao izdavač, ili u kom je neki fajl izmenjen, dodat ili nedostaje, ne prolazi i ništa se ne menja. Sama provera bez nadogradnje: `sudo moba-paket proveri /root/mobaweb-server`.
+
+Prvi put (nadogradnja na 0.10.38, dok `moba-paket` još nema na serveru) i dalje: `cd mobaweb-server && bash instaliraj.sh nadogradnja`. Tada se ključ uzima iz paketa i ispiše se njegov otisak: uporedi ga sa otiskom koji si dobio uz paket. Od tada server prima samo pakete potpisane tim ključem.
+
+Ako izdavač promeni ključ (npr. izgubljen ključ za potpis), nadogradnja kaže da potpis ne važi i ispiše otisak novog ključa. Tek kad se otisak slaže sa onim koji ti je izdavač javio: `sudo moba-paket novi-kljuc /root/mobaweb-server`.
 
 Menja se program kapije, sajt i broj verzije koji se javlja korisnicima. Stari instalacioni fajl se briše sa sajta. Sertifikat, token, imena, sajtovi korisnika i poruke ostaju. Prekid traje par sekundi, a programi korisnika se sami ponovo povežu.
 
@@ -229,7 +237,7 @@ Prijava na server ide samo SSH ključem; prijava lozinkom je isključena (`/etc/
 
 - **Novi uređaj:** na njemu napravi svoj ključ (`ssh-keygen -t ed25519`) i dodaj njegov javni ključ u `/root/.ssh/authorized_keys` sa uređaja koji već ima pristup.
 - **Izgubljen ključ:** prijavi se preko konzole u kontrolnom panelu provajdera i dodaj novi javni ključ u isti fajl.
-- **Firewall** (`ufw status verbose`): otvoreni su samo portovi 22, 80 i 443. Kapija na portu 8080 sluša samo lokalno.
+- **Firewall** (`ufw status verbose`): otvoreni su samo SSH (22), 80 i 443 (443 i preko UDP-a, za HTTP/3). Kapija na portu 8080 sluša samo lokalno. Instalacija ga uključuje sama (od 0.10.38); na serveru koji ga nema: `sudo bash instaliraj.sh firewall` (prvo doda pravilo za port na kom SSH stvarno radi, pa tek onda uključi, da veza ne pukne).
 
 ## Prijava u dva koraka
 
@@ -249,12 +257,24 @@ systemctl restart moba-gateway
 
 ## Nadogradnja i vraćanje
 
-`bash instaliraj.sh nadogradnja` prvo proveri ceo paket (otiske iz `SHA256SUMS.txt` i da novi program može da se pokrene) i tek onda menja bilo šta. Prethodni program čuva kao `/usr/local/bin/moba.prethodna`, a prethodni sajt kao `/var/www/mobaweb.prethodni`. Posle zamene proverava da kapija odgovara; ako ne odgovara, sama vraća prethodni program, njegov servis i prethodni sajt (sa otiscima) i ispisuje poruke o grešci. Dopune Caddy-ja (stranica 404, HSTS, domeni) svaka za sebe proveravaju podešavanje i vraćaju se ako Caddy ne prihvati izmenu. Ako je vraćen stariji program, noćna kopija se pravi njegovim načinom (`.tar.gz.enc`) dok ponovo ne prođe nadogradnja. Ručno vraćanje:
+Nadogradnja prvo proveri ceo paket (potpis, otisak svakog fajla iz `SHA256SUMS.txt` i da novi program može da se pokrene) i tek onda menja bilo šta. Prethodni program čuva kao `/usr/local/bin/moba.prethodna`, a prethodni sajt kao `/var/www/mobaweb.prethodni`. Posle zamene proverava da kapija odgovara; ako ne odgovara, sama vraća prethodni program, njegov servis i prethodni sajt (sa otiscima) i ispisuje poruke o grešci. Dopune Caddy-ja (stranica 404, HSTS, domeni) svaka za sebe proveravaju podešavanje i vraćaju se ako Caddy ne prihvati izmenu. Ako je vraćen stariji program, noćna kopija se pravi njegovim načinom (`.tar.gz.enc`) dok ponovo ne prođe nadogradnja. Ručno vraćanje:
 
 ```
 cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
 systemctl restart moba-gateway
 ```
+
+## Caddy: proverena verzija
+
+Caddy se ne preuzima „najnoviji“, nego tačno zadate verzije (u `instaliraj.sh`: Caddy v2.10.2, Cloudflare modul v0.2.4). Pre postavljanja se iz samog programa (`caddy build-info`) proveri da je napravljen baš od tih verzija, sa otiscima izvornog koda kao u Go-ovoj bazi otisaka; drugačiji program se ne postavlja. Otisak postavljenog programa je u `/etc/moba/caddy.sha256`, a `moba-provera` kaže da li je Caddy proverena verzija.
+
+Zamena postojećeg Caddy-ja proverenom verzijom (npr. na serveru instaliranom pre 0.10.38):
+
+```
+sudo bash instaliraj.sh caddy-program
+```
+
+Novi program prvo prođe proveru i proveru podešavanja (`caddy validate`), stari se čuva kao `/usr/local/bin/caddy.prethodni`, a ako posle zamene HTTPS ne odgovara, stari se sam vraća. Ako preuzimanje ili provera ne uspe, ništa se ne menja.
 
 ## Ako nešto ne radi
 
@@ -299,6 +319,8 @@ Ovo nije deo instalacije, ali uradi u prvih par dana:
 | `/var/lib/caddy` | sertifikati |
 | `/etc/systemd/system/moba-*.service` | servisi |
 | `/usr/local/bin/moba-nadzor` | dnevni nadzor (mejl kad provera nađe problem) |
+| `/usr/local/bin/moba-paket`, `/etc/moba/paket.pub` | provera potpisa paketa i ključ izdavača |
+| `/etc/moba/caddy.verzije` | proverene verzije Caddy-ja |
 
 ## Provera servera jednom komandom
 

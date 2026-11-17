@@ -6,6 +6,8 @@
 #   sudo ./instaliraj.sh program    samo zameni program kapije i ponovo je pokreni
 #   sudo ./instaliraj.sh nadogradnja   nova verzija: program kapije + sajt + broj verzije za korisnike
 #   sudo ./instaliraj.sh kopija-r2     šifrovana noćna kopija na Cloudflare R2 (pita za ključ)
+#   sudo ./instaliraj.sh caddy-program zameni Caddy proverenom verzijom (sa vraćanjem ako ne radi)
+#   sudo ./instaliraj.sh firewall      uključi firewall (ufw): otvoreni samo SSH, 80 i 443
 #   sudo ./instaliraj.sh caddy         samo dopune Caddy-ja (stranica 404, HSTS, sopstveni domeni), sa vraćanjem ako ne uspe
 #   sudo ./instaliraj.sh u-izradi      sajt DOMEN vidi samo ko otvori tajni link; ostali vide „Uskoro“ (kapija i sajtovi korisnika rade)
 #   sudo ./instaliraj.sh javno         sajt DOMEN ponovo vide svi
@@ -23,7 +25,13 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.37"
+VERSION="0.10.38"
+# Caddy: tačne verzije i otisci izvornog koda (h1, kao u go.sum). Caddy se preuzima sa
+# caddyserver.com sa ovim verzijama, a pre upotrebe se proveri da je program zaista
+# napravljen baš od njih (caddy build-info). Drugačiji program se ne postavlja.
+CADDY_PIN="github.com/caddyserver/caddy/v2 v2.10.2 h1:g/gTYjGMD0dec+UgMw8SnfmJ3I9+M2TdvoRL/Ovu6U8=
+github.com/caddy-dns/cloudflare v0.2.4 h1:h51SY6+JeevBcPtQ6xZxGRakYzbGiOXeJCFowQj/bGg=
+github.com/libdns/cloudflare v0.2.2 h1:XWHv+C1dDcApqazlh08Q6pjytYLgR2a+Y3xrXFu0vsI="
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -85,13 +93,31 @@ postavi_sajt() {
   # otisak svakog fajla sajta: moba-provera prijavi izmenjen, nestao ili dodat fajl
   (umask 077; cd /var/www/mobaweb && find . -type f -print0 | sort -z | xargs -0 sha256sum > /etc/moba/sajt.sha256)
 }
-# Paket mora biti isti kao kad je napravljen (SHA256SUMS u paketu): i program
-# kapije i Moba.exe koju korisnici preuzimaju. Otisci se zapisuju u /etc/moba, pa
-# „sudo moba-provera“ (Bezbednost servera) primeti ako ih neko kasnije izmeni.
+# Paket mora biti isti kao kad ga je izdavač napravio: SHA256SUMS.txt pokriva svaki
+# fajl paketa i potpisan je ključem Ed25519 (SHA256SUMS.txt.sig). Proverava ga
+# moba-paket koji je VEĆ na serveru (/usr/local/bin/moba-paket, ključ /etc/moba/paket.pub);
+# samo prvi put, dok ga nema, skripta iz paketa i ključ iz paketa (otisak se ispiše).
+# Otisci programa se zapisuju u /etc/moba, pa „sudo moba-provera“ primeti kasnije izmene.
+PAKET_PROVEREN=""
 proveri_paket() {
-  [[ -f "$HERE/SHA256SUMS.txt" ]] || { echo "paket:   nema SHA256SUMS.txt, otisci se ne proveravaju"; return 0; }
-  (cd "$HERE" && sha256sum --quiet -c SHA256SUMS.txt) || die "paket je oštećen ili izmenjen (otisci se ne slažu sa SHA256SUMS.txt); preuzmi ga ponovo"
-  echo "paket:   otisci se slažu (SHA256SUMS.txt)"
+  [[ -n $PAKET_PROVEREN ]] && return 0
+  if [[ -n ${MOBA_PAKET_PROVEREN:-} && -x /usr/local/bin/moba-paket ]]; then
+    echo "paket:   proveren pre pokretanja (moba-paket nadogradi)"
+  elif [[ -x /usr/local/bin/moba-paket ]]; then
+    /usr/local/bin/moba-paket proveri "$HERE" || die "paket nije prošao proveru; preuzmi ga ponovo (ništa nije menjano)"
+  else
+    bash "$HERE/paket.sh" proveri "$HERE" || die "paket nije prošao proveru; preuzmi ga ponovo (ništa nije menjano)"
+  fi
+  PAKET_PROVEREN=1
+}
+# posle uspešne provere: proveravač i ključ izdavača ostaju na serveru za sledeće pakete
+postavi_proveru_paketa() {
+  install -m 0755 "$HERE/paket.sh" /usr/local/bin/moba-paket
+  install -d -m 0755 /etc/moba
+  if [[ ! -f /etc/moba/paket.pub ]]; then
+    install -m 0644 "$HERE/paket.pub" /etc/moba/paket.pub
+    echo "paket:   ključ izdavača zapisan (/etc/moba/paket.pub); sledeće nadogradnje:  sudo moba-paket nadogradi FOLDER"
+  fi
 }
 # Ako nadogradnja ne uspe: prethodni sajt (i otisci) se vraćaju zajedno sa programom.
 vrati_sajt() {
@@ -115,6 +141,8 @@ postavi_program() {
   install -d -m 0755 /etc/moba
   sha256sum /usr/local/bin/moba | cut -d' ' -f1 > /etc/moba/program.sha256
   install -m 0755 "$HERE/provera.sh" /usr/local/bin/moba-provera   # sudo moba-provera
+  postavi_proveru_paketa
+  printf '%s\n' "$CADDY_PIN" > /etc/moba/caddy.verzije; chmod 644 /etc/moba/caddy.verzije
   postavi_nadzor
   # popravka iz 0.10.3 (kopija-r2 je folderu dala 0700, pa Caddy nije mogao da pročita Caddyfile)
   [[ -d /etc/moba ]] && chmod 755 /etc/moba
@@ -207,6 +235,94 @@ caddy_otisak() {
   else
     echo "caddy:   PAŽNJA: /usr/local/bin/caddy se razlikuje od onog koji je instaliran."
     echo "         Ako ga nisi sam menjao, proveri server. Ako jesi: rm $F, pa ponovi nadogradnju."
+  fi
+}
+
+# ---------- Caddy proverene verzije ----------
+# proveri_caddy FAJL: program je napravljen tačno od verzija iz CADDY_PIN (bez zamena) i ima Cloudflare modul
+proveri_caddy() {
+  local f=$1 bi m v h
+  bi=$("$f" build-info 2>/dev/null) || { echo "caddy:   program ne može da se pokrene"; return 1; }
+  if grep -q '^=>' <<<"$bi"; then echo "caddy:   program je napravljen sa zamenjenim modulima"; return 1; fi
+  while read -r m v h; do
+    [[ -n $m ]] || continue
+    awk -v m="$m" -v v="$v" -v h="$h" -F'\t' '$1=="dep" && $2==m && $3==v && $4==h {f=1} END {exit !f}' <<<"$bi" \
+      || { echo "caddy:   $m nije $v sa proverenim otiskom ($(awk -v m="$m" -F'\t' '$2==m {print $3}' <<<"$bi" | head -1))"; return 1; }
+  done <<<"$CADDY_PIN"
+  "$f" list-modules 2>/dev/null | grep -q '^dns.providers.cloudflare$' || { echo "caddy:   nema Cloudflare modula"; return 1; }
+}
+caddy_url() {
+  local u="https://caddyserver.com/api/download?os=linux&arch=${ARCH}" m v h
+  while read -r m v h; do
+    [[ $m == github.com/libdns/* ]] && continue   # dolazi sa Cloudflare modulom
+    u+="&p=$(sed 's#/#%2F#g' <<<"$m")%40$v"
+  done <<<"$CADDY_PIN"
+  echo "$u"
+}
+# preuzmi_caddy FAJL: preuzme proverenu verziju u FAJL (ili ne uspe i ništa ne ostavi)
+preuzmi_caddy() {
+  local out=$1
+  rm -f "$out"
+  curl -fsSL --retry 3 --max-time 300 -o "$out" "$(caddy_url)" || { rm -f "$out"; echo "caddy:   preuzimanje nije uspelo"; return 1; }
+  chmod 0755 "$out"
+  proveri_caddy "$out" || { rm -f "$out"; return 1; }
+  echo "caddy:   preuzet i proveren: $(awk 'NR==1{print $2}' <<<"$CADDY_PIN"), Cloudflare modul $(awk 'NR==2{print $2}' <<<"$CADDY_PIN")"
+}
+https_radi() {
+  local i
+  for i in $(seq 1 15); do
+    curl -fsS --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null "https://$DOMAIN/_moba/api/public" 2>/dev/null && return 0
+    sleep 2
+  done
+  return 1
+}
+# caddy-program: postojeći Caddy se menja proverenom verzijom; ako HTTPS posle toga ne radi, vraća se stari
+caddy_program() {
+  local CF=/etc/moba/Caddyfile
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || die "Caddy još nije postavljen. Pokreni:  bash instaliraj.sh"
+  korak "Caddy: proverena verzija"
+  if proveri_caddy /usr/local/bin/caddy >/dev/null; then
+    echo "caddy:   već je proverena verzija ($(/usr/local/bin/caddy version | cut -d' ' -f1))"
+  else
+    proveri_caddy /usr/local/bin/caddy || true
+    preuzmi_caddy /usr/local/bin/caddy.novo || die "Caddy nije zamenjen (stari radi kao i do sada). Pokušaj ponovo kasnije ili mi javi poruku iznad."
+    ( set -a; . /etc/moba/cloudflare.env; set +a; /usr/local/bin/caddy.novo validate --config $CF --adapter caddyfile ) >/tmp/moba-caddy-provera.txt 2>&1 \
+      || { tail -5 /tmp/moba-caddy-provera.txt; rm -f /usr/local/bin/caddy.novo; die "nova verzija ne prihvata podešavanje; Caddy nije zamenjen"; }
+    cp -p /usr/local/bin/caddy /usr/local/bin/caddy.prethodni
+    mv /usr/local/bin/caddy.novo /usr/local/bin/caddy
+    systemctl restart moba-caddy
+    if https_radi; then
+      echo "caddy:   radi ($(/usr/local/bin/caddy version | cut -d' ' -f1)), HTTPS odgovara"
+    else
+      echo "caddy:   HTTPS ne odgovara sa novom verzijom, vraćam staru…"
+      cp -p /usr/local/bin/caddy.prethodni /usr/local/bin/caddy; systemctl restart moba-caddy
+      https_radi && die "vraćena stara verzija i radi; nova nije postavljena (journalctl -u moba-caddy -n 30)" \
+                 || die "ni stara verzija ne odgovara: journalctl -u moba-caddy -n 30"
+    fi
+  fi
+  rm -f /etc/moba/caddy.sha256; caddy_otisak
+  printf '%s\n' "$CADDY_PIN" > /etc/moba/caddy.verzije; chmod 644 /etc/moba/caddy.verzije
+}
+
+# ---------- firewall ----------
+# Otvoreni su samo SSH (port na kom sshd stvarno sluša), 80 i 443 (i 443/udp za HTTP/3).
+# Pravila se dodaju PRE uključivanja, pa SSH veza ostaje.
+postavi_firewall() {
+  korak "Firewall (ufw)"
+  command -v ufw >/dev/null || { apt-get install -y -qq ufw >/dev/null || die "ufw nije instaliran"; }
+  local p ports
+  ports=$(sshd -T 2>/dev/null | awk '$1=="port"{print $2}' | sort -u)
+  [[ -n $ports ]] || ports=22
+  if [[ -n ${SSH_CONNECTION:-} ]]; then ports=$(printf '%s\n%s\n' "$ports" "$(awk '{print $4}' <<<"$SSH_CONNECTION")" | sort -u); fi
+  for p in $ports; do ufw allow "$p/tcp" comment 'SSH' >/dev/null; done
+  ufw allow 80/tcp comment 'HTTP (Caddy)' >/dev/null
+  ufw allow 443/tcp comment 'HTTPS (Caddy)' >/dev/null
+  ufw allow 443/udp comment 'HTTP/3 (Caddy)' >/dev/null
+  ufw default deny incoming >/dev/null; ufw default allow outgoing >/dev/null
+  if ufw status | grep -q "Status: active"; then
+    ufw reload >/dev/null; echo "ufw:     već je uključen; dodata pravila za SSH ($(tr '\n' ' ' <<<"$ports" | sed 's/ $//')), 80 i 443"
+  else
+    ufw --force enable >/dev/null; echo "ufw:     uključen; otvoreni samo SSH ($(tr '\n' ' ' <<<"$ports" | sed 's/ $//')), 80 i 443"
   fi
 }
 
@@ -738,6 +854,8 @@ if [[ "$MODE" == "lozinka-ponovo" ]]; then lozinka_ponovo; exit 0; fi
 if [[ "$MODE" == "u-izradi" ]]; then u_izradi; exit 0; fi
 if [[ "$MODE" == "javno" ]]; then javno; exit 0; fi
 if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; dodaj_domene; exit 0; fi
+if [[ "$MODE" == "caddy-program" ]]; then caddy_program; /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true; exit 0; fi
+if [[ "$MODE" == "firewall" ]]; then postavi_firewall; /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true; exit 0; fi
 if [[ "$MODE" == "kopija-r2" ]]; then
   [[ -x /usr/local/bin/moba && -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana"
   # (bez cevi: uz pipefail bi izlazni kod programa oborio proveru)
@@ -784,6 +902,8 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   fi
   zaboravi_prethodni_sajt
   caddy_otisak
+  [[ -x /usr/local/bin/caddy ]] && ! proveri_caddy /usr/local/bin/caddy >/dev/null && echo "caddy:   nije proverena verzija; zameni je (sa vraćanjem ako ne radi):  sudo bash instaliraj.sh caddy-program"
+  command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active" || echo "ufw:     firewall nije uključen; uključi ga:  sudo bash instaliraj.sh firewall"
   /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true   # Mobine izmene (cron, tajmeri, portovi) nisu „nepoznate promene“
   kljuc_info; exit 0
 fi
@@ -791,7 +911,8 @@ fi
 
 # ---------- provere pre bilo kakve izmene ----------
 korak "Provere"
-command -v curl >/dev/null || { apt-get update -qq; apt-get install -y -qq curl ca-certificates >/dev/null; }
+command -v curl >/dev/null && command -v openssl >/dev/null || { apt-get update -qq; apt-get install -y -qq curl ca-certificates openssl >/dev/null; }
+proveri_paket
 if ss -tln 2>/dev/null | grep -E ':(80|443)\s' | grep -qv caddy; then
   if ! systemctl is-active --quiet moba-caddy 2>/dev/null; then
     ss -tlnp | grep -E ':(80|443)\s' || true
@@ -840,14 +961,13 @@ id -u moba >/dev/null 2>&1 || useradd --system --home /var/lib/moba --shell /usr
 install -d -o moba -g moba -m 0700 /var/lib/moba
 
 korak "Caddy sa Cloudflare modulom"
-if ! /usr/local/bin/caddy list-modules 2>/dev/null | grep -q dns.providers.cloudflare; then
-  curl -fL --retry 3 -o /usr/local/bin/caddy.novo \
-    "https://caddyserver.com/api/download?os=linux&arch=${ARCH}&p=github.com%2Fcaddy-dns%2Fcloudflare" \
-    || die "preuzimanje Caddy-ja nije uspelo. Pokušaj ponovo za par minuta; ako se ponovi, javi mi poruku iznad."
-  chmod 0755 /usr/local/bin/caddy.novo
-  /usr/local/bin/caddy.novo list-modules | grep -q dns.providers.cloudflare || die "preuzeti Caddy nema Cloudflare modul"
+if [[ -x /usr/local/bin/caddy ]] && proveri_caddy /usr/local/bin/caddy >/dev/null; then
+  echo "caddy:   već je postavljena proverena verzija"
+else
+  preuzmi_caddy /usr/local/bin/caddy.novo || die "Caddy proverene verzije nije preuzet. Pokušaj ponovo za par minuta; ako se ponovi, javi mi poruku iznad."
   mv /usr/local/bin/caddy.novo /usr/local/bin/caddy
 fi
+printf '%s\n' "$CADDY_PIN" > /etc/moba/caddy.verzije; chmod 644 /etc/moba/caddy.verzije
 /usr/local/bin/caddy version
 mkdir -p /etc/moba; caddy_otisak
 id -u caddy >/dev/null 2>&1 || useradd --system --home /var/lib/caddy --shell /usr/sbin/nologin caddy
@@ -989,9 +1109,7 @@ LimitNOFILE=65536
 [Install]
 WantedBy=multi-user.target
 UNIT
-if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
-  ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; echo "ufw: otvoreni portovi 80 i 443"
-fi
+postavi_firewall
 systemctl daemon-reload
 systemctl enable moba-gateway moba-caddy >/dev/null 2>&1
 systemctl restart moba-gateway

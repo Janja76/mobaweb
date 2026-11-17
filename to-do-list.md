@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.37**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.38**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -13,7 +13,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
 
 - [ ] **Sajtovi u nedeljnoj kopiji** **[MJ]**: probni oporavak (17. 11, VM sa Debianom 13) je uspeo, ali nedeljna kopija nema nijedan sajt, jer u nju idu samo sajtovi odobrenih naloga. Odobri nalog svog sajta u upravljanju, pošalji novu nedeljnu kopiju i ponovi probu (treba „Sajtovi: 1 od 1“). Odluka: da li i sajtovi probnih naloga idu u nedeljnu kopiju.
-- [ ] Caddy sa fiksnom verzijom i proverenim otiskom · potpis paketa za server (Ed25519, kao objave) · firewall pri prvoj instalaciji.
 - [ ] **Poseban domen za korisničke sajtove** (npr. `moba.site`) ili Public Suffix List, pre javnog otvaranja. **[MJ odlučuje]**
 - [ ] **0.11.0** Stabilno izdanje za kontrolisani pilot: prošli testovi opterećenja i oporavka sa novog servera, prekid diska ili procesa tokom upisa rezervacije.
 
@@ -45,8 +44,11 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.37 [MJ]
+## 4. Posle nadogradnje na 0.10.38 [MJ]
 
+- [ ] **Nadogradnja na 0.10.38** ide još jednom starim načinom (`bash instaliraj.sh nadogradnja`). Tada se ispiše „Otisak ključa“: mora biti `ca0e 7c0e 86b1 7a2b fea4 50ce c9b7 0e56`. Ako nije, prekini i javi. Od 0.10.39: `sudo moba-paket nadogradi /root/mobaweb-server`.
+- [ ] **Caddy proverene verzije:** `sudo bash instaliraj.sh caddy-program` (sadašnji Caddy je preuzet kao „najnoviji“ pri instalaciji). Ako preuzimanje ili provera ne uspe, ništa se ne menja; pošalji mi poruku. Posle: `sudo moba-provera --brzo` treba da kaže „Caddy je proverena verzija“.
+- [ ] **Firewall:** `sudo bash instaliraj.sh firewall` (doda i 443/udp za HTTP/3; ufw je već uključen, pa se samo dodaju pravila).
 - [ ] **Mejl za nadzor:** u Upravljanju kapijom → „Obaveštenja mejlom“ uključi „Šalji mi mejl“ i upiši nalog (ako već nije). Zatim na serveru jednom `sudo moba-nadzor`: prvi put pošalje mejl sa svim trenutnim upozorenjima, posle samo kad nešto novo ili pokvareno. `sudo moba-provera --brzo` pokazuje „nadzor i kapija javljaju mejlom“.
 - [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.rs/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
@@ -57,6 +59,7 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 
 - [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
 - [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
+- [ ] Ključ za potpis serverskog paketa čuva se u okruženju u kom pravim izdanja. Ako se izgubi (novo okruženje), novi ključ se na serveru prihvata sa `sudo moba-paket novi-kljuc FOLDER`, uz otisak koji ti javim u razgovoru.
 - [ ] Imena srpskih gradova na engleskom ostaju ista (Niš, Čačak); strani gradovi imaju engleska imena.
 
 ## 5. Napredne opcije (iz predloga „MOBA Advanced", 15. 11. 2026) [C]
@@ -93,6 +96,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.38** Stabilizacija, četvrti deo: serverski paket je potpisan (Ed25519); `SHA256SUMS.txt` pokriva svaki fajl, a `moba-paket` na serveru odbija paket koji nije potpisao izdavač, u kom je fajl izmenjen, dodat ili nedostaje (`moba-paket nadogradi`, `proveri`, `novi-kljuc`) · Caddy tačno zadatih verzija (v2.10.2, Cloudflare modul v0.2.4), proveren iz samog programa (`caddy build-info`, otisci izvornog koda kao u go.sum) pre postavljanja; `instaliraj.sh caddy-program` menja postojeći sa vraćanjem ako HTTPS ne radi · firewall (ufw) se uključuje pri prvoj instalaciji (SSH na stvarnom portu, 80, 443, 443/udp), `instaliraj.sh firewall` za postojeći server · `moba-provera` pokazuje proverenu verziju Caddy-ja i ključ za pakete.
 - **0.10.37** Stabilizacija, treći deo: kapija fajlove sajta šalje direktno sa diska (memorija ne raste sa veličinom fajla ni brojem posetilaca) · najviše 3 objave odjednom, najviše 2 sa jedne adrese, ostale dobiju „pokušaj za minut“ (503) · svaki sajt najviše 48 istovremenih zahteva: zagušen sajt ne koči druge · rokovi: telo zahteva za minut (objava za 10 minuta), neaktivne veze se zatvaraju posle 2 minuta, tuneli računara bez roka · test opterećenja u `moba selftest` (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, objave) · dnevni nadzor na serveru: `moba-nadzor` svakog jutra pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem ili novo upozorenje, i kad se popravi (`moba gateway-notify`, mejl iz Upravljanja kapijom) · `moba selftest` 67 koraka.
 - **0.10.36** (dopuna) Probni oporavak na drugoj mašini uspeo (17. 11.): kopija iz R2 se otvara lozinkom zapisanom van servera i kapija se iz nje pokreće · `proba-oporavka` radi i iz zatvorenog kućnog foldera (Debian 13).
 - **0.10.36** Stabilizacija, drugi deo: nadogradnja prvo proveri ceo paket i tek onda menja; ako nova kapija ne radi, vraća i prethodni sajt (sa otiscima), ne samo program · lokalne noćne kopije u istom formatu kao kopije u oblaku (AES-256-GCM, izmena se otkrije), sa svim podacima · `moba gateway-check-backup`: kopija se otvori, raspakuje i iz nje se pokrene privremena kapija samo na 127.0.0.1, otvori se svaki sajt · mesečna proba oporavka iz R2 (`moba-proba-kopije`, rezultat u `moba-provera`) · `instaliraj.sh proba-oporavka FAJL` za drugu mašinu · starije `.tar.gz.enc` kopije se otvaraju i vraćaju istim komandama.

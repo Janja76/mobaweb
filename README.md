@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.37
+# 🤝 Moba 0.10.38
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -306,6 +306,12 @@ moba selftest              samo funkcije (radi i na računaru, bez servera)
 - Svaki sajt ima najviše 48 istovremenih zahteva; preko toga posetioci tog sajta čekaju do 3 s, pa dobiju 503. Drugi sajtovi i kapija rade normalno.
 - Rokovi: zaglavlje zahteva za 15 s, telo za minut (paket objave za 10 minuta), neaktivna veza se zatvara posle 2 minuta. Tuneli računara i dugačka preuzimanja nemaju opšti rok.
 - Na serveru: `moba-nadzor` (tajmer svakog jutra) pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem (✗) ili novo upozorenje (npr. nov SSH ključ), i kad se sve popravi. Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“ (`moba gateway-notify`, `-check` samo proverava podešavanje). Za slučaj da je ceo server ugašen preporuka je spoljni nadzor (npr. provera adrese `/_moba/api/public` na 5 minuta).
+
+## Potpisan serverski paket, proveren Caddy, firewall (0.10.38)
+
+- `SHA256SUMS.txt` serverskog paketa navodi svaki fajl i potpisan je ključem Ed25519 (`SHA256SUMS.txt.sig`, javni ključ `paket.pub`). Na serveru `moba-paket` proverava paket ključem koji server već ima (`/etc/moba/paket.pub`): `sudo moba-paket nadogradi FOLDER`.
+- Caddy se preuzima u tačno zadatim verzijama i pre postavljanja se iz `caddy build-info` proveri da je napravljen od njih (verzije i h1 otisci kao u go.sum, bez zamenjenih modula). `instaliraj.sh caddy-program` menja postojeći Caddy sa vraćanjem ako HTTPS ne radi.
+- Prva instalacija uključuje ufw: SSH na portu na kom stvarno radi, 80, 443 i 443/udp. Za postojeći server: `instaliraj.sh firewall`.
 
 ## Rezervna kopija
 
