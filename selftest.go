@@ -135,6 +135,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
 	t.step("panel: kartice, vodič za prvu objavu i pomoć za svaku karticu", t.panelTabs)
+	t.step("prijava na panel: lozinka, kod iz aplikacije, zaključavanje, oporavak, zaštita od pogađanja", t.panelLogin)
 	t.step("nova verzija Mobe zatvara staru koja radi; ista ili starija samo otvara panel", t.replaceOld)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
@@ -3110,6 +3111,194 @@ func (t *selfTest) formEditor() error {
 	t.owner.DeleteForm("upit")
 	if len(t.owner.savedForms()) != 0 {
 		return errors.New("forma nije obrisana")
+	}
+	return nil
+}
+
+func (t *selfTest) panelLogin() error {
+	base := "http://" + t.panelAddr
+	n := t.owner
+	defer func() {
+		n.auth.succeeded()
+		if n.panelAuth() != nil {
+			n.removePanelAuth("selftest: lozinka panela uklonjena")
+		}
+	}()
+	type res struct {
+		code int
+		body string
+		hdr  http.Header
+	}
+	call := func(c *http.Client, method, p, body, tok string, hdr ...string) res {
+		req, _ := http.NewRequest(method, base+p, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		if tok != "" {
+			req.Header.Set("X-Moba-Panel", tok)
+		}
+		for i := 0; i+1 < len(hdr); i += 2 {
+			req.Header.Set(hdr[i], hdr[i+1])
+		}
+		r, err := c.Do(req)
+		if err != nil {
+			return res{code: -1, body: err.Error()}
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		return res{r.StatusCode, string(b), r.Header}
+	}
+	browser := func() *http.Client {
+		jar, _ := cookiejar.New(nil)
+		return &http.Client{Jar: jar, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	}
+	b1 := browser()
+	if r := call(b1, "GET", "/api/status", "", ""); r.code != 200 {
+		return fmt.Errorf("bez lozinke panel ne radi: %d", r.code)
+	}
+	if _, err := n.SetPanelPassword("", "kratka"); err == nil {
+		return errors.New("prihvaćena lozinka kraća od 8 znakova")
+	}
+	rec, err := n.SetPanelPassword("", "dobra-lozinka-1")
+	if err != nil {
+		return err
+	}
+	if _, err := n.SetPanelPassword("pogrešna", "nova-lozinka-22"); err == nil {
+		return errors.New("lozinka je promenjena bez tačne trenutne")
+	}
+	// without a session: only the login page
+	if r := call(b1, "GET", "/api/status", "", ""); r.code != 401 || r.hdr.Get("X-Moba-Login") != "1" {
+		return fmt.Errorf("podaci panela su dostupni bez prijave: %d", r.code)
+	}
+	if r := call(b1, "POST", "/api/settings", `{"tour_done":true}`, panelToken); r.code != 401 {
+		return fmt.Errorf("izmena bez prijave nije odbijena: %d", r.code)
+	}
+	if r := call(b1, "GET", "/", "", ""); r.code != 200 || !strings.Contains(r.body, `id="pw"`) || strings.Contains(r.body, `id="nav"`) {
+		return errors.New("bez prijave se ne prikazuje stranica za prijavu (ili se vidi panel)")
+	}
+	if r := call(b1, "GET", "/api/status", "", panelCLIToken); r.code != 200 {
+		return errors.New("lokalni program (komanda moba) ne može do panela sa svojim ključem")
+	}
+	if r := call(b1, "GET", "/api/status", "", panelToken); r.code != 401 {
+		return errors.New("ključ iz stranice panela zamenjuje prijavu")
+	}
+	login := func(c *http.Client, body string) res { return call(c, "POST", "/api/login", body, panelToken) }
+	if r := login(b1, `{"password":"pogrešna"}`); r.code != 401 {
+		return fmt.Errorf("pogrešna lozinka: %d", r.code)
+	}
+	n.auth.succeeded()
+	if r := login(b1, `{"password":"dobra-lozinka-1"}`); r.code != 200 || !strings.Contains(r.body, `"ok":true`) {
+		return fmt.Errorf("prijava tačnom lozinkom: %d %s", r.code, r.body)
+	}
+	if r := call(b1, "GET", "/api/status", "", ""); r.code != 200 {
+		return errors.New("posle prijave panel ne radi")
+	}
+	for _, secret := range []string{n.panelAuth().Hash, n.panelAuth().Salt} {
+		if r := call(b1, "GET", "/api/status", "", ""); strings.Contains(r.body, secret) {
+			return errors.New("panel pokazuje otisak lozinke")
+		}
+	}
+	// two-step login
+	r := call(b1, "POST", "/api/auth", `{"action":"totp_begin"}`, panelToken)
+	var tb struct {
+		Secret string `json:"secret"`
+		QR     string `json:"qr"`
+	}
+	json.Unmarshal([]byte(r.body), &tb)
+	if tb.Secret == "" || !strings.Contains(tb.QR, "<svg") {
+		return fmt.Errorf("uključivanje koda iz aplikacije: %d %s", r.code, r.body)
+	}
+	key, _ := b32.DecodeString(tb.Secret)
+	code := func() string { return totpCode(key, time.Now().Unix()/30) }
+	if r := call(b1, "POST", "/api/auth", `{"action":"totp_confirm","code":"000000"}`, panelToken); r.code != 400 || n.panelAuth().TOTP != "" {
+		return errors.New("prihvaćen pogrešan kod pri uključivanju")
+	}
+	if r := call(b1, "POST", "/api/auth", `{"action":"totp_confirm","code":"`+code()+`"}`, panelToken); r.code != 200 || n.panelAuth().TOTP == "" {
+		return fmt.Errorf("potvrda koda: %d %s", r.code, r.body)
+	}
+	b2 := browser()
+	if r := login(b2, `{"password":"dobra-lozinka-1"}`); !strings.Contains(r.body, `"need_code":true`) {
+		return fmt.Errorf("posle lozinke se ne traži kod: %s", r.body)
+	}
+	if r := call(b2, "GET", "/api/status", "", ""); r.code != 401 {
+		return errors.New("sama lozinka otvara panel iako je uključen kod")
+	}
+	if r := login(b2, `{"password":"dobra-lozinka-1","code":"123456"}`); r.code != 401 && code() != "123456" {
+		return errors.New("prihvaćen pogrešan kod iz aplikacije")
+	}
+	n.auth.succeeded()
+	if r := login(b2, `{"password":"dobra-lozinka-1","code":"`+code()+`","remember":true}`); r.code != 200 {
+		return fmt.Errorf("prijava sa kodom: %d %s", r.code, r.body)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(n.dataDir, "panel-sessions.json")); len(raw) == 0 {
+		return errors.New("zapamćena prijava nije sačuvana")
+	} else {
+		u, _ := url.Parse(base)
+		for _, c := range b2.Jar.Cookies(u) {
+			if strings.Contains(string(raw), c.Value) {
+				return errors.New("fajl sa prijavama čuva sam ključ prijave")
+			}
+		}
+	}
+	// lock after inactivity: refreshing does not count, the owner's activity does
+	call(b1, "POST", "/api/auth", `{"action":"lock","minutes":1}`, panelToken)
+	if r := call(b1, "GET", "/api/status", "", "", "X-Moba-Idle", "0"); r.code != 200 {
+		return errors.New("aktivan vlasnik je zaključan")
+	}
+	setLast := func(ago int64) {
+		n.auth.mu.Lock()
+		for _, s := range n.auth.sessions {
+			s.Last = time.Now().Unix() - ago
+		}
+		n.auth.mu.Unlock()
+	}
+	setLast(40)
+	if r := call(b1, "GET", "/api/status", "", "", "X-Moba-Idle", "40"); r.code != 200 {
+		return errors.New("zaključano pre roka")
+	}
+	n.auth.mu.Lock()
+	moved := false
+	for _, s := range n.auth.sessions {
+		moved = moved || time.Now().Unix()-s.Last < 30
+	}
+	n.auth.mu.Unlock()
+	if moved {
+		return errors.New("osvežavanje panela (bez rada vlasnika) produžava prijavu")
+	}
+	setLast(90)
+	if r := call(b1, "GET", "/api/status", "", "", "X-Moba-Idle", "90"); r.code != 401 {
+		return errors.New("panel se ne zaključava posle neaktivnosti (osvežavanje ga drži otvorenim)")
+	}
+	if r := call(b2, "GET", "/api/status", "", ""); r.code != 401 {
+		return errors.New("zapamćena prijava se ne zaključava posle neaktivnosti")
+	}
+	call(b1, "POST", "/api/auth", `{"action":"lock","minutes":0}`, panelCLIToken)
+	// log out
+	b3 := browser()
+	login(b3, `{"password":"dobra-lozinka-1","code":"`+code()+`"}`)
+	if r := call(b3, "POST", "/api/auth", `{"action":"logout"}`, panelToken); r.code != 200 {
+		return errors.New("odjava ne radi")
+	}
+	if r := call(b3, "GET", "/api/status", "", ""); r.code != 401 {
+		return errors.New("posle odjave panel je i dalje otvoren")
+	}
+	// guessing: after 5 wrong tries even the right password waits
+	n.auth.succeeded()
+	for i := 0; i < 5; i++ {
+		login(b3, `{"password":"pogadjam-`+strconv.Itoa(i)+`"}`)
+	}
+	if r := login(b3, `{"password":"dobra-lozinka-1","code":"`+code()+`"}`); r.code != 429 {
+		return fmt.Errorf("posle 5 pogrešnih pokušaja prijava ne čeka: %d", r.code)
+	}
+	n.auth.succeeded()
+	// the recovery code opens the panel and removes the password
+	if r := login(b3, `{"recovery":"AAAA-BBBB-CCCC-DDDD"}`); r.code != 401 || n.panelAuth() == nil {
+		return errors.New("pogrešan kod za oporavak je prihvaćen")
+	}
+	n.auth.succeeded()
+	if r := login(b3, `{"recovery":"`+strings.ToLower(rec)+`"}`); r.code != 200 || !strings.Contains(r.body, `"recovered":true`) || n.panelAuth() != nil {
+		return fmt.Errorf("kod za oporavak: %d %s", r.code, r.body)
+	}
+	if r := call(browser(), "GET", "/api/status", "", ""); r.code != 200 {
+		return errors.New("posle oporavka panel nije otvoren")
 	}
 	return nil
 }

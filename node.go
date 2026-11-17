@@ -44,6 +44,7 @@ type Settings struct {
 	BookingCals      []BookingCal      `json:"booking_cals,omitempty"`
 	Biz              *BizSettings      `json:"biz,omitempty"`          // Business Studio: rules for messages and orders
 	Forms            []FormDef         `json:"forms,omitempty"`        // made in the form editor
+	Auth             *PanelAuth        `json:"auth,omitempty"`         // the panel login (only the hash)
 	TourDone         bool              `json:"tour_done,omitempty"`    // the first-run guide was finished or skipped
 	CopyGoal         int               `json:"copy_goal,omitempty"`    // at least this many copies at neighbours
 	Expire           int64             `json:"expire,omitempty"`       // the site goes off the network at this time
@@ -65,6 +66,7 @@ type Node struct {
 	id       *Identity
 	inbox    *ecdh.PrivateKey
 	msgs     *MessageStore
+	auth     *authState
 	bookings *BookingStore
 	data     *DataStore
 	dataDir  string
@@ -128,7 +130,7 @@ func newNode(cfg nodeConfig) (*Node, error) {
 			os.Remove(ownFile)
 		}
 	}
-	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), bookings: openBookingStore(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st, hist: openHistory(cfg.dataDir),
+	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), auth: openAuthState(cfg.dataDir), bookings: openBookingStore(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st, hist: openHistory(cfg.dataDir),
 		client: &http.Client{Timeout: 5 * time.Minute}}
 	n.settings = Settings{Replicate: cfg.replicate, ReplicaMB: 500, ReplicaMax: 20}
 	if b, err := os.ReadFile(filepath.Join(cfg.dataDir, "settings.json")); err == nil {

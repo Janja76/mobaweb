@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.28
+# 🤝 Moba 0.10.29
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -232,6 +232,20 @@ Kartica „Poruke i mejl“ → „Pravila za poruke i porudžbine“:
 - **Dnevno ograničenje** sa jedne adrese (kapija, uz postojećih 10 poruka za 10 minuta): preko broja odgovor je 429.
 - **Podsetnik dan pre termina** (opcija kalendara rezervacija): oko 24 sata pre termina, jednom, za termine zakazane bar dan ranije, ako je posetilac ostavio mejl.
 
+## Novi izgled panela i prijava na panel (0.10.29)
+
+**Izgled:** tamna traka na vrhu (stanje, jezik, meni sa inicijalima sajta), bela traka sa znakom i karticama, kartice sa ikonicom u naslovu. Početna ima pozdrav, četiri pločice (posete danas, nove poruke, predstojeći termini, kopije kod komšija; klik vodi na karticu) i bočnu karticu sa imenom sajta, adresom, stanjem i prečicama. Meni sa inicijalima vodi na delove panela i zaključava panel; „Promeni nalog“ čeka nalog na mobaweb.rs.
+
+**Prijava na panel** (dobrovoljna; Ovaj računar → „Prijava na panel“):
+
+- lozinka (bar 8 znakova), čuva se samo otisak (PBKDF2-SHA256, 300.000 ponavljanja) u `settings.json`;
+- bez prijave panel daje samo stranicu za prijavu; svaki API odgovara `401` sa `X-Moba-Login: 1`;
+- prijava u dva koraka: kod iz aplikacije (TOTP, RFC 6238, 30 s, ±1 korak), uključuje se QR kodom i potvrdom prvog koda;
+- zaključavanje posle neaktivnosti (5 min do 4 sata ili nikad): stranica šalje `X-Moba-Idle` (sekunde od poslednjeg rada vlasnika), pa samo osvežavanje ne produžava prijavu;
+- „Zapamti me 30 dana“: prijava preživi ponovno pokretanje Mobe (`panel-sessions.json` čuva samo otiske ključeva prijave);
+- kod za oporavak (prikazuje se jednom) otvara panel i uklanja lozinku; posle 5 pogrešnih pokušaja prijava čeka 30 s, pa sve duže (do 16 min);
+- komanda `moba` i nova verzija Mobe (zatvaranje stare) koriste poseban ključ iz `panel.json` / `panel.token`, koji stranica panela nikad ne dobija.
+
 ## Uređivač formi (0.10.28)
 
 Kartica „Poruke i mejl“ → „Uređivač formi“: forma se slaže od polja (naziv, vrsta, obavezno, redosled; vrste: kratak i duži tekst, mejl, telefon, broj, datum, vreme, padajući izbor, jedan od ponuđenih, kvačica), sa polaznim oblicima Kontakt, Porudžbina (sa kodom), Prijava, Upit za ponudu i prazna. Pregled se crta u izolovanom okviru (bez skripti) dok vlasnik kuca. Imena polja nastaju iz naziva (`Šta želite?` → `sta_zelite`, ponovljeno ime dobija `_2`). Sav tekst se ubacuje kao tekst, nikad kao HTML.
@@ -281,7 +295,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 64 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 65 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, prijava na panel (lozinka, dva koraka, zaključavanje, oporavak), optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 
