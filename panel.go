@@ -57,6 +57,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/quit", n.apiQuit)
 	mux.HandleFunc("/api/bookings", n.apiBookings)
 	mux.HandleFunc("/api/biz", n.apiBiz)
+	mux.HandleFunc("/api/forms", n.apiForms)
 	mux.HandleFunc("/api/accesslink", n.apiAccessLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
@@ -471,7 +472,11 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .tbl td.act{white-space:nowrap;text-align:right}.tbl td.act button{margin-left:8px}
 .badge{background:var(--fire);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;letter-spacing:0;vertical-align:middle}
 .badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
-.m .ord{margin-top:8px;align-items:center}.m .ord select{padding:6px 8px}.m .ord input{min-width:160px}
+.m .ord{margin-top:8px;align-items:center}
+.fe{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.fe-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fe-l{display:block;font-size:13px;color:var(--muted)}.fe-l input,.fe-l textarea{display:block;width:100%;margin-top:4px;box-sizing:border-box}
+.fe h3{margin:14px 0 6px;font-size:15px}.fe-row{display:grid;grid-template-columns:1fr 190px auto auto auto auto;gap:6px;align-items:center;margin-bottom:6px}.fe-row input[type=text]{min-width:0}.fe-row>input[hidden]{display:none}.fe-row>input:last-child{grid-column:1/-1}
+.fe-req{font-size:13px;white-space:nowrap}.fe-pv iframe{width:100%;height:440px;border:1px solid var(--line);border-radius:10px;background:#fff}
+@media(max-width:700px){.fe-g{grid-template-columns:1fr}.fe-row{grid-template-columns:1fr 1fr}}.m .ord select{padding:6px 8px}.m .ord input{min-width:160px}
 .m .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.m dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}
 .m dt{color:var(--muted)}.m dd{margin:0;white-space:pre-wrap;word-break:break-word}.x{background:none;color:var(--muted);padding:0;font-weight:400}.x:hover{background:none;color:var(--ink)}.err{color:#b3261e}ul{padding-left:18px;margin:6px 0}
 .mark{width:44px;height:44px;flex:none;transition:filter .4s}.mark.down{filter:grayscale(1) opacity(.55)}.mark.down *{animation:none!important}.mk-n{animation:mkn 2.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.mk-run{animation:mkr 5s linear infinite}@keyframes mkn{0%,70%,100%{opacity:.75;transform:scale(1)}35%{opacity:1;transform:scale(1.25)}}@keyframes mkr{to{stroke-dashoffset:-60}}@media (prefers-reduced-motion:reduce){.mk-n,.mk-run{animation:none}}
@@ -679,6 +684,8 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 &lt;/form&gt;</pre>
 <div class="muted" style="font-size:13px">„kontakt“ je ime forme (može ih biti više). <code>_gotcha</code> hvata botove, <code>_next</code> je opciona strana posle slanja. Poruke se šifruju tvojim ključem: kapija ne može da ih pročita, a čuva ih dok ti ne budeš online.</div></details></div>
 
+<div class="card" id="feBox"></div>
+
 <div class="card" id="bizBox"></div>
 
 <div class="card"><h2>Obaveštenje mejlom</h2>
@@ -843,6 +850,7 @@ function helpData(){return [
   ['Kolekcije (mala baza)','Collections (a small database)','Javna (ponuda, cenovnik, događaji): pišeš ti, čitaju svi na \u0060_data/ime\u0060. Privatna (porudžbine, rezervacije): pišu posetioci, čitaš samo ti. Uz odobrenje (recenzije): pišu posetioci, a svi vide tek kad odobriš. Svaka izmena se objavi sama.\nKolekcija se pravi iz šablona (uz gotov HTML za sajt), uvozom iz Excela, CSV-a ili JSON-a, ili ručno. Svaka ima CSV izvoz.','Public (offer, price list, events): you write, everyone reads at \u0060_data/name\u0060. Private (orders, bookings): visitors write, only you read. With approval (reviews): visitors write, and everyone sees it only once you approve. Every change is published by itself.\nA collection is made from a template (with ready HTML for the site), by importing Excel, CSV or JSON, or by hand. Each one has a CSV export.']]},
  {tab:'msgs',h:['Poruke i mejl','Messages and email'],items:[
   ['Poruke sa sajta','Messages from your site','Forma sa \u0060action="_forms/kontakt"\u0060 šalje poruke ovde, šifrovane. Kad je računar ugašen, poruke čekaju šifrovane na kapiji i stižu kad se vratiš. Poruke se izvoze u CSV za Excel.','A form with \u0060action="_forms/contact"\u0060 sends messages here, encrypted. When the computer is off, messages wait encrypted on the gateway and arrive when you are back. Messages export to CSV for Excel.'],
+  ['Uređivač formi','Form editor','Poruke i mejl → „Uređivač formi“ → „+ Nova forma…“: izaberi polazni oblik (Kontakt, Porudžbina, Prijava, Upit za ponudu ili prazna), pa menjaj polja: naziv, vrstu (kratak ili duži tekst, mejl, telefon, broj, datum, vreme, padajući izbor, jedan od ponuđenih, kvačica), da li je obavezno i redosled (↑ ↓). Pregled se menja dok kucaš.\n„Sačuvaj formu“ je čuva za kasnije izmene. „Napravi stranicu“ napravi gotovu stranicu u folderu sajta (nikad ne prepisuje postojeću), a „Kopiraj HTML“ daje formu za tvoju stranicu. Zatim dodaj link u meni i objavi sajt. Uz „Porudžbina sa kodom“ forma odmah dobija praćenje porudžbine.','Messages and email → “Form editor” → “+ New form…”: pick a starting point (Contact, Order, Sign-up, Request a quote or empty), then change the fields: label, type (short or long text, email, phone, number, date, time, drop-down, one of the choices, checkbox), whether it is required and the order (↑ ↓). The preview changes as you type.\n“Save the form” keeps it for later changes. “Make the page” makes a ready page in the site folder (never over an existing one), and “Copy the HTML” gives the form for your own page. Then add a link in the menu and publish the site. With “Order with a code” the form gets order tracking right away.'],
   ['Porudžbine sa kodom','Orders with a code','U kartici Poruke i mejl → „Pravila za poruke i porudžbine“ upiši ime forme (npr. porudzbina iz \u0060action="_forms/porudzbina"\u0060) i sačuvaj. Posle slanja te forme kupac dobija kod i link za proveru; stranicu za proveru daje kapija na adresi sajta + \u0060/_status\u0060. Status (Primljeno, U pripremi, Spremno, Poslato, Isporučeno, Otkazano) i kratku napomenu menjaš kod svake porudžbine u spisku poruka. Kapija čuva samo otisak koda i status, ne i porudžbinu.\nUz kvačicu „Pošalji kupcu kod mejlom“ kupac koji je ostavio mejl dobija kod i mejl pri svakoj promeni statusa, preko tvog mejl naloga.','In Messages and email → “Rules for messages and orders” enter the form name (e.g. porudzbina from \u0060action="_forms/porudzbina"\u0060) and save. After sending that form the customer gets a code and a link to check it; the gateway gives the check page at the site address + \u0060/_status\u0060. You change the status (Received, Being prepared, Ready, Sent, Delivered, Cancelled) and a short note next to each order in the message list. The gateway keeps only a fingerprint of the code and the status, not the order.\nWith “Email the customer the code” a customer who left an email gets the code and an email on every status change, through your mail account.'],
   ['Neželjene poruke','Unwanted messages','Poruka koja sadrži neku od tvojih reči, ili ima više linkova nego što dozvoliš, ide u „Neželjeno“ (dugme iznad poruka): ne broji se kao nova i ne stiže ti mejl. Ništa se ne briše samo; „Nije neželjeno“ je vraća. Kapija može i da odbije poruke preko dnevnog broja sa jedne adrese. Skriveno polje _gotcha i ograničenje od 10 poruka za 10 minuta rade uvek.','A message that contains one of your words, or has more links than you allow, goes to “Unwanted” (the button above the messages): it does not count as new and no email is sent. Nothing is deleted by itself; “Not unwanted” brings it back. The gateway can also refuse messages over a daily number from one address. The hidden _gotcha field and the limit of 10 messages in 10 minutes always work.'],
   ['Obaveštenje mejlom','Email notification','Moba može da ti pošalje mejl za svaku novu poruku, preko tvog mejl naloga (npr. Gmail sa „lozinkom aplikacije“). Lozinka ostaje na ovom računaru.','Moba can email you for every new message, through your own email account (e.g. Gmail with an “app password”). The password stays on this computer.']]},
@@ -1229,6 +1237,64 @@ async function loadMsgs(){
  }catch(e){}
 }
 $('spamSw').onclick=()=>{showSpam=!showSpam;loadMsgs()};
+// ---- form editor ----
+const FE_TYPES=[['text','Kratak tekst','Short text'],['email','Mejl','Email'],['tel','Telefon','Phone'],['number','Broj','Number'],['date','Datum','Date'],['time','Vreme','Time'],['textarea','Duži tekst','Long text'],['select','Padajući izbor','Drop-down choice'],['radio','Jedan od ponuđenih','One of the choices'],['checkbox','Kvačica (da/ne)','Checkbox (yes/no)']];
+const FE_TPL={
+ kontakt:{name:'kontakt',title:'Kontakt',intro:'Pošaljite nam poruku, odgovaramo u toku dana.',button:'Pošalji',fields:[{label:'Ime',type:'text',required:true},{label:'Mejl',type:'email',required:true},{label:'Telefon',type:'tel'},{label:'Poruka',type:'textarea',required:true}]},
+ porudzbina:{name:'porudzbina',title:'Porudžbina',intro:'Posle slanja dobijate kod kojim proveravate status porudžbine.',button:'Poruči',track:true,fields:[{label:'Ime i prezime',type:'text',required:true},{label:'Telefon',type:'tel',required:true},{label:'Mejl',type:'email'},{label:'Šta poručujete',type:'textarea',required:true},{label:'Preuzimanje',type:'radio',options:['Lično preuzimanje','Dostava'],required:true},{label:'Datum',type:'date'},{label:'Adresa za dostavu',type:'text'}]},
+ prijava:{name:'prijava',title:'Prijava',intro:'',button:'Prijavi se',fields:[{label:'Ime i prezime',type:'text',required:true},{label:'Mejl',type:'email',required:true},{label:'Broj osoba',type:'number'},{label:'Slažem se sa pravilima',type:'checkbox',required:true}]},
+ upit:{name:'upit',title:'Upit za ponudu',intro:'Opišite šta vam treba i javićemo se sa ponudom.',button:'Pošalji upit',fields:[{label:'Ime',type:'text',required:true},{label:'Firma',type:'text'},{label:'Mejl',type:'email',required:true},{label:'Telefon',type:'tel'},{label:'Usluga',type:'select',options:['Uređenje dvorišta','Održavanje','Drugo']},{label:'Opis',type:'textarea',required:true}]},
+ prazna:{name:'forma',title:'',intro:'',button:'Pošalji',fields:[{label:'Ime',type:'text',required:true}]}};
+let FE=null,FEsaved=[],feTimer=null;
+async function drawFE(){const box=$('feBox');try{FEsaved=(await (await fetch('/api/forms')).json()).forms||[]}catch(e){}box.textContent='';
+ box.appendChild(mk('h2','',T('Uređivač formi','Form editor')));
+ box.appendChild(mk('div','muted',T('Složi formu od polja, vidi kako izgleda i dobij gotov HTML ili celu stranicu. Poruke sa nje stižu ovde, u „Poruke sa sajta“.','Put a form together from fields, see how it looks and get ready HTML or a whole page. Its messages arrive here, in “Messages from your site”.'))).style.fontSize='14px';
+ const top=mk('div','autorow');top.style.marginTop='10px';
+ FEsaved.forEach(f=>{const b=mk('button','ghost sm'+(FE&&FE.name===f.name?' on':''),f.title?f.title+' ('+f.name+')':f.name);b.onclick=()=>{FE=JSON.parse(JSON.stringify(f));FE._saved=true;drawFE()};top.appendChild(b)});
+ const sel=document.createElement('select');sel.setAttribute('aria-label',T('Nova forma','New form'));[['',T('+ Nova forma…','+ New form…')],['kontakt',T('Kontakt','Contact')],['porudzbina',T('Porudžbina (sa kodom)','Order (with a code)')],['prijava',T('Prijava na događaj','Event sign-up')],['upit',T('Upit za ponudu','Request a quote')],['prazna',T('Prazna','Empty')]].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o)});
+ sel.onchange=()=>{if(!sel.value)return;const t=JSON.parse(JSON.stringify(FE_TPL[sel.value]));let nm=t.name,i=2;while(FEsaved.some(f=>f.name===nm))nm=t.name+'-'+(i++);t.name=nm;FE=t;drawFE()};
+ top.appendChild(sel);box.appendChild(top);
+ if(!FE)return;
+ const ed=mk('div','fe');box.appendChild(ed);
+ const inp=(ph,val,set,w)=>{const i=document.createElement('input');i.type='text';i.placeholder=ph;i.value=val||'';i.oninput=()=>{set(i.value);fePreview()};if(w)i.style.width=w;return i};
+ const lab=(t,el)=>{const l=mk('label','fe-l',t);l.appendChild(el);return l};
+ const g=mk('div','fe-g');
+ g.append(lab(T('Ime forme (u adresi _forms/…)','Form name (in the address _forms/…)'),inp('kontakt',FE.name,v=>FE.name=v)),lab(T('Naslov','Title'),inp(T('npr. Kontakt','e.g. Contact'),FE.title,v=>FE.title=v)),
+  lab(T('Tekst dugmeta','Button text'),inp(T('Pošalji','Send'),FE.button,v=>FE.button=v)),lab(T('Stranica posle slanja (nije obavezno)','Page after sending (optional)'),inp('/hvala.html',FE.next,v=>FE.next=v)));
+ const it=document.createElement('textarea');it.rows=2;it.value=FE.intro||'';it.placeholder=T('Uvodni tekst iznad forme (nije obavezno)','Intro text above the form (optional)');it.oninput=()=>{FE.intro=it.value;fePreview()};
+ const il=lab(T('Uvod','Intro'),it);il.style.gridColumn='1/-1';g.appendChild(il);ed.appendChild(g);
+ const trl=mk('label','row');trl.style.cssText='margin:8px 0;font-size:14px';const trc=document.createElement('input');trc.type='checkbox';trc.checked=!!FE.track;trc.onchange=()=>{FE.track=trc.checked;fePreview()};
+ trl.append(trc,document.createTextNode(T(' Porudžbina sa kodom (kupac dobija kod i proverava status)',' Order with a code (the customer gets a code and checks the status)')));ed.appendChild(trl);
+ ed.appendChild(mk('h3','',T('Polja','Fields')));
+ const list=mk('div','fe-list');ed.appendChild(list);
+ FE.fields.forEach((f,i)=>{const row=mk('div','fe-row');
+  const l=inp(T('Naziv polja','Field label'),f.label,v=>f.label=v);l.setAttribute('aria-label',T('Naziv polja','Field label'));
+  const ty=document.createElement('select');ty.setAttribute('aria-label',T('Vrsta polja','Field type'));FE_TYPES.forEach(([v,s,e])=>{const o=document.createElement('option');o.value=v;o.textContent=T(s,e);if(v===f.type)o.selected=true;ty.appendChild(o)});
+  const op=inp(T('Izbori, odvojeni zarezom','Choices, separated by commas'),(f.options||[]).join(', '),v=>f.options=v.split(','));op.hidden=!(f.type==='select'||f.type==='radio');op.setAttribute('aria-label',T('Izbori','Choices'));
+  ty.onchange=()=>{f.type=ty.value;op.hidden=!(f.type==='select'||f.type==='radio');fePreview()};
+  const rq=mk('label','row fe-req');const rc=document.createElement('input');rc.type='checkbox';rc.checked=!!f.required;rc.onchange=()=>{f.required=rc.checked;fePreview()};rq.append(rc,document.createTextNode(T(' obavezno',' required')));
+  const mv=(d)=>{const j=i+d;if(j<0||j>=FE.fields.length)return;const x=FE.fields[i];FE.fields[i]=FE.fields[j];FE.fields[j]=x;drawFE()};
+  const up=mk('button','ghost sm','↑');up.title=T('Pomeri gore','Move up');up.setAttribute('aria-label',up.title);up.disabled=i===0;up.onclick=()=>mv(-1);
+  const dn=mk('button','ghost sm','↓');dn.title=T('Pomeri dole','Move down');dn.setAttribute('aria-label',dn.title);dn.disabled=i===FE.fields.length-1;dn.onclick=()=>mv(1);
+  const rm=mk('button','ghost sm','✕');rm.title=T('Ukloni polje','Remove the field');rm.setAttribute('aria-label',rm.title);rm.onclick=()=>{FE.fields.splice(i,1);drawFE()};
+  row.append(l,ty,rq,up,dn,rm,op);list.appendChild(row)});
+ const add=mk('button','ghost sm',T('+ Dodaj polje','+ Add a field'));add.onclick=()=>{FE.fields.push({label:'',type:'text'});drawFE();const ls=$('feBox').querySelectorAll('.fe-row input[type=text]');const last=[...ls].filter(x=>!x.hidden).pop();if(last)last.focus()};ed.appendChild(add);
+ const pv=mk('div','fe-pv');pv.appendChild(mk('h3','',T('Pregled','Preview')));const fr=document.createElement('iframe');fr.id='fePrev';fr.setAttribute('sandbox','');fr.title=T('Pregled forme','Form preview');pv.appendChild(fr);
+ const er=mk('div','msg err');er.id='feErr';pv.appendChild(er);ed.appendChild(pv);
+ const ta=document.createElement('textarea');ta.id='feCode';ta.readOnly=true;ta.rows=8;ta.style.cssText='width:100%;font:12px ui-monospace,Menlo,monospace;margin-top:8px';
+ const cd=document.createElement('details');cd.appendChild(mk('summary','muted',T('HTML forme (za tvoju stranicu)','The form HTML (for your own page)')));cd.appendChild(ta);ed.appendChild(cd);
+ const act=mk('div','autorow');act.style.marginTop='12px';const msg=mk('div','msg');
+ const sv=mk('button','',T('Sačuvaj formu','Save the form'));sv.onclick=async()=>{sv.disabled=true;try{const r=await post('/api/forms',{save:FE});FE=r.form;FE._saved=true;await drawFE();const m=$('feBox').querySelector('.fe-msg');m.className='msg fe-msg';txt(m,T('Forma je sačuvana.','The form is saved.')+(FE.track?T(' Porudžbine sa nje dobijaju kod.',' Orders from it get a code.'):''));drawBiz()}catch(e){msg.className='msg err fe-msg';txt(msg,e.message);sv.disabled=false}};
+ const cp=mk('button','ghost',T('Kopiraj HTML','Copy the HTML'));cp.onclick=async()=>{try{await navigator.clipboard.writeText($('feCode').value);txt(cp,T('Kopirano','Copied'))}catch(e){cd.open=true;$('feCode').select()}};
+ const pf=document.createElement('input');pf.type='text';pf.value=FE.name;pf.style.width='130px';pf.setAttribute('aria-label',T('Ime stranice','Page name'));
+ const mp=mk('button','ghost',T('Napravi stranicu','Make the page'));mp.onclick=async()=>{try{const r=await post('/api/forms',{page:FE,file:pf.value});msg.className='msg fe-msg';txt(msg,T('Napravljena je stranica '+r.page+'. Dodaj link do nje u meni sajta i objavi sajt.','The page '+r.page+' is made. Add a link to it in the site menu and publish the site.'))}catch(e){msg.className='msg err fe-msg';txt(msg,e.message)}};
+ act.append(sv,cp,mp,pf,mk('span','muted','.html'));
+ if(FE._saved){const dl=mk('button','ghost',T('Obriši formu','Delete the form'));dl.onclick=async()=>{if(!await mAsk(T('Obrisati formu „'+FE.name+'“ iz uređivača? Stranice na sajtu i poruke ostaju.','Delete the form “'+FE.name+'” from the editor? Pages on the site and messages stay.'),T('Obriši','Delete')))return;await post('/api/forms',{delete:FE.name});FE=null;drawFE()};act.appendChild(dl)}
+ msg.classList.add('fe-msg');ed.append(act,msg);
+ fePreview(true);
+}
+function fePreview(now){clearTimeout(feTimer);feTimer=setTimeout(async()=>{if(!FE)return;let r;try{r=await post('/api/forms',{render:FE})}catch(e){return}
+ const er=$('feErr');if(!er)return;if(r.error){txt(er,r.error);return}txt(er,'');$('fePrev').srcdoc=r.page;$('feCode').value=r.html},now?0:300)}
 async function drawBiz(note){const box=$('bizBox');let r;try{r=await (await fetch('/api/biz')).json()}catch(e){return}BIZ=r;const b=r.biz||{};box.textContent='';
  box.appendChild(mk('h2','',T('Pravila za poruke i porudžbine','Rules for messages and orders')));
  box.appendChild(mk('div','muted',T('Porudžbine sa kodom: kupac posle slanja forme dobija kod i njime proverava status, a ti status menjaš ovde, kod svake porudžbine. Neželjene poruke idu u fasciklu „Neželjeno“; ništa se ne briše samo.','Orders with a code: after sending the form the customer gets a code and checks the status with it, and you change the status here, next to each order. Unwanted messages go to the “Unwanted” folder; nothing is deleted by itself.'))).style.fontSize='14px';
@@ -1440,5 +1506,5 @@ $('rsGo').onclick=async()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.c
   catch(e){m.className='msg err';txt(m,e.message);$('rsGo').disabled=false}};fr.readAsDataURL(f)};
 $('readAll').onclick=async()=>{await post('/api/messages',{action:'read_all'});loadMsgs()};
 let lastUnread=-1;
-refresh();loadMsgs();drawBiz();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
+refresh();loadMsgs();drawBiz();drawFE();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
 </script>` + pwToggleJS + `</body></html>`

@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.27**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.28**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -45,9 +45,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.27 [MJ]
+## 4. Posle nadogradnje na 0.10.28 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.27 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 63 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Nadogradi kapiju na 0.10.28 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 64 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Probaj uređivač formi: Poruke i mejl → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Poruke i mejl → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Podaci → Rezervacije termina → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u „Poruke i mejl“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
@@ -65,7 +66,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
-- [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
 
 - [ ] **Slike u WebP/AVIF formatu** i više veličina iste slike za telefone (`srcset`): nastavak optimizacije slika iz 0.10.13. Go bez dodatnih biblioteka ih ne pravi dobro. *Težina: srednja.*
 
@@ -93,6 +93,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.28** Vizuelni uređivač formi: polja, vrste, obavezno, redosled, polazni oblici, pregled uživo, čuvanje formi, „Napravi stranicu“ i „Kopiraj HTML“, veza sa porudžbinama sa kodom · provera sajta zna za `_status` · `moba selftest` 64 koraka.
 - **0.10.27** Poslovno: porudžbine sa kodom i statusom (`/_status`), neželjene poruke (reči, broj linkova → „Neželjeno“), dnevno ograničenje poruka sa jedne adrese, podsetnik mejlom dan pre termina · politika privatnosti dopunjena · `moba selftest` 63 koraka.
 - **0.10.26** U imenu rezervnih kopija su datum i vreme (npr. `moba-kapija-2026-11-17_11-58-12`): kopija iz Mobe, kopija sa stranice za upravljanje kapijom i noćna kopija na serveru i u oblaku. Više kopija u istom danu ostaje; na serveru se čuvaju sve iz poslednjih 14 dana, a najmanje 14 poslednjih.
 - **0.10.25** Provera sajta više ne prijavljuje `_book.js` kao fajl koji ne postoji (daje ga kapija).

@@ -130,6 +130,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("rezervacije: bez duplih termina, i kad je vlasnik ugašen; ime i kontakt samo vlasniku", t.bookings)
 	t.step("rezervacije: pauza, termin koji upiše vlasnik, potvrda mejlom, stranica zakazi.html", t.bookingsMore)
 	t.step("poslovno: porudžbina sa kodom i statusom, neželjene poruke, dnevno ograničenje, podsetnik", t.business)
+	t.step("uređivač formi: polja, provera, HTML bez ubacivanja koda, stranica i slanje", t.formEditor)
 	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
@@ -2998,6 +2999,117 @@ func (t *selfTest) business() error {
 	}
 	if e, _ := t.owner.bookings.get("p1"); !e.Reminded {
 		return errors.New("podsetnik nije zapamćen")
+	}
+	return nil
+}
+
+func (t *selfTest) formEditor() error {
+	t.g.formLimit = newRateLimiter(30, 10*time.Minute)
+	for what, f := range map[string]FormDef{
+		"bez polja":         {Name: "x"},
+		"loše ime forme":    {Name: "Moja Forma!", Fields: []FormField{{Label: "Ime", Type: "text"}}},
+		"nepoznata vrsta":   {Name: "x", Fields: []FormField{{Label: "Ime", Type: "script"}}},
+		"izbor bez izbora":  {Name: "x", Fields: []FormField{{Label: "Boja", Type: "select", Options: []string{" ", ""}}}},
+		"polje bez naziva":  {Name: "x", Fields: []FormField{{Label: "  ", Type: "text"}}},
+		"strana van sajta":  {Name: "x", Next: "//zli.test/x", Fields: []FormField{{Label: "Ime", Type: "text"}}},
+		"strana sa navodom": {Name: "x", Next: `/a"onmouseover="x`, Fields: []FormField{{Label: "Ime", Type: "text"}}},
+	} {
+		if err := f.normalize(); err == nil {
+			return fmt.Errorf("uređivač je prihvatio formu: %s", what)
+		}
+	}
+	f := FormDef{Name: "upit", Title: "Upit <za> ponudu", Next: "hvala.html", Fields: []FormField{
+		{Label: "Šta želite?", Type: "textarea", Required: true},
+		{Label: "Ime", Type: "text", Required: true},
+		{Label: "Ime", Type: "text"},
+		{Label: "E-mail adresa", Type: "email"},
+		{Label: "Boja", Type: "select", Options: []string{"Crvena", `<script>alert(1)</script>`}},
+		{Label: "Dostava", Type: "radio", Options: []string{"Da", "Ne"}, Required: true},
+		{Label: "Slažem se", Type: "checkbox", Required: true},
+	}}
+	if err := f.normalize(); err != nil {
+		return err
+	}
+	names := []string{}
+	for _, x := range f.Fields {
+		names = append(names, x.Name)
+	}
+	if strings.Join(names, ",") != "sta_zelite,ime,ime_2,e_mail_adresa,boja,dostava,slazem_se" || f.Next != "/hvala.html" || f.Button != "Pošalji" {
+		return fmt.Errorf("imena polja ili podrazumevane vrednosti nisu dobre: %v %q %q", names, f.Next, f.Button)
+	}
+	h := f.FormHTML()
+	for _, want := range []string{`action="_forms/upit"`, `name="sta_zelite" rows="4" required`, `name="_gotcha"`, `name="_next" value="/hvala.html"`, `type="email" autocomplete="email"`, `&lt;script&gt;`, `type="radio" name="dostava" value="Da" required`, `type="checkbox" name="slazem_se" value="da" required`} {
+		if !strings.Contains(h, want) {
+			return fmt.Errorf("HTML forme nema %q:\n%s", want, h)
+		}
+	}
+	if strings.Contains(h, "<script>") || strings.Contains(f.PageHTML(), "<za>") {
+		return errors.New("tekst iz uređivača je ušao u HTML kao kod")
+	}
+	// saved with "order with a code": the gateway rules follow
+	f.Track = true
+	saved, err := t.owner.SaveForm(f)
+	if err != nil {
+		return err
+	}
+	if b := t.owner.bizSettings(); len(b.Track) != 1 || b.Track[0] != "upit" {
+		return fmt.Errorf("forma sa kodom nije u pravilima: %v", b.Track)
+	}
+	saved.Track = false
+	if _, err := t.owner.SaveForm(saved); err != nil {
+		return err
+	}
+	if b := t.owner.bizSettings(); len(b.Track) != 0 {
+		return errors.New("forma bez koda je ostala u pravilima")
+	}
+	if fs := t.owner.savedForms(); len(fs) != 1 || fs[0].Name != "upit" {
+		return fmt.Errorf("sačuvane forme: %d", len(fs))
+	}
+	// the page: made once, never over an existing file, and the site check finds nothing wrong
+	t.owner.mu.Lock()
+	dir := t.owner.settings.SiteDir
+	t.owner.mu.Unlock()
+	p := filepath.Join(dir, "upit-test.html")
+	os.Remove(p)
+	defer os.Remove(p)
+	if _, err := t.owner.MakeFormPage(saved, "../van"); err == nil {
+		return errors.New("stranica je napravljena van foldera sajta")
+	}
+	if _, err := t.owner.MakeFormPage(saved, "upit-test"); err != nil {
+		return err
+	}
+	if _, err := t.owner.MakeFormPage(saved, "upit-test.html"); err == nil {
+		return errors.New("postojeća stranica je pregažena")
+	}
+	rep, err := checkSite(dir)
+	if err != nil {
+		return err
+	}
+	for _, is := range rep.Issues {
+		if is.Level == "error" && strings.Contains(is.File, "upit-test") {
+			return fmt.Errorf("provera sajta nalazi grešku u stranici iz uređivača: %s", is.Msg)
+		}
+	}
+	// what the form sends arrives as a message with the same fields
+	a, err := t.visit("POST", t.site(), "/_forms/upit", formBody(url.Values{"sta_zelite": {"buket"}, "ime": {"Iz uređivača"}, "dostava": {"Da"}, "slazem_se": {"da"}, "_gotcha": {""}}),
+		map[string]string{"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"})
+	if err := expect(a, err, 202, ""); err != nil {
+		return err
+	}
+	if err := until(10*time.Second, "poruka sa forme iz uređivača", func() bool {
+		list, _ := t.owner.msgs.List()
+		for _, m := range list {
+			if m.Form == "upit" && strings.Join(m.Fields["ime"], "") == "Iz uređivača" && strings.Join(m.Fields["slazem_se"], "") == "da" {
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		return err
+	}
+	t.owner.DeleteForm("upit")
+	if len(t.owner.savedForms()) != 0 {
+		return errors.New("forma nije obrisana")
 	}
 	return nil
 }

@@ -43,6 +43,7 @@ type Settings struct {
 	DomainAlert      string            `json:"domain_alert,omitempty"`       // the domain problem already reported
 	BookingCals      []BookingCal      `json:"booking_cals,omitempty"`
 	Biz              *BizSettings      `json:"biz,omitempty"`          // Business Studio: rules for messages and orders
+	Forms            []FormDef         `json:"forms,omitempty"`        // made in the form editor
 	TourDone         bool              `json:"tour_done,omitempty"`    // the first-run guide was finished or skipped
 	CopyGoal         int               `json:"copy_goal,omitempty"`    // at least this many copies at neighbours
 	Expire           int64             `json:"expire,omitempty"`       // the site goes off the network at this time
