@@ -496,7 +496,7 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 #tour{position:fixed;inset:0;z-index:60;pointer-events:none}
 #tourHole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(15,26,60,.55);outline:3px solid #6fa0f0;transition:left .25s,top .25s,width .25s,height .25s;pointer-events:none}
 #tourBox{position:fixed;pointer-events:auto;background:#fff;border-radius:14px;padding:16px 18px;width:min(360px,calc(100vw - 24px));box-sizing:border-box;box-shadow:0 12px 40px rgba(15,26,60,.35)}
-#tourStep{font-size:13px;margin-bottom:4px}#tourSkip{margin-right:auto}#tourBox .mdl-row{align-items:center}#tourTxt{margin:0 0 14px;line-height:1.5}
+#tourStep{font-size:13px;margin-bottom:4px}#tourBox .mdl-row{display:flex;gap:10px;justify-content:flex-end;align-items:center}#tourSkip{margin-right:auto}#tourTxt{margin:0 0 14px;line-height:1.5}
 .helphd{display:flex;align-items:center;gap:10px}.helphd h2{margin:0}.helphd button{margin-left:auto}
 .help details{border-top:1px solid var(--line);padding:10px 0}.help details:first-of-type{margin-top:10px}
 .help summary{cursor:pointer;font-weight:600}.helpbody p{margin:8px 0 0;line-height:1.55;font-size:15px}.helpbody code{font:13px ui-monospace,Menlo,monospace;background:#f3f6fb;padding:1px 5px;border-radius:5px;word-break:break-all}
@@ -504,7 +504,7 @@ dialog.mdl::backdrop{background:rgba(15,26,60,.5)}
 dialog.mdl p{margin:0 0 16px;white-space:pre-line;line-height:1.5}
 dialog.mdl input{width:100%;box-sizing:border-box;margin-bottom:16px}
 dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
-</style></head><body><div id="tour" hidden><div id="tourHole"></div><div id="tourBox" role="dialog" aria-live="polite"><div id="tourStep" class="muted"></div><p id="tourTxt"></p><div class="mdl-row"><button id="tourSkip" class="x"></button><button id="tourNext" class="sm"></button></div></div></div><main>
+</style></head><body><div id="tour" hidden><div id="tourHole"></div><div id="tourBox" role="dialog" aria-live="polite"><div id="tourStep" class="muted"></div><p id="tourTxt"></p><div class="mdl-row"><button id="tourSkip" class="x"></button><button id="tourBack" class="ghost sm" hidden></button><button id="tourNext" class="sm"></button></div></div></div><main>
 <header><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#1a2a5e"/><path d="M16,16L16.00,5.80M16,16L25.70,12.85M16,16L22.00,24.25M16,16L10.00,24.25M16,16L6.30,12.85M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4" stroke-linejoin="round"/><path class="mk-run" d="M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 53" pathLength="60"/><circle class="mk-n" style="animation-delay:0.0s" cx="16.00" cy="5.80" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:0.5s" cx="25.70" cy="12.85" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.0s" cx="22.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.5s" cx="10.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:2.0s" cx="6.30" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg><div><h1 id="prod">Moba</h1><div class="muted" id="sub">…</div></div><div id="lang" role="group" aria-label="Jezik / Language"><button data-l="sr">SR</button><button data-l="en">EN</button></div><a id="support" hidden target="_blank" rel="noopener" style="font-size:14px">Podrška</a></header>
 <div id="updBox" class="warn" hidden style="margin:-6px 0 18px"></div>
 <nav class="nav" id="nav">
@@ -752,26 +752,27 @@ $('cpGoal').onchange=async()=>{const m=$('cpMsg'),v=+$('cpGoal').value;try{await
 
 // ---------- first-run guide: three clicks to a published site ----------
 var TOUR=null;
-function tourSteps(){return [
- {el:'pick',n:'1/3',t:T('Klikni „Izaberi…“ i izaberi folder sa sajtom, onaj u kome je index.html. Putanju možeš i da upišeš.','Click “Browse…” and pick the folder with your site, the one with index.html in it. You can also type the path.'),done:()=>$('dir').value.trim()!==''},
- {el:'pub',n:'2/3',t:T('Klikni „Objavi“. Moba proveri sajt, potpiše ga tvojim ključem i pošalje kapiji.','Click “Publish”. Moba checks the site, signs it with your key and sends it to the gateway.'),done:()=>TOUR&&window._ownV&&window._ownV!==TOUR.v0},
- {el:'url',n:'3/3',t:T('Gotovo, sajt je na mreži! Ovo je njegova adresa: klikni da ga otvoriš i pošalji je kome hoćeš.','Done, your site is online! This is its address: click to open it and send it to anyone you like.'),next:true},
+function tourSteps(){const pub=!!window._ownV;return [
+ {el:'pick',n:'1/3',t:T('Klikni „Izaberi…“ i izaberi folder sa sajtom, onaj u kome je index.html (putanju možeš i da upišeš). Zatim klikni „Dalje“.','Click “Browse…” and pick the folder with your site, the one with index.html in it (you can also type the path). Then click “Next”.')},
+ {el:'pub',n:'2/3',t:T('Klikni „Objavi“. Moba proveri sajt, potpiše ga tvojim ključem i pošalje kapiji. Kad objava prođe, klikni „Dalje“.','Click “Publish”. Moba checks the site, signs it with your key and sends it to the gateway. When publishing is done, click “Next”.')},
+ {el:'url',n:'3/3',t:pub?T('Sajt je na mreži, a ovo je njegova adresa. Klikni je da ga otvoriš i pošalji je kome hoćeš.','Your site is online, and this is its address. Click it to open the site and send it to anyone you like.'):T('Ovde je adresa tvog sajta. Kad ga objaviš, klikni je da ga otvoriš i pošalji je kome hoćeš.','This is your site’s address. Once you publish, click it to open the site and send it to anyone you like.')},
  {el:null,end:true}
 ]}
-function tourStart(){showTab('home');TOUR={i:0,v0:window._ownV||0};$('tour').hidden=false;tourShow();
- clearInterval(window._tourTick);window._tourTick=setInterval(()=>{if(!TOUR)return;const st=tourSteps()[TOUR.i];if(st.done&&st.done()){TOUR.i++;tourShow()}else tourPlace()},400)}
+// The guide waits for the user at every step: "Next" goes on, "Back" goes back.
+function tourStart(){showTab('home');TOUR={i:0};$('tour').hidden=false;tourShow();
+ clearInterval(window._tourTick);window._tourTick=setInterval(tourPlace,400)}
 function tourEnd(){TOUR=null;clearInterval(window._tourTick);$('tour').hidden=true;post('/api/settings',{tour_done:true}).catch(()=>{})}
 function tourShow(){const st=tourSteps()[TOUR.i];
  txt($('tourStep'),st.end?'':T('Korak ','Step ')+st.n);
  const p=$('tourTxt');p.textContent='';
- if(st.end){p.appendChild(mk('b','',T('Sajt je na mreži.','Your site is online.')));p.appendChild(document.createElement('br'));
+ if(st.end){p.appendChild(mk('b','',window._ownV?T('Sajt je na mreži.','Your site is online.'):T('To su sva tri koraka.','Those are all three steps.')));p.appendChild(document.createElement('br'));
   p.appendChild(document.createTextNode(T('Istraži sam ostale napredne opcije Mobe: proveru i pregled pre objave, zakazanu i automatsku objavu, ime sajta i sopstveni domen, privatan sajt, statistiku, forme i podatke. Svaka je opisana u kartici Pomoć.','Explore Moba’s other advanced options on your own: checking and previewing before publishing, scheduled and automatic publishing, a site name and your own domain, private sites, statistics, forms and data. Each one is described in the Help tab.')))}
  else p.textContent=st.t;
  $('tourNext').textContent=st.end?T('Otvori Pomoć','Open Help'):T('Dalje','Next');
- $('tourNext').hidden=!st.end&&!st.next;
+ $('tourBack').hidden=TOUR.i===0;$('tourBack').textContent=T('Nazad','Back');
  $('tourSkip').textContent=st.end?T('Zatvori','Close'):T('Preskoči vodič','Skip the guide');
  if(st.el){const e=$(st.el);try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){e.scrollIntoView()}}
- tourPlace()}
+ tourPlace();$('tourNext').focus({preventScroll:true})}
 function tourPlace(){if(!TOUR)return;const st=tourSteps()[TOUR.i],h=$('tourHole'),b=$('tourBox');
  if(!st.el){h.style.cssText='left:50%;top:40%;width:0;height:0';b.style.left=Math.max(12,(innerWidth-b.offsetWidth)/2)+'px';b.style.top=Math.max(12,(innerHeight-b.offsetHeight)/2)+'px';return}
  const r=$(st.el).getBoundingClientRect(),pad=6;
@@ -779,7 +780,9 @@ function tourPlace(){if(!TOUR)return;const st=tourSteps()[TOUR.i],h=$('tourHole'
  const bw=b.offsetWidth,bh=b.offsetHeight;let top=r.bottom+pad+12;if(top+bh>innerHeight-12)top=Math.max(12,r.top-pad-12-bh);
  b.style.left=Math.min(Math.max(12,r.left+r.width/2-bw/2),innerWidth-bw-12)+'px';b.style.top=top+'px'}
 $('tourNext').onclick=()=>{const st=tourSteps()[TOUR.i];if(st.end){tourEnd();showTab('help');return}TOUR.i++;tourShow()};
+$('tourBack').onclick=()=>{if(TOUR.i>0){TOUR.i--;tourShow()}};
 $('tourSkip').onclick=()=>tourEnd();
+addEventListener('keydown',e=>{if(TOUR&&e.key==='Escape')tourEnd()});
 addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,{passive:true});
 
 // ---------- Help: every function, by tab ----------

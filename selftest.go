@@ -2008,6 +2008,10 @@ func (t *selfTest) panelTabs() error {
 	if !strings.Contains(page, `id="tourBox"`) || !strings.Contains(page, "function tourStart") {
 		return errors.New("nema vodiča za prvu objavu")
 	}
+	// the guide waits for "Next" at every step (no jumping ahead by itself) and can go back
+	if !strings.Contains(page, `id="tourBack"`) || strings.Contains(page, "done:()=>") {
+		return errors.New("vodič ne čeka „Dalje“ na svakom koraku ili nema „Nazad“")
+	}
 	status := func() (bool, error) {
 		r, err := stClient.Get(base + "/api/status")
 		if err != nil {
