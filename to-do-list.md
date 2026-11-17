@@ -55,7 +55,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
-- [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
 - [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
 
 ## 4a. Moba: manje stvari za kasnije [C]
