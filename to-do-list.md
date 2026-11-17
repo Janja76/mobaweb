@@ -78,7 +78,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - Cloudflare proxy (narandžasti oblak): Mobin tunel nije WebSocket, pa bi prestao da radi. Vredi tek ako počnu napadi.
 - Upravljanje na drugom domenu: ostaje na mobaweb.rs, zaštićeno prijavom u dva koraka i proverom porekla zahteva.
-- Državne granice na mapi: izostavljene, prikazana je samo obala.
 - Uvredljive reči na spisku rezervisanih imena: takvi sajtovi se rešavaju dugmetom „Blokiraj".
 - Trenutni automatski odgovor mejlom posetiocu dok je vlasnik ugašen: kapija ne može da pročita šifrovanu poruku, pa ne zna kome da odgovori. Umesto toga: stranica zahvalnice posle slanja (`_next`, već postoji) i odgovor kad se Moba poveže.
 - Proizvoljan kod na serveru (funkcije kao kod Netlify-ja i Vercel-a): višestruko veći bezbednosni i operativni rizik. Moba ostaje za statičke sajtove sa formama i podacima.
@@ -87,6 +86,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **Sajt 1004** Mapa mreže na mobaweb.rs prikazuje državne granice (Natural Earth 1:10m); Kosovo je prikazano kao deo Srbije, bez linije između njih (odluka MJ).
 - **0.10.18** Vodič za prvu objavu čeka „Dalje“ na svakom koraku (ranije je sam preskakao prvi korak kad je folder već upisan i čekao objavu na drugom) · dugme „Nazad“ · „Preskoči vodič“ levo, „Dalje“ desno · Esc zatvara vodič · treći korak ima odgovarajući tekst i kad sajt još nije objavljen.
 - **0.10.17 (dopuna)** `moba-provera` čita Cloudflare sertifikat preko IPv4 adrese (openssl je pokušavao IPv6, koji server nema), a ako openssl ne uspe, preko curl-a; kad ipak ne može, piše razlog.
 - **0.10.17** Sopstveni domen: kapija pronađe zonu i provajdera DNS-a i Moba pokaže gde se kod njega upisuju zapisi i tačna imena (`www`, `_moba.www`, `@`) · poruke o grešci kažu tačan razlog (TXT pod imenom sa duplom zonom ili na pogrešnom mestu, pogrešna vrednost, CNAME na stari hosting, pogrešna adresa, Cloudflare proxy) · praćenje povezanog domena: da li stiže do kapije, https sertifikat (do kada važi, ko ga je izdao, upozorenje 14 dana pre isteka) · Moba javi problem jednom (dnevnik, obaveštenje pored sata, mejl) i kad prođe · `moba selftest` 57 koraka.

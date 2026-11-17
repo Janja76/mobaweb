@@ -5,7 +5,7 @@ import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"
-VER = "1003"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1004"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
