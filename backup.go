@@ -45,6 +45,14 @@ type BackupMeta struct {
 	Created int64  `json:"created"`
 }
 
+// backupStamp is the date and time in a backup's file name, so several
+// backups made on the same day all stay (e.g. 2026-11-17_11-58-12).
+const backupStamp = "2006-01-02_15-04-05"
+
+func backupFileName(base, ext string, t time.Time) string {
+	return base + "-" + t.Format(backupStamp) + ext
+}
+
 func backupKey(password string, salt []byte) ([]byte, error) {
 	return pbkdf2.Key(sha256.New, password, salt, backupRounds, 32)
 }
@@ -285,7 +293,7 @@ func (n *Node) apiBackup(w http.ResponseWriter, r *http.Request) {
 	n.mu.Unlock()
 	n.logf("napravljena rezervna kopija")
 	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="moba-%s-%s.moba"`, label, time.Now().Format("2006-01-02")))
+	w.Header().Set("Content-Disposition", `attachment; filename="`+backupFileName("moba-"+label, ".moba", time.Now())+`"`)
 	w.Write(b)
 }
 
