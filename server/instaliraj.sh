@@ -23,7 +23,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.36"
+VERSION="0.10.37"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -115,9 +115,75 @@ postavi_program() {
   install -d -m 0755 /etc/moba
   sha256sum /usr/local/bin/moba | cut -d' ' -f1 > /etc/moba/program.sha256
   install -m 0755 "$HERE/provera.sh" /usr/local/bin/moba-provera   # sudo moba-provera
+  postavi_nadzor
   # popravka iz 0.10.3 (kopija-r2 je folderu dala 0700, pa Caddy nije mogao da pročita Caddyfile)
   [[ -d /etc/moba ]] && chmod 755 /etc/moba
   [[ -f /etc/moba/Caddyfile ]] && chmod 644 /etc/moba/Caddyfile
+}
+# Dnevni nadzor (0.10.37): „moba-provera --brzo“ svakog jutra; kad nađe problem ili novo
+# upozorenje (npr. nov SSH ključ), mejl operateru — podešavanje mejla je ono iz
+# Upravljanja kapijom (Obaveštenja mejlom). Kad se sve popravi, javi i to.
+postavi_nadzor() {
+  cat > /usr/local/bin/moba-nadzor <<'NADZOR'
+#!/usr/bin/env bash
+# Dnevni nadzor Moba servera: sudo moba-nadzor (radi ga i tajmer moba-nadzor.timer svakog jutra).
+set -uo pipefail
+SP=/var/lib/moba-provera; install -d -m 0700 "$SP"
+ST=$SP/nadzor.stanje; UP=$SP/nadzor.upozorenja
+H=$(hostname -f 2>/dev/null || hostname)
+OUT=$(/usr/local/bin/moba-provera --brzo 2>&1); rc=$?
+LOS=$(grep -E '^\s*✗' <<<"$OUT" || true)
+UPZ=$(grep -E '^\s*!' <<<"$OUT" | sort || true)
+STARO=$(cat "$ST" 2>/dev/null || echo ok)
+NOVA=$(comm -13 <(sort "$UP" 2>/dev/null) <(printf '%s\n' "$UPZ" | sed '/^$/d') || true)
+posalji() { # $1 naslov, tekst sa ulaza
+  /usr/local/bin/moba gateway-notify -data /var/lib/moba -subject "$1" -body-file - >/dev/null 2>"$SP/nadzor.greska" \
+    && echo "nadzor: mejl poslat ($1)" || echo "nadzor: mejl NIJE poslat: $(tail -1 "$SP/nadzor.greska")"
+}
+if (( rc != 0 )) || [[ -n $LOS ]]; then
+  { echo "Dnevna provera servera $H je našla problem:"; echo; printf '%s\n' "$LOS"
+    [[ -n $NOVA ]] && { echo; echo "Nova upozorenja:"; printf '%s\n' "$NOVA"; }
+    echo; echo "Ceo izveštaj (isto pokazuje: sudo moba-provera --brzo):"; echo; printf '%s\n' "$OUT"; } | posalji "Moba server $H: problem"
+  echo problem > "$ST"
+elif [[ -n $NOVA ]]; then
+  { echo "Dnevna provera servera $H ima nova upozorenja:"; echo; printf '%s\n' "$NOVA"; echo
+    echo "Ako je promena tvoja (npr. dodat ključ), prihvati je: sudo moba-provera --prihvati"
+    echo; echo "Ceo izveštaj:"; echo; printf '%s\n' "$OUT"; } | posalji "Moba server $H: nova upozorenja"
+  echo ok > "$ST"
+elif [[ $STARO == problem ]]; then
+  { echo "Dnevna provera servera $H: sve je opet u redu."; echo; printf '%s\n' "$OUT"; } | posalji "Moba server $H: opet u redu"
+  echo ok > "$ST"
+else
+  echo ok > "$ST"
+fi
+printf '%s\n' "$UPZ" | sed '/^$/d' > "$UP"
+date +%s > "$SP/nadzor.poslednji"
+printf '%s\n' "$OUT"
+exit $rc
+NADZOR
+  chmod 755 /usr/local/bin/moba-nadzor
+  cat > /etc/systemd/system/moba-nadzor.service <<'UNIT'
+[Unit]
+Description=Moba: dnevna provera servera, mejl kad nešto nije u redu
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moba-nadzor
+UNIT
+  cat > /etc/systemd/system/moba-nadzor.timer <<'UNIT'
+[Unit]
+Description=Moba: dnevna provera servera
+
+[Timer]
+OnCalendar=*-*-* 06:40:00
+RandomizedDelaySec=900
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now moba-nadzor.timer >/dev/null 2>&1 || true
 }
 # Da li kapija stvarno odgovara (ne samo da li je servis pokrenut).
 kapija_radi() {

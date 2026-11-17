@@ -94,6 +94,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("nepostojeća stranica daje 404 sa stranicom sajta", t.notFound)
 	t.step("nepostojeći sajt daje stranicu kapije", t.noSuchSite)
 	t.step("veliki fajl (preko 1 MB) stiže ceo i ispravan", t.bigFile)
+	t.step("opterećenje: 10/50/100 posetilaca, memorija ne raste sa veličinom fajla, zagušen sajt ne koči druge, ograničene objave i rokovi", t.loadLimits)
 	t.step("izmenjen fajl na računaru vlasnika ne stiže do posetilaca", t.ownerTamper)
 	t.step("ime sajta: zauzimanje i prikaz na imenu", t.claimName)
 	t.step("rezervisana i zauzeta imena se odbijaju", t.badNames)

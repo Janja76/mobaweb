@@ -150,6 +150,11 @@ func (g *Gateway) previewURL(token string) string {
 
 // POST /_moba/api/preview?days=7  body: a signed bundle
 func (g *Gateway) handlePreview(w http.ResponseWriter, r *http.Request) {
+	release, ok := g.limits.publishSlot(w, g.clientIP(r))
+	if !ok {
+		return
+	}
+	defer release()
 	raw, err := io.ReadAll(io.LimitReader(r.Body, g.store.maxBytes+(2<<20)))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

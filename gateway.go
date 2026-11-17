@@ -67,6 +67,7 @@ type Gateway struct {
 	notify       *notifier
 	adminKey     string
 	loginLimit   *rateLimiter
+	limits       *loadLimits
 	base         string // public base URL, e.g. https://gw.example.com
 	domain       string // optional: sites served as <site>.<domain>
 
@@ -150,6 +151,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		return nil, err
 	}
 	g.loginLimit = newRateLimiter(8, 10*time.Minute)
+	g.limits = newLoadLimits()
 	return g, nil
 }
 
@@ -158,7 +160,7 @@ func runGateway(cfg gwConfig) error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Addr: cfg.listen, Handler: g, ReadHeaderTimeout: 15 * time.Second}
+	srv := gatewayServer(cfg.listen, g)
 	log.Printf("Moba kapija sluša na %s (javna adresa %s)", cfg.listen, g.getBase())
 	return srv.ListenAndServe()
 }
@@ -204,6 +206,13 @@ func (g *Gateway) siteURL(site string) string {
 }
 
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/_moba/tunnel": // a computer's long-lived connection: no deadline
+	case "/_moba/api/publish", "/_moba/api/preview", "/_moba/api/schedule":
+		limitBody(w, r, publishReadLimit)
+	default:
+		limitBody(w, r, bodyReadLimit)
+	}
 	// the reachability check for custom domains is answered on any host
 	if code, ok := strings.CutPrefix(r.URL.Path, "/_moba/domain-check/"); ok {
 		g.handleDomainCode(w, code)
@@ -555,6 +564,11 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		writeUnpublished(w)
 		return
 	}
+	release, ok := g.limits.siteSlot(w, site)
+	if !ok {
+		return
+	}
+	defer release()
 	bot := isBot(r.UserAgent())
 	if r.Method == http.MethodGet && isPage(urlPath) && !bot && g.store.Get(site) != nil {
 		g.stats.Hit(site)
@@ -734,6 +748,11 @@ func shuffle(in []*session) []*session {
 // ---------- API ----------
 
 func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
+	release, ok := g.limits.publishSlot(w, g.clientIP(r))
+	if !ok {
+		return
+	}
+	defer release()
 	raw, err := io.ReadAll(io.LimitReader(r.Body, g.store.maxBytes+(2<<20)))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

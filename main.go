@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const version = "0.10.36"
+const version = "0.10.37"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -157,6 +157,38 @@ func main() {
 		if err != nil || len(rep.Problems) > 0 {
 			os.Exit(1)
 		}
+	case "gateway-notify":
+		// one mail to the operator with the gateway's mail settings (the daily server check uses it)
+		fs := flag.NewFlagSet("gateway-notify", flag.ExitOnError)
+		data := fs.String("data", "/var/lib/moba", "folder za podatke kapije")
+		subject := fs.String("subject", "", "naslov mejla")
+		bodyFile := fs.String("body-file", "-", "fajl sa tekstom mejla (- = sa ulaza)")
+		check := fs.Bool("check", false, "samo proveri da li je slanje podešeno (ništa ne šalje)")
+		fs.Parse(os.Args[2:])
+		if *check {
+			if err := notifyConfigured(*data); err != nil {
+				fatal(err.Error())
+			}
+			fmt.Println("slanje mejla operateru je podešeno")
+			return
+		}
+		if *subject == "" {
+			fatal("upotreba: moba gateway-notify -subject NASLOV [-body-file tekst.txt] [-data /var/lib/moba]")
+		}
+		var body []byte
+		var err error
+		if *bodyFile == "-" {
+			body, err = io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
+		} else {
+			body, err = os.ReadFile(*bodyFile)
+		}
+		if err != nil {
+			fatal(err.Error())
+		}
+		if err := notifyOperatorDirect(*data, *subject, string(body)); err != nil {
+			fatal("mejl nije poslat: " + err.Error())
+		}
+		fmt.Println("mejl poslat")
 	case "gateway-restore":
 		fs := flag.NewFlagSet("gateway-restore", flag.ExitOnError)
 		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija)")

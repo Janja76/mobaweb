@@ -298,6 +298,7 @@ Ovo nije deo instalacije, ali uradi u prvih par dana:
 | `/var/lib/moba` | podaci kapije |
 | `/var/lib/caddy` | sertifikati |
 | `/etc/systemd/system/moba-*.service` | servisi |
+| `/usr/local/bin/moba-nadzor` | dnevni nadzor (mejl kad provera nađe problem) |
 
 ## Provera servera jednom komandom
 
@@ -311,6 +312,22 @@ Proverava instalaciju (servisi, sertifikati, DNS, firewall, SSH, rezervne kopije
 - `sudo moba-provera -v` uz funkcije prikazuje i dnevnik, ako nešto ne prođe.
 
 Dobro je pokrenuti je posle svake nadogradnje.
+
+### Dnevni nadzor (od 0.10.37)
+
+Svakog jutra (oko 6:40) tajmer `moba-nadzor.timer` pokrene `moba-provera --brzo`. Mejl operateru stiže:
+
+- kad provera nađe problem (✗): svakog dana dok se ne popravi,
+- kad se pojavi novo upozorenje (!), npr. nov SSH ključ ili nova prijava sa nepoznate adrese: jednom,
+- kad se posle problema sve popravi: jednom („opet u redu“).
+
+Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“ (uključi „Šalji mi mejl“ i upiši nalog). Ručno: `sudo moba-nadzor`. Da li je slanje podešeno: `sudo moba gateway-notify -check`. Prvo pokretanje pošalje sva trenutna upozorenja, posle samo nova.
+
+Dnevni nadzor ne može da javi kad je ceo server ugašen. Za to: besplatan spoljni nadzor (npr. UptimeRobot) koji na 5 minuta proverava `https://mobaweb.rs/_moba/api/public`.
+
+### Opterećenje (od 0.10.37)
+
+Kapija prima najviše 3 objave odjednom (2 sa iste adrese), a jedan sajt najviše 48 istovremenih zahteva; preko toga dobija se „pokušaj ponovo“ (503), a ostali sajtovi rade normalno. Fajlovi se šalju direktno sa diska, pa veliki fajlovi i mnogo posetilaca ne troše memoriju.
 
 ## SSH prijava samo ključem
 
