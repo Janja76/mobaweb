@@ -294,7 +294,7 @@ if [[ -z "$L" ]]; then los "nema šifrovane noćne kopije u /var/backups/moba"
 else
   h=$(( ( $(date +%s) - $(stat -c %Y "$L") ) / 3600 ))
   (( h <= 26 )) && ok "poslednja noćna kopija pre $h h ($(du -h "$L" | cut -f1))" || los "poslednja noćna kopija je stara $h h"
-  [[ "$L" == *.tar.gz.enc ]] && upoz "poslednja kopija je u starom formatu (bez provere izmena); od 0.10.36 kopije su .mobakapija"
+  [[ "$L" == *.tar.gz.enc ]] && upoz "poslednja kopija je u starom formatu (bez provere izmena); sledeća noćna biće .mobakapija, a odmah je praviš sa: sudo moba-kopija"
   PT=$(mktemp -d /tmp/moba-pk.XXXXXX); chmod 711 "$PT"; cp "$L" "$PT/k"; install -m 0400 /etc/moba/kopija.lozinka "$PT/p"; chown nobody "$PT" "$PT/k" "$PT/p"
   PR=$(cd "$PT" && TMPDIR="$PT" runuser -u nobody -- $BIN gateway-check-backup -in "$PT/k" -password-file "$PT/p" 2>&1); prc=$?
   rm -rf "$PT"
