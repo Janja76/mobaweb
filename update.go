@@ -21,7 +21,12 @@ func savePanelToken() { os.WriteFile(panelTokenPath(), []byte(panelToken), 0o600
 
 // replaceOlder: true when an older running Moba has closed and its ports are free.
 func replaceOlder(panelURL, panelAddr string) bool {
-	if !askOlderToQuit(panelURL) {
+	older, asked := olderRunning(panelURL)
+	if !older {
+		return false
+	}
+	if !asked && !forceCloseOld(panelAddr) {
+		tellCannotReplace()
 		return false
 	}
 	for i := 0; i < 75; i++ { // up to 15 s for it to close
@@ -36,10 +41,17 @@ func replaceOlder(panelURL, panelAddr string) bool {
 // askOlderToQuit: the Moba answering at panelURL is older than this one and
 // has agreed to close.
 func askOlderToQuit(panelURL string) bool {
+	_, asked := olderRunning(panelURL)
+	return asked
+}
+
+// olderRunning: whether the Moba answering at panelURL is older than this one,
+// and whether it agreed to close (versions before 0.10.20 cannot be asked).
+func olderRunning(panelURL string) (older, agreed bool) {
 	c := &http.Client{Timeout: 3 * time.Second}
 	resp, err := c.Get(panelURL + "api/status")
 	if err != nil {
-		return false
+		return false, false
 	}
 	var st struct {
 		Version string `json:"version"`
@@ -47,21 +59,21 @@ func askOlderToQuit(panelURL string) bool {
 	json.NewDecoder(resp.Body).Decode(&st)
 	resp.Body.Close()
 	if st.Version == "" || !newerVersion(myVersion, st.Version) {
-		return false
+		return false, false
 	}
 	tok, err := os.ReadFile(panelTokenPath())
 	if err != nil {
-		return false
+		return true, false
 	}
 	req, _ := http.NewRequest("POST", panelURL+"api/quit", strings.NewReader(`{"version":"`+myVersion+`"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Moba-Panel", strings.TrimSpace(string(tok)))
 	resp, err = c.Do(req)
 	if err != nil {
-		return false
+		return true, false
 	}
 	resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	return true, resp.StatusCode == http.StatusOK
 }
 
 // myVersion: this program's version (replaceable in the self-test).

@@ -2024,6 +2024,9 @@ func (t *selfTest) panelTabs() error {
 	if !strings.Contains(domSec, "<h2>Sopstveni domen</h2>") || strings.Count(domSec, "<h2>") != 1 {
 		return errors.New("kartica Sopstveni domen ne sadrži samo sopstveni domen")
 	}
+	if !strings.Contains(page, "s.version!==window._ver){location.reload()") {
+		return errors.New("panel se ne osveži sam kad nova verzija Mobe preuzme")
+	}
 	if !strings.Contains(page, "function markState") || !strings.Contains(page, ".mark.down{filter:grayscale(1)") {
 		return errors.New("znak u zaglavlju ne postaje siv kad Moba ne odgovara")
 	}
@@ -2268,6 +2271,10 @@ func (t *selfTest) replaceOld() error {
 		return errors.New("ista verzija je zatvorila Mobu koja radi")
 	}
 	myVersion = "99.0.0" // this Moba is newer than the running one
+	os.Remove(tokFile)   // a Moba before 0.10.20 leaves no key: older, but cannot be asked
+	if older, agreed := olderRunning(panelURL); !older || agreed {
+		return fmt.Errorf("Moba bez ključa: starija %v, pristala %v (treba starija, nije pristala)", older, agreed)
+	}
 	os.WriteFile(tokFile, []byte("pogresan-kljuc"), 0o600)
 	if askOlderToQuit(panelURL) {
 		return errors.New("Moba se zatvorila na zahtev sa pogrešnim ključem")
