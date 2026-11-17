@@ -31,6 +31,9 @@ func (g *Gateway) autoSEO(w http.ResponseWriter, r *http.Request, site, base, p 
 		scheme = "http"
 	}
 	root := scheme + "://" + r.Host + base
+	if e, ok := g.domains.BySite(site); ok && e.State == "ok" {
+		root = "https://" + e.Domain // the one address Google should know
+	}
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	if p == "/robots.txt" {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -97,4 +100,19 @@ func pathEscapeKeepSlash(p string) string {
 		parts[i] = url.PathEscape(s)
 	}
 	return strings.Join(parts, "/")
+}
+
+// canonicalHeader: a page reached other than through the connected custom
+// domain (name.mobaweb.rs, /s/name) tells search engines that its real
+// address is on the domain, with an HTTP header, so the site's files stay as
+// the owner signed them. Not needed when those addresses redirect anyway.
+func (g *Gateway) canonicalHeader(w http.ResponseWriter, r *http.Request, site, p string) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead || !isPage(p) {
+		return
+	}
+	e, ok := g.domains.BySite(site)
+	if !ok || e.State != "ok" || e.Redirect || strings.EqualFold(r.Host, e.Domain) {
+		return
+	}
+	w.Header().Set("Link", "<https://"+e.Domain+pathEscapeKeepSlash(p)+">; rel=\"canonical\"")
 }

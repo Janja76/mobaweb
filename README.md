@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.21
+# 🤝 Moba 0.10.22
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -216,6 +216,10 @@ Na serveru: zapis `domeni.mobaweb.rs` mora da pokazuje direktno na server (Cloud
 **Kupovina, mejl i www (0.10.19).** Pre upisivanja domena postoji dugme „Kupi domen“, a kad upisani domen još niko nije registrovao (DNS kaže da ne postoji), Moba to kaže i ponudi „Kupi domen …“. Kupovina kroz Mobu je zasad u pripremi (poruka „U pripremi…“). Ako na domenu radi mejl (MX zapisi), Moba podseti da se mejl zapisi i serveri imena ne diraju. Za domen bez www Moba predloži da se poveže www (CNAME ne zavisi od adrese servera).
 
 **Drugi domeni za isti sajt (0.10.20).** Kad je glavni domen povezan, vlasnik dodaje do 5 drugih (npr. `mojafirma.com`, staro ime firme). Svaki traži svoj TXT zapis `_moba.<domen>` i CNAME na kapiju, proverava se isto kao glavni (poruke o grešci, slobodan domen, dnevna provera TXT zapisa, 3 dana do isključenja) i preusmerava (301) na glavni domen, kao i njegova druga varijanta (sa i bez www). Isti domen ne može biti kod dva sajta, a uklanjanje glavnog domena uklanja i druge.
+
+**Jedna adresa za Google (0.10.22).** Kad je domen povezan, a adresa na kapiji ne preusmerava na njega, svaka stranica otvorena preko adrese na kapiji šalje HTTP zaglavlje `Link: <https://domen/stranica>; rel="canonical"` (fajlovi sajta ostaju onakvi kakve je vlasnik potpisao), a sitemap.xml uvek navodi adrese na domenu. Na samom domenu zaglavlja nema.
+
+**Domen bez www po imenu (0.10.22).** Kod provajdera koji dozvoljavaju da i domen bez www pokazuje po imenu (Cloudflare: CNAME koji sam pretvara u adresu; Namecheap: ALIAS), tabela umesto A zapisa sa IP adresom servera nudi CNAME/ALIAS `@ → domeni.mobaweb.rs`, pa promena servera ne traži izmenu kod korisnika.
 
 **sitemap.xml i robots.txt.** Za javan sajt koji ih nema, kapija ih pravi sama iz potpisanog spiska stranica (bez 404.html, stranica koje počinju sa `_` i isteklih stranica), sa adresama na hostu preko kog je zahtev stigao, pa na povezanom domenu pokazuju domen. Sopstveni fajlovi sajta imaju prednost.
 
