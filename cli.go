@@ -26,7 +26,7 @@ type panelFile struct {
 }
 
 func writePanelFile(dataDir, addr string) {
-	b, _ := json.Marshal(panelFile{addr, panelToken})
+	b, _ := json.Marshal(panelFile{addr, panelCLIToken})
 	os.WriteFile(filepath.Join(dataDir, "panel.json"), b, 0o600)
 }
 

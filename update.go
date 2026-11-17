@@ -17,7 +17,7 @@ import (
 // panelTokenPath is replaceable in the self-test.
 var panelTokenPath = func() string { return filepath.Join(defaultDataDir("node"), "panel.token") }
 
-func savePanelToken() { os.WriteFile(panelTokenPath(), []byte(panelToken), 0o600) }
+func savePanelToken() { os.WriteFile(panelTokenPath(), []byte(panelCLIToken), 0o600) }
 
 // replaceOlder: true when an older running Moba has closed and its ports are free.
 func replaceOlder(panelURL, panelAddr string) bool {
