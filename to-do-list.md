@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.29**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.30**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -45,9 +45,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.29 [MJ]
+## 4. Posle nadogradnje na 0.10.30 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.29 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Nadogradi kapiju na 0.10.30 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Sakrij sajt dok je u razvoju: `sudo bash instaliraj.sh u-izradi` → otvori ispisani link jednom u svakom svom pregledaču (link nikome ne šalji) → proveri sa telefona bez linka (mobilni podaci) da se vidi „Uskoro“. Kad bude spreman: `sudo bash instaliraj.sh javno`.
 - [ ] Pogledaj novi izgled panela (početna sa pločicama, meni sa inicijalima gore desno) i probaj prijavu: Ovaj računar → „Prijava na panel“ → postavi lozinku → **sačuvaj kod za oporavak** → po želji „Prijava u dva koraka“ (telefon) → meni → „Zaključaj panel“ → prijavi se ponovo.
 - [ ] Probaj uređivač formi: Poruke i mejl → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Poruke i mejl → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -70,7 +71,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - [ ] **Slike u WebP/AVIF formatu** i više veličina iste slike za telefone (`srcset`): nastavak optimizacije slika iz 0.10.13. Go bez dodatnih biblioteka ih ne pravi dobro. *Težina: srednja.*
 
-- [ ] **Nalog na mobaweb.rs (drugi deo prijave).** Korisnički nalog na kapiji, u istom izgledu kao panel: profil (ime, adresa, kontakt), PIN za podršku, promena lozinke, bezbednost i dva koraka, rok i paket, računi, više sajtova pod jednim nalogom („Promeni nalog“ u meniju). Menja i server; pre početka dogovor o podacima koje nalog čuva i o politici privatnosti. **[MJ odlučuje → C]** *Težina: visoka.*
+- [ ] **Nalog na mobaweb.rs (drugi deo prijave).** Odluka MJ (17. 11.): na sajtu su samo osnovne stvari za pregled, a **sva stvarna podešavanja ostaju isključivo u aplikaciji Moba**. Predlog sadržaja naloga: stanje naloga (probni/odobren, rok, prostor u MB), moji sajtovi sa stanjem (na mreži, poslednja objava, kopije kod komšija), statistika (posete po danima, najposećenije stranice), obaveštenja kapije (rok ističe, sertifikat domena, sajt uklonjen), PIN za podršku i kontakt, računi i plaćanje (kad bude naplate), preuzimanje najnovije Mobe, bezbednost samog naloga (lozinka, dva koraka, prijavljeni uređaji). Poruke: najviše broj novih i „otvori u Mobi“, jer su šifrovane ključem sa računara vlasnika i kapija ne može da ih pročita. Prijava na nalog bez lozinke kapiji: potvrda iz Mobe (vlasnik je već dokazao ključem sajta) ili link na mejl. Menja i server; pre početka dogovor o podacima koje nalog čuva i o politici privatnosti. **[MJ odlučuje → C]** *Težina: visoka.*
 
 ## 6. Veći poslovi, kasnije [C]
 
@@ -96,6 +97,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.30** Kartica Sajt: bočna kartica u visini pozdrava, pločica i kapije, ostale kartice preko cele širine · server: `instaliraj.sh u-izradi` / `javno` (sajt mobaweb.rs vidi samo vlasnik sa tajnim linkom, ostali „Uskoro“; kapija i sajtovi korisnika rade) i stavka u `moba-provera`.
 - **0.10.29** Novi izgled panela (tamna traka, meni sa inicijalima, početna sa pozdravom i pločicama, kartice sa ikonicama) i prijava na panel: lozinka, prijava u dva koraka (kod iz aplikacije), zaključavanje posle neaktivnosti, „zapamti me 30 dana“, kod za oporavak, zaštita od pogađanja · `moba selftest` 65 koraka.
 - **0.10.28** Vizuelni uređivač formi: polja, vrste, obavezno, redosled, polazni oblici, pregled uživo, čuvanje formi, „Napravi stranicu“ i „Kopiraj HTML“, veza sa porudžbinama sa kodom · provera sajta zna za `_status` · `moba selftest` 64 koraka.
 - **0.10.27** Poslovno: porudžbine sa kodom i statusom (`/_status`), neželjene poruke (reči, broj linkova → „Neželjeno“), dnevno ograničenje poruka sa jedne adrese, podsetnik mejlom dan pre termina · politika privatnosti dopunjena · `moba selftest` 63 koraka.
