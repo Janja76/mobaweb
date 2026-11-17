@@ -639,6 +639,16 @@ func (n *Node) handleInbox(fc *frameConn, p []byte) {
 	if s.Booking != nil {
 		n.bookings.apply(s)
 	}
+	if s.Booking != nil && s.Booking.Key != "" {
+		if _, done := n.bookings.get(s.ID); done && !n.msgs.Has(s.ID) {
+			c, ref := s, *s.Booking // a copy: the code is cleared below
+			c.Booking = &ref
+			go n.confirmBooking(c) // once: not again when the gateway re-delivers
+		}
+		clean := *s.Booking
+		clean.Key = "" // the messages list keeps no code
+		s.Booking = &clean
+	}
 	added, err := n.msgs.Add(s)
 	if err != nil {
 		n.logf("poruka nije sačuvana: %v", err)

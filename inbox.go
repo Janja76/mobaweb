@@ -201,3 +201,15 @@ func (m *MessageStore) Delete(id string) error {
 	}
 	return nil
 }
+
+// Has: whether a message with this id is stored.
+func (m *MessageStore) Has(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, x := range m.msgs {
+		if x.ID == id {
+			return true
+		}
+	}
+	return false
+}

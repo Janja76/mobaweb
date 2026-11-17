@@ -128,6 +128,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("stranica sa rokom važenja nestaje u zadato vreme", t.pageExpiry)
 	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
 	t.step("rezervacije: bez duplih termina, i kad je vlasnik ugašen; ime i kontakt samo vlasniku", t.bookings)
+	t.step("rezervacije: pauza, termin koji upiše vlasnik, potvrda mejlom, stranica zakazi.html", t.bookingsMore)
 	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
@@ -2593,6 +2594,191 @@ func (t *selfTest) bookings() error {
 	}
 	if a, err := t.page(t.site(), "/_book/nema-ga"); err != nil || a.code != 404 {
 		return errors.New("nepostojeći kalendar ne vraća 404")
+	}
+	return nil
+}
+
+func (t *selfTest) bookingsMore() error {
+	t.g.formLimit = newRateLimiter(20, 10*time.Minute)
+	loc, _ := time.LoadLocation("Europe/Belgrade")
+	var hours [7][][2]int
+	for d := range hours {
+		hours[d] = [][2]int{{0, 600}, {660, 24 * 60}} // a break 10:00-11:00 every day
+	}
+	cal := BookingCal{Name: "pauza", Title: "Šišanje", TZ: "Europe/Belgrade", Hours: hours, SlotMin: 60, Capacity: 1, DaysAhead: 3, ConfirmMail: true}
+	if err := t.owner.SetBookingCal(cal); err != nil {
+		return err
+	}
+	a, err := t.page(t.site(), "/_book/pauza?dana=3")
+	if err := expect(a, err, 200, `"ok":true`); err != nil {
+		return err
+	}
+	var l struct {
+		Days []struct {
+			Slots []struct {
+				T int64 `json:"t"`
+			} `json:"slots"`
+		} `json:"days"`
+	}
+	json.Unmarshal([]byte(a.body), &l)
+	var slots []int64
+	for _, d := range l.Days {
+		for _, x := range d.Slots {
+			if time.Unix(x.T, 0).In(loc).Hour() == 10 {
+				return errors.New("termin u pauzi (10:00) se nudi posetiocima")
+			}
+			slots = append(slots, x.T)
+		}
+	}
+	if len(slots) < 4 {
+		return fmt.Errorf("premalo termina oko pauze: %d", len(slots))
+	}
+	n := time.Now().In(loc).AddDate(0, 0, 1)
+	pause := time.Date(n.Year(), n.Month(), n.Day(), 10, 0, 0, 0, loc).Unix()
+	book := func(v map[string]any) (answer, error) {
+		b, _ := json.Marshal(v)
+		return t.visit("POST", t.site(), "/_book/pauza", bytes.NewReader(b), map[string]string{"Content-Type": "application/json", "Referer": t.gwURL + "/zakazi.html"})
+	}
+	if a, err := book(map[string]any{"t": pause, "ime": "X", "telefon": "1"}); err != nil || a.code != 400 {
+		return fmt.Errorf("prihvaćena rezervacija u pauzi (%d)", a.code)
+	}
+	// the owner takes a slot (a booking by phone): it is gone for visitors
+	if _, err := t.owner.AddBooking("pauza", pause, "Pera", "061", "", ""); err == nil {
+		return errors.New("vlasnik je upisao termin u pauzi")
+	}
+	if _, err := t.owner.AddBooking("pauza", slots[0], "", "061", "", ""); err == nil {
+		return errors.New("prihvaćen ručni termin bez imena")
+	}
+	if _, err := t.owner.AddBooking("pauza", slots[0]-86400, "Pera", "061", "", ""); err == nil {
+		return errors.New("vlasnik je upisao prošli termin")
+	}
+	e, err := t.owner.AddBooking("pauza", slots[0], "Pera Telefonom", "061 555", "", "")
+	if err != nil {
+		return fmt.Errorf("ručni termin: %v", err)
+	}
+	if !e.ByOwner || e.Code == "" {
+		return errors.New("ručni termin nije označen kao vlasnikov")
+	}
+	if a, err := book(map[string]any{"t": slots[0], "ime": "Y", "telefon": "1"}); err != nil || a.code != 409 {
+		return fmt.Errorf("termin koji je vlasnik zauzeo je dat posetiocu (%d)", a.code)
+	}
+	if _, err := t.owner.AddBooking("pauza", slots[0], "Još jedan", "1", "", ""); err == nil {
+		return errors.New("vlasnik je upisao pun termin")
+	}
+	if raw, _ := os.ReadFile(filepath.Join(t.g.dataDir, "bookings", t.site()+".json")); strings.Contains(string(raw), "Pera Telefonom") || strings.Contains(string(raw), "061 555") {
+		return errors.New("kapija čuva ime ili telefon iz ručnog termina")
+	}
+	if err := t.owner.CancelBooking(e.ID); err != nil {
+		return fmt.Errorf("otkazivanje ručnog termina: %v", err)
+	}
+	if a, err := book(map[string]any{"t": slots[0], "ime": "Z", "telefon": "1"}); err != nil || a.code != 201 {
+		return fmt.Errorf("otkazan ručni termin se nije oslobodio (%d)", a.code)
+	}
+	// a confirmation mail to the visitor, with the code and the link
+	var mu sync.Mutex
+	type sent struct{ to, subject, body, replyTo string }
+	var mails []sent
+	orig := sendBookingMail
+	sendBookingMail = func(m MailSettings, subject, body, replyTo string) error {
+		mu.Lock()
+		mails = append(mails, sent{m.To, subject, body, replyTo})
+		mu.Unlock()
+		return nil
+	}
+	t.owner.mu.Lock()
+	origMail := t.owner.settings.Mail
+	t.owner.settings.Mail = MailSettings{Enabled: true, Host: "smtp.test", Port: 587, To: "vlasnik@mojafirma.test"}
+	t.owner.mu.Unlock()
+	defer func() {
+		sendBookingMail = orig
+		t.owner.mu.Lock()
+		t.owner.settings.Mail = origMail
+		t.owner.mu.Unlock()
+	}()
+	a, err = book(map[string]any{"t": slots[1], "ime": "Mila", "email": "mila@proba.test"})
+	if err := expect(a, err, 201, `"code"`); err != nil {
+		return err
+	}
+	var res struct {
+		Code string `json:"code"`
+	}
+	json.Unmarshal([]byte(a.body), &res)
+	if err := until(10*time.Second, "potvrda termina mejlom", func() bool { mu.Lock(); defer mu.Unlock(); return len(mails) > 0 }); err != nil {
+		return err
+	}
+	mu.Lock()
+	m := mails[0]
+	mu.Unlock()
+	if m.to != "mila@proba.test" || m.replyTo != "vlasnik@mojafirma.test" || !strings.Contains(m.body, res.Code) || !strings.Contains(m.body, "moba-kod="+url.QueryEscape(res.Code)) {
+		return fmt.Errorf("potvrda nije dobra: za %q, odgovor na %q\n%s", m.to, m.replyTo, m.body)
+	}
+	for _, b := range t.owner.bookings.upcoming() {
+		if b.Name == "Mila" {
+			if b.Code == res.Code {
+				return errors.New("vlasnik čuva otvoren kod posetioca")
+			}
+		}
+	}
+	msgs, _ := t.owner.msgs.List()
+	for _, x := range msgs {
+		if raw, _ := json.Marshal(x); strings.Contains(string(raw), res.Code) {
+			return errors.New("otvoren kod posetioca je ostao u porukama")
+		}
+	}
+	// no mail when the calendar does not ask for it, or the visitor gave none
+	cal.ConfirmMail = false
+	if err := t.owner.SetBookingCal(cal); err != nil {
+		return err
+	}
+	arrived := func(name string) error {
+		return until(10*time.Second, "rezervacija stiže: "+name, func() bool {
+			for _, b := range t.owner.bookings.upcoming() {
+				if b.Name == name {
+					return true
+				}
+			}
+			return false
+		})
+	}
+	book(map[string]any{"t": slots[2], "ime": "Bez potvrde", "email": "bez@proba.test"})
+	if err := arrived("Bez potvrde"); err != nil {
+		return err
+	}
+	cal.ConfirmMail = true
+	if err := t.owner.SetBookingCal(cal); err != nil {
+		return err
+	}
+	book(map[string]any{"t": slots[3], "ime": "Samo telefon", "telefon": "1"})
+	if err := arrived("Samo telefon"); err != nil {
+		return err
+	}
+	time.Sleep(200 * time.Millisecond)
+	mu.Lock()
+	extra := len(mails)
+	mu.Unlock()
+	if extra != 1 {
+		return fmt.Errorf("poslato je %d potvrda (treba 1)", extra)
+	}
+	// the ready page zakazi.html
+	t.owner.mu.Lock()
+	dir := t.owner.settings.SiteDir
+	t.owner.mu.Unlock()
+	p := filepath.Join(dir, "zakazi.html")
+	os.Remove(p)
+	defer os.Remove(p)
+	if _, err := t.owner.MakeBookingPage("pauza"); err != nil {
+		return fmt.Errorf("stranica zakazi.html: %v", err)
+	}
+	raw, _ := os.ReadFile(p)
+	if !strings.Contains(string(raw), `data-moba-termini="pauza"`) || !strings.Contains(string(raw), `src="_book.js"`) || !strings.Contains(string(raw), "Šišanje") {
+		return errors.New("stranica zakazi.html nema blok za termine")
+	}
+	os.WriteFile(p, []byte("moja stranica"), 0o644)
+	if _, err := t.owner.MakeBookingPage("pauza"); err == nil {
+		return errors.New("postojeća zakazi.html je pregažena")
+	}
+	if raw, _ := os.ReadFile(p); string(raw) != "moja stranica" {
+		return errors.New("postojeća zakazi.html je promenjena")
 	}
 	return nil
 }

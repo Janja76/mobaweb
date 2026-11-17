@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.23
+# 🤝 Moba 0.10.24
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -215,6 +215,13 @@ Vlasnik u Mobi (Podaci → Rezervacije termina) podesi kalendar: radne dane i vr
 - Vlasnik otkazuje iz Mobe (potpisan zahtev sa otiskom koda); termin se oslobađa.
 - Radi i kad je vlasnikov računar ugašen: rezervacije čekaju šifrovane u sandučetu. Ograničenje po adresi kao kod formi. Prošli termini se brišu sa kapije dan posle. Kalendar i zauzeti termini ostaju i kad se sajt privremeno ukloni.
 
+Dodato u 0.10.24:
+
+- **Kako da dodam zakazivanje na sajt**: u kartici je uputstvo u 4 koraka i dugme „Napravi stranicu zakazi.html“, koje u folderu sajta napravi gotovu stranicu sa blokom (nikad ne prepisuje postojeću `zakazi.html`). Posle se doda link u meni i objavi.
+- **Pauza**: dan može imati dva dela radnog vremena (npr. 9–12 i 13–17); termini u pauzi se ne nude i kapija ih odbija.
+- **Termin koji upiše vlasnik** (npr. zakazan telefonom): potpisan zahtev `booking-add`; kapija proveri početak termina i mesto i zauzme ga, a ime i telefon ostaju samo u Mobi. Označen je u spisku i otkazuje se kao i ostali.
+- **Potvrda mejlom posetiocu** (uključuje se po kalendaru): kad posetilac ostavi mejl, Moba mu preko vlasnikovog mejl naloga pošalje termin, kod i link `…?moba-kod=KOD` za proveru i otkazivanje; „odgovori“ ide vlasniku. Kod putuje do vlasnika samo unutar šifrovane poruke, šalje se jednom (ne i kad kapija ponovi isporuku) i ne čuva se u porukama ni u spisku rezervacija. Kapija ne šalje mejlove.
+
 ## Sopstveni domen
 
 Vlasnik u Mobi (kartica „Sopstveni domen“) upiše npr. `www.mojafirma.rs`. Moba pokaže tačne zapise za DNS kod registra domena:
@@ -254,7 +261,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 61 korak: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 62 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 
