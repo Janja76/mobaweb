@@ -376,6 +376,14 @@ func startTray(panelURL, tip string, onQuit func()) (notify func(title, msg stri
 	return t.Notify, true
 }
 
+// refreshAutostart: when starting with Windows is on, point it at this program
+// (a new version may have been started from another folder).
+func refreshAutostart() {
+	if autostartEnabled() {
+		setAutostart(true)
+	}
+}
+
 func trayCleanup() {
 	if theTray != nil {
 		theTray.remove()

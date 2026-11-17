@@ -35,18 +35,19 @@ import (
 // at the end (-keep leaves it for inspection).
 
 type selfTest struct {
-	root     string
-	gwURL    string
-	domain   string
-	g        *Gateway
-	owner    *Node
-	neigh    *Node
-	pass     int
-	fail     int
-	verbose  bool
-	admin    *http.Client
-	stopped  bool
-	firstVer int64
+	root      string
+	panelAddr string
+	gwURL     string
+	domain    string
+	g         *Gateway
+	owner     *Node
+	neigh     *Node
+	pass      int
+	fail      int
+	verbose   bool
+	admin     *http.Client
+	stopped   bool
+	firstVer  int64
 }
 
 func cliSelfTest(args []string) {
@@ -119,6 +120,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("sopstveni domen: povezan, druga varijanta preusmerava, Caddy dobija dozvolu", t.domainOK)
 	t.step("sopstveni domen: kapija prati sertifikat i DNS, Moba javi problem jednom i kad prođe", t.domainHealth)
 	t.step("sitemap.xml i robots.txt: kapija ih pravi za sajt koji ih nema, sa adresama na domenu", t.autoSitemap)
+	t.step("drugi domeni za isti sajt: TXT, preusmerenje na glavni domen, uklanjanje", t.domainExtra)
 	t.step("sopstveni domen: tuđi sajt ga ne može preuzeti, izmenjen zahtev se odbija", t.domainForeign)
 	t.step("sopstveni domen: adresa na kapiji preusmerava na domen", t.domainRedirect)
 	t.step("sopstveni domen: bez TXT zapisa 3 dana se isključuje", t.domainLost)
@@ -129,6 +131,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
 	t.step("panel: kartice, vodič za prvu objavu i pomoć za svaku karticu", t.panelTabs)
+	t.step("nova verzija Mobe zatvara staru koja radi; ista ili starija samo otvara panel", t.replaceOld)
 	t.step("upravljanje: pogrešan ključ se odbija", t.adminWrongKey)
 	t.step("upravljanje: prijava ključem i pregled", t.adminLogin)
 	t.step("upravljanje: zahtev bez zaštitnog zaglavlja se odbija", t.adminCSRF)
@@ -1421,7 +1424,7 @@ func (t *selfTest) fakeDNS() {
 		if v, ok := stIPs.Load(host); ok {
 			return v.([]string), nil
 		}
-		if strings.HasSuffix(host, "mojafirma.test") || strings.HasPrefix(host, domainsTarget+".") {
+		if strings.HasSuffix(host, "mojafirma.test") || strings.HasSuffix(host, "stara-firma.test") || strings.HasPrefix(host, domainsTarget+".") {
 			return []string{"127.0.0.1"}, nil
 		}
 		return nil, errors.New("no such host")
@@ -1441,7 +1444,7 @@ func (t *selfTest) fakeDNS() {
 	}
 	// "the domain points here": both variants of mojafirma.test reach this gateway
 	t.g.httpCheck = func(host, p string) (string, error) {
-		if !strings.HasSuffix(host, "mojafirma.test") || stUnreach.Load() {
+		if !(strings.HasSuffix(host, "mojafirma.test") || strings.HasSuffix(host, "stara-firma.test")) || stUnreach.Load() {
 			return "", errors.New("no such host")
 		}
 		req, _ := http.NewRequest("GET", t.gwURL+p, nil)
@@ -1974,6 +1977,7 @@ func (t *selfTest) panelTabs() error {
 	addr := l.Addr().String()
 	l.Close()
 	go t.owner.servePanel(addr)
+	t.panelAddr = addr
 	base := "http://" + addr
 	var page string
 	if err := until(5*time.Second, "panel se otvara", func() bool {
@@ -2246,4 +2250,113 @@ func (t *selfTest) autoSitemap() error {
 	}
 	a, err = t.hostGet("www.mojafirma.test", "/sitemap.xml")
 	return expect(a, err, 200, "MOJ-SITEMAP")
+}
+
+func (t *selfTest) replaceOld() error {
+	if t.panelAddr == "" {
+		return errors.New("panel nije pokrenut u ranijem koraku")
+	}
+	panelURL := "http://" + t.panelAddr + "/"
+	tokFile := filepath.Join(t.root, "panel.token")
+	origPath, origQuit, origVer := panelTokenPath, quitApp, myVersion
+	quits := 0
+	panelTokenPath = func() string { return tokFile }
+	quitApp = func() { quits++ }
+	defer func() { panelTokenPath, quitApp, myVersion = origPath, origQuit, origVer }()
+	savePanelToken()
+	if askOlderToQuit(panelURL) {
+		return errors.New("ista verzija je zatvorila Mobu koja radi")
+	}
+	myVersion = "99.0.0" // this Moba is newer than the running one
+	os.WriteFile(tokFile, []byte("pogresan-kljuc"), 0o600)
+	if askOlderToQuit(panelURL) {
+		return errors.New("Moba se zatvorila na zahtev sa pogrešnim ključem")
+	}
+	savePanelToken()
+	if !askOlderToQuit(panelURL) {
+		return errors.New("starija Moba nije pristala da se zatvori")
+	}
+	if err := until(3*time.Second, "starija Moba se zatvara", func() bool { return quits == 1 }); err != nil {
+		return err
+	}
+	if !strings.Contains(t.owner.logText(), "ova ("+origVer+") se zatvara") {
+		return errors.New("u dnevniku nema zašto se Moba zatvorila")
+	}
+	return nil
+}
+
+func (t *selfTest) domainExtra() error {
+	const x = "www.stara-firma.test"
+	extra := func(d string, remove bool) (*DomainInfo, error) {
+		return t.owner.domainCall(signDomainExtra(t.owner.id, d, remove))
+	}
+	find := func(di *DomainInfo, d string) *ExtraInfo {
+		for i := range di.Extra {
+			if di.Extra[i].Domain == d {
+				return &di.Extra[i]
+			}
+		}
+		return nil
+	}
+	ok := func(host string) int {
+		r, err := stClient.Get(t.gwURL + "/_moba/api/domain-ok?domain=" + host)
+		if err != nil {
+			return 0
+		}
+		r.Body.Close()
+		return r.StatusCode
+	}
+	// without its TXT record it waits, with a precise reason
+	di, err := extra(x, false)
+	if err != nil {
+		return err
+	}
+	if e := find(di, x); e == nil || e.State != "pending" || !strings.Contains(e.Err, "TXT") || e.TXTHost != "_moba.www" {
+		return fmt.Errorf("dodatni domen bez TXT zapisa: %+v", e)
+	}
+	if a, _ := t.hostGet(x, "/"); a.code != 404 {
+		return errors.New("dodatni domen bez TXT zapisa već vodi na sajt")
+	}
+	stTXT.Store("_moba."+x, "moba="+t.site())
+	defer stTXT.Delete("_moba." + x)
+	if di, err = extra(x, false); err != nil {
+		return err
+	}
+	if e := find(di, x); e == nil || e.State != "ok" || e.Alt != "stara-firma.test" {
+		return fmt.Errorf("dodatni domen sa TXT zapisom nije povezan: %+v", e)
+	}
+	for _, h := range []string{x, "stara-firma.test"} {
+		a, _ := t.hostGet(h, "/onama.html?x=1")
+		if a.code != 301 || a.hdr.Get("Location") != "https://www.mojafirma.test/onama.html?x=1" {
+			return fmt.Errorf("%s ne preusmerava na glavni domen: %d %s", h, a.code, a.hdr.Get("Location"))
+		}
+		if ok(h) != 200 {
+			return fmt.Errorf("Caddy ne dobija dozvolu za sertifikat za %s", h)
+		}
+	}
+	// the main domain is not an extra; a forged request and another site are refused
+	if _, err := extra("www.mojafirma.test", false); err == nil {
+		return errors.New("glavni domen je dodat kao dodatni")
+	}
+	r := signDomainExtra(t.owner.id, "www.nesto.test", false)
+	r.Extra = "www.drugo-nesto.test"
+	if _, err := t.owner.domainCall(r); err == nil {
+		return errors.New("izmenjen zahtev za dodatni domen je prihvaćen")
+	}
+	if t.neigh != nil {
+		if _, err := t.neigh.domainCall(signDomainExtra(t.neigh.id, x, false)); err == nil {
+			return errors.New("drugi sajt je preuzeo tuđi dodatni domen")
+		}
+	}
+	// removed: it leads nowhere again
+	if di, err = extra(x, true); err != nil {
+		return err
+	}
+	if find(di, x) != nil {
+		return errors.New("uklonjen dodatni domen je ostao na spisku")
+	}
+	if a, _ := t.hostGet(x, "/"); a.code != 404 || ok(x) != 404 {
+		return errors.New("uklonjen dodatni domen i dalje vodi na sajt")
+	}
+	return nil
 }
