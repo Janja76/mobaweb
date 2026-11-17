@@ -148,15 +148,25 @@ func (g *Gateway) handleBizAdmin(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "napomena je predugačka (najviše 200 znakova)", http.StatusBadRequest)
 			return
 		}
+		prev := *o
 		o.Status, o.Note, o.Updated = req.Status, strings.TrimSpace(req.Note), time.Now().Unix()
-		b.saveLocked(site)
+		if err := b.saveLocked(site); err != nil {
+			*o = prev
+			http.Error(w, diskFailSR, http.StatusServiceUnavailable)
+			return
+		}
 	case req.Rules != nil:
 		if err := req.Rules.validate(); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		pt, pd := s.Track, s.PerDay
 		s.Track, s.PerDay = req.Rules.Track, req.Rules.PerDay
-		b.saveLocked(site)
+		if err := b.saveLocked(site); err != nil {
+			s.Track, s.PerDay = pt, pd
+			http.Error(w, diskFailSR, http.StatusServiceUnavailable)
+			return
+		}
 		log.Printf("sajt %s: pravila za poruke su podešena (praćenje: %v, dnevno: %d)", site, s.Track, s.PerDay)
 	}
 	writeJSON(w, map[string]any{"ok": true, "track": s.Track, "per_day": s.PerDay})
@@ -174,8 +184,9 @@ func (b *Bookings) tracked(site, form string) bool {
 	return false
 }
 
-// newOrder: a code for the visitor; only its hash is kept.
-func (b *Bookings) newOrder(site, form string) (code, hash string) {
+// newOrder: a code for the visitor; only its hash is kept. An error means the
+// order could not be saved (the visitor must not get a code that will vanish).
+func (b *Bookings) newOrder(site, form string) (code, hash string, err error) {
 	code = newBookingCode()
 	hash = codeHash(code)
 	now := time.Now().Unix()
@@ -183,15 +194,18 @@ func (b *Bookings) newOrder(site, form string) (code, hash string) {
 	defer b.mu.Unlock()
 	s := b.siteLocked(site)
 	s.Orders[hash] = &orderStatus{Form: form, Status: "primljeno", Created: now, Updated: now}
-	b.saveLocked(site)
-	return code, hash
+	if err := b.saveLocked(site); err != nil {
+		delete(s.Orders, hash)
+		return "", "", err
+	}
+	return code, hash, nil
 }
 
 func (b *Bookings) dropOrder(site, hash string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	delete(b.siteLocked(site).Orders, hash)
-	b.saveLocked(site)
+	b.saveLocked(site) // best effort: the error is logged
 }
 
 // allowDaily: the owner's daily limit of messages from one address.

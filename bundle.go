@@ -415,7 +415,8 @@ func parseLocalTime(s string) (time.Time, bool) {
 	}
 	for _, l := range []string{"2006-01-02", "02.01.2006.", "02.01.2006"} {
 		if t, err := time.ParseInLocation(l, s, time.Local); err == nil {
-			return t.Add(24*time.Hour - time.Second), true
+			// the end of that day by the calendar (a day has 23 or 25 hours when the clock changes)
+			return t.AddDate(0, 0, 1).Add(-time.Second), true
 		}
 	}
 	return time.Time{}, false

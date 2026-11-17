@@ -472,6 +472,10 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		case "/security":
 			g.adminSecurity(w, r)
 		case "/logout-all":
+			if r.Method != http.MethodPost { // changes state: POST only (with the origin check above)
+				http.Error(w, "POST", http.StatusMethodNotAllowed)
+				return
+			}
 			g.sec.endAll()
 			g.setAdminCookie(w, "", -1)
 			g.sec.audit(g.clientIP(r), "odjava svih sesija", "")
