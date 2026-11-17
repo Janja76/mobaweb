@@ -191,6 +191,17 @@ done
 if systemctl is-active --quiet moba-nadzor.timer 2>/dev/null; then ok "dnevni nadzor (moba-nadzor) uključen"; else upoz "dnevni nadzor nije uključen (sudo bash instaliraj.sh nadogradnja)"; fi
 if $BIN gateway-notify -check -data "$DATA" >/dev/null 2>&1; then ok "nadzor i kapija javljaju mejlom (Upravljanje kapijom → Obaveštenja mejlom)"
 else upoz "nadzor nema kome da javi: u Upravljanju kapijom uključi Obaveštenja mejlom"; fi
+if [[ -s /etc/moba/caddy.verzije && -x /usr/local/bin/caddy ]]; then
+  BI=$(/usr/local/bin/caddy build-info 2>/dev/null); CPIN=1
+  while read -r m v h; do [[ -z $m ]] && continue
+    awk -v m="$m" -v v="$v" -v h="$h" -F'\t' '$1=="dep" && $2==m && $3==v && $4==h {f=1} END {exit !f}' <<<"$BI" || CPIN=0
+  done < /etc/moba/caddy.verzije
+  grep -q '^=>' <<<"$BI" && CPIN=0
+  (( CPIN )) && ok "Caddy je proverena verzija ($(awk 'NR==1{print $2}' /etc/moba/caddy.verzije), Cloudflare modul $(awk 'NR==2{print $2}' /etc/moba/caddy.verzije))" \
+    || upoz "Caddy nije proverena verzija ($(/usr/local/bin/caddy version 2>/dev/null | cut -d' ' -f1)); zameni ga:  sudo bash instaliraj.sh caddy-program"
+fi
+if [[ -f /etc/moba/paket.pub && -x /usr/local/bin/moba-paket ]]; then ok "nadogradnje primaju samo potpisane pakete (ključ $(/usr/local/bin/moba-paket otisak))"
+else upoz "server još nema ključ za potpis paketa (postaviće ga sledeća nadogradnja)"; fi
 R=$(systemctl show moba-gateway -p NRestarts --value 2>/dev/null || echo 0)
 [[ "${R:-0}" -gt 3 ]] && upoz "kapija se restartovala $R puta od pokretanja servisa" || ok "kapija stabilna (restartovanja: ${R:-0})"
 if [[ -f /etc/moba/Caddyfile ]]; then
@@ -274,7 +285,7 @@ if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   ok "firewall (ufw) uključen"
   EXTRA=$(ufw status | awk 'NR>4 && $2 ~ /ALLOW/ {print $1}' | grep -vE '^(22|80|443)(/tcp|/udp)?$|^(OpenSSH|WWW Full|Nginx Full)$' | sort -u | tr '\n' ' ')
   [[ -n "$EXTRA" ]] && upoz "otvoreni i drugi portovi: $EXTRA" || ok "otvoreni samo 22, 80 i 443"
-else los "firewall (ufw) nije uključen"; fi
+else los "firewall (ufw) nije uključen (sudo bash instaliraj.sh firewall)"; fi
 SSHD=$(sshd -T 2>/dev/null)
 grep -qi '^passwordauthentication no' <<<"$SSHD" && ok "SSH: prijava lozinkom isključena" || upoz "SSH: prijava lozinkom je dozvoljena"
 grep -qiE '^permitrootlogin (no|prohibit-password|without-password)' <<<"$SSHD" && ok "SSH: root bez lozinke" || upoz "SSH: root može lozinkom"
