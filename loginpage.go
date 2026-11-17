@@ -29,6 +29,18 @@ button{width:100%;background:#1f6fe5;color:#fff;border:0;border-radius:8px;paddi
 </form></div></div>
 <script>
 const EN='__LANG__'==='en',$=id=>document.getElementById(id),T=(s,e)=>EN?e:s;
+// one panel tab: a newly opened tab (e.g. a click on the tray icon) asks the older ones to close
+(function(){if(!window.BroadcastChannel)return;const ch=new BroadcastChannel('moba-panel'),me=Math.random().toString(36).slice(2);
+ const T2=(a,b)=>(EN?b:a);
+ function elsewhere(){if(document.getElementById('mobaElse'))return;const o=document.createElement('div');o.id='mobaElse';
+  o.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(16,27,59,.72);display:grid;place-items:center;padding:20px;font:16px/1.5 system-ui,sans-serif';
+  const b=document.createElement('div');b.style.cssText='background:#fff;color:#141d38;border-radius:14px;padding:22px 24px;max-width:420px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)';
+  const p=document.createElement('p');p.style.margin='0 0 16px';p.textContent=T2('Moba je otvorena u drugoj kartici pregledača. Ovu karticu možeš da zatvoriš.','Moba is open in another browser tab. You can close this tab.');
+  const u=document.createElement('button');u.textContent=T2('Koristi ovu karticu','Use this tab');u.style.cssText='background:#1f6fe5;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer';
+  u.onclick=()=>{ch.postMessage({t:'novi',id:me});o.remove();location.reload()};b.append(p,u);o.appendChild(b);document.body.appendChild(o)}
+ ch.onmessage=e=>{const m=e.data||{};if(m.t==='novi'&&m.id!==me){window.close();setTimeout(elsewhere,400)}};
+ ch.postMessage({t:'novi',id:me})})();
+
 if(EN){document.documentElement.lang='en';$('sub').textContent='Log in to the panel';$('lPw').textContent='Password';$('lCode').textContent='Code from the authenticator app';$('lRec').textContent='Recovery code';$('recHint').textContent='The recovery code opens the panel and removes the password. Then set a new one (This computer → Panel login).';$('lRem').textContent='Remember me on this computer for 30 days';$('go').textContent='Log in';$('forgot').textContent='Forgot the password?';document.title='Moba: log in'}
 let rec=false;
 $('forgot').onclick=()=>{rec=!rec;$('recBox').hidden=!rec;$('pwBox').hidden=rec;$('codeBox').hidden=true;$('pw').required=!rec;$('forgot').textContent=rec?T('Nazad na lozinku','Back to the password'):T('Zaboravio si lozinku?','Forgot the password?');(rec?$('rec'):$('pw')).focus()};
