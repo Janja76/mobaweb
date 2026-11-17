@@ -654,9 +654,11 @@ proba_oporavka() {
     read -r -s -p "Lozinka rezervnih kopije (ne prikazuje se dok kucaš): " pw; echo
     (umask 077; printf '%s\n' "$pw" > "$T/p"); unset pw
   fi
+  # program u privremeni folder: korisnik nobody ne mora da može u folder paketa (npr. /home/ime je zatvoren na Debianu 13)
+  install -m 0755 "$HERE/bin/moba" "$T/moba"
   chown nobody "$T" "$k" "$T/p"
   local rc=0
-  (cd "$T" && TMPDIR="$T" runuser -u nobody -- "$HERE/bin/moba" gateway-check-backup -in "$k" -password-file "$T/p") || rc=$?
+  (cd "$T" && TMPDIR="$T" runuser -u nobody -- "$T/moba" gateway-check-backup -in "$k" -password-file "$T/p") || rc=$?
   rm -rf "$T"
   echo
   if (( rc == 0 )); then echo "Proba je uspela: iz ove kopije i lozinke kapija može da se vrati."
