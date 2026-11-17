@@ -12,7 +12,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Ujutru 16. 11. proveriti da je noćna kopija sama otišla u R2: novi fajl u `dnevno/` i „Kopija u oblaku" bez greške u upravljanju (Bezbednost → Server). **[MJ]**
 
-- [ ] **Prijava na server samo SSH ključem** **[MJ]**: na serveru, prijavljen ključem: `sudo bash instaliraj.sh samo-kljuc` → potvrdi da su ispisani ključevi tvoji → **ne zatvaraj prozor**, u novom terminalu proveri da prijava radi → `sudo moba-provera --brzo`. Ako ne radi: `sudo bash instaliraj.sh lozinka-ponovo`. Pre toga proveri da znaš root lozinku za konzolu (VNC) u Contabo panelu (rezervni ulaz). Uputstvo: UPUTSTVO.md, „SSH prijava samo ključem“.
+- [x] **Prijava na server samo SSH ključem** (urađeno 17. 11.: `instaliraj.sh samo-kljuc`, nova prijava ključem proverena). Rezervni ulaz: konzola (VNC) u Contabo panelu sa root lozinkom. Vraćanje: `sudo bash instaliraj.sh lozinka-ponovo`.
 
 ## 2. Pravno i poslovno [MJ]
 
