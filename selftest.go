@@ -12,6 +12,7 @@ import (
 	"image"
 	"image/jpeg"
 	"io"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -131,6 +132,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("rezervacije: pauza, termin koji upiše vlasnik, potvrda mejlom, stranica zakazi.html", t.bookingsMore)
 	t.step("poslovno: porudžbina sa kodom i statusom, neželjene poruke, dnevno ograničenje, podsetnik", t.business)
 	t.step("uređivač formi: polja, provera, HTML bez ubacivanja koda, stranica i slanje", t.formEditor)
+	t.step("trajni upis: kad disk ne radi, rezervacija i porudžbina se ne potvrđuju i ništa se ne menja", t.durableWrites)
 	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
@@ -824,6 +826,20 @@ func (t *selfTest) adminCSRF() error {
 		t.adminPost(t.admin, "/account", map[string]any{"site": t.site(), "action": "unblock"}, true)
 		return errors.New("izmena bez zaglavlja X-Moba-Admin je prihvaćena")
 	}
+	// a change of state never through GET (e.g. a link or an image on another page)
+	r, err := t.admin.Get(t.gwURL + "/_moba/admin/logout-all")
+	if err != nil {
+		return err
+	}
+	r.Body.Close()
+	if r.StatusCode == 200 {
+		return errors.New("odjava svih sesija radi i preko GET zahteva")
+	}
+	if r, err := t.admin.Get(t.gwURL + "/_moba/admin/state"); err != nil || r.StatusCode != 200 {
+		return errors.New("GET na odjavu svih je ipak odjavio upravljanje")
+	} else {
+		r.Body.Close()
+	}
 	return nil
 }
 
@@ -916,6 +932,18 @@ func (t *selfTest) gatewayBackup() error {
 	plain, err := archiveDataDir(filepath.Join(t.root, "kapija"), true)
 	if err != nil {
 		return err
+	}
+	// a file that cannot be read makes the backup fail (no backup with silent holes)
+	archiveReadFile = func(p string) ([]byte, error) {
+		if strings.HasSuffix(p, ".json") {
+			return nil, fs.ErrPermission
+		}
+		return os.ReadFile(p)
+	}
+	_, err = archiveDataDir(filepath.Join(t.root, "kapija"), true)
+	archiveReadFile = os.ReadFile
+	if err == nil || !strings.Contains(err.Error(), "nije potpuna") {
+		return fmt.Errorf("kopija sa nečitljivim fajlom nije prijavila grešku: %v", err)
 	}
 	for _, secret := range []string{"admin.key", "admin-2fa.json", "notify.json"} {
 		if tarHas(plain, secret) {
@@ -3333,6 +3361,112 @@ func (t *selfTest) panelLogin() error {
 	if r := call(browser(), "GET", "/api/status", "", ""); r.code != 200 {
 		return errors.New("posle oporavka panel nije otvoren")
 	}
+	return nil
+}
+
+func (t *selfTest) durableWrites() error {
+	t.g.formLimit = newRateLimiter(50, 10*time.Minute)
+	cal := BookingCal{Name: "disk", TZ: "Europe/Belgrade", SlotMin: 60, Capacity: 1, DaysAhead: 3}
+	for d := range cal.Hours {
+		cal.Hours[d] = [][2]int{{0, 24 * 60}}
+	}
+	if err := t.owner.SetBookingCal(cal); err != nil {
+		return err
+	}
+	if err := t.owner.SetBiz(BizSettings{Track: []string{"narudzba"}}); err != nil {
+		return err
+	}
+	defer t.owner.SetBiz(BizSettings{})
+	broken := errors.New("disk je pun (proba)")
+	diskOff := func() { bookingDiskFail = func() error { return broken } }
+	diskOn := func() { bookingDiskFail = nil }
+	defer diskOn()
+	a, err := t.page(t.site(), "/_book/disk?dana=3")
+	if err := expect(a, err, 200, `"ok":true`); err != nil {
+		return err
+	}
+	var l struct {
+		Days []struct {
+			Slots []struct {
+				T int64 `json:"t"`
+			} `json:"slots"`
+		} `json:"days"`
+	}
+	json.Unmarshal([]byte(a.body), &l)
+	var slots []int64
+	for _, d := range l.Days {
+		for _, x := range d.Slots {
+			slots = append(slots, x.T)
+		}
+	}
+	if len(slots) < 3 {
+		return errors.New("premalo termina za proveru")
+	}
+	book := func(t0 int64, name string) (answer, error) {
+		b, _ := json.Marshal(map[string]any{"t": t0, "ime": name, "telefon": "1"})
+		return t.visit("POST", t.site(), "/_book/disk", bytes.NewReader(b), map[string]string{"Content-Type": "application/json"})
+	}
+	taken := func(t0 int64) int {
+		t.g.bookings.mu.Lock()
+		defer t.g.bookings.mu.Unlock()
+		return len(t.g.bookings.siteLocked(t.site()).Taken["disk"][t0])
+	}
+	// a visitor's booking
+	diskOff()
+	if a, _ := book(slots[0], "Bez diska"); a.code != 503 || strings.Contains(a.body, `"code"`) {
+		return fmt.Errorf("rezervacija je potvrđena iako nije sačuvana: %d", a.code)
+	}
+	if taken(slots[0]) != 0 {
+		return errors.New("nesačuvana rezervacija je ostala zauzeta u memoriji")
+	}
+	diskOn()
+	a, _ = book(slots[0], "Sa diskom")
+	if a.code != 201 {
+		return fmt.Errorf("posle popravke diska rezervacija ne radi: %d", a.code)
+	}
+	var res struct {
+		Code string `json:"code"`
+	}
+	json.Unmarshal([]byte(a.body), &res)
+	if raw, _ := os.ReadFile(filepath.Join(t.g.dataDir, "bookings", t.site()+".json")); !strings.Contains(string(raw), codeHash(res.Code)) {
+		return errors.New("potvrđena rezervacija nije na disku")
+	}
+	// a visitor's cancellation
+	diskOff()
+	b, _ := json.Marshal(map[string]string{"k": res.Code})
+	if a, _ := t.visit("POST", t.site(), "/_book/disk/otkazi", bytes.NewReader(b), map[string]string{"Content-Type": "application/json"}); a.code != 503 {
+		return fmt.Errorf("otkazivanje je potvrđeno iako nije sačuvano: %d", a.code)
+	}
+	if taken(slots[0]) != 1 {
+		return errors.New("nesačuvano otkazivanje je oslobodilo termin")
+	}
+	// the owner: a booking by hand, a calendar change
+	if _, err := t.owner.AddBooking("disk", slots[1], "Telefonom", "1", "", ""); err == nil || taken(slots[1]) != 0 {
+		return errors.New("ručni termin je prihvaćen iako nije sačuvan")
+	}
+	cal2 := cal
+	cal2.Capacity = 3
+	if err := t.owner.SetBookingCal(cal2); err == nil {
+		return errors.New("izmena kalendara je prihvaćena iako nije sačuvana")
+	}
+	t.g.bookings.mu.Lock()
+	capNow := t.g.bookings.siteLocked(t.site()).Cals["disk"].Capacity
+	t.g.bookings.mu.Unlock()
+	if capNow != 1 {
+		return errors.New("nesačuvana izmena kalendara je ostala u memoriji")
+	}
+	// an order with a code
+	t.g.bookings.mu.Lock()
+	before := len(t.g.bookings.siteLocked(t.site()).Orders)
+	t.g.bookings.mu.Unlock()
+	a, _ = t.visit("POST", t.site(), "/_forms/narudzba", formBody(url.Values{"ime": {"Kupac"}}), map[string]string{"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"})
+	t.g.bookings.mu.Lock()
+	after := len(t.g.bookings.siteLocked(t.site()).Orders)
+	t.g.bookings.mu.Unlock()
+	if a.code != 503 || strings.Contains(a.body, `"code"`) || after != before {
+		return fmt.Errorf("porudžbina je dobila kod iako nije sačuvana: %d", a.code)
+	}
+	diskOn()
 	return nil
 }
 

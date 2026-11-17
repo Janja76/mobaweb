@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -79,6 +80,9 @@ func (g *Gateway) gatewayArchive(full bool) ([]byte, error) {
 
 // archiveDataDir packs a gateway data folder (used by the admin page and by the
 // nightly backup on the server, `moba gateway-backup`).
+// archiveReadFile reads a file for the backup (the selftest can make it fail).
+var archiveReadFile = os.ReadFile
+
 func archiveDataDir(root string, full bool) ([]byte, error) {
 	var keep map[string]bool
 	if full {
@@ -89,7 +93,10 @@ func archiveDataDir(root string, full bool) ([]byte, error) {
 	tw := tar.NewWriter(gz)
 	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
 		if err != nil {
-			return nil
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil // removed while we walk: not part of the state any more
+			}
+			return fmt.Errorf("kopija nije potpuna, ne mogu da pročitam %s: %w", p, err) // never a backup with silent holes
 		}
 		rel, _ := filepath.Rel(root, p)
 		if rel == "." {
@@ -108,9 +115,12 @@ func archiveDataDir(root string, full bool) ([]byte, error) {
 		if rel == "admin.key" || rel == "admin-2fa.json" || rel == "backup-status.json" || rel == "notify.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
 			return nil
 		}
-		b, err := os.ReadFile(p)
+		b, err := archiveReadFile(p)
 		if err != nil {
-			return nil
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return fmt.Errorf("kopija nije potpuna, ne mogu da pročitam %s: %w", p, err)
 		}
 		info, _ := d.Info()
 		if err := tw.WriteHeader(&tar.Header{Name: filepath.ToSlash(rel), Mode: 0o600, Size: int64(len(b)), ModTime: info.ModTime()}); err != nil {

@@ -347,7 +347,11 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 	code := ""
 	if !collection && g.bookings.tracked(site, form) {
 		var h string
-		code, h = g.bookings.newOrder(site, form)
+		var err error
+		if code, h, err = g.bookings.newOrder(site, form); err != nil {
+			fail(http.StatusServiceUnavailable, "Porudžbina nije sačuvana", "Kapija trenutno ne može da sačuva porudžbinu. Ništa nije poslato; pokušaj ponovo za nekoliko minuta.", back)
+			return
+		}
 		sub.Order = &OrderRef{Code: h, Key: code}
 	}
 	plain, _ := json.Marshal(sub)

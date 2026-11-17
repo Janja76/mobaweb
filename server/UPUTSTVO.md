@@ -256,7 +256,7 @@ Ovo nije deo instalacije, ali uradi u prvih par dana:
    dpkg-reconfigure -plow unattended-upgrades
    ```
 3. **Zaštita od pogađanja lozinke:** `apt-get install -y fail2ban`
-4. Kasnije: prijava SSH ključem umesto lozinkom. Javi kad dođe na red, pa ćemo proći zajedno.
+4. Prijava SSH ključem umesto lozinkom: urađeno (vidi „SSH prijava samo ključem“ niže).
 
 ## Gde je šta na serveru
 

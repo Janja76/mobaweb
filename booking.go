@@ -185,7 +185,7 @@ func (b *Bookings) siteLocked(site string) *siteBookings {
 	return s
 }
 
-func (b *Bookings) saveLocked(site string) {
+func (b *Bookings) saveLocked(site string) error {
 	s := b.sites[site]
 	// forget slots that ended more than a day ago
 	old := time.Now().Add(-24 * time.Hour).Unix()
@@ -210,11 +210,64 @@ func (b *Bookings) saveLocked(site string) {
 		}
 	}
 	raw, _ := json.Marshal(s)
-	p := filepath.Join(b.dir, site+".json")
-	if os.WriteFile(p+".tmp", raw, 0o600) == nil {
-		os.Rename(p+".tmp", p)
+	if err := writeDurable(filepath.Join(b.dir, site+".json"), raw); err != nil {
+		log.Printf("sajt %s: rezervacije NISU sačuvane na disk: %v", site, err)
+		return err
 	}
+	return nil
 }
+
+// bookingDiskFail lets the selftest simulate a full or broken disk.
+var bookingDiskFail func() error
+
+// writeDurable writes the file so that it survives a crash or power loss:
+// a temporary file, synced to the disk, renamed over the old one, and the
+// folder synced too. Any failure is reported (the old file stays).
+func writeDurable(p string, raw []byte) error {
+	if bookingDiskFail != nil {
+		if err := bookingDiskFail(); err != nil {
+			return err
+		}
+	}
+	f, err := os.OpenFile(p+".tmp", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(raw); err != nil {
+		f.Close()
+		os.Remove(p + ".tmp")
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		os.Remove(p + ".tmp")
+		return err
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(p + ".tmp")
+		return err
+	}
+	if err := os.Rename(p+".tmp", p); err != nil {
+		os.Remove(p + ".tmp")
+		return err
+	}
+	if d, err := os.Open(filepath.Dir(p)); err == nil {
+		d.Sync()
+		d.Close()
+	}
+	return nil
+}
+
+// takeLocked puts a booking back (undo of freeLocked when saving failed).
+func (b *Bookings) takeLocked(s *siteBookings, hash string, bc bookingCode) {
+	if s.Taken[bc.Cal] == nil {
+		s.Taken[bc.Cal] = map[int64][]string{}
+	}
+	s.Taken[bc.Cal][bc.Slot] = append(s.Taken[bc.Cal][bc.Slot], hash)
+	s.Codes[hash] = bc
+}
+
+const diskFailSR = "kapija trenutno ne može da sačuva izmenu; ništa nije promenjeno, pokušaj ponovo za nekoliko minuta"
 
 func (b *Bookings) removeSite(site string) {
 	b.mu.Lock()
@@ -324,7 +377,11 @@ func (g *Gateway) handleBookingAdmin(w http.ResponseWriter, r *http.Request) {
 		h := codeHash(code)
 		s.Taken[c.Name][req.Add] = append(s.Taken[c.Name][req.Add], h)
 		s.Codes[h] = bookingCode{Cal: c.Name, Slot: req.Add}
-		b.saveLocked(site)
+		if err := b.saveLocked(site); err != nil {
+			b.freeLocked(s, h)
+			http.Error(w, diskFailSR, http.StatusServiceUnavailable)
+			return
+		}
 		writeJSON(w, map[string]any{"code": code, "hash": h, "label": bookingLabel(t)})
 		return
 	case req.Cancel != "":
@@ -334,10 +391,21 @@ func (g *Gateway) handleBookingAdmin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		b.freeLocked(s, req.Cancel)
-		b.saveLocked(site)
+		if err := b.saveLocked(site); err != nil {
+			b.takeLocked(s, req.Cancel, bc)
+			http.Error(w, diskFailSR, http.StatusServiceUnavailable)
+			return
+		}
 	case req.Remove != "":
+		prev, had := s.Cals[req.Remove]
 		delete(s.Cals, req.Remove)
-		b.saveLocked(site)
+		if err := b.saveLocked(site); err != nil {
+			if had {
+				s.Cals[req.Remove] = prev
+			}
+			http.Error(w, diskFailSR, http.StatusServiceUnavailable)
+			return
+		}
 	case req.Cal != nil:
 		if err := req.Cal.validate(); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -348,8 +416,17 @@ func (g *Gateway) handleBookingAdmin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		sort.Strings(req.Cal.Closed)
+		prev, had := s.Cals[req.Cal.Name]
 		s.Cals[req.Cal.Name] = req.Cal
-		b.saveLocked(site)
+		if err := b.saveLocked(site); err != nil {
+			if had {
+				s.Cals[req.Cal.Name] = prev
+			} else {
+				delete(s.Cals, req.Cal.Name)
+			}
+			http.Error(w, diskFailSR, http.StatusServiceUnavailable)
+			return
+		}
 		log.Printf("sajt %s: kalendar za rezervacije „%s“ je podešen", site, req.Cal.Name)
 	}
 	names := []string{}
@@ -471,7 +548,12 @@ func (g *Gateway) handleBook(w http.ResponseWriter, r *http.Request, site, rest 
 		bc, ok := s.Codes[h]
 		if ok && bc.Cal == cal && time.Unix(bc.Slot, 0).After(now) {
 			b.freeLocked(s, h)
-			b.saveLocked(site)
+			if err := b.saveLocked(site); err != nil {
+				b.takeLocked(s, h, bc)
+				b.mu.Unlock()
+				fail(http.StatusServiceUnavailable, "otkazivanje nije sačuvano; pokušaj ponovo za nekoliko minuta", "the cancellation was not saved; try again in a few minutes")
+				return
+			}
 		}
 		b.mu.Unlock()
 		if !ok || bc.Cal != cal {
@@ -584,7 +666,13 @@ func (g *Gateway) book(w http.ResponseWriter, r *http.Request, site string, c *B
 	}
 	s.Taken[c.Name][req.T] = append(s.Taken[c.Name][req.T], h)
 	s.Codes[h] = bookingCode{Cal: c.Name, Slot: req.T}
-	b.saveLocked(site)
+	if err := b.saveLocked(site); err != nil {
+		// no confirmation for a booking that would be lost on a restart
+		b.freeLocked(s, h)
+		b.mu.Unlock()
+		fail(http.StatusServiceUnavailable, "rezervacija nije sačuvana; pokušaj ponovo za nekoliko minuta", "the booking was not saved; try again in a few minutes")
+		return
+	}
 	b.mu.Unlock()
 	label := bookingLabel(t)
 	fields := map[string][]string{"termin": {label}, "ime": {req.Ime}}
@@ -609,7 +697,7 @@ func (g *Gateway) book(w http.ResponseWriter, r *http.Request, site string, c *B
 		Booking: &BookingRef{Cal: c.Name, Slot: req.T, Label: label, Code: h, Key: code}}); err != nil {
 		b.mu.Lock()
 		b.freeLocked(b.siteLocked(site), h)
-		b.saveLocked(site)
+		b.saveLocked(site) // best effort: the error is logged
 		b.mu.Unlock()
 		fail(http.StatusServiceUnavailable, "rezervacija nije sačuvana; pokušaj kasnije", "the booking was not saved; try later")
 		return
