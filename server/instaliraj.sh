@@ -406,8 +406,9 @@ u_izradi() {
   korak "Sajt u izradi"
   postavi_uskoro
   K="$(pregled_kljuc)"
-  if ! grep -qF -- "$UZ_POCETAK" $CF; then
-    cp -p $CF $CF.pre-uizradi
+  cp -p $CF $CF.pre-uizradi
+  awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" '$0==p{s=1;next} $0==k{s=0;next} !s{print}' $CF.pre-uizradi > $CF.bez-uizradi
+  if true; then
     awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" 'BEGIN{d=0} !d && /^[[:space:]]+@kapija path / {
       print p
       print "\t@pregled_ulaz path /_pregled/{$MOBA_PREGLED}"
@@ -431,15 +432,21 @@ u_izradi() {
       print "\t\tfile_server"
       print "\t}"
       print "\theader X-Robots-Tag \"noindex, nofollow\""
-      print "\theader Cache-Control \"private, no-cache\""
+      print "\theader Cache-Control \"no-store\""
+      print "\theader Vary \"Cookie\""
       print k
       d=1 }
-      {print}' $CF.pre-uizradi > $CF
-    primeni_caddy $CF.pre-uizradi
-    grep -qF -- "$UZ_POCETAK" $CF || die "sajt u izradi nije uključen (vidi razlog iznad)"
-  else
-    systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy
-    echo "caddy:   već je uključeno (podešavanje ponovo učitano)"
+      {print}' $CF.bez-uizradi > $CF.novi
+    rm -f $CF.bez-uizradi
+    if cmp -s $CF.novi $CF.pre-uizradi; then
+      rm -f $CF.novi
+      systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy
+      echo "caddy:   već je uključeno (podešavanje ponovo učitano)"
+    else
+      mv $CF.novi $CF
+      primeni_caddy $CF.pre-uizradi
+      grep -qF -- "$UZ_POCETAK" $CF || die "sajt u izradi nije uključen (vidi razlog iznad)"
+    fi
   fi
   echo
   echo "Sajt https://$DOMAIN/ sada svi vide kao „Uskoro“."
