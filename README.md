@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.29
+# 🤝 Moba 0.10.30
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -234,7 +234,7 @@ Kartica „Poruke i mejl“ → „Pravila za poruke i porudžbine“:
 
 ## Novi izgled panela i prijava na panel (0.10.29)
 
-**Izgled:** tamna traka na vrhu (stanje, jezik, meni sa inicijalima sajta), bela traka sa znakom i karticama, kartice sa ikonicom u naslovu. Početna ima pozdrav, četiri pločice (posete danas, nove poruke, predstojeći termini, kopije kod komšija; klik vodi na karticu) i bočnu karticu sa imenom sajta, adresom, stanjem i prečicama. Meni sa inicijalima vodi na delove panela i zaključava panel; „Promeni nalog“ čeka nalog na mobaweb.rs.
+**Izgled:** tamna traka na vrhu (stanje, jezik, meni sa inicijalima sajta), bela traka sa znakom i karticama, kartice sa ikonicom u naslovu. Početna ima pozdrav, četiri pločice (posete danas, nove poruke, predstojeći termini, kopije kod komšija; klik vodi na karticu) i bočnu karticu sa imenom sajta, adresom, stanjem i prečicama; bočna kartica je visoka koliko pozdrav, pločice i kartica Kapija zajedno, a ostale kartice idu preko cele širine (od 0.10.30). Meni sa inicijalima vodi na delove panela i zaključava panel; „Promeni nalog“ čeka nalog na mobaweb.rs.
 
 **Prijava na panel** (dobrovoljna; Ovaj računar → „Prijava na panel“):
 

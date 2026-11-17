@@ -74,6 +74,12 @@ for h in "$DOMAIN" "provera-$(date +%s).$DOMAIN"; do
 done
 HD=$(curl -sI --max-time 10 "https://$DOMAIN/")
 grep -qi '^strict-transport-security:' <<<"$HD" && ok "HSTS uključen" || upoz "nema zaglavlja Strict-Transport-Security"
+if grep -q 'sajt u izradi (instaliraj.sh' /etc/moba/Caddyfile 2>/dev/null; then
+  if curl -s --max-time 10 "https://$DOMAIN/" | grep -q 'Sajt je u pripremi'; then ok "sajt je u izradi: drugi vide „Uskoro“, ti pravi sajt (link: sudo bash instaliraj.sh u-izradi)"
+  else los "sajt bi trebalo da je u izradi, ali https://$DOMAIN/ ne pokazuje „Uskoro“"; fi
+else
+  ok "sajt https://$DOMAIN/ je javan"
+fi
 c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://nepostoji-provera-$RANDOM.$DOMAIN/")
 [[ "$c" == 404 ]] && ok "nepostojeći poddomen daje 404" || los "nepostojeći poddomen vraća $c (treba 404)"
 AH=$(curl -sI --max-time 10 "https://$DOMAIN/_moba/admin")

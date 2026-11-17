@@ -7,6 +7,8 @@
 #   sudo ./instaliraj.sh nadogradnja   nova verzija: program kapije + sajt + broj verzije za korisnike
 #   sudo ./instaliraj.sh kopija-r2     šifrovana noćna kopija na Cloudflare R2 (pita za ključ)
 #   sudo ./instaliraj.sh caddy         samo dopune Caddy-ja (stranica 404, HSTS, sopstveni domeni), sa vraćanjem ako ne uspe
+#   sudo ./instaliraj.sh u-izradi      sajt DOMEN vidi samo ko otvori tajni link; ostali vide „Uskoro“ (kapija i sajtovi korisnika rade)
+#   sudo ./instaliraj.sh javno         sajt DOMEN ponovo vide svi
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -18,7 +20,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.29"
+VERSION="0.10.30"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -369,7 +371,99 @@ dodaj_hsts() {
   awk '{print} /^[[:space:]]+header -Server[[:space:]]*$/ {match($0,/^[[:space:]]+/); print substr($0,1,RLENGTH) "header Strict-Transport-Security \"max-age=31536000\""}' $CF.pre-hsts > $CF
   primeni_caddy $CF.pre-hsts
 }
+# Sajt u izradi: DOMEN pokazuje samo stranicu „Uskoro“, a pravi sajt vidi samo
+# pregledač koji je jednom otvorio tajni link (kolačić važi godinu dana). Kapija
+# (/_moba/…), sajtovi korisnika (ime.DOMEN, /s/…) i preuzimanje rade kao i pre.
+# Ključ je u /etc/moba/cloudflare.env (root, 600), kao MOBA_PREGLED; Caddy ga čita pri pokretanju.
+UZ_POCETAK="	# --- sajt u izradi (instaliraj.sh u-izradi / javno) ---"
+UZ_KRAJ="	# --- kraj: sajt u izradi ---"
+postavi_uskoro() {
+  install -d -m 0755 /var/www/mobaweb-uskoro
+  cat > /var/www/mobaweb-uskoro/index.html <<'HTML'
+<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Moba · uskoro</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101b3b;color:#fff;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;padding:24px}
+h1{font-size:44px;line-height:1;margin:18px 0 10px;letter-spacing:-.02em}p{margin:0 auto;max-width:440px;color:#b9c6e8}.en{margin-top:18px;font-size:15px;color:#8293bd}</style></head>
+<body><main><svg width="72" height="72" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#1a2a5e"/><path d="M16,16L16,5.8M16,16L25.7,12.85M16,16L22,24.25M16,16L10,24.25M16,16L6.3,12.85M16,5.8L25.7,12.85L22,24.25L10,24.25L6.3,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16" cy="5.8" r="2.7" fill="#9fc6ff"/><circle cx="25.7" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="22" cy="24.25" r="2.7" fill="#9fc6ff"/><circle cx="10" cy="24.25" r="2.7" fill="#9fc6ff"/><circle cx="6.3" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg>
+<h1>Moba</h1><p>Sajt je u pripremi. Uskoro.</p><p class="en">The site is being prepared. Coming soon.</p></main></body></html>
+HTML
+  chmod 644 /var/www/mobaweb-uskoro/index.html
+}
+pregled_kljuc() {
+  local ENVF=/etc/moba/cloudflare.env K
+  K="$(grep -s '^MOBA_PREGLED=' $ENVF | cut -d= -f2)"
+  if [[ ! "$K" =~ ^[0-9a-f]{32}$ ]]; then
+    K="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    sed -i '/^MOBA_PREGLED=/d' $ENVF
+    echo "MOBA_PREGLED=$K" >> $ENVF
+    chmod 600 $ENVF
+  fi
+  echo "$K"
+}
+u_izradi() {
+  local CF=/etc/moba/Caddyfile K
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || die "Caddy još nije postavljen. Pokreni:  bash instaliraj.sh"
+  grep -qE '^[[:space:]]+@kapija path ' $CF || die "u Caddyfile-u nema reda „@kapija path“; dodaj ručno (vidi UPUTSTVO.md)"
+  korak "Sajt u izradi"
+  postavi_uskoro
+  K="$(pregled_kljuc)"
+  if ! grep -qF -- "$UZ_POCETAK" $CF; then
+    cp -p $CF $CF.pre-uizradi
+    awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" 'BEGIN{d=0} !d && /^[[:space:]]+@kapija path / {
+      print p
+      print "\t@pregled_ulaz path /_pregled/{$MOBA_PREGLED}"
+      print "\thandle @pregled_ulaz {"
+      print "\t\theader Set-Cookie \"moba_pregled={$MOBA_PREGLED}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax\""
+      print "\t\theader Cache-Control \"no-store\""
+      print "\t\tredir * / 302"
+      print "\t}"
+      print "\t@pregled_izlaz path /_pregled/odjava"
+      print "\thandle @pregled_izlaz {"
+      print "\t\theader Set-Cookie \"moba_pregled=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax\""
+      print "\t\tredir * / 302"
+      print "\t}"
+      print "\t@u_izradi {"
+      print "\t\tnot path /_moba /_moba/* /s/* /preuzmi/* /_pregled/*"
+      print "\t\tnot header Cookie *moba_pregled={$MOBA_PREGLED}*"
+      print "\t}"
+      print "\thandle @u_izradi {"
+      print "\t\troot * /var/www/mobaweb-uskoro"
+      print "\t\trewrite * /index.html"
+      print "\t\tfile_server"
+      print "\t}"
+      print "\theader X-Robots-Tag \"noindex, nofollow\""
+      print "\theader Cache-Control \"private, no-cache\""
+      print k
+      d=1 }
+      {print}' $CF.pre-uizradi > $CF
+    primeni_caddy $CF.pre-uizradi
+    grep -qF -- "$UZ_POCETAK" $CF || die "sajt u izradi nije uključen (vidi razlog iznad)"
+  else
+    systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy
+    echo "caddy:   već je uključeno (podešavanje ponovo učitano)"
+  fi
+  echo
+  echo "Sajt https://$DOMAIN/ sada svi vide kao „Uskoro“."
+  echo "Pravi sajt vidiš kad u svakom svom pregledaču JEDNOM otvoriš ovaj link (ne šalji ga nikome):"
+  echo
+  echo "    https://$DOMAIN/_pregled/$K"
+  echo
+  echo "Pregledač zatim pamti pristup godinu dana. Odjava: https://$DOMAIN/_pregled/odjava"
+  echo "Kad sajt bude spreman za sve:  sudo bash instaliraj.sh javno"
+}
+javno() {
+  local CF=/etc/moba/Caddyfile
+  [[ -f $CF ]] || die "nema $CF"
+  if ! grep -qF -- "$UZ_POCETAK" $CF; then echo "Sajt je već javan."; return 0; fi
+  korak "Sajt ponovo javan"
+  cp -p $CF $CF.pre-javno
+  awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" '$0==p{s=1;next} $0==k{s=0;next} !s{print}' $CF.pre-javno > $CF
+  primeni_caddy $CF.pre-javno
+  grep -qF -- "$UZ_POCETAK" $CF && die "sajt nije vraćen na javni (vidi razlog iznad)"
+  echo "Sajt https://$DOMAIN/ ponovo vide svi."
+}
 if [[ "$MODE" == "sajt" ]]; then postavi_sajt; echo "Sajt je osvežen."; exit 0; fi
+if [[ "$MODE" == "u-izradi" ]]; then u_izradi; exit 0; fi
+if [[ "$MODE" == "javno" ]]; then javno; exit 0; fi
 if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; dodaj_domene; exit 0; fi
 if [[ "$MODE" == "kopija-r2" ]]; then
   [[ -x /usr/local/bin/moba && -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana"

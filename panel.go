@@ -571,7 +571,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:8px;b
 .htiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}@media(max-width:760px){.htiles{grid-template-columns:repeat(2,1fr)}}
 .htile{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--ink);text-align:left;font-weight:400}.htile:hover{background:#fff;border-color:#bcd0f2;box-shadow:0 2px 10px rgba(16,27,59,.06)}
 .htile .n{font:700 26px/1 var(--head);font-variant-numeric:tabular-nums}.htile .l{font-size:13.5px;color:var(--muted);margin-top:4px}.htile .ico{width:42px;height:42px;border-radius:10px}
-.home{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:start}@media(max-width:860px){.home{grid-template-columns:1fr}.home .side{order:2}}
+.home{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px 20px;margin-bottom:16px}.home>.side{grid-column:1;grid-row:1/span 3;display:flex;flex-direction:column}.home>.side>.card{flex:1;margin:0;display:flex;flex-direction:column}
+.home>.hero,.home>.htiles,.home>.card{grid-column:2;margin:0}.side .lk{margin-top:auto}
+@media(max-width:860px){.home{grid-template-columns:minmax(0,1fr)}.home>.side{grid-row:auto;order:9}.home>.hero,.home>.htiles,.home>.card{grid-column:1}}
 .side .card{padding:0;overflow:hidden}.side .who{display:flex;gap:12px;align-items:center;padding:16px 18px}.side .who b{display:block;font-size:16px}.side .who span{font-size:13px;color:var(--muted);word-break:break-all}.side .who .av{color:#fff;font-size:14px;word-break:normal}
 .side .addr{padding:0 18px 14px;font-size:14px;word-break:break-all}.side .st{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:0 18px 14px;color:var(--muted)}
 .side .lk{border-top:1px solid var(--line);padding:6px 0}.side .lk button{display:flex;gap:10px;align-items:center;width:100%;background:none;color:var(--ink);font-weight:500;padding:9px 18px;border-radius:0;font-size:14.5px;text-align:left}.side .lk button:hover{background:#f5f8fd;color:var(--fire)}.side .lk svg{width:17px;height:17px;color:var(--muted)}
@@ -1041,12 +1043,13 @@ new MutationObserver(()=>decorate()).observe(document.querySelector('main'),{chi
 function initials(n){n=(n||'').replace(/[^\p{L}\p{N} -]/gu,' ').trim();if(!n)return 'M';const p=n.split(/[ -]+/).filter(Boolean);return ((p[0]||'')[0]+(p.length>1?p[1][0]:(p[0][1]||''))).toUpperCase()}
 function hello(){const h=new Date().getHours();return h<11?T('Dobro jutro','Good morning'):h<18?T('Dobar dan','Good afternoon'):T('Dobro veče','Good evening')}
 let HOME=null,AUTH={enabled:false},HT={visits:'–',book:'–',copies:'–'};
-function buildHome(){const sec=$('t-home');if(HOME)return;const main=mk('div','home-main');while(sec.firstChild)main.appendChild(sec.firstChild);
- const side=mk('aside','side');const grid=mk('div','home');grid.append(side,main);sec.appendChild(grid);
+function buildHome(){const sec=$('t-home');if(HOME)return;
+ // the side card spans the welcome, the tiles and the first card (Kapija); the other cards use the full width
+ const first=sec.querySelector(':scope>.card');const side=mk('aside','side');const grid=mk('div','home');sec.prepend(grid);
  const hero=mk('div','hero');hero.append(mk('h2','',''),mk('p','',T('Tvoj sajt, poruke, rezervacije i statistika na jednom mestu.','Your site, messages, bookings and statistics in one place.')));
  const tiles=mk('div','htiles');const tile=(k,ic,lbl,tab)=>{const b=mk('button','htile');b.type='button';const i=mk('span','ico');i.innerHTML=icon(ic);const tx=mk('span','');tx.append(mk('div','n','–'),mk('div','l',lbl));b.append(i,tx);b.onclick=()=>showTab(tab);b.dataset.k=k;tiles.appendChild(b)};
  tile('visits','chart',T('Posete danas','Visits today'),'stats');tile('msgs','msg',T('Nove poruke','New messages'),'msgs');tile('book','cal',T('Predstojeći termini','Upcoming bookings'),'data');tile('copies','server',T('Kopije kod komšija','Copies at neighbours'),'stats');
- main.prepend(hero,tiles);
+ grid.append(side,hero,tiles);if(first)grid.appendChild(first);
  const c=mk('div','card');const who=mk('div','who');const av=mk('span','av lg','M');const wt=mk('div','');wt.append(mk('b','',''),mk('span','',''));who.append(av,wt);
  const addr=mk('div','addr');const st=mk('div','st');const lk=mk('div','lk');
  [['up',T('Objavi sajt','Publish the site'),()=>{showTab('home');const b=$('pub');if(b){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus()}}],['box',T('Rezervna kopija','Backup'),()=>goCard('pc','bkCard')],['lock',T('Prijava na panel','Panel login'),()=>goCard('pc','authBox')],['msg',T('Poruke','Messages'),()=>showTab('msgs')],['help',T('Pomoć','Help'),()=>showTab('help')]].forEach(([ic,l,f])=>{const b=mk('button','');b.type='button';b.innerHTML=icon(ic);b.appendChild(document.createTextNode(l));b.onclick=f;lk.appendChild(b)});

@@ -284,6 +284,26 @@ Proverava instalaciju (servisi, sertifikati, DNS, firewall, SSH, rezervne kopije
 
 Dobro je pokrenuti je posle svake nadogradnje.
 
+## Sajt u izradi (vidiš ga samo ti)
+
+Dok projekat nije spreman, glavni sajt https://mobaweb.rs/ može da bude skriven: svi ostali vide samo stranicu „Uskoro“ (sa oznakom da je pretraživači ne indeksiraju), a ti vidiš pravi sajt.
+
+```
+sudo bash instaliraj.sh u-izradi
+```
+
+Komanda ispiše tajni link oblika `https://mobaweb.rs/_pregled/…`. Otvori ga **jednom u svakom svom pregledaču** (računar, telefon): pregledač dobije kolačić i godinu dana vidi pravi sajt. Link ne šalji nikome i ne kopiraj ga u ćaskanje; ako ti zatreba ponovo, ista komanda ga ponovo ispiše. Odjava pregledača: `https://mobaweb.rs/_pregled/odjava`.
+
+Šta i dalje radi za sve, bez promene: kapija (`/_moba/…`, Moba se povezuje i objavljuje), sajtovi korisnika (`ime.mobaweb.rs`, `/s/…`, sopstveni domeni), preuzimanje nove Mobe iz panela i stranica za upravljanje kapijom.
+
+Kad sajt bude spreman za sve:
+
+```
+sudo bash instaliraj.sh javno
+```
+
+Ključ je u `/etc/moba/cloudflare.env` (`MOBA_PREGLED`, čita ga samo root i Caddy pri pokretanju). Nov ključ (npr. ako je link procureo): obriši taj red i ponovo pokreni `u-izradi`, pa otvori novi link (stari prestaje da važi). `sudo moba-provera` pokazuje da li je sajt u izradi.
+
 ## Sopstveni domeni korisnika
 
 Da bi korisnici mogli da povežu svoj domen (npr. www.mojafirma.rs), u Cloudflare-u za mobaweb.rs dodaj jedan zapis:
