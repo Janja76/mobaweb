@@ -12,8 +12,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Ujutru 16. 11. proveriti da je noćna kopija sama otišla u R2: novi fajl u `dnevno/` i „Kopija u oblaku" bez greške u upravljanju (Bezbednost → Server). **[MJ]**
 
-- [x] **Prijava na server samo SSH ključem** (urađeno 17. 11.: `instaliraj.sh samo-kljuc`, nova prijava ključem proverena). Rezervni ulaz: konzola (VNC) u Contabo panelu sa root lozinkom. Vraćanje: `sudo bash instaliraj.sh lozinka-ponovo`.
-
 ## 2. Pravno i poslovno [MJ]
 
 - [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt.
@@ -40,16 +38,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 4. Posle nadogradnje na 0.10.34 [MJ]
 
-- [x] Nadogradi kapiju na 0.10.33 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
-- [x] Posle nadogradnje: `sudo moba-provera` → u delu „Bezbednost servera“ pregledaj zapisano stanje (tvoji ključevi, korisnici root i debian, tvoje adrese). Ako vidiš nešto što nije tvoje, javi. Kasnije, posle promene koja je tvoja: `sudo moba-provera --prihvati`.
-- [x] Sakrij sajt dok je u razvoju: `sudo bash instaliraj.sh u-izradi` → otvori ispisani link jednom u svakom svom pregledaču (link nikome ne šalji) → proveri sa telefona bez linka (mobilni podaci) da se vidi „Uskoro“. Kad bude spreman: `sudo bash instaliraj.sh javno`.
-- [x] Pogledaj novi izgled panela (početna sa pločicama, meni sa inicijalima gore desno) i probaj prijavu: Ovaj računar → „Prijava na panel“ → postavi lozinku → **sačuvaj kod za oporavak** → po želji „Prijava u dva koraka“ (telefon) → meni → „Zaključaj panel“ → prijavi se ponovo.
-- [x] Pogledaj novi raspored kartica (Poruke · Forme · Rezervacije · Podaci; kopije kod komšija i mejl nalog su u „Ovaj računar“) i klikni nekoliko puta na ikonicu pored sata: treba da ostane jedna kartica pregledača.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
-- [x] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
-- [x] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
