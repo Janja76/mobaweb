@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.30**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.31**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -45,9 +45,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.30 [MJ]
+## 4. Posle nadogradnje na 0.10.31 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.30 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Nadogradi kapiju na 0.10.31 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
 - [ ] Sakrij sajt dok je u razvoju: `sudo bash instaliraj.sh u-izradi` → otvori ispisani link jednom u svakom svom pregledaču (link nikome ne šalji) → proveri sa telefona bez linka (mobilni podaci) da se vidi „Uskoro“. Kad bude spreman: `sudo bash instaliraj.sh javno`.
 - [ ] Pogledaj novi izgled panela (početna sa pločicama, meni sa inicijalima gore desno) i probaj prijavu: Ovaj računar → „Prijava na panel“ → postavi lozinku → **sačuvaj kod za oporavak** → po želji „Prijava u dva koraka“ (telefon) → meni → „Zaključaj panel“ → prijavi se ponovo.
 - [ ] Probaj uređivač formi: Poruke i mejl → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
@@ -97,6 +97,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.31** Nova verzija zatvara staru i kad panel stare ima lozinku (0.10.30 to nije mogla: ostajala je stara 0.10.29) · server: sajt u izradi se ne kešira u pregledaču (`no-store`, `Vary: Cookie`), a ponovno `u-izradi` osvežava podešavanje.
 - **0.10.30** Kartica Sajt: bočna kartica u visini pozdrava, pločica i kapije, ostale kartice preko cele širine · server: `instaliraj.sh u-izradi` / `javno` (sajt mobaweb.rs vidi samo vlasnik sa tajnim linkom, ostali „Uskoro“; kapija i sajtovi korisnika rade) i stavka u `moba-provera`.
 - **0.10.29** Novi izgled panela (tamna traka, meni sa inicijalima, početna sa pozdravom i pločicama, kartice sa ikonicama) i prijava na panel: lozinka, prijava u dva koraka (kod iz aplikacije), zaključavanje posle neaktivnosti, „zapamti me 30 dana“, kod za oporavak, zaštita od pogađanja · `moba selftest` 65 koraka.
 - **0.10.28** Vizuelni uređivač formi: polja, vrste, obavezno, redosled, polazni oblici, pregled uživo, čuvanje formi, „Napravi stranicu“ i „Kopiraj HTML“, veza sa porudžbinama sa kodom · provera sajta zna za `_status` · `moba selftest` 64 koraka.
