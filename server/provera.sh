@@ -93,10 +93,23 @@ bezbednost() {
       if [[ ! -f "$WWW/$f" ]]; then los "Moba.exe za preuzimanje ne postoji: $WWW/$f"; bad=1
       elif [[ "$(sha256sum "$WWW/$f" | cut -d' ' -f1)" != "$h" ]]; then los "Moba.exe za preuzimanje JE IZMENJEN (otisak se ne slaže sa paketom): $WWW/$f — vrati ispravan iz paketa: sudo bash instaliraj.sh sajt"; bad=1; fi
     done < $ETC/preuzimanje.sha256
-    local extra; extra=$(find "$WWW/preuzmi" -type f 2>/dev/null | sed "s#^$WWW/##" | grep -vxF -f <(awk '{print $2}' $ETC/preuzimanje.sha256) || true)
-    [[ -n "$extra" ]] && { los "u folderu za preuzimanje ima i fajlova koje instalacija nije postavila: $(echo $extra)"; bad=1; }
+    # u tajnom folderu za preuzimanje sme da bude samo Moba.exe iz paketa (preuzmi/index.html je stranica sajta)
+    local extra; extra=$(find "$WWW/preuzmi" -mindepth 2 -type f 2>/dev/null | sed "s#^$WWW/##" | grep -vxF -f <(awk '{print $2}' $ETC/preuzimanje.sha256) || true)
+    [[ -n "$extra" ]] && { los "u tajnom folderu za preuzimanje ima i fajlova koje instalacija nije postavila: $(echo $extra)"; bad=1; }
     (( bad == 0 )) && ok "Moba.exe za preuzimanje je isti kao u paketu (sha256)"
   else upoz "nema zapisanog otiska za Moba.exe (zapisuje ga instalacija od 0.10.33: sudo bash instaliraj.sh nadogradnja)"; fi
+  # ceo sajt: svaki fajl kao pri instalaciji
+  if [[ -s $ETC/sajt.sha256 ]]; then
+    local izm nov
+    izm=$(cd "$WWW" && sha256sum -c --quiet $ETC/sajt.sha256 2>/dev/null | sed -E 's#^\./##; s#: FAILED open or read$# (nestao)#; s#: FAILED$# (izmenjen)#' | head -20)
+    nov=$(cd "$WWW" && find . -type f | sort | grep -vxF -f <(awk '{print $2}' $ETC/sajt.sha256) | sed 's#^\./##' | head -20)
+    if [[ -z "$izm$nov" ]]; then ok "sajt $DOMAIN: svi fajlovi su kao pri instalaciji (fajlova: $(wc -l < $ETC/sajt.sha256))"
+    else
+      los "sajt $DOMAIN SE RAZLIKUJE od instaliranog paketa — vrati ga iz paketa: sudo bash instaliraj.sh sajt"
+      [[ -n "$izm" ]] && sed 's/^/      ≠ /' <<<"$izm"
+      [[ -n "$nov" ]] && sed 's/^/      + /; s/$/ (dodat)/' <<<"$nov"
+    fi
+  else upoz "nema zapisanih otisaka fajlova sajta (zapisuje ih instalacija: sudo bash instaliraj.sh nadogradnja)"; fi
   if [[ -s $ETC/program.sha256 ]]; then
     [[ "$(sha256sum ${BIN:-/usr/local/bin/moba} | cut -d' ' -f1)" == "$(cat $ETC/program.sha256)" ]] && ok "program kapije je isti kao u paketu (sha256)" || los "program kapije /usr/local/bin/moba JE IZMENJEN posle instalacije — vrati ispravan iz paketa: sudo bash instaliraj.sh program"
   fi

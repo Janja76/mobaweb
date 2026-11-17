@@ -91,7 +91,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
-- **0.10.33** Server: `moba-provera` ima deo „Bezbednost servera“ (otisak Moba.exe i programa kapije prema paketu, ključevi za SSH, korisnici, sudo, cron i tajmeri, portovi, SSH prijave sa novih adresa, prijave preko konzole, restart; `--prihvati`), instalacija proverava paket (`SHA256SUMS.txt`) i zapisuje otiske.
+- **0.10.33** Server: `moba-provera` ima deo „Bezbednost servera“ (otisak svakog fajla sajta, Moba.exe i programa kapije prema paketu, ključevi za SSH, korisnici, sudo, cron i tajmeri, portovi, SSH prijave sa novih adresa, prijave preko konzole, restart; `--prihvati`), instalacija proverava paket (`SHA256SUMS.txt`) i zapisuje otiske.
 - **0.10.32** Kartice preuređene: Poruke (samo poruke), nova kartica Forme (uređivač, predlozi sa sajta, ručno napisana forma, pravila), nova kartica Rezervacije, Podaci (samo baza), kopije kod komšija i mejl nalog u „Ovaj računar“ · Pomoć: celine i teme zatvorene dok se ne otvore · klik na ikonicu pored sata više ne otvara novu karticu svaki put.
 - **0.10.31** Nova verzija zatvara staru i kad panel stare ima lozinku (0.10.30 to nije mogla: ostajala je stara 0.10.29) · server: sajt u izradi se ne kešira u pregledaču (`no-store`, `Vary: Cookie`), a ponovno `u-izradi` osvežava podešavanje.
 - **0.10.30** Kartica Sajt: bočna kartica u visini pozdrava, pločica i kapije, ostale kartice preko cele širine · server: `instaliraj.sh u-izradi` / `javno` (sajt mobaweb.rs vidi samo vlasnik sa tajnim linkom, ostali „Uskoro“; kapija i sajtovi korisnika rade) i stavka u `moba-provera`.
