@@ -41,17 +41,18 @@ type Settings struct {
 	City             string            `json:"city,omitempty"`               // shown on the public map of the network; "" = not shown
 	NoOptimizeImages bool              `json:"no_optimize_images,omitempty"` // image optimization is on unless the owner turns it off
 	DomainAlert      string            `json:"domain_alert,omitempty"`       // the domain problem already reported
-	TourDone         bool              `json:"tour_done,omitempty"`          // the first-run guide was finished or skipped
-	CopyGoal         int               `json:"copy_goal,omitempty"`          // at least this many copies at neighbours
-	Expire           int64             `json:"expire,omitempty"`             // the site goes off the network at this time
-	AccessLink       *PreviewLink      `json:"access_link,omitempty"`        // last entry link of a private site
-	Domain           *DomainInfo       `json:"domain,omitempty"`             // own domain (www.mojafirma.rs)
-	Private          *Access           `json:"private,omitempty"`            // the site needs a password (hash only)
-	Scheduled        *SchedInfo        `json:"scheduled,omitempty"`          // a version waiting on the gateway
-	Preview          *PreviewLink      `json:"preview,omitempty"`            // the current preview link, if any
-	AutoPublish      int               `json:"auto_publish,omitempty"`       // seconds after the last change in the folder; 0 = off
-	ActiveDir        string            `json:"active_dir,omitempty"`         // an older version restored from the history (until the next publish from the folder)
-	Lang             string            `json:"lang,omitempty"`               // jezik panela: "sr" ili "en"
+	BookingCals      []BookingCal      `json:"booking_cals,omitempty"`
+	TourDone         bool              `json:"tour_done,omitempty"`    // the first-run guide was finished or skipped
+	CopyGoal         int               `json:"copy_goal,omitempty"`    // at least this many copies at neighbours
+	Expire           int64             `json:"expire,omitempty"`       // the site goes off the network at this time
+	AccessLink       *PreviewLink      `json:"access_link,omitempty"`  // last entry link of a private site
+	Domain           *DomainInfo       `json:"domain,omitempty"`       // own domain (www.mojafirma.rs)
+	Private          *Access           `json:"private,omitempty"`      // the site needs a password (hash only)
+	Scheduled        *SchedInfo        `json:"scheduled,omitempty"`    // a version waiting on the gateway
+	Preview          *PreviewLink      `json:"preview,omitempty"`      // the current preview link, if any
+	AutoPublish      int               `json:"auto_publish,omitempty"` // seconds after the last change in the folder; 0 = off
+	ActiveDir        string            `json:"active_dir,omitempty"`   // an older version restored from the history (until the next publish from the folder)
+	Lang             string            `json:"lang,omitempty"`         // jezik panela: "sr" ili "en"
 	LanGateway       bool              `json:"lan_gateway"`
 	LanIP            string            `json:"lan_ip,omitempty"`
 	FormLinks        map[string]string `json:"form_links,omitempty"` // "page.html#2" → "_forms/kontakt" | "_data/porudzbine"
@@ -59,14 +60,15 @@ type Settings struct {
 }
 
 type Node struct {
-	id      *Identity
-	inbox   *ecdh.PrivateKey
-	msgs    *MessageStore
-	data    *DataStore
-	dataDir string
-	store   *Store
-	hist    *History
-	preview *previewServer
+	id       *Identity
+	inbox    *ecdh.PrivateKey
+	msgs     *MessageStore
+	bookings *BookingStore
+	data     *DataStore
+	dataDir  string
+	store    *Store
+	hist     *History
+	preview  *previewServer
 	// OnMessage is called for every new form submission (tray notification).
 	OnMessage func(Submission)
 	// OnAlert is called for problems the owner should know about (tray notification).
@@ -124,7 +126,7 @@ func newNode(cfg nodeConfig) (*Node, error) {
 			os.Remove(ownFile)
 		}
 	}
-	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st, hist: openHistory(cfg.dataDir),
+	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), bookings: openBookingStore(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st, hist: openHistory(cfg.dataDir),
 		client: &http.Client{Timeout: 5 * time.Minute}}
 	n.settings = Settings{Replicate: cfg.replicate, ReplicaMB: 500, ReplicaMax: 20}
 	if b, err := os.ReadFile(filepath.Join(cfg.dataDir, "settings.json")); err == nil {
@@ -634,13 +636,25 @@ func (n *Node) handleInbox(fc *frameConn, p []byte) {
 		n.handleDataSubmission(fc, f.ID, s)
 		return
 	}
+	if s.Booking != nil {
+		n.bookings.apply(s)
+	}
 	added, err := n.msgs.Add(s)
 	if err != nil {
 		n.logf("poruka nije sačuvana: %v", err)
 		return
 	}
-	if added {
+	if added && s.Booking != nil {
+		if s.Booking.Cancelled != "" {
+			n.logf("kupac je otkazao termin %s", s.Booking.Label)
+		} else {
+			n.logf("nova rezervacija: %s", s.Booking.Label)
+		}
+	}
+	if added && s.Booking == nil {
 		n.logf("nova poruka sa forme „%s“", s.Form)
+	}
+	if added {
 		go n.notifyMail(s)
 		if n.OnMessage != nil {
 			go func() { defer guard("obaveštenje"); n.OnMessage(s) }()

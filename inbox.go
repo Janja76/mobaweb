@@ -115,7 +115,9 @@ type Submission struct {
 	Fields map[string][]string `json:"fields"`
 	// Collection is set when the visitor wrote to a data collection (POST /_data/<name>).
 	Collection string `json:"collection,omitempty"`
-	Read       bool   `json:"read"`
+	// Booking is set for a booking (or its cancellation) from a booking calendar.
+	Booking *BookingRef `json:"booking,omitempty"`
+	Read    bool        `json:"read"`
 }
 
 // InboxFrame is what the gateway sends over the tunnel (fInbox).

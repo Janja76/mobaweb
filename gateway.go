@@ -51,6 +51,7 @@ type Gateway struct {
 	domains      *Domains
 	expiries     *Expiries
 	copyGoals    *CopyGoals
+	bookings     *Bookings
 	lookupTXT    func(string) ([]string, error)
 	httpCheck    func(host, path string) (string, error)
 	lookupCNAME  func(string) (string, error)
@@ -127,6 +128,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.domains = openDomains(cfg.dataDir)
 	g.expiries = openExpiries(cfg.dataDir)
 	g.copyGoals = openCopyGoals(cfg.dataDir)
+	g.bookings = openBookings(cfg.dataDir)
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
 	g.lookupCNAME, g.lookupIPs, g.lookupNS, g.certCheck = defaultLookupCNAME, defaultLookupIPs, defaultLookupNS, defaultCertCheck
 	g.lookupMX = defaultLookupMX
@@ -238,6 +240,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/booking" && r.Method == http.MethodPost:
+		g.handleBookingAdmin(w, r)
 	case p == "/_moba/api/copies" && r.Method == http.MethodPost:
 		g.handleCopyGoal(w, r)
 	case p == "/_moba/api/expire" && r.Method == http.MethodPost:
@@ -904,6 +908,14 @@ func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base
 	}
 	if c, ok := strings.CutPrefix(p, "/_data/"); ok {
 		g.handleData(w, r, id, c)
+		return
+	}
+	if p == "/_book.js" {
+		serveBookWidget(w, r)
+		return
+	}
+	if c, ok := strings.CutPrefix(p, "/_book/"); ok {
+		g.handleBook(w, r, id, c)
 		return
 	}
 	if g.autoSEO(w, r, id, base, p) {

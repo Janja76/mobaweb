@@ -82,6 +82,7 @@ func (g *Gateway) takeDown(site string) {
 	g.domains.Remove(site)
 	g.expiries.Set(site, 0)
 	g.copyGoals.Set(site, 0)
+	// bookings stay: the visitors still have their appointments when the site comes back
 	g.private.revoke(site)
 	os.RemoveAll(g.inboxDir(site))
 	g.notifyHolders(site)
