@@ -129,6 +129,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
 	t.step("rezervacije: bez duplih termina, i kad je vlasnik ugašen; ime i kontakt samo vlasniku", t.bookings)
 	t.step("rezervacije: pauza, termin koji upiše vlasnik, potvrda mejlom, stranica zakazi.html", t.bookingsMore)
+	t.step("poslovno: porudžbina sa kodom i statusom, neželjene poruke, dnevno ograničenje, podsetnik", t.business)
 	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
@@ -2779,6 +2780,224 @@ func (t *selfTest) bookingsMore() error {
 	}
 	if raw, _ := os.ReadFile(p); string(raw) != "moja stranica" {
 		return errors.New("postojeća zakazi.html je promenjena")
+	}
+	return nil
+}
+
+func (t *selfTest) business() error {
+	t.g.formLimit = newRateLimiter(30, 10*time.Minute)
+	var mu sync.Mutex
+	type sent struct{ to, subject, body string }
+	var mails []sent
+	orig := sendBookingMail
+	sendBookingMail = func(m MailSettings, subject, body, replyTo string) error {
+		mu.Lock()
+		mails = append(mails, sent{m.To, subject, body})
+		mu.Unlock()
+		return nil
+	}
+	t.owner.mu.Lock()
+	origMail := t.owner.settings.Mail
+	t.owner.settings.Mail = MailSettings{Enabled: true, Host: "smtp.test", Port: 587, To: "vlasnik@mojafirma.test"}
+	t.owner.mu.Unlock()
+	defer func() {
+		sendBookingMail = orig
+		t.owner.mu.Lock()
+		t.owner.settings.Mail = origMail
+		t.owner.mu.Unlock()
+		t.owner.SetBiz(BizSettings{})
+	}()
+	mailTo := func(to, has string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, m := range mails {
+			if m.to == to && strings.Contains(m.subject+m.body, has) {
+				return true
+			}
+		}
+		return false
+	}
+	if err := t.owner.SetBiz(BizSettings{Track: []string{"porudzbina", "loše ime!"}}); err == nil {
+		return errors.New("prihvaćeno neispravno ime forme za praćenje")
+	}
+	if err := t.owner.SetBiz(BizSettings{Track: []string{"Porudzbina"}, Words: []string{"Kazino", " kazino "}, MaxLinks: 2, OrderMail: true}); err != nil {
+		return err
+	}
+	if b := t.owner.bizSettings(); len(b.Words) != 1 || b.Words[0] != "kazino" || b.Track[0] != "porudzbina" {
+		return fmt.Errorf("pravila nisu sređena: %+v", b)
+	}
+	// a forged rule change is refused
+	forged := signBizReq(t.owner.id, BizReq{Rules: &BizRules{PerDay: 1}})
+	forged.Rules.PerDay = 1000
+	raw, _ := json.Marshal(forged)
+	if r, err := stClient.Post(t.gwURL+"/_moba/api/business", "application/json", bytes.NewReader(raw)); err != nil || r.StatusCode != 403 {
+		return errors.New("izmenjen zahtev za pravila nije odbijen")
+	}
+	form := func(name string, v url.Values, js bool) (answer, error) {
+		h := map[string]string{"Content-Type": "application/x-www-form-urlencoded"}
+		if js {
+			h["Accept"] = "application/json"
+		}
+		return t.visit("POST", t.site(), "/_forms/"+name, formBody(v), h)
+	}
+	// an order gets a code; the gateway keeps only its hash
+	a, err := form("porudzbina", url.Values{"ime": {"Kupac Porudžbine"}, "email": {"kupac@proba.test"}, "porudzbina": {"10 lala"}}, true)
+	if err := expect(a, err, 202, `"code"`); err != nil {
+		return fmt.Errorf("porudžbina: %v", err)
+	}
+	var res struct {
+		Code string `json:"code"`
+	}
+	json.Unmarshal([]byte(a.body), &res)
+	if raw, _ := os.ReadFile(filepath.Join(t.g.dataDir, "bookings", t.site()+".json")); !strings.Contains(string(raw), codeHash(res.Code)) || strings.Contains(string(raw), res.Code) || strings.Contains(string(raw), "10 lala") {
+		return errors.New("kapija ne čuva samo otisak koda porudžbine")
+	}
+	status := func(code string) (string, string, int) {
+		a, _ := t.visit("GET", t.site(), "/_status?format=json&k="+url.QueryEscape(code), nil, nil)
+		var s struct {
+			Status string `json:"status"`
+			Note   string `json:"note"`
+		}
+		json.Unmarshal([]byte(a.body), &s)
+		return s.Status, s.Note, a.code
+	}
+	if st, _, c := status(strings.ToLower(res.Code)); c != 200 || st != "primljeno" {
+		return fmt.Errorf("status nove porudžbine: %d %q", c, st)
+	}
+	if _, _, c := status("NEMA-OVOG"); c != 404 {
+		return errors.New("nepostojeći kod ne vraća 404")
+	}
+	if a, err := t.visit("GET", t.site(), "/_status?k="+url.QueryEscape(res.Code), nil, nil); expect(a, err, 200, "Primljeno") != nil {
+		return errors.New("stranica za proveru statusa ne pokazuje status")
+	}
+	var order Submission
+	if err := until(10*time.Second, "porudžbina stiže vlasniku", func() bool {
+		list, _ := t.owner.msgs.List()
+		for _, m := range list {
+			if m.Form == "porudzbina" && m.Order != nil {
+				order = m
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		return err
+	}
+	if b, _ := json.Marshal(order); strings.Contains(string(b), res.Code) {
+		return errors.New("otvoren kod porudžbine je ostao u porukama")
+	}
+	if err := until(10*time.Second, "kupac dobija kod mejlom", func() bool { return mailTo("kupac@proba.test", res.Code) }); err != nil {
+		return err
+	}
+	// the owner changes the status; the customer sees it and gets an email
+	if err := t.owner.SetOrderStatus(order.ID, "nepoznato", ""); err == nil {
+		return errors.New("prihvaćen nepoznat status")
+	}
+	// the gateway itself also refuses an unknown status and an unknown order
+	for what, req := range map[string]BizReq{"nepoznat status": {Order: order.Order.Code, Status: "obrisano"}, "nepostojeća porudžbina": {Order: codeHash("NEMA-1234"), Status: "spremno"}} {
+		raw, _ := json.Marshal(signBizReq(t.owner.id, req))
+		if r, err := stClient.Post(t.gwURL+"/_moba/api/business", "application/json", bytes.NewReader(raw)); err != nil || r.StatusCode == 200 {
+			return fmt.Errorf("kapija je prihvatila: %s", what)
+		}
+	}
+	if err := t.owner.SetOrderStatus(order.ID, "spremno", "Dođi posle 17h"); err != nil {
+		return fmt.Errorf("promena statusa: %v", err)
+	}
+	if st, note, _ := status(res.Code); st != "spremno" || note != "Dođi posle 17h" {
+		return fmt.Errorf("kupac ne vidi novi status: %q %q", st, note)
+	}
+	if m, _ := t.owner.msgs.Get(order.ID); m.Order.Status != "spremno" {
+		return errors.New("Moba ne pamti status porudžbine")
+	}
+	if err := until(10*time.Second, "mejl o novom statusu", func() bool { return mailTo("kupac@proba.test", "Spremno za preuzimanje") }); err != nil {
+		return err
+	}
+	// a form page with _next gets the code in the address; an untracked form gets none
+	a, _ = form("porudzbina", url.Values{"ime": {"Drugi"}, "telefon": {"1"}, "_next": {"/hvala.html"}}, false)
+	if loc := a.hdr.Get("Location"); a.code != 303 || !strings.Contains(loc, "/hvala.html?moba-kod=") {
+		return fmt.Errorf("posle porudžbine nema koda u adresi: %d %s", a.code, loc)
+	}
+	a, _ = form("porudzbina", url.Values{"ime": {"Treći"}, "telefon": {"1"}}, false)
+	if a.code != 200 || !strings.Contains(a.body, "/_status?k=") {
+		return errors.New("stranica posle porudžbine nema kod i link za proveru")
+	}
+	if a, err := form("kontakt", url.Values{"ime": {"Obična"}, "poruka": {"zdravo"}}, true); err != nil || a.code != 202 || strings.Contains(a.body, `"code"`) {
+		return errors.New("forma bez praćenja je dobila kod")
+	}
+	// unwanted messages go to "Neželjeno", without a notice
+	form("kontakt", url.Values{"ime": {"Spamer"}, "poruka": {"Najbolji KAZINO ovde"}}, true)
+	form("kontakt", url.Values{"ime": {"Linkovi"}, "poruka": {"http://a.test www.b.test https://c.test"}}, true)
+	form("kontakt", url.Values{"ime": {"Dva linka"}, "poruka": {"http://a.test i www.b.test"}}, true)
+	want := map[string]bool{"Spamer": true, "Linkovi": true, "Dva linka": false, "Obična": false}
+	if err := until(10*time.Second, "neželjene poruke su razvrstane", func() bool {
+		list, _ := t.owner.msgs.List()
+		got := 0
+		for _, m := range list {
+			if w, ok := want[strings.Join(m.Fields["ime"], "")]; ok {
+				if m.Spam != w {
+					return false
+				}
+				got++
+			}
+		}
+		return got == len(want)
+	}); err != nil {
+		return err
+	}
+	// the daily limit from one address
+	if err := t.owner.SetBiz(BizSettings{PerDay: 2}); err != nil {
+		return err
+	}
+	t.g.bookings.mu.Lock()
+	t.g.bookings.daily = nil
+	t.g.bookings.mu.Unlock()
+	for i, wantCode := range []int{202, 202, 429} {
+		if a, err := form("kontakt", url.Values{"ime": {fmt.Sprintf("Dnevno %d", i)}}, true); err != nil || a.code != wantCode {
+			return fmt.Errorf("dnevno ograničenje, poruka %d: %d (treba %d)", i+1, a.code, wantCode)
+		}
+	}
+	if err := t.owner.SetBiz(BizSettings{}); err != nil {
+		return err
+	}
+	if a, err := form("kontakt", url.Values{"ime": {"Posle"}}, true); err != nil || a.code != 202 {
+		return errors.New("bez dnevnog ograničenja poruka se i dalje odbija")
+	}
+	// a reminder the day before the slot, once; not for a slot booked today
+	cal := BookingCal{Name: "podsetnik", TZ: "Europe/Belgrade", SlotMin: 60, Capacity: 5, DaysAhead: 5, RemindMail: true}
+	for d := range cal.Hours {
+		cal.Hours[d] = [][2]int{{0, 24 * 60}}
+	}
+	if err := t.owner.SetBookingCal(cal); err != nil {
+		return err
+	}
+	now := time.Now()
+	slot := now.Add(20 * time.Hour).Unix()
+	t.owner.bookings.add(BookingEntry{ID: "p1", Cal: "podsetnik", Slot: slot, Label: "sutra u 10", Name: "Rano", Email: "rano@proba.test", Received: now.Add(-3 * 24 * time.Hour).Unix()})
+	t.owner.bookings.add(BookingEntry{ID: "p2", Cal: "podsetnik", Slot: slot, Label: "sutra u 10", Name: "Danas", Email: "danas@proba.test", Received: now.Unix()})
+	t.owner.bookings.add(BookingEntry{ID: "p3", Cal: "podsetnik", Slot: now.Add(40 * time.Hour).Unix(), Label: "prekosutra", Name: "Daleko", Email: "daleko@proba.test", Received: now.Add(-3 * 24 * time.Hour).Unix()})
+	t.owner.remindBookings(now)
+	t.owner.remindBookings(now)
+	mu.Lock()
+	n := 0
+	for _, m := range mails {
+		if strings.HasPrefix(m.subject, "Podsetnik") {
+			n++
+		}
+	}
+	mu.Unlock()
+	if n != 1 || !mailTo("rano@proba.test", "Podsetnik") {
+		mu.Lock()
+		var who []string
+		for _, m := range mails {
+			if strings.HasPrefix(m.subject, "Podsetnik") {
+				who = append(who, m.to)
+			}
+		}
+		mu.Unlock()
+		return fmt.Errorf("poslato je %d podsetnika (treba 1, za „Rano“): %v", n, who)
+	}
+	if e, _ := t.owner.bookings.get("p1"); !e.Reminded {
+		return errors.New("podsetnik nije zapamćen")
 	}
 	return nil
 }

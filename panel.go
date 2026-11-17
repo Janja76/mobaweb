@@ -56,6 +56,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/copies", n.apiCopyGoal)
 	mux.HandleFunc("/api/quit", n.apiQuit)
 	mux.HandleFunc("/api/bookings", n.apiBookings)
+	mux.HandleFunc("/api/biz", n.apiBiz)
 	mux.HandleFunc("/api/accesslink", n.apiAccessLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
@@ -221,6 +222,8 @@ func (n *Node) apiMessages(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Action string `json:"action"`
 			ID     string `json:"id"`
+			Status string `json:"status"`
+			Note   string `json:"note"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -232,6 +235,13 @@ func (n *Node) apiMessages(w http.ResponseWriter, r *http.Request) {
 			err = n.msgs.MarkAllRead()
 		case "delete":
 			err = n.msgs.Delete(req.ID)
+		case "status":
+			if err = n.SetOrderStatus(req.ID, req.Status, req.Note); err != nil {
+				http.Error(w, err.Error(), http.StatusBadGateway)
+				return
+			}
+		case "spam", "not_spam":
+			err = n.msgs.Update(req.ID, func(s *Submission) { s.Spam = req.Action == "spam" })
 		default:
 			http.Error(w, "nepoznata akcija", http.StatusBadRequest)
 			return
@@ -461,6 +471,7 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .tbl td.act{white-space:nowrap;text-align:right}.tbl td.act button{margin-left:8px}
 .badge{background:var(--fire);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;letter-spacing:0;vertical-align:middle}
 .badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
+.m .ord{margin-top:8px;align-items:center}.m .ord select{padding:6px 8px}.m .ord input{min-width:160px}
 .m .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.m dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}
 .m dt{color:var(--muted)}.m dd{margin:0;white-space:pre-wrap;word-break:break-word}.x{background:none;color:var(--muted);padding:0;font-weight:400}.x:hover{background:none;color:var(--ink)}.err{color:#b3261e}ul{padding-left:18px;margin:6px 0}
 .mark{width:44px;height:44px;flex:none;transition:filter .4s}.mark.down{filter:grayscale(1) opacity(.55)}.mark.down *{animation:none!important}.mk-n{animation:mkn 2.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.mk-run{animation:mkr 5s linear infinite}@keyframes mkn{0%,70%,100%{opacity:.75;transform:scale(1)}35%{opacity:1;transform:scale(1.25)}}@keyframes mkr{to{stroke-dashoffset:-60}}@media (prefers-reduced-motion:reduce){.mk-n,.mk-run{animation:none}}
@@ -655,7 +666,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 </section>
 <section id="t-msgs" hidden>
 <div class="card"><h2>Poruke sa sajta <span id="unread" class="badge"></span></h2>
-<div class="row" style="justify-content:space-between"><span class="muted" id="msgHint"></span><span class="row"><a href="/api/messages.csv" class="muted" style="font-size:14px">Izvoz u Excel (CSV)</a><button id="readAll" class="ghost">Označi sve kao pročitano</button></span></div>
+<div class="row" style="justify-content:space-between"><span class="muted" id="msgHint"></span><span class="row"><button id="spamSw" class="ghost sm" hidden></button><a href="/api/messages.csv" class="muted" style="font-size:14px">Izvoz u Excel (CSV)</a><button id="readAll" class="ghost">Označi sve kao pročitano</button></span></div>
 <div id="msgs"></div>
 <details style="margin-top:12px"><summary class="muted">Kako da dodam formu na sajt?</summary>
 <pre class="log" id="helpForm" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;form action="_forms/kontakt" method="post"&gt;
@@ -667,6 +678,8 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
   &lt;button&gt;Pošalji&lt;/button&gt;
 &lt;/form&gt;</pre>
 <div class="muted" style="font-size:13px">„kontakt“ je ime forme (može ih biti više). <code>_gotcha</code> hvata botove, <code>_next</code> je opciona strana posle slanja. Poruke se šifruju tvojim ključem: kapija ne može da ih pročita, a čuva ih dok ti ne budeš online.</div></details></div>
+
+<div class="card" id="bizBox"></div>
 
 <div class="card"><h2>Obaveštenje mejlom</h2>
 <label class="row"><input type="checkbox" id="mOn"> Pošalji mi mejl kad stigne nova poruka</label>
@@ -826,10 +839,12 @@ function helpData(){return [
   ['Predlozi sa sajta','Suggestions from your site','Moba čita tvoj sajt i pokazuje forme i JavaScript koji čita podatke. Jednim klikom povežeš formu kao poruke ili kao kolekciju. Tvoj HTML se ne menja: Moba preusmeri formu tek u kopiji koja se objavljuje.','Moba reads your site and shows its forms and the JavaScript that reads data. One click connects a form as messages or as a collection. Your HTML is not changed: Moba redirects the form only in the published copy.'],
   ['Rezervacije termina','Bookings','U kartici Podaci → „Rezervacije termina“ podesiš radne dane i vreme, trajanje termina, broj mesta u terminu, koliko dana unapred i koliko najkasnije pre termina se zakazuje, i neradne dane. Moba zatim pokaže dva reda koda za stranicu sajta: tamo posetioci vide slobodne termine i rezervišu.\nKapija ne dozvoljava da dvoje dobije isti termin, i kad je tvoj računar ugašen. Ime, telefon, mejl i napomena stižu šifrovani, samo tebi (i kao poruka, sa obaveštenjem). Kapija čuva samo koji su termini zauzeti.\nPosetilac posle rezervacije dobije kod i link kojim proverava ili otkazuje termin. Ti otkazuješ dugmetom „Otkaži“ pored rezervacije; termin se tada oslobađa, a osobi javljaš sam. Izgled bloka na sajtu menjaš CSS-om (promenljiva --mbk-accent i klase .mbk).','On the Data tab → “Bookings” you set the working days and hours, the length of a slot, the places per slot, how many days ahead and how late before a slot people may book, and days off. Moba then shows two lines of code for a page of your site: there visitors see the free slots and book.\nThe gateway never lets two people get the same slot, also when your computer is off. The name, phone, email and note arrive encrypted, only to you (also as a message, with a notification). The gateway keeps only which slots are taken.\nAfter booking, the visitor gets a code and a link to check or cancel the booking. You cancel with “Cancel” next to a booking; the slot becomes free, and you let the person know yourself. The look of the block on your site is changed with CSS (the --mbk-accent variable and the .mbk classes).'],
   ['Kako da dodam zakazivanje na sajt?','How do I add booking to my site?','1. Podaci → „Rezervacije termina“: podesi radno vreme i klikni „Uključi rezervacije“.\n2. Klikni „Napravi stranicu zakazi.html“ (gotova stranica u folderu sajta), ili kopiraj dva reda koda u svoju stranicu, tamo gde treba da stoje termini.\n3. Dodaj link do stranice u meni sajta, npr. \u0060<a href="zakazi.html">Zakaži termin</a>\u0060, i objavi sajt.\nBoju bloka menjaš u svom CSS-u: \u0060.mbk{--mbk-accent:#c2185b}\u0060.','1. Data → “Bookings”: set the working hours and click “Turn on bookings”.\n2. Click “Make the page zakazi.html” (a ready page in the site folder), or copy the two lines of code into your own page, where the slots should be.\n3. Add a link to the page in the site menu, e.g. \u0060<a href="zakazi.html">Book a slot</a>\u0060, and publish the site.\nChange the block colour in your CSS: \u0060.mbk{--mbk-accent:#c2185b}\u0060.'],
-  ['Pauza, ručni termini i potvrda mejlom','Breaks, manual bookings and email confirmation','Pauza: uz radno vreme dana upiši „pauza od – do“ (npr. 12:00–13:00); termini u pauzi se ne nude.\n„Upiši termin ručno“: kad neko zakaže telefonom, zauzmi termin ovde, pa ga niko na sajtu ne može dobiti. Ime i telefon ostaju samo na ovom računaru; kapija zna samo da je termin zauzet.\n„Pošalji posetiocu potvrdu mejlom“: ako je posetilac ostavio mejl, dobija termin, kod rezervacije i link za proveru i otkazivanje. Šalje se preko tvog mejl naloga iz kartice „Poruke i mejl“, pa mora biti podešen; na potvrdu posetilac može da ti odgovori.','Break: next to a day\u2019s working hours enter “break from – to” (e.g. 12:00–13:00); slots in the break are not offered.\n“Add a booking by hand”: when someone books by phone, take the slot here so nobody on the site can get it. The name and phone stay only on this computer; the gateway only knows the slot is taken.\n“Email the visitor a confirmation”: if the visitor left an email, they get the slot, the booking code and a link to check and cancel. It is sent through your mail account from the “Messages and email” tab, so that must be set up; the visitor can reply to it.'],
+  ['Pauza, ručni termini i potvrda mejlom','Breaks, manual bookings and email confirmation','Pauza: uz radno vreme dana upiši „pauza od – do“ (npr. 12:00–13:00); termini u pauzi se ne nude.\n„Upiši termin ručno“: kad neko zakaže telefonom, zauzmi termin ovde, pa ga niko na sajtu ne može dobiti. Ime i telefon ostaju samo na ovom računaru; kapija zna samo da je termin zauzet.\n„Pošalji posetiocu potvrdu mejlom“: ako je posetilac ostavio mejl, dobija termin, kod rezervacije i link za proveru i otkazivanje. Uz „podsetnik dan pre termina“ dobija i podsetnik oko 24 sata pre termina (ako je zakazao bar dan ranije). Šalje se preko tvog mejl naloga iz kartice „Poruke i mejl“, pa mora biti podešen; na potvrdu posetilac može da ti odgovori.','Break: next to a day\u2019s working hours enter “break from – to” (e.g. 12:00–13:00); slots in the break are not offered.\n“Add a booking by hand”: when someone books by phone, take the slot here so nobody on the site can get it. The name and phone stay only on this computer; the gateway only knows the slot is taken.\n“Email the visitor a confirmation”: if the visitor left an email, they get the slot, the booking code and a link to check and cancel. With “a reminder the day before” they also get a reminder about 24 hours before the slot (if they booked at least a day earlier). It is sent through your mail account from the “Messages and email” tab, so that must be set up; the visitor can reply to it.'],
   ['Kolekcije (mala baza)','Collections (a small database)','Javna (ponuda, cenovnik, događaji): pišeš ti, čitaju svi na \u0060_data/ime\u0060. Privatna (porudžbine, rezervacije): pišu posetioci, čitaš samo ti. Uz odobrenje (recenzije): pišu posetioci, a svi vide tek kad odobriš. Svaka izmena se objavi sama.\nKolekcija se pravi iz šablona (uz gotov HTML za sajt), uvozom iz Excela, CSV-a ili JSON-a, ili ručno. Svaka ima CSV izvoz.','Public (offer, price list, events): you write, everyone reads at \u0060_data/name\u0060. Private (orders, bookings): visitors write, only you read. With approval (reviews): visitors write, and everyone sees it only once you approve. Every change is published by itself.\nA collection is made from a template (with ready HTML for the site), by importing Excel, CSV or JSON, or by hand. Each one has a CSV export.']]},
  {tab:'msgs',h:['Poruke i mejl','Messages and email'],items:[
   ['Poruke sa sajta','Messages from your site','Forma sa \u0060action="_forms/kontakt"\u0060 šalje poruke ovde, šifrovane. Kad je računar ugašen, poruke čekaju šifrovane na kapiji i stižu kad se vratiš. Poruke se izvoze u CSV za Excel.','A form with \u0060action="_forms/contact"\u0060 sends messages here, encrypted. When the computer is off, messages wait encrypted on the gateway and arrive when you are back. Messages export to CSV for Excel.'],
+  ['Porudžbine sa kodom','Orders with a code','U kartici Poruke i mejl → „Pravila za poruke i porudžbine“ upiši ime forme (npr. porudzbina iz \u0060action="_forms/porudzbina"\u0060) i sačuvaj. Posle slanja te forme kupac dobija kod i link za proveru; stranicu za proveru daje kapija na adresi sajta + \u0060/_status\u0060. Status (Primljeno, U pripremi, Spremno, Poslato, Isporučeno, Otkazano) i kratku napomenu menjaš kod svake porudžbine u spisku poruka. Kapija čuva samo otisak koda i status, ne i porudžbinu.\nUz kvačicu „Pošalji kupcu kod mejlom“ kupac koji je ostavio mejl dobija kod i mejl pri svakoj promeni statusa, preko tvog mejl naloga.','In Messages and email → “Rules for messages and orders” enter the form name (e.g. porudzbina from \u0060action="_forms/porudzbina"\u0060) and save. After sending that form the customer gets a code and a link to check it; the gateway gives the check page at the site address + \u0060/_status\u0060. You change the status (Received, Being prepared, Ready, Sent, Delivered, Cancelled) and a short note next to each order in the message list. The gateway keeps only a fingerprint of the code and the status, not the order.\nWith “Email the customer the code” a customer who left an email gets the code and an email on every status change, through your mail account.'],
+  ['Neželjene poruke','Unwanted messages','Poruka koja sadrži neku od tvojih reči, ili ima više linkova nego što dozvoliš, ide u „Neželjeno“ (dugme iznad poruka): ne broji se kao nova i ne stiže ti mejl. Ništa se ne briše samo; „Nije neželjeno“ je vraća. Kapija može i da odbije poruke preko dnevnog broja sa jedne adrese. Skriveno polje _gotcha i ograničenje od 10 poruka za 10 minuta rade uvek.','A message that contains one of your words, or has more links than you allow, goes to “Unwanted” (the button above the messages): it does not count as new and no email is sent. Nothing is deleted by itself; “Not unwanted” brings it back. The gateway can also refuse messages over a daily number from one address. The hidden _gotcha field and the limit of 10 messages in 10 minutes always work.'],
   ['Obaveštenje mejlom','Email notification','Moba može da ti pošalje mejl za svaku novu poruku, preko tvog mejl naloga (npr. Gmail sa „lozinkom aplikacije“). Lozinka ostaje na ovom računaru.','Moba can email you for every new message, through your own email account (e.g. Gmail with an “app password”). The password stays on this computer.']]},
  {tab:'pc',h:['Ovaj računar','This computer'],items:[
   ['Komšije','Neighbours','Kad je uključeno „Čuvaj kopije tuđih sajtova“, tvoj računar u prostoru koji odrediš čuva javne stranice drugih sajtova, kao što drugi čuvaju tvoj. Tuđe poruke i privatni podaci ne stižu do tebe. Grad za mapu mreže nije obavezan; na mapi se vidi samo grad.','With “Keep copies of other sites” on, your computer keeps the public pages of other sites in the space you set, just as others keep yours. Other people’s messages and private data never reach you. The city for the network map is optional; only the city shows on the map.'],
@@ -888,12 +903,13 @@ function drawBookings(){const box=$('bkBox');box.textContent='';const c=JSON.par
  function drawChips(){chips.textContent='';closed.sort().forEach((d,i)=>{const ch=mk('span','bkchip',new Date(d+'T12:00:00').toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS'));const x=mk('button','','×');x.type='button';x.onclick=()=>{closed.splice(closed.indexOf(d),1);drawChips()};ch.appendChild(x);chips.appendChild(ch)})}drawChips();
  const cd=document.createElement('input');cd.type='date';const ca=mk('button','ghost sm',T('Dodaj','Add'));ca.onclick=()=>{if(cd.value&&!closed.includes(cd.value)){closed.push(cd.value);drawChips()}};const r3=mk('div','autorow');r3.append(cd,ca);box.append(chips,r3);
  const cml=mk('label','row');cml.style.cssText='margin-top:10px;font-size:14px';const cm=document.createElement('input');cm.type='checkbox';cm.checked=!!c.confirm_mail;cml.append(cm,document.createTextNode(T(' Pošalji posetiocu potvrdu mejlom (termin, kod i link za otkazivanje), preko tvog mejl naloga iz kartice „Poruke i mejl“',' Email the visitor a confirmation (slot, code and cancel link), through your mail account from the “Messages and email” tab')));box.appendChild(cml);
+ const rml=mk('label','row');rml.style.cssText='margin-top:6px;font-size:14px';const rm=document.createElement('input');rm.type='checkbox';rm.checked=!!c.remind_mail;rml.append(rm,document.createTextNode(T(' Pošalji posetiocu podsetnik mejlom dan pre termina (za termine zakazane bar dan ranije)',' Email the visitor a reminder the day before the slot (for slots booked at least a day earlier)')));box.appendChild(rml);
  const save=mk('button','',saved?T('Sačuvaj promene','Save changes'):T('Uključi rezervacije','Turn on bookings'));const msgE=mk('div','msg');
  save.onclick=async()=>{const h=[[],[],[],[],[],[],[]];rows.forEach(r=>{if(r.on.checked)h[r.d]=[[mins(r.a.value),mins(r.b.value)]]});
   const nc={name:c.name,title:ti.value.trim(),tz:c.tz||bkDefault().tz,hours:h,slot_min:+slot.value,capacity:+cap.value,days_ahead:+ahead.value,notice_min:+notice.value,closed:closed.sort()};
   for(const r of rows){if(!r.on.checked||!r.pa.value||!r.pb.value)continue;const A=mins(r.a.value),B=mins(r.b.value),X=mins(r.pa.value),Y=mins(r.pb.value);
    if(!(A<X&&X<Y&&Y<B)){msgE.className='msg err';txt(msgE,T('Pauza mora biti unutar radnog vremena (od < pauza od < pauza do < do).','The break must be inside the working hours (from < break from < break to < to).'));return}nc.hours[r.d]=[[A,X],[Y,B]]}
-  nc.confirm_mail=cm.checked;
+  nc.confirm_mail=cm.checked;nc.remind_mail=rm.checked;
   save.disabled=true;msgE.className='msg';txt(msgE,T('Čuvam…','Saving…'));try{BK=await post('/api/bookings',{cal:nc});drawBookings();const m=$('bkBox').querySelector('.msg');if(m){txt(m,T('Sačuvano. Rezervacije rade po novom rasporedu.','Saved. Bookings now follow the new schedule.'))}}catch(e){msgE.className='msg err';txt(msgE,e.message);save.disabled=false}};
  const sr=mk('div','');sr.style.marginTop='12px';sr.append(save);box.append(sr,msgE);
  if(saved){let path='/';try{const u=$('url').querySelector('a');if(u)path=new URL(u.href).pathname}catch(e){}
@@ -1188,18 +1204,55 @@ $('name').addEventListener('input',()=>{nameTouched=true;const v=$('name').value
   m.className='msg'+(r.available?'':' err');txt(m,r.available?'✓ „'+r.name+'“ je slobodno':'✗ '+r.reason)}catch(e){m.className='msg err';txt(m,'Kapija nije dostupna')}},350)});
 $('claim').onclick=async()=>{const m=$('nameMsg'),b=$('claim');b.disabled=true;
  try{const r=await post('/api/name',{name:$('name').value});m.className='msg';txt(m,'Ime je tvoje: '+r.url);nameTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh()};
+let showSpam=false,BIZ=null;
 async function loadMsgs(){
  try{const r=await (await fetch('/api/messages')).json();txt($('unread'),r.unread?String(r.unread):'');txt($('navMsgs'),r.unread?String(r.unread):'');
- const box=$('msgs');box.textContent='';txt($('msgHint'),r.messages.length?(r.messages.length+' poruka'):'Još nema poruka.');
- r.messages.slice(0,100).forEach(m=>{const d=document.createElement('div');d.className='m'+(m.read?'':' unread');
-  const meta=document.createElement('div');meta.className='meta';const l=document.createElement('span');
-  l.textContent=new Date(m.time*1000).toLocaleString('sr-Latn-RS')+' · forma „'+m.form+'“'+(m.page?(' · '+m.page):'');
-  const x=document.createElement('button');x.className='x';x.textContent='Obriši';x.onclick=async()=>{await post('/api/messages',{action:'delete',id:m.id});loadMsgs()};
-  meta.append(l,x);const dl=document.createElement('dl');
-  Object.keys(m.fields).sort().forEach(k=>{const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=m.fields[k].join(', ');dl.append(dt,dd)});
-  d.append(meta,dl);box.appendChild(d)});
+ if(!BIZ){try{BIZ=await (await fetch('/api/biz')).json()}catch(e){}}
+ const spam=r.messages.filter(m=>m.spam),ok=r.messages.filter(m=>!m.spam),list=showSpam?spam:ok;
+ const box=$('msgs');box.textContent='';txt($('msgHint'),ok.length?(ok.length+T(' poruka',' messages')):T('Još nema poruka.','No messages yet.'));
+ const sw=$('spamSw');sw.hidden=!spam.length&&!showSpam;txt(sw,showSpam?T('← Nazad na poruke','← Back to messages'):T('Neželjeno ('+spam.length+')','Unwanted ('+spam.length+')'));
+ if(showSpam&&!spam.length)box.appendChild(mk('div','muted',T('Nema neželjenih poruka.','No unwanted messages.')));
+ list.slice(0,100).forEach(m=>{const d=mk('div','m'+(m.read?'':' unread'));
+  const meta=mk('div','meta');const l=mk('span','',new Date(m.time*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS')+T(' · forma „',' · form “')+m.form+T('“','”')+(m.page?(' · '+m.page):''));
+  const x=mk('button','x',T('Obriši','Delete'));x.onclick=async()=>{await post('/api/messages',{action:'delete',id:m.id});loadMsgs()};
+  const sp=mk('button','x',m.spam?T('Nije neželjeno','Not unwanted'):T('Neželjeno','Unwanted'));sp.onclick=async()=>{await post('/api/messages',{action:m.spam?'not_spam':'spam',id:m.id});loadMsgs()};
+  const bw=mk('span','row');bw.style.gap='6px';bw.append(sp,x);meta.append(l,bw);const dl=document.createElement('dl');
+  Object.keys(m.fields).sort().forEach(k=>{dl.append(mk('dt','',k),mk('dd','',m.fields[k].join(', ')))});
+  d.append(meta,dl);
+  if(m.order&&BIZ){const o=m.order,row=mk('div','autorow ord');const sel=document.createElement('select');sel.setAttribute('aria-label',T('Status porudžbine','Order status'));
+   BIZ.states.forEach(s=>{const op=document.createElement('option');op.value=s.key;op.textContent=LANG==='en'?s.en:s.sr;if(s.key===(o.status||'primljeno'))op.selected=true;sel.appendChild(op)});
+   const nt=document.createElement('input');nt.type='text';nt.maxLength=200;nt.placeholder=T('Napomena za kupca (nije obavezno)','Note for the customer (optional)');nt.value=o.note||'';nt.style.flex='1';
+   const sv=mk('button','sm',T('Sačuvaj status','Save status'));const om=mk('span','muted');
+   sv.onclick=async()=>{sv.disabled=true;try{await post('/api/messages',{action:'status',id:m.id,status:sel.value,note:nt.value});om.className='muted';txt(om,T('Sačuvano. Kupac to vidi sa svojim kodom.','Saved. The customer sees it with their code.'))}catch(e){om.className='msg err';txt(om,e.message)}sv.disabled=false};
+   row.append(mk('span','muted',T('Porudžbina:','Order:')),sel,nt,sv);d.append(row,om)}
+  box.appendChild(d)});
  }catch(e){}
 }
+$('spamSw').onclick=()=>{showSpam=!showSpam;loadMsgs()};
+async function drawBiz(note){const box=$('bizBox');let r;try{r=await (await fetch('/api/biz')).json()}catch(e){return}BIZ=r;const b=r.biz||{};box.textContent='';
+ box.appendChild(mk('h2','',T('Pravila za poruke i porudžbine','Rules for messages and orders')));
+ box.appendChild(mk('div','muted',T('Porudžbine sa kodom: kupac posle slanja forme dobija kod i njime proverava status, a ti status menjaš ovde, kod svake porudžbine. Neželjene poruke idu u fasciklu „Neželjeno“; ništa se ne briše samo.','Orders with a code: after sending the form the customer gets a code and checks the status with it, and you change the status here, next to each order. Unwanted messages go to the “Unwanted” folder; nothing is deleted by itself.'))).style.fontSize='14px';
+ const lab=(t,el)=>{const l=mk('label','',t);l.style.cssText='display:block;margin-top:12px;font-size:14px';l.appendChild(el);el.style.cssText+=';display:block;width:100%;margin-top:4px';return l};
+ const tr=document.createElement('input');tr.type='text';tr.value=(b.track||[]).join(', ');tr.placeholder=T('npr. porudzbina','e.g. order');
+ const om=document.createElement('input');om.type='checkbox';om.checked=!!b.order_mail;const oml=mk('label','row');oml.style.cssText='margin-top:8px;font-size:14px';oml.append(om,document.createTextNode(T(' Pošalji kupcu kod mejlom, i mejl pri svakoj promeni statusa (ako je ostavio mejl; ide preko tvog mejl naloga ispod)',' Email the customer the code, and an email on every status change (if they left an email; sent through your mail account below)')));
+ const wd=document.createElement('textarea');wd.rows=2;wd.value=(b.words||[]).join(', ');wd.placeholder=T('npr. kazino, kredit bez provere','e.g. casino, loan without checks');
+ const ml=document.createElement('input');ml.type='number';ml.min=0;ml.max=50;ml.value=b.max_links||'';ml.placeholder=T('npr. 2 (prazno = bez pravila)','e.g. 2 (empty = no rule)');
+ const pd=document.createElement('input');pd.type='number';pd.min=0;pd.max=1000;pd.value=b.per_day||'';pd.placeholder=T('npr. 5 (prazno = bez ograničenja)','e.g. 5 (empty = no limit)');
+ box.append(lab(T('Forme sa praćenjem porudžbine (imena formi, odvojena zarezom)','Forms with order tracking (form names, separated by commas)'),tr),oml,
+  lab(T('Reči i izrazi zbog kojih poruka ide u „Neželjeno“ (odvojeni zarezom)','Words and phrases that send a message to “Unwanted” (separated by commas)'),wd),
+  lab(T('Poruka sa više linkova od ovoga ide u „Neželjeno“','A message with more links than this goes to “Unwanted”'),ml),
+  lab(T('Najviše poruka dnevno sa iste adrese (kapija odbija ostale)','At most this many messages a day from one address (the gateway refuses the rest)'),pd));
+ const sv=mk('button','',T('Sačuvaj pravila','Save the rules'));sv.style.marginTop='12px';const msg=mk('div','msg');
+ sv.onclick=async()=>{sv.disabled=true;msg.className='msg';txt(msg,T('Čuvam…','Saving…'));
+  try{const x=await post('/api/biz',{track:tr.value.split(','),order_mail:om.checked,words:wd.value.split(','),max_links:parseInt(ml.value,10)||0,per_day:parseInt(pd.value,10)||0});BIZ=x;await drawBiz(T('Sačuvano.','Saved.'));loadMsgs()}catch(e){msg.className='msg err';txt(msg,e.message)}sv.disabled=false};
+ box.append(sv,msg);if(note)txt(msg,note);
+ const hd=document.createElement('details');hd.style.marginTop='12px';hd.appendChild(mk('summary','muted',T('Kako da napravim formu za porudžbine sa kodom?','How do I make an order form with a code?')));
+ const code='<form action="_forms/porudzbina" method="post">\n  <input name="ime" required>\n  <input name="email" type="email">\n  <input name="telefon">\n  <textarea name="porudzbina" required></textarea>\n  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">\n  <button>Poruči</button>\n</form>\n\n<a href="_status">Proveri porudžbinu</a>';
+ const pre=mk('pre','log',code);pre.style.cssText='background:#faf7f2;padding:10px;border-radius:8px';
+ hd.append(mk('p','',T('1. Ubaci formu na stranicu (ime forme je posle _forms/, ovde „porudzbina“). 2. Gore upiši to ime u „Forme sa praćenjem“ i sačuvaj. 3. Objavi sajt. Posle slanja kupac vidi svoj kod i link za proveru; stranicu za proveru statusa daje kapija na adresi ','1. Put the form on a page (the form name comes after _forms/, here “porudzbina”). 2. Enter that name under “Forms with order tracking” above and save. 3. Publish the site. After sending, the customer sees their code and a link to check it; the gateway gives the status page at ')+r.status_url+T('. Ako forma ima _next (svoja stranica „hvala“), kod joj stiže kao ?moba-kod=… u adresi.','. If the form has _next (your own “thank you” page), the code reaches it as ?moba-kod=… in the address.')),pre);
+ hd.querySelectorAll('p').forEach(p=>p.style.fontSize='14px');box.appendChild(hd);
+}
+
 $('lanIp').onchange=()=>$('lanOn').onchange();
 $('lanOn').onchange=async()=>{const i=$('lanInfo');i.className='muted';txt(i,'Prebacujem…');
  try{const r=await post('/api/lan',{on:$('lanOn').checked,ip:$('lanIp').value});txt(i,$('lanOn').checked?('Na telefonu otvori '+r.url+'/s/ime-sajta/ — ako Windows pita za dozvolu, izaberi „Private networks“.'):'Kapija je sada vidljiva samo na ovom računaru.')}catch(e){$('lanOn').checked=!$('lanOn').checked;i.className='msg err';txt(i,e.message)}refresh()};
@@ -1387,5 +1440,5 @@ $('rsGo').onclick=async()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.c
   catch(e){m.className='msg err';txt(m,e.message);$('rsGo').disabled=false}};fr.readAsDataURL(f)};
 $('readAll').onclick=async()=>{await post('/api/messages',{action:'read_all'});loadMsgs()};
 let lastUnread=-1;
-refresh();loadMsgs();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
+refresh();loadMsgs();drawBiz();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
 </script>` + pwToggleJS + `</body></html>`

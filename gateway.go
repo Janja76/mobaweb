@@ -35,6 +35,7 @@ type Gateway struct {
 	baseMu       sync.RWMutex
 	block        *Blocklist
 	formLimit    *rateLimiter
+	statusLimit  *rateLimiter // visitors checking an order code
 	dataDir      string
 	trustProxy   bool
 	minProto     int
@@ -108,7 +109,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		return nil, err
 	}
 	g := &Gateway{
-		store: st, names: names, block: newBlocklist(cfg.dataDir), formLimit: newRateLimiter(10, 10*time.Minute),
+		store: st, names: names, block: newBlocklist(cfg.dataDir), formLimit: newRateLimiter(10, 10*time.Minute), statusLimit: newRateLimiter(30, 10*time.Minute),
 		dataDir: cfg.dataDir, trustProxy: cfg.trustProxy, minProto: cfg.minProto, latest: cfg.latest, download: cfg.download, base: strings.TrimRight(cfg.base, "/"), domain: strings.ToLower(cfg.domain),
 		owners: map[string]*session{}, sessions: map[*session]struct{}{},
 	}
@@ -242,6 +243,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.handlePublish(w, r)
 	case p == "/_moba/api/booking" && r.Method == http.MethodPost:
 		g.handleBookingAdmin(w, r)
+	case p == "/_moba/api/business" && r.Method == http.MethodPost:
+		g.handleBizAdmin(w, r)
 	case p == "/_moba/api/copies" && r.Method == http.MethodPost:
 		g.handleCopyGoal(w, r)
 	case p == "/_moba/api/expire" && r.Method == http.MethodPost:
@@ -912,6 +915,10 @@ func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base
 	}
 	if p == "/_book.js" {
 		serveBookWidget(w, r)
+		return
+	}
+	if p == "/_status" {
+		g.handleOrderStatus(w, r, id, strings.TrimSuffix(g.siteURL(id), "/"))
 		return
 	}
 	if c, ok := strings.CutPrefix(p, "/_book/"); ok {

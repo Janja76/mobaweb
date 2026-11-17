@@ -117,7 +117,11 @@ type Submission struct {
 	Collection string `json:"collection,omitempty"`
 	// Booking is set for a booking (or its cancellation) from a booking calendar.
 	Booking *BookingRef `json:"booking,omitempty"`
-	Read    bool        `json:"read"`
+	// Order is set for a message from a form with order tracking (a code and a status).
+	Order *OrderRef `json:"order,omitempty"`
+	// Spam: the owner's rules moved it to "Neželjeno" (in Moba only).
+	Spam bool `json:"spam,omitempty"`
+	Read bool `json:"read"`
 }
 
 // InboxFrame is what the gateway sends over the tunnel (fInbox).
@@ -200,6 +204,35 @@ func (m *MessageStore) Delete(id string) error {
 		}
 	}
 	return nil
+}
+
+// Get returns a stored message.
+func (m *MessageStore) Get(id string) (Submission, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, x := range m.msgs {
+		if x.ID == id {
+			if x.Order != nil {
+				o := *x.Order
+				x.Order = &o
+			}
+			return x, true
+		}
+	}
+	return Submission{}, false
+}
+
+// Update changes a stored message.
+func (m *MessageStore) Update(id string, fn func(*Submission)) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := range m.msgs {
+		if m.msgs[i].ID == id {
+			fn(&m.msgs[i])
+			return m.saveLocked()
+		}
+	}
+	return errors.New(tr("poruka ne postoji", "the message does not exist"))
 }
 
 // Has: whether a message with this id is stored.

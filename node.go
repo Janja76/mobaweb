@@ -42,6 +42,7 @@ type Settings struct {
 	NoOptimizeImages bool              `json:"no_optimize_images,omitempty"` // image optimization is on unless the owner turns it off
 	DomainAlert      string            `json:"domain_alert,omitempty"`       // the domain problem already reported
 	BookingCals      []BookingCal      `json:"booking_cals,omitempty"`
+	Biz              *BizSettings      `json:"biz,omitempty"`          // Business Studio: rules for messages and orders
 	TourDone         bool              `json:"tour_done,omitempty"`    // the first-run guide was finished or skipped
 	CopyGoal         int               `json:"copy_goal,omitempty"`    // at least this many copies at neighbours
 	Expire           int64             `json:"expire,omitempty"`       // the site goes off the network at this time
@@ -649,6 +650,22 @@ func (n *Node) handleInbox(fc *frameConn, p []byte) {
 		clean.Key = "" // the messages list keeps no code
 		s.Booking = &clean
 	}
+	why := ""
+	if s.Booking == nil {
+		if why = spamReason(n.bizSettings(), s); why != "" {
+			s.Spam, s.Read = true, true
+		}
+	}
+	if s.Order != nil {
+		if s.Order.Key != "" && !s.Spam && !n.msgs.Has(s.ID) {
+			c, ref := s, *s.Order // a copy: the code is cleared below
+			c.Order = &ref
+			go n.mailOrder(c, "primljeno", "")
+		}
+		clean := *s.Order
+		clean.Key, clean.Status, clean.Updated = "", "primljeno", s.Time
+		s.Order = &clean
+	}
 	added, err := n.msgs.Add(s)
 	if err != nil {
 		n.logf("poruka nije sačuvana: %v", err)
@@ -661,10 +678,12 @@ func (n *Node) handleInbox(fc *frameConn, p []byte) {
 			n.logf("nova rezervacija: %s", s.Booking.Label)
 		}
 	}
-	if added && s.Booking == nil {
+	if added && s.Spam {
+		n.logf("poruka sa forme „%s“ je u fascikli Neželjeno (%s)", s.Form, why)
+	} else if added && s.Booking == nil {
 		n.logf("nova poruka sa forme „%s“", s.Form)
 	}
-	if added {
+	if added && !s.Spam {
 		go n.notifyMail(s)
 		if n.OnMessage != nil {
 			go func() { defer guard("obaveštenje"); n.OnMessage(s) }()
