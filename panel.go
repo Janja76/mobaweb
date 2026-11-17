@@ -876,6 +876,7 @@ $('cityGeo').onclick=()=>{const m=$('cityMsg');if(!navigator.geolocation||!CITIE
   if(best&&bd<1.2){$('city').value=best.id;saveCity(best.id)}else txt(m,'Nema grada sa spiska u tvojoj blizini. Izaberi najbliži ručno.')},()=>txt(m,'Lokacija nije dozvoljena ili nije dostupna. Izaberi grad sa spiska.'),{timeout:10000,maximumAge:600000})};
 async function refresh(){
  try{const s=await (await fetch('/api/status')).json();
+ if(window._ver&&s.version!==window._ver){location.reload();return}window._ver=s.version; // a newer Moba took over: its own panel
  txt($('sub'),'identitet '+s.site+' · v'+s.version);markState(s.connected?'':'nogw');
  const u=$('url');u.textContent='';
  if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');

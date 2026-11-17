@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.20**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.21**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -36,10 +36,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.20 [MJ]
+## 4. Posle nadogradnje na 0.10.21 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.20 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 60 koraka; nova stavka „nova Moba za korisnike se preuzima“). Paket sada nosi i `preuzimanje/Moba.exe`.
-- [ ] Proba nove verzije: na računaru pokrenuta 0.10.19 (ili starija) → u panelu „Dostupna je Moba 0.10.20“ i „Preuzmi novu verziju“ → pokreni preuzeti Moba.exe → stara se zatvori, nova se otvori (ikonica pored sata samo jedna).
+- [ ] Nadogradi kapiju na 0.10.21 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 60 koraka; nova stavka „nova Moba za korisnike se preuzima“). Paket sada nosi i `preuzimanje/Moba.exe`.
+- [ ] Proba nove verzije: na računaru radi 0.10.20 → u panelu „Dostupna je Moba 0.10.21“ → „Preuzmi novu verziju“ → pokreni preuzeti Moba.exe → stara se zatvori, nova se otvori, panel se sam osveži (ikonica pored sata samo jedna). Ako imaš negde 0.10.19 ili stariju, probaj i sa njom: nova je zatvara sama (stara ikonica nestane kad pređeš mišem preko nje).
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
 - [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
 - [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
@@ -86,6 +86,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.21** Popravka (javio MJ): nova Moba nije zatvarala staru jer verzije pre 0.10.20 ne znaju za zahtev za zatvaranje, pa se samo otvarao panel stare Mobe sa istim upozorenjem. Sada nova na Windowsu zatvori stariju sama (samo proces Mobe koji drži adresu panela), a ako ne može, kaže kako da se stara zatvori · otvoren panel se sam osveži kad nova verzija preuzme.
 - **0.10.20** Obaveštenje o novoj verziji u panelu ima dugme „Preuzmi novu verziju“ · serverski paket nosi `preuzimanje/Moba.exe`; instalacija ga stavlja na tajnu adresu `https://mobaweb.rs/preuzmi/<ključ>/<verzija>/Moba.exe` i taj link daje kapiji; `moba-provera` proverava da se preuzima · novija Moba zatvara stariju koja radi (ključem panela iz foldera podataka), a „Pokreni sa Windowsom“ prelazi na novi program · drugi domeni za isti sajt (do 5, svaki sa svojim TXT zapisom, preusmeravaju na glavni) · `moba selftest` 60 koraka.
 - **0.10.19** Kartica „Izbor imena za sajt (poddomen)“ je iznad „Tvoj sajt“, a vodič ima 4 koraka (prvi je izbor imena, može da se preskoči) · dugme „Kupi domen“ pored „Poveži“ (zasad poruka „U pripremi…“) · kapija prepozna domen koji još niko nije registrovao i Moba ponudi „Kupi domen …“ · podsetnik da se MX zapisi ne diraju kad na domenu radi mejl · savet da se poveže www kad se upiše domen bez www · automatski sitemap.xml i robots.txt za sajtove koji ih nemaju, sa adresama na povezanom domenu · `moba selftest` 58 koraka.
 - **Sajt 1004** Mapa mreže na mobaweb.rs prikazuje državne granice (Natural Earth 1:10m); Kosovo je prikazano kao deo Srbije, bez linije između njih (odluka MJ).

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.20
+# 🤝 Moba 0.10.21
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -29,7 +29,7 @@ Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vla
 
 ## Najbrže: dupli klik
 
-**Nova verzija:** kad kapija zna za noviju Mobu, panel ponudi dugme „Preuzmi novu verziju“. Kad se pokrene novija Moba dok starija radi, starija se sama zatvori (novija joj to traži ključem panela iz foldera podataka, `panel.token`, koji može da pročita samo isti korisnik), a „Pokreni sa Windowsom“ prelazi na novi program. Ista ili starija verzija samo otvori panel Mobe koja radi.
+**Nova verzija:** kad kapija zna za noviju Mobu, panel ponudi dugme „Preuzmi novu verziju“. Kad se pokrene novija Moba dok starija radi, starija se sama zatvori (novija joj to traži ključem panela iz foldera podataka, `panel.token`, koji može da pročita samo isti korisnik), a „Pokreni sa Windowsom“ prelazi na novi program. Moba starija od 0.10.20 ne zna za taj zahtev, pa je novija na Windowsu zatvori sama: nađe proces koji sluša na adresi panela i završi ga samo ako je to program Mobe (po imenu); ako ni to ne uspe, kaže korisniku da staru zatvori preko ikonice pored sata. Otvoren panel se sam osveži kad nova verzija preuzme. Ista ili starija verzija samo otvori panel Mobe koja radi.
 
 Pokreni `moba-windows-amd64.exe` duplim klikom. Dok se Moba pokreće, na sredini ekrana je veliki animirani znak Mobe (umesto točkića pored strelice miša); nestane kad se panel otvori u pregledaču, najkasnije posle 25 sekundi. Moba se smesti kao **ikonica pored sata** (plavi znak Mobe), bez crnog prozora, i otvori panel na http://127.0.0.1:7777. Pri tihom pokretanju sa Windowsom znaka nema.
 
