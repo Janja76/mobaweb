@@ -513,7 +513,8 @@ samo_kljuc() {
   rm -f "$t"
   (( n > 0 )) || die "root nema nijedan ispravan ključ u $AK; lozinka ostaje uključena"
   # 2) ova prijava je ključem (ili bar jedna skorašnja, ako se ne vidi odakle je ova)
-  local ip="${SSH_CONNECTION%% *}" J
+  local ip="${SSH_CONNECTION:-}" J
+  ip="${ip%% *}"
   J="$(journalctl -q --no-pager --since "-7 days" _COMM=sshd 2>/dev/null | grep -E 'Accepted (publickey|password|keyboard-interactive/pam) for root from ' || true)"
   if [[ -n "$ip" ]]; then
     local poslednja; poslednja=$(grep -F " from $ip " <<<"$J" | tail -1)
