@@ -12,6 +12,15 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Ujutru 16. 11. proveriti da je noćna kopija sama otišla u R2: novi fajl u `dnevno/` i „Kopija u oblaku" bez greške u upravljanju (Bezbednost → Server). **[MJ]**
 
+- [ ] **`moba-provera`: deo „Bezbednost servera“** [C] (posle Contabo obaveštenja o neovlašćenom pristupu, 17. 11.; ručni pregled tada je bio čist). Jedna komanda umesto ručnog pregleda:
+  - otisak `Moba.exe` za preuzimanje (`/var/www/mobaweb/preuzmi/…`) poredi sa otiskom zapisanim pri instalaciji i upozori ako se razlikuje;
+  - novi ili promenjeni ključevi u `/root/.ssh/authorized_keys` i kod drugih korisnika (poređenje sa stanjem zapisanim pri instalaciji/prošloj proveri);
+  - novi korisnici sa ljuskom (uid 0 ili ≥ 1000), novi `sudo` korisnici;
+  - prijave preko konzole (`tty`, npr. VNC) i SSH prijave sa adresa koje ranije nisu viđene (`last`, `journalctl`);
+  - restart servera koji nije najavljen, nove stavke u `cron`-u i programi koji slušaju na portovima osim sshd, caddy i moba.
+  *Težina: srednja.*
+- [ ] **Prijava na server samo SSH ključem** (isključiti lozinku za root). **[MJ]** javlja kad se odluči; tada uputstvo korak po korak, uz proveru da ključ radi pre isključivanja lozinke. Do tada: nova root lozinka (`passwd`).
+
 ## 2. Pravno i poslovno [MJ]
 
 - [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt.
