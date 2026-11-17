@@ -288,7 +288,7 @@ Dobro je pokrenuti je posle svake nadogradnje.
 
 Od 0.10.33 `sudo moba-provera` ima i deo „Bezbednost servera“, umesto ručnog pregleda posle sumnje na neovlašćen pristup:
 
-- **Moba.exe za preuzimanje i program kapije**: otisak (sha256) se poredi sa otiskom iz paketa, zapisanim pri instalaciji (`/etc/moba/preuzimanje.sha256`, `/etc/moba/program.sha256`). Svaki drugi fajl u folderu za preuzimanje je greška. Izmena se ne „prihvata“: ispravan fajl vraćaš iz paketa (`sudo bash instaliraj.sh sajt` ili `program`). Instalacija pre postavljanja proverava i sam paket (`SHA256SUMS.txt`); to otkriva oštećen paket, a izmene posle instalacije otkriva provera.
+- **Sajt, Moba.exe za preuzimanje i program kapije**: otisak (sha256) svakog fajla se poredi sa otiskom iz paketa, zapisanim pri instalaciji (`/etc/moba/sajt.sha256`, `/etc/moba/preuzimanje.sha256`, `/etc/moba/program.sha256`). Izmenjen, nestao ili dodat fajl bilo gde na sajtu je greška, kao i svaki drugi fajl u tajnom folderu za preuzimanje. Izmena se ne „prihvata“: ispravan fajl vraćaš iz paketa (`sudo bash instaliraj.sh sajt` ili `program`). Instalacija pre postavljanja proverava i sam paket (`SHA256SUMS.txt`); to otkriva oštećen paket, a izmene posle instalacije otkriva provera.
 - **Ključevi za SSH** (`authorized_keys` kod svih korisnika), **korisnici koji mogu da se prijave** (uid 0 ili od 1000, sa ljuskom), **ko ima sudo**: svaka promena je greška (✗).
 - **Cron i systemd tajmeri**, **programi koji slušaju na portovima** (i posebno: spolja dostupno nešto osim sshd, caddy i moba), **SSH prijave sa novih adresa** i **prijave preko konzole** (tty, npr. VNC u Contabo panelu; iz dnevnika sistema, 60 dana), **restart servera**: upozorenje (!).
 

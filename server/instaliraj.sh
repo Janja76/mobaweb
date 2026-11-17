@@ -77,6 +77,8 @@ postavi_sajt() {
   mv /var/www/mobaweb.novi /var/www/mobaweb
   rm -rf /var/www/mobaweb.stari
   if [[ -f /etc/moba/preuzimanje.sha256.novo ]]; then mv /etc/moba/preuzimanje.sha256.novo /etc/moba/preuzimanje.sha256; else rm -f /etc/moba/preuzimanje.sha256; fi
+  # otisak svakog fajla sajta: moba-provera prijavi izmenjen, nestao ili dodat fajl
+  (umask 077; cd /var/www/mobaweb && find . -type f -print0 | sort -z | xargs -0 sha256sum > /etc/moba/sajt.sha256)
 }
 # Paket mora biti isti kao kad je napravljen (SHA256SUMS u paketu): i program
 # kapije i Moba.exe koju korisnici preuzimaju. Otisci se zapisuju u /etc/moba, pa
