@@ -36,18 +36,19 @@ import (
 const domainsTarget = "domeni" // CNAME target: domeni.<gateway domain>, DNS only (grey cloud)
 
 type DomainEntry struct {
-	Site     string `json:"site"`
-	Domain   string `json:"domain"`
-	Alt      string `json:"alt,omitempty"`     // the other variant, when it also points here
-	Redirect bool   `json:"redirect"`          // name.mobaweb.rs → the domain
-	State    string `json:"state"`             // pending / ok
-	Err      string `json:"error,omitempty"`   // why it is not connected yet
-	Since    int64  `json:"since,omitempty"`   // connected since
-	Checked  int64  `json:"checked"`           // last check
-	Asked    int64  `json:"asked"`             // when the owner asked for it
-	Missing  int64  `json:"missing,omitempty"` // first time the TXT record was not found (ok domains)
-	ErrEN    string `json:"error_en,omitempty"`
-	Proxied  bool   `json:"proxied,omitempty"` // goes through the Cloudflare proxy
+	Site         string `json:"site"`
+	Domain       string `json:"domain"`
+	Alt          string `json:"alt,omitempty"`     // the other variant, when it also points here
+	Redirect     bool   `json:"redirect"`          // name.mobaweb.rs → the domain
+	State        string `json:"state"`             // pending / ok
+	Err          string `json:"error,omitempty"`   // why it is not connected yet
+	Since        int64  `json:"since,omitempty"`   // connected since
+	Checked      int64  `json:"checked"`           // last check
+	Asked        int64  `json:"asked"`             // when the owner asked for it
+	Missing      int64  `json:"missing,omitempty"` // first time the TXT record was not found (ok domains)
+	ErrEN        string `json:"error_en,omitempty"`
+	Proxied      bool   `json:"proxied,omitempty"`      // goes through the Cloudflare proxy
+	Unregistered bool   `json:"unregistered,omitempty"` // nobody has bought the name yet
 	// health of a connected domain
 	CertUntil    int64  `json:"cert_until,omitempty"`
 	CertIssuer   string `json:"cert_issuer,omitempty"`
@@ -244,8 +245,13 @@ func (g *Gateway) hasTXT(domain, site string) bool {
 // verify checks the domain now and stores the result.
 func (g *Gateway) verifyDomain(e *DomainEntry) {
 	e.Checked = time.Now().Unix()
-	e.Proxied = false
+	e.Proxied, e.Unregistered = false, false
 	switch {
+	case !g.hasTXT(e.Domain, e.Site) && g.unregistered(e.Domain):
+		reg := registrable(e.Domain)
+		e.State, e.Unregistered = "pending", true
+		e.Err = "domen " + reg + " još nije registrovan (niko ga nije kupio). Prvo ga kupi kod registra domena, pa dodaj zapise iz tabele"
+		e.ErrEN = "the domain " + reg + " is not registered yet (nobody has bought it). Buy it from a domain registrar first, then add the records from the table"
 	case !g.hasTXT(e.Domain, e.Site):
 		zone, _ := g.dnsZone(e.Domain)
 		e.State = "pending"
@@ -343,15 +349,18 @@ type DomainInfo struct {
 	TXTName  string `json:"txt_name"` // _moba.<domain>
 	TXTValue string `json:"txt_value"`
 	// help with the DNS: the names as typed into the provider's panel
-	Zone        string `json:"zone,omitempty"`
-	Host        string `json:"host,omitempty"`     // "www", or "@" for the domain itself
-	TXTHost     string `json:"txt_host,omitempty"` // "_moba.www"
-	Provider    string `json:"provider,omitempty"`
-	ProviderHow string `json:"provider_how,omitempty"`
-	ProviderEN  string `json:"provider_how_en,omitempty"`
-	NS          string `json:"ns,omitempty"`
-	ErrEN       string `json:"error_en,omitempty"`
-	Proxied     bool   `json:"proxied,omitempty"`
+	Zone         string `json:"zone,omitempty"`
+	Host         string `json:"host,omitempty"`     // "www", or "@" for the domain itself
+	TXTHost      string `json:"txt_host,omitempty"` // "_moba.www"
+	Provider     string `json:"provider,omitempty"`
+	ProviderHow  string `json:"provider_how,omitempty"`
+	ProviderEN   string `json:"provider_how_en,omitempty"`
+	NS           string `json:"ns,omitempty"`
+	ErrEN        string `json:"error_en,omitempty"`
+	Proxied      bool   `json:"proxied,omitempty"`
+	Unregistered bool   `json:"unregistered,omitempty"`
+	Registrable  string `json:"registrable,omitempty"`
+	MX           string `json:"mx,omitempty"` // the domain has email here: its records must stay
 	// health of a connected domain
 	CertUntil    int64  `json:"cert_until,omitempty"`
 	CertIssuer   string `json:"cert_issuer,omitempty"`
@@ -380,7 +389,13 @@ func (g *Gateway) domainInfo(site string, e *DomainEntry) DomainInfo {
 		if e.State == "ok" {
 			di.URL = "https://" + e.Domain + "/"
 		}
-		di.ErrEN, di.Proxied = e.ErrEN, e.Proxied
+		di.ErrEN, di.Proxied, di.Unregistered = e.ErrEN, e.Proxied, e.Unregistered
+		di.Registrable = registrable(e.Domain)
+		if e.State != "ok" && !e.Unregistered {
+			if mx, err := g.lookupMX(di.Registrable); err == nil && len(mx) > 0 {
+				di.MX = strings.Join(mx, ", ")
+			}
+		}
 		di.CertUntil, di.CertIssuer, di.CertErr = e.CertUntil, e.CertIssuer, e.CertErr
 		di.Problem, di.ProblemEN, di.ProblemSince, di.TXTMissing = e.Problem, e.ProblemEN, e.ProblemSince, e.Missing
 		zone, ns := g.dnsZone(e.Domain)

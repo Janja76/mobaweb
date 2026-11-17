@@ -57,6 +57,7 @@ type Gateway struct {
 	lookupIPs    func(string) ([]string, error)
 	lookupNS     func(string) ([]string, error)
 	certCheck    func(string) (int64, string, error)
+	lookupMX     func(string) ([]string, error)
 	private      *privateGate
 	totals       *Totals
 	contacts     *Contacts
@@ -128,6 +129,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.copyGoals = openCopyGoals(cfg.dataDir)
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
 	g.lookupCNAME, g.lookupIPs, g.lookupNS, g.certCheck = defaultLookupCNAME, defaultLookupIPs, defaultLookupNS, defaultCertCheck
+	g.lookupMX = defaultLookupMX
 	go g.domainLoop()
 	g.private = openPrivateGate(cfg.dataDir)
 	go g.scheduleLoop()
@@ -902,6 +904,9 @@ func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base
 	}
 	if c, ok := strings.CutPrefix(p, "/_data/"); ok {
 		g.handleData(w, r, id, c)
+		return
+	}
+	if g.autoSEO(w, r, id, base, p) {
 		return
 	}
 	g.serveSite(w, r, id, p)

@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.18**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.19**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -20,6 +20,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Objaviti uslove korišćenja na sajtu kad ih pravnik odobri (stranica sada kaže „U pripremi"). **[C]**
 - [ ] **Cene i naplata.** Predlog: probni 30 dana/10 MB besplatno · osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
 - [ ] **Domen mobaweb.rs:** proveriti datum isteka kod registra i uključiti automatsko obnavljanje (ili podsetnik mesec dana pre isteka).
+- [ ] **Kupovina domena kroz Mobu** (dugme „Kupi domen“ sada samo kaže „U pripremi…“): izbor registra ili prodavca sa API-jem (npr. preko partnera za .rs domene), cena, plaćanje, ko je vlasnik domena (mora biti kupac). Poslovna odluka pre programiranja.
 - [ ] **Sopstveni domen u paketima?** Da li je sopstveni domen samo u plaćenom paketu (predlog „MOBA Advanced“: najveći izvor zarade).
 - [ ] **Cilj za broj kopija u paketima?** Sada svako može da traži 2–5 kopija. Odluka: da li veći cilj (npr. 4–5) bude samo u plaćenom paketu.
 - [ ] **Knjigovođa:** kako fakturisati, da li se ulazi u PDV.
@@ -35,9 +36,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.18 [MJ]
+## 4. Posle nadogradnje na 0.10.19 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.18 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 57 koraka). Zameni i `Moba.exe` na računaru.
+- [ ] Nadogradi kapiju na 0.10.19 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 58 koraka). Proveri https://mobaweb.rs/s/… ili neki sajt: `/sitemap.xml` i `/robots.txt`. Zameni i `Moba.exe` na računaru.
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
 - [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
 - [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
@@ -54,9 +55,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
 - [ ] **Sopstveni domen: više domena za jedan sajt** (npr. `mojafirma.rs` i `mojafirma.com`, svi preusmeravaju na glavni). Sada samo par sa i bez www. *Težina: srednja.*
-- [ ] **Sopstveni domen bez www, bez vezivanja za IP adresu.** Sada `mojafirma.rs` traži A zapis sa IP adresom VPS-a; pri promeni servera svi takvi korisnici menjaju DNS. Preporučiti www kao glavni (CNAME), proveriti podršku za ALIAS/ANAME zapis kod provajdera. *Težina: mala do srednja.*
-- [ ] **Sopstveni domen: provera mejl zapisa.** Pre povezivanja upozoriti ako bi izmena DNS-a mogla da pokvari mejl na domenu (MX zapisi). *Težina: mala.*
-- [ ] **Sopstveni domen i Google:** `sitemap.xml` i `canonical` adrese sa domenom u objavljenoj kopiji, da Google ne vidi sajt dvaput (domen i poddomen). *Težina: srednja.*
+- [ ] **Domen bez www, ostatak:** provera da li DNS provajder podržava ALIAS/ANAME (CNAME za domen bez www), pa uputstvo za to. Savet „poveži www“ je urađen u 0.10.19. *Težina: mala.*
+- [ ] **Sopstveni domen i Google, ostatak:** `canonical` adrese u stranicama kad preusmeravanje na domen nije uključeno (sitemap.xml i robots.txt urađeni u 0.10.19). *Težina: mala do srednja.*
 - [ ] **Rezervacije bez duplih termina (Business Studio).** Termin se šalje kapiji otvoreno, a ime i kontakt šifrovano; kapija odbija već zauzet termin čak i kad je vlasnik ugašen. Sajt prikazuje slobodne termine. Uz to: statusi porudžbina koje kupac proverava kodom, pravila protiv neželjenih poruka. *Težina: srednja do visoka.*
 - [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
 
@@ -86,6 +86,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.19** Kartica „Izbor imena za sajt (poddomen)“ je iznad „Tvoj sajt“, a vodič ima 4 koraka (prvi je izbor imena, može da se preskoči) · dugme „Kupi domen“ pored „Poveži“ (zasad poruka „U pripremi…“) · kapija prepozna domen koji još niko nije registrovao i Moba ponudi „Kupi domen …“ · podsetnik da se MX zapisi ne diraju kad na domenu radi mejl · savet da se poveže www kad se upiše domen bez www · automatski sitemap.xml i robots.txt za sajtove koji ih nemaju, sa adresama na povezanom domenu · `moba selftest` 58 koraka.
 - **Sajt 1004** Mapa mreže na mobaweb.rs prikazuje državne granice (Natural Earth 1:10m); Kosovo je prikazano kao deo Srbije, bez linije između njih (odluka MJ).
 - **0.10.18** Vodič za prvu objavu čeka „Dalje“ na svakom koraku (ranije je sam preskakao prvi korak kad je folder već upisan i čekao objavu na drugom) · dugme „Nazad“ · „Preskoči vodič“ levo, „Dalje“ desno · Esc zatvara vodič · treći korak ima odgovarajući tekst i kad sajt još nije objavljen.
 - **0.10.17 (dopuna)** `moba-provera` čita Cloudflare sertifikat preko IPv4 adrese (openssl je pokušavao IPv6, koji server nema), a ako openssl ne uspe, preko curl-a; kad ipak ne može, piše razlog.

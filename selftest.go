@@ -118,6 +118,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("sopstveni domen: Moba kaže šta tačno ne valja u DNS-u (ime zapisa, CNAME, Cloudflare)", t.domainDiagnose)
 	t.step("sopstveni domen: povezan, druga varijanta preusmerava, Caddy dobija dozvolu", t.domainOK)
 	t.step("sopstveni domen: kapija prati sertifikat i DNS, Moba javi problem jednom i kad prođe", t.domainHealth)
+	t.step("sitemap.xml i robots.txt: kapija ih pravi za sajt koji ih nema, sa adresama na domenu", t.autoSitemap)
 	t.step("sopstveni domen: tuđi sajt ga ne može preuzeti, izmenjen zahtev se odbija", t.domainForeign)
 	t.step("sopstveni domen: adresa na kapiji preusmerava na domen", t.domainRedirect)
 	t.step("sopstveni domen: bez TXT zapisa 3 dana se isključuje", t.domainLost)
@@ -1405,6 +1406,8 @@ func (t *selfTest) fakeDNS() {
 			return []string{"ns1.loopia.se", "ns2.loopia.se"}, nil
 		case "oblak.test":
 			return []string{"ana.ns.cloudflare.com"}, nil
+		case "slobodan-domen.test":
+			return nil, &net.DNSError{Err: "no such host", Name: name, IsNotFound: true}
 		}
 		return nil, errors.New("no such host")
 	}
@@ -1420,6 +1423,12 @@ func (t *selfTest) fakeDNS() {
 		}
 		if strings.HasSuffix(host, "mojafirma.test") || strings.HasPrefix(host, domainsTarget+".") {
 			return []string{"127.0.0.1"}, nil
+		}
+		return nil, errors.New("no such host")
+	}
+	t.g.lookupMX = func(name string) ([]string, error) {
+		if name == "mojafirma.test" {
+			return []string{"mail.mojafirma.test"}, nil
 		}
 		return nil, errors.New("no such host")
 	}
@@ -1471,6 +1480,9 @@ func (t *selfTest) domainNoTXT() error {
 	}
 	if di.TXTName != "_moba.www.mojafirma.test" || di.TXTValue != "moba="+t.site() || di.Target != "domeni."+t.domain {
 		return fmt.Errorf("uputstvo za DNS nije dobro: %+v", di)
+	}
+	if di.MX != "mail.mojafirma.test" || di.Unregistered {
+		return fmt.Errorf("Moba ne upozorava da na domenu radi mejl (MX %q)", di.MX)
 	}
 	if di.Zone != "mojafirma.test" || di.Host != "www" || di.TXTHost != "_moba.www" || di.Provider != "Loopia" || di.ProviderHow == "" {
 		return fmt.Errorf("uputstvo za DNS provajdera nije dobro: zona %q, ime %q, TXT ime %q, provajder %q", di.Zone, di.Host, di.TXTHost, di.Provider)
@@ -1992,7 +2004,13 @@ func (t *selfTest) panelTabs() error {
 	}
 	// name (subdomain) and access stay on the first tab, above the history; the domain has its own tab
 	homeSec := home[:strings.Index(home, "</section>")]
-	for _, h := range []string{"<h2>Ime sajta (poddomen)</h2>", "<h2>Pristup sajtu</h2>"} {
+	if a, b := strings.Index(homeSec, "<h2>Izbor imena za sajt (poddomen)</h2>"), strings.Index(homeSec, "<h2>Tvoj sajt</h2>"); a < 0 || a > b {
+		return errors.New("izbor imena nije iznad kartice Tvoj sajt")
+	}
+	if !strings.Contains(page, "el:'nameRow',n:'1/4'") || !strings.Contains(page, `id="dmBuy"`) {
+		return errors.New("vodič nema korak za ime sajta ili nema dugmeta Kupi domen")
+	}
+	for _, h := range []string{"<h2>Izbor imena za sajt (poddomen)</h2>", "<h2>Pristup sajtu</h2>"} {
 		if i := strings.Index(homeSec, h); i < 0 || i > strings.Index(homeSec, `id="histCard"`) {
 			return fmt.Errorf("%s nije na prvoj kartici iznad istorije", h)
 		}
@@ -2092,6 +2110,17 @@ func (t *selfTest) domainDiagnose() error {
 	if err := check("CNAME na starom hostingu", di, err, "stari-hosting.test", "domeni."+t.domain); err != nil {
 		return err
 	}
+	// a domain nobody has bought yet
+	di, err = ask("www.slobodan-domen.test")
+	if err := check("neregistrovan domen", di, err, "nije registrovan", "slobodan-domen.test"); err != nil {
+		return err
+	}
+	if !di.Unregistered || di.Registrable != "slobodan-domen.test" {
+		return fmt.Errorf("Moba ne vidi da je domen slobodan (%v, %q)", di.Unregistered, di.Registrable)
+	}
+	if registrable("www.mojafirma.co.rs") != "mojafirma.co.rs" || registrable("blog.mojafirma.rs") != "mojafirma.rs" {
+		return errors.New("pogrešno ime koje se kupuje (registrable)")
+	}
 	for _, k := range []string{"_moba.www.oblak.test", "_moba.www.drugo.test"} {
 		stTXT.Delete(k)
 	}
@@ -2188,4 +2217,33 @@ func (n *Node) logText() string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return strings.Join(n.log, "\n")
+}
+
+func (t *selfTest) autoSitemap() error {
+	// on the custom domain: addresses on the domain, every page, not 404.html
+	a, err := t.hostGet("www.mojafirma.test", "/sitemap.xml")
+	if err := expect(a, err, 200, "<urlset"); err != nil {
+		return err
+	}
+	if !strings.Contains(a.body, "://www.mojafirma.test/</loc>") || !strings.Contains(a.body, "://www.mojafirma.test/onama.html</loc>") || strings.Contains(a.body, "404.html") {
+		return fmt.Errorf("sitemap.xml na domenu nije dobar: %s", short(a.body))
+	}
+	a, err = t.hostGet("www.mojafirma.test", "/robots.txt")
+	if err := expect(a, err, 200, "Sitemap: "); err != nil {
+		return err
+	}
+	if !strings.Contains(a.body, "://www.mojafirma.test/sitemap.xml") {
+		return fmt.Errorf("robots.txt ne pokazuje na sitemap na domenu: %s", a.body)
+	}
+	// the site's own sitemap.xml wins
+	writeFiles(t.siteDir(), map[string]string{"sitemap.xml": "<urlset>MOJ-SITEMAP</urlset>"})
+	defer func() {
+		os.Remove(filepath.Join(t.siteDir(), "sitemap.xml"))
+		t.owner.Publish(t.siteDir())
+	}()
+	if _, err := t.owner.Publish(t.siteDir()); err != nil {
+		return err
+	}
+	a, err = t.hostGet("www.mojafirma.test", "/sitemap.xml")
+	return expect(a, err, 200, "MOJ-SITEMAP")
 }
