@@ -49,7 +49,14 @@ func askOlderToQuit(panelURL string) bool {
 // and whether it agreed to close (versions before 0.10.20 cannot be asked).
 func olderRunning(panelURL string) (older, agreed bool) {
 	c := &http.Client{Timeout: 3 * time.Second}
-	resp, err := c.Get(panelURL + "api/status")
+	// the running Moba's local key: with a panel password (0.10.29+) its status
+	// needs it, otherwise it answers "log in" and looks like no Moba at all
+	tok, _ := os.ReadFile(panelTokenPath())
+	sreq, _ := http.NewRequest("GET", panelURL+"api/status", nil)
+	if t := strings.TrimSpace(string(tok)); t != "" {
+		sreq.Header.Set("X-Moba-Panel", t)
+	}
+	resp, err := c.Do(sreq)
 	if err != nil {
 		return false, false
 	}
@@ -61,8 +68,7 @@ func olderRunning(panelURL string) (older, agreed bool) {
 	if st.Version == "" || !newerVersion(myVersion, st.Version) {
 		return false, false
 	}
-	tok, err := os.ReadFile(panelTokenPath())
-	if err != nil {
+	if len(tok) == 0 {
 		return true, false
 	}
 	req, _ := http.NewRequest("POST", panelURL+"api/quit", strings.NewReader(`{"version":"`+myVersion+`"}`))

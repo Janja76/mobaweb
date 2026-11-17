@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.30
+# 🤝 Moba 0.10.31
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -244,7 +244,7 @@ Kartica „Poruke i mejl“ → „Pravila za poruke i porudžbine“:
 - zaključavanje posle neaktivnosti (5 min do 4 sata ili nikad): stranica šalje `X-Moba-Idle` (sekunde od poslednjeg rada vlasnika), pa samo osvežavanje ne produžava prijavu;
 - „Zapamti me 30 dana“: prijava preživi ponovno pokretanje Mobe (`panel-sessions.json` čuva samo otiske ključeva prijave);
 - kod za oporavak (prikazuje se jednom) otvara panel i uklanja lozinku; posle 5 pogrešnih pokušaja prijava čeka 30 s, pa sve duže (do 16 min);
-- komanda `moba` i nova verzija Mobe (zatvaranje stare) koriste poseban ključ iz `panel.json` / `panel.token`, koji stranica panela nikad ne dobija.
+- komanda `moba` i nova verzija Mobe (zatvaranje stare) koriste poseban ključ iz `panel.json` / `panel.token`, koji stranica panela nikad ne dobija; od 0.10.31 nova verzija taj ključ šalje i kad pita koja verzija radi, pa zatvara staru i kad panel ima lozinku.
 
 ## Uređivač formi (0.10.28)
 

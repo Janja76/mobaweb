@@ -2307,8 +2307,13 @@ func (t *selfTest) replaceOld() error {
 		return errors.New("Moba se zatvorila na zahtev sa pogrešnim ključem")
 	}
 	savePanelToken()
+	// also when the running Moba's panel has a password (0.10.29 could not be replaced then)
+	if _, err := t.owner.SetPanelPassword("", "lozinka-za-proveru"); err != nil {
+		return err
+	}
+	defer t.owner.removePanelAuth("selftest: lozinka panela uklonjena")
 	if !askOlderToQuit(panelURL) {
-		return errors.New("starija Moba nije pristala da se zatvori")
+		return errors.New("starija Moba sa lozinkom na panelu nije pristala da se zatvori")
 	}
 	if err := until(3*time.Second, "starija Moba se zatvara", func() bool { return quits == 1 }); err != nil {
 		return err
