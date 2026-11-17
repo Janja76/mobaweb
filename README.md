@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.19
+# 🤝 Moba 0.10.20
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -28,6 +28,8 @@ Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vla
 - **Vodič za prvu objavu:** kad se Moba pokrene prvi put (sajt još nije objavljen), vodič pokaže izbor imena sajta (poddomen, nije obavezno), „Izaberi…“, „Objavi“ i adresu sajta (na svakom koraku čeka „Dalje“, ima „Nazad“, a „Preskoči vodič“ ili Esc ga zatvara), pa predloži da korisnik sam istraži napredne opcije u kartici Pomoć. Može se preskočiti i ponovo pokrenuti iz Pomoći („Pokreni vodič“).
 
 ## Najbrže: dupli klik
+
+**Nova verzija:** kad kapija zna za noviju Mobu, panel ponudi dugme „Preuzmi novu verziju“. Kad se pokrene novija Moba dok starija radi, starija se sama zatvori (novija joj to traži ključem panela iz foldera podataka, `panel.token`, koji može da pročita samo isti korisnik), a „Pokreni sa Windowsom“ prelazi na novi program. Ista ili starija verzija samo otvori panel Mobe koja radi.
 
 Pokreni `moba-windows-amd64.exe` duplim klikom. Dok se Moba pokreće, na sredini ekrana je veliki animirani znak Mobe (umesto točkića pored strelice miša); nestane kad se panel otvori u pregledaču, najkasnije posle 25 sekundi. Moba se smesti kao **ikonica pored sata** (plavi znak Mobe), bez crnog prozora, i otvori panel na http://127.0.0.1:7777. Pri tihom pokretanju sa Windowsom znaka nema.
 
@@ -213,6 +215,8 @@ Na serveru: zapis `domeni.mobaweb.rs` mora da pokazuje direktno na server (Cloud
 
 **Kupovina, mejl i www (0.10.19).** Pre upisivanja domena postoji dugme „Kupi domen“, a kad upisani domen još niko nije registrovao (DNS kaže da ne postoji), Moba to kaže i ponudi „Kupi domen …“. Kupovina kroz Mobu je zasad u pripremi (poruka „U pripremi…“). Ako na domenu radi mejl (MX zapisi), Moba podseti da se mejl zapisi i serveri imena ne diraju. Za domen bez www Moba predloži da se poveže www (CNAME ne zavisi od adrese servera).
 
+**Drugi domeni za isti sajt (0.10.20).** Kad je glavni domen povezan, vlasnik dodaje do 5 drugih (npr. `mojafirma.com`, staro ime firme). Svaki traži svoj TXT zapis `_moba.<domen>` i CNAME na kapiju, proverava se isto kao glavni (poruke o grešci, slobodan domen, dnevna provera TXT zapisa, 3 dana do isključenja) i preusmerava (301) na glavni domen, kao i njegova druga varijanta (sa i bez www). Isti domen ne može biti kod dva sajta, a uklanjanje glavnog domena uklanja i druge.
+
 **sitemap.xml i robots.txt.** Za javan sajt koji ih nema, kapija ih pravi sama iz potpisanog spiska stranica (bez 404.html, stranica koje počinju sa `_` i isteklih stranica), sa adresama na hostu preko kog je zahtev stigao, pa na povezanom domenu pokazuju domen. Sopstveni fajlovi sajta imaju prednost.
 
 **Praćenje povezanog domena.** Kapija svakog dana (i kad vlasnik otvori karticu, najviše na 6 sati) proverava da li domen stiže do nje i koji https sertifikat posetioci dobijaju (do kada važi, ko ga je izdao). Problem (domen više ne pokazuje na kapiju, sertifikat ne radi ili ističe za manje od 14 dana bez obnove, TXT zapis nestao) ne isključuje domen, nego ga Moba prikaže u kartici i javi jednom: dnevnik, obaveštenje pored sata i mejl (ako je obaveštenje mejlom uključeno). Kad problem prođe, Moba to upiše u dnevnik. Isključuje ga samo TXT zapis koji nedostaje duže od 3 dana.
@@ -231,7 +235,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 58 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 60 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 

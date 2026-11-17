@@ -82,7 +82,7 @@ Skriptu možeš da pokreneš više puta. Ništa ne kvari, a token pita samo ako 
 
 - `https://mobaweb.rs/` prikazuje sajt sa selom.
 - `https://mobaweb.rs/_moba/` prikazuje „Moba kapija“, za sada bez sajtova.
-- `https://mobaweb.rs/preuzmi/` objašnjava da se program dobija od operatera. Fajla za preuzimanje nema.
+- `https://mobaweb.rs/preuzmi/` objašnjava da se program dobija od operatera. Javnog linka za preuzimanje nema; nova verzija je na tajnoj adresi koju znaju samo paneli Mobe (vidi „Nova verzija Mobe za korisnike“).
 - `https://bilo-sta.mobaweb.rs/` prikazuje „Ovaj sajt ne postoji“. To je ispravno i znači da poddomeni stižu do kapije.
 
 ## Korak 6: objavi prvi sajt
@@ -144,7 +144,7 @@ Sve komande se kucaju na serveru.
 
 **Izmena sajta.** Fajlovi su u `/var/www/mobaweb`. Izmenu vidiš odmah, bez restarta. Ceo sajt menjaš tako što prebaciš novi paket i pokreneš `bash instaliraj.sh sajt`.
 
-**Nova verzija Mobe za korisnike.** Program se ne deli sa sajta. Novi `Moba.exe` šalješ korisnicima sam (mejl, USB, link koji znaš samo ti). Posle nadogradnje kapije korisnicima sa starijom verzijom panel javi da postoji nova.
+**Nova verzija Mobe za korisnike.** Serverski paket od 0.10.20 nosi i `preuzimanje/Moba.exe` (izdanje za mobaweb.rs). Pri nadogradnji ga instalacija stavi na `https://mobaweb.rs/preuzmi/<tajni-ključ>/<verzija>/Moba.exe` (ključ se napravi jednom i čuva u `/etc/moba/preuzimanje-kljuc`) i taj link prosledi kapiji. Korisnicima sa starijom verzijom panel javi da postoji nova, uz dugme „Preuzmi novu verziju“. Kad korisnik pokrene novi Moba.exe, stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju (i „Pokreni sa Windowsom“ pokazuje na novi program). Link nije na sajtu i ne može da se pogodi; ko ga dobije, može da ga podeli, kao i sam fajl.
 
 **Nova verzija kapije.** Prebaci novi paket, pa `bash instaliraj.sh program`.
 

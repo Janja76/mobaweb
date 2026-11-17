@@ -50,13 +50,14 @@ type DomainEntry struct {
 	Proxied      bool   `json:"proxied,omitempty"`      // goes through the Cloudflare proxy
 	Unregistered bool   `json:"unregistered,omitempty"` // nobody has bought the name yet
 	// health of a connected domain
-	CertUntil    int64  `json:"cert_until,omitempty"`
-	CertIssuer   string `json:"cert_issuer,omitempty"`
-	CertErr      string `json:"cert_error,omitempty"`
-	CertChecked  int64  `json:"cert_checked,omitempty"`
-	Problem      string `json:"problem,omitempty"`
-	ProblemEN    string `json:"problem_en,omitempty"`
-	ProblemSince int64  `json:"problem_since,omitempty"`
+	CertUntil    int64         `json:"cert_until,omitempty"`
+	CertIssuer   string        `json:"cert_issuer,omitempty"`
+	CertErr      string        `json:"cert_error,omitempty"`
+	CertChecked  int64         `json:"cert_checked,omitempty"`
+	Problem      string        `json:"problem,omitempty"`
+	ProblemEN    string        `json:"problem_en,omitempty"`
+	ProblemSince int64         `json:"problem_since,omitempty"`
+	Extra        []ExtraDomain `json:"extra,omitempty"` // more domains that redirect to this one
 }
 
 type Domains struct {
@@ -85,8 +86,9 @@ func (d *Domains) ByHost(host string) (*DomainEntry, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for _, e := range d.bySite {
-		if e.Domain == host || e.Alt == host {
+		if e.Domain == host || e.Alt == host || e.extraFor(host) != nil {
 			c := *e
+			c.Extra = append([]ExtraDomain(nil), e.Extra...)
 			return &c, true
 		}
 	}
@@ -101,12 +103,14 @@ func (d *Domains) BySite(site string) (*DomainEntry, bool) {
 		return nil, false
 	}
 	c := *e
+	c.Extra = append([]ExtraDomain(nil), e.Extra...)
 	return &c, true
 }
 
 func (d *Domains) put(e *DomainEntry) {
 	d.mu.Lock()
 	c := *e
+	c.Extra = append([]ExtraDomain(nil), e.Extra...)
 	d.bySite[e.Site] = &c
 	d.saveLocked()
 	d.mu.Unlock()
@@ -125,6 +129,7 @@ func (d *Domains) all() []*DomainEntry {
 	out := make([]*DomainEntry, 0, len(d.bySite))
 	for _, e := range d.bySite {
 		c := *e
+		c.Extra = append([]ExtraDomain(nil), e.Extra...)
 		out = append(out, &c)
 	}
 	return out
@@ -305,6 +310,13 @@ func (g *Gateway) domainTick() {
 			case e.State == "pending" && now-e.Asked < 3*86400:
 				g.verifyDomain(e)
 			}
+			if e.State == "ok" {
+				if cur, ok := g.domains.BySite(e.Site); ok && cur.Domain == e.Domain {
+					if g.tickExtras(cur, now) {
+						g.domains.put(cur)
+					}
+				}
+			}
 		}
 	}
 }
@@ -316,9 +328,15 @@ type DomainReq struct {
 	Domain   string `json:"domain"`
 	Redirect bool   `json:"redirect"`
 	Remove   bool   `json:"remove"`
+	// one more domain that redirects to the main one
+	Extra       string `json:"extra,omitempty"`
+	ExtraRemove bool   `json:"extra_remove,omitempty"`
 }
 
 func domainWhat(r *DomainReq) string {
+	if r.Extra != "" {
+		return fmt.Sprintf("domain-extra|%s|%t", r.Extra, r.ExtraRemove)
+	}
 	if r.Remove {
 		return "domain-remove"
 	}
@@ -330,6 +348,14 @@ func domainWhat(r *DomainReq) string {
 
 func signDomainReq(id *Identity, domain string, redirect, remove bool) DomainReq {
 	r := DomainReq{Domain: domain, Redirect: redirect, Remove: remove}
+	t := time.Now().Unix()
+	r.PubKey, r.Time = id.PubB64(), t
+	r.Sig = base64.StdEncoding.EncodeToString(ed25519.Sign(id.Priv, ownerSigningBytes(domainWhat(&r), id.SiteID(), t)))
+	return r
+}
+
+func signDomainExtra(id *Identity, extra string, remove bool) DomainReq {
+	r := DomainReq{Extra: extra, ExtraRemove: remove}
 	t := time.Now().Unix()
 	r.PubKey, r.Time = id.PubB64(), t
 	r.Sig = base64.StdEncoding.EncodeToString(ed25519.Sign(id.Priv, ownerSigningBytes(domainWhat(&r), id.SiteID(), t)))
@@ -349,18 +375,19 @@ type DomainInfo struct {
 	TXTName  string `json:"txt_name"` // _moba.<domain>
 	TXTValue string `json:"txt_value"`
 	// help with the DNS: the names as typed into the provider's panel
-	Zone         string `json:"zone,omitempty"`
-	Host         string `json:"host,omitempty"`     // "www", or "@" for the domain itself
-	TXTHost      string `json:"txt_host,omitempty"` // "_moba.www"
-	Provider     string `json:"provider,omitempty"`
-	ProviderHow  string `json:"provider_how,omitempty"`
-	ProviderEN   string `json:"provider_how_en,omitempty"`
-	NS           string `json:"ns,omitempty"`
-	ErrEN        string `json:"error_en,omitempty"`
-	Proxied      bool   `json:"proxied,omitempty"`
-	Unregistered bool   `json:"unregistered,omitempty"`
-	Registrable  string `json:"registrable,omitempty"`
-	MX           string `json:"mx,omitempty"` // the domain has email here: its records must stay
+	Zone         string      `json:"zone,omitempty"`
+	Host         string      `json:"host,omitempty"`     // "www", or "@" for the domain itself
+	TXTHost      string      `json:"txt_host,omitempty"` // "_moba.www"
+	Provider     string      `json:"provider,omitempty"`
+	ProviderHow  string      `json:"provider_how,omitempty"`
+	ProviderEN   string      `json:"provider_how_en,omitempty"`
+	NS           string      `json:"ns,omitempty"`
+	ErrEN        string      `json:"error_en,omitempty"`
+	Proxied      bool        `json:"proxied,omitempty"`
+	Extra        []ExtraInfo `json:"extra,omitempty"`
+	Unregistered bool        `json:"unregistered,omitempty"`
+	Registrable  string      `json:"registrable,omitempty"`
+	MX           string      `json:"mx,omitempty"` // the domain has email here: its records must stay
 	// health of a connected domain
 	CertUntil    int64  `json:"cert_until,omitempty"`
 	CertIssuer   string `json:"cert_issuer,omitempty"`
@@ -391,6 +418,7 @@ func (g *Gateway) domainInfo(site string, e *DomainEntry) DomainInfo {
 		}
 		di.ErrEN, di.Proxied, di.Unregistered = e.ErrEN, e.Proxied, e.Unregistered
 		di.Registrable = registrable(e.Domain)
+		di.Extra = g.extraInfos(e)
 		if e.State != "ok" && !e.Unregistered {
 			if mx, err := g.lookupMX(di.Registrable); err == nil && len(mx) > 0 {
 				di.MX = strings.Join(mx, ", ")
@@ -424,6 +452,10 @@ func (g *Gateway) handleDomain(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}
+	if req.Extra != "" {
+		g.handleExtra(w, site, req)
+		return
+	}
 	if req.Remove {
 		if e, ok := g.domains.BySite(site); ok {
 			log.Printf("domen %s odvezan od sajta %s", e.Domain, site)
@@ -440,6 +472,18 @@ func (g *Gateway) handleDomain(w http.ResponseWriter, r *http.Request) {
 		} else if ok && e.State == "ok" && (time.Now().Unix()-e.CertChecked > 6*3600 || e.CertErr != "" && time.Now().Unix()-e.CertChecked > 120) {
 			g.checkHealth(e)
 			g.domains.put(e)
+		}
+		if ok && e.State == "ok" {
+			changed := false
+			for i := range e.Extra {
+				if x := &e.Extra[i]; x.State == "pending" && time.Now().Unix()-x.Checked > 20 {
+					g.verifyExtra(site, x)
+					changed = true
+				}
+			}
+			if changed {
+				g.domains.put(e)
+			}
 		}
 		if !ok {
 			e = nil
@@ -470,6 +514,10 @@ func (g *Gateway) handleDomain(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	e, ok := g.domains.BySite(site)
+	if ok && e.extraFor(d) != nil {
+		http.Error(w, "domen "+d+" je već dodatni domen ovog sajta; prvo ga ukloni sa spiska dodatnih", http.StatusBadRequest)
+		return
+	}
 	if !ok || e.Domain != d {
 		e = &DomainEntry{Site: site, Domain: d, State: "pending"}
 	}
@@ -499,9 +547,16 @@ func verifyOwnerReq(req OwnerReq, what string) (string, error) {
 // GET /_moba/api/domain-ok?domain=…  — Caddy asks before getting a certificate
 func (g *Gateway) handleDomainOK(w http.ResponseWriter, r *http.Request) {
 	host := strings.ToLower(r.URL.Query().Get("domain"))
-	if e, ok := g.domains.ByHost(host); ok && (e.State == "ok" || time.Now().Unix()-e.Asked < 3600) {
-		w.WriteHeader(http.StatusOK)
-		return
+	if e, ok := g.domains.ByHost(host); ok {
+		if x := e.extraFor(host); x != nil {
+			if e.State == "ok" && (x.State == "ok" || time.Now().Unix()-x.Asked < 3600) {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+		} else if e.State == "ok" || time.Now().Unix()-e.Asked < 3600 {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 	}
 	http.NotFound(w, r)
 }
@@ -516,6 +571,16 @@ func (g *Gateway) isCustomHost(host string) bool {
 
 func (g *Gateway) serveCustomHost(w http.ResponseWriter, r *http.Request, host string) {
 	e, ok := g.domains.ByHost(host)
+	if ok && e.State == "ok" {
+		if x := e.extraFor(host); x != nil {
+			if x.State != "ok" {
+				ok = false
+			} else {
+				http.Redirect(w, r, "https://"+e.Domain+r.URL.RequestURI(), http.StatusMovedPermanently)
+				return
+			}
+		}
+	}
 	if !ok || e.State != "ok" {
 		noticePage(w, http.StatusNotFound, "Domen nije povezan", "Ovaj domen nije povezan ni sa jednim sajtom na ovoj kapiji.",
 			"Domain not connected", "This domain is not connected to any site on this gateway.")
@@ -576,9 +641,11 @@ func (n *Node) domainCall(req DomainReq) (*DomainInfo, error) {
 
 func (n *Node) apiDomain(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Domain   string `json:"domain"`
-		Redirect bool   `json:"redirect"`
-		Remove   bool   `json:"remove"`
+		Domain      string `json:"domain"`
+		Redirect    bool   `json:"redirect"`
+		Remove      bool   `json:"remove"`
+		Extra       string `json:"extra"`
+		ExtraRemove bool   `json:"extra_remove"`
 	}
 	if r.Method == http.MethodPost {
 		if json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req) != nil {
@@ -593,6 +660,25 @@ func (n *Node) apiDomain(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, tr(err.Error(), "enter a valid domain, e.g. www.mycompany.com"), http.StatusBadRequest)
 			return
 		}
+	}
+	if x := strings.TrimSpace(req.Extra); x != "" {
+		x, err := normalizeDomain(x)
+		if err != nil {
+			http.Error(w, tr(err.Error(), "enter a valid domain, e.g. mycompany.com"), http.StatusBadRequest)
+			return
+		}
+		di, err := n.domainCall(signDomainExtra(n.id, x, req.ExtraRemove))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		if req.ExtraRemove {
+			n.logf("domen %s više ne vodi na sajt", x)
+		} else {
+			n.logf("dodat je domen %s koji vodi na sajt", x)
+		}
+		writeJSON(w, di)
+		return
 	}
 	di, err := n.domainCall(signDomainReq(n.id, d, req.Redirect, req.Remove))
 	if err != nil {

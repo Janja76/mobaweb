@@ -85,6 +85,12 @@ c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/_moba/
 [[ "$c" == 401 ]] && ok "podaci upravljanja traže prijavu" || los "/_moba/admin/state bez prijave vraća $c (treba 401)"
 curl -fsS --max-time 10 "https://$DOMAIN/_moba/api/public" 2>/dev/null | grep -q '{' && ok "javni API radi" || los "javni API (/_moba/api/public) ne radi"
 
+DL=$(grep -oE -- '-download [^ ]+' /etc/systemd/system/moba-gateway.service 2>/dev/null | cut -d' ' -f2)
+if [[ -n "$DL" ]]; then
+  c=$(curl -s -o /dev/null -w '%{http_code}' -I --max-time 10 "$DL" 2>/dev/null)
+  [[ "$c" == 200 ]] && ok "nova Moba za korisnike se preuzima (link u panelu starijih verzija)" || los "link za preuzimanje nove Mobe vraća $c: $DL"
+else upoz "kapija ne nudi link za preuzimanje nove Mobe (u paketu nema preuzimanje/Moba.exe)"; fi
+
 deo "DNS"
 MOJ=$(hostname -I 2>/dev/null)
 CFN=0

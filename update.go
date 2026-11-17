@@ -1,0 +1,91 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// A newer Moba started while an older one runs: the older one is asked to
+// close (with the panel key it left in the data folder, readable only by this
+// user), and the newer one takes its place. The same or an older version just
+// opens the running Moba's panel, as before.
+
+// panelTokenPath is replaceable in the self-test.
+var panelTokenPath = func() string { return filepath.Join(defaultDataDir("node"), "panel.token") }
+
+func savePanelToken() { os.WriteFile(panelTokenPath(), []byte(panelToken), 0o600) }
+
+// replaceOlder: true when an older running Moba has closed and its ports are free.
+func replaceOlder(panelURL, panelAddr string) bool {
+	if !askOlderToQuit(panelURL) {
+		return false
+	}
+	for i := 0; i < 75; i++ { // up to 15 s for it to close
+		time.Sleep(200 * time.Millisecond)
+		if portFree(panelAddr) && portFree("127.0.0.1:8080") {
+			return true
+		}
+	}
+	return false
+}
+
+// askOlderToQuit: the Moba answering at panelURL is older than this one and
+// has agreed to close.
+func askOlderToQuit(panelURL string) bool {
+	c := &http.Client{Timeout: 3 * time.Second}
+	resp, err := c.Get(panelURL + "api/status")
+	if err != nil {
+		return false
+	}
+	var st struct {
+		Version string `json:"version"`
+	}
+	json.NewDecoder(resp.Body).Decode(&st)
+	resp.Body.Close()
+	if st.Version == "" || !newerVersion(myVersion, st.Version) {
+		return false
+	}
+	tok, err := os.ReadFile(panelTokenPath())
+	if err != nil {
+		return false
+	}
+	req, _ := http.NewRequest("POST", panelURL+"api/quit", strings.NewReader(`{"version":"`+myVersion+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Moba-Panel", strings.TrimSpace(string(tok)))
+	resp, err = c.Do(req)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+// myVersion: this program's version (replaceable in the self-test).
+var myVersion = version
+
+// quitApp closes this Moba (the tray icon too). Replaceable in tests.
+var quitApp = func() {
+	trayCleanup()
+	os.Exit(0)
+}
+
+// POST /api/quit: a newer Moba takes over.
+func (n *Node) apiQuit(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Version string `json:"version"`
+	}
+	if r.Method != http.MethodPost || json.NewDecoder(r.Body).Decode(&req) != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	n.logf("pokrenuta je nova verzija Mobe (%s); ova (%s) se zatvara", req.Version, version)
+	writeJSON(w, map[string]any{"ok": true})
+	go func() {
+		time.Sleep(300 * time.Millisecond)
+		quitApp()
+	}()
+}

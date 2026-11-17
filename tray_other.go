@@ -14,4 +14,6 @@ func startTray(panelURL, tip string, onQuit func()) (notify func(title, msg stri
 
 func trayCleanup() {}
 
+func refreshAutostart() {}
+
 func hideChildWindow(cmd *exec.Cmd) {}

@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.19"
+const version = "0.10.20"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -262,9 +262,12 @@ func runStart(quiet bool) {
 	waitForPort(panel) // after a restore the previous Moba is still closing
 	waitForPort("127.0.0.1:8080")
 	if l, err := net.Listen("tcp", panel); err != nil {
-		openBrowser(panelURL) // already running: just show the panel
-		time.Sleep(time.Second)
-		return
+		// already running: an older version makes way for this one; otherwise just show its panel
+		if !replaceOlder(panelURL, panel) {
+			openBrowser(panelURL)
+			time.Sleep(time.Second)
+			return
+		}
 	} else {
 		l.Close()
 	}
@@ -278,6 +281,8 @@ func runStart(quiet bool) {
 	if err != nil {
 		fatal(err)
 	}
+	savePanelToken()   // lets a newer Moba ask this one to close
+	refreshAutostart() // "Start with Windows" points at this program, wherever it is now
 	if isLocalGateway(n.gw()) && portFree("127.0.0.1:8080") && portFree("0.0.0.0:8080") {
 		n.mu.Lock()
 		lan, ip := n.settings.LanGateway, n.settings.LanIP

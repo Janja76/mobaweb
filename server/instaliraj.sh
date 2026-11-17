@@ -18,7 +18,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.19"
+VERSION="0.10.20"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -30,6 +30,28 @@ case "$(uname -m)" in x86_64|amd64) ARCH=amd64 ;; *) die "ovaj paket je za x86_6
 
 # Sajt se postavlja kao celina: novi folder se pripremi sa strane i zameni stari
 # u jednom potezu, pa ne ostaju fajlovi iz ranijih izdanja.
+# Secret part of the download address: made once, kept in /etc/moba, so the
+# program is not public on the site, only linked from the users' Moba panels.
+kljuc_preuzimanja() {
+  local f=/etc/moba/preuzimanje-kljuc
+  if [[ ! -s $f ]]; then
+    install -d -m 0755 /etc/moba
+    (umask 077; tr -dc 'a-z0-9' </dev/urandom | head -c 20 > "$f")
+  fi
+  cat "$f"
+}
+
+# -download in the gateway service: the panel of an older Moba links to the new one.
+postavi_link_za_preuzimanje() {
+  local svc=/etc/systemd/system/moba-gateway.service
+  sed -i -E "s# -download [^ ]+##" "$svc"
+  if [[ -f "$HERE/preuzimanje/Moba.exe" ]]; then
+    local url="https://$DOMAIN/preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe"
+    sed -i -E "s#(-latest [0-9][0-9.]*)#\1 -download $url#" "$svc"
+    echo "preuzimanje: Moba $VERSION za korisnike (link je u panelu starijih verzija)"
+  fi
+}
+
 postavi_sajt() {
   korak "Sajt → /var/www/mobaweb"
   rm -rf /var/www/mobaweb.novi /var/www/mobaweb.stari
@@ -39,6 +61,12 @@ postavi_sajt() {
   find /var/www/mobaweb.novi -type d -exec chmod 0755 {} +
   find /var/www/mobaweb.novi -type f -exec chmod 0644 {} +
   [[ -f /var/www/mobaweb.novi/index.html ]] || die "u paketu nema sajt/index.html"
+  # Moba.exe for users: on an address only Moba panels know (sent with -download)
+  if [[ -f "$HERE/preuzimanje/Moba.exe" ]]; then
+    local d="/var/www/mobaweb.novi/preuzmi/$(kljuc_preuzimanja)/$VERSION"
+    install -d -m 0755 "$d"
+    install -m 0644 "$HERE/preuzimanje/Moba.exe" "$d/Moba.exe"
+  fi
   [[ -d /var/www/mobaweb ]] && mv /var/www/mobaweb /var/www/mobaweb.stari
   mv /var/www/mobaweb.novi /var/www/mobaweb
   rm -rf /var/www/mobaweb.stari
@@ -361,7 +389,8 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   [[ "$MODE" == "nadogradnja" ]] && postavi_kopiju
   cp -p /etc/systemd/system/moba-gateway.service /etc/systemd/system/moba-gateway.service.prethodna
   postavi_program
-  sed -i -E -e "s/-latest [0-9][0-9.]*/-latest $VERSION/" -e "s# -download [^ ]+##" /etc/systemd/system/moba-gateway.service
+  sed -i -E -e "s/-latest [0-9][0-9.]*/-latest $VERSION/" /etc/systemd/system/moba-gateway.service
+  postavi_link_za_preuzimanje
   systemctl daemon-reload
   systemctl restart moba-gateway
   if kapija_radi; then
@@ -558,6 +587,7 @@ LimitNOFILE=65536
 [Install]
 WantedBy=multi-user.target
 UNIT
+postavi_link_za_preuzimanje
 cat > /etc/systemd/system/moba-caddy.service <<'UNIT'
 [Unit]
 Description=Caddy (HTTPS ispred Moba kapije i sajta)
