@@ -18,7 +18,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.25"
+VERSION="0.10.26"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -108,7 +108,7 @@ caddy_otisak() {
   fi
 }
 
-# Noćna rezervna kopija podataka kapije: /var/backups/moba, čuva se poslednjih 14.
+# Noćna rezervna kopija podataka kapije: /var/backups/moba, čuvaju se kopije iz poslednjih 14 dana (najmanje 14).
 postavi_kopiju() {
   korak "Noćna rezervna kopija kapije"
   command -v openssl >/dev/null || { apt-get update -qq; apt-get install -y -qq openssl >/dev/null; } || die "openssl nije instaliran"
@@ -123,7 +123,7 @@ postavi_kopiju() {
   cat > /usr/local/bin/moba-kopija <<'KOPIJA'
 #!/usr/bin/env bash
 # Kopija podataka Moba kapije.
-#  - na serveru: /var/backups/moba, poslednjih 14, šifrovano (lozinka iz /etc/moba/kopija.lozinka)
+#  - na serveru: /var/backups/moba, kopije iz poslednjih 14 dana (najmanje 14), šifrovano (lozinka iz /etc/moba/kopija.lozinka)
 #      vraćanje: openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass file:/etc/moba/kopija.lozinka \
 #                  -in FAJL.tar.gz.enc | tar -xz -C /var/lib/moba
 #  - u oblaku (ako je podešeno: instaliraj.sh kopija-r2): šifrovano, na Cloudflare R2
@@ -134,10 +134,10 @@ set -uo pipefail
 D=/var/backups/moba; DATA=/var/lib/moba; STATUS=$DATA/backup-status.json
 R2ENV=/etc/moba/r2.env; RC=/etc/moba/rclone.conf; PW=/etc/moba/kopija.lozinka
 mkdir -p "$D"; chmod 700 "$D"
-DAN=$(date +%F); NOW=$(date +%s)
+KAD=$(date +%F_%H-%M-%S); NOW=$(date +%s)
 local_ok=false; remote=off; remote_ok=false; remote_size=""; remote_err=""
 
-F="$D/moba-kapija-$DAN.tar.gz.enc"
+F="$D/moba-kapija-$KAD.tar.gz.enc"
 if [[ -s $PW ]]; then
   ( umask 077
     tar --warning=no-file-changed -czf - -C "$DATA" . ; rc=$?; [[ $rc -le 1 ]] || exit 1 ) \
@@ -145,7 +145,10 @@ if [[ -s $PW ]]; then
   ps=("${PIPESTATUS[@]}")
   if [[ ${ps[0]} == 0 && ${ps[1]} == 0 && -s "$F.tmp" ]]; then
     mv "$F.tmp" "$F"; chmod 600 "$F"; local_ok=true
-    ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | xargs -r rm -f
+    # čuvaju se sve kopije iz poslednjih 14 dana, a najmanje 14 poslednjih
+    ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | while IFS= read -r f; do
+      [[ -n $(find "$f" -mtime +13 2>/dev/null) ]] && rm -f "$f"
+    done
     # stare nešifrovane kopije (pre 0.10.12) brišu se kad postoji šifrovana
     rm -f "$D"/moba-kapija-*.tar.gz
     echo "server:  $F ($(du -h "$F" | cut -f1), šifrovano)"
@@ -162,14 +165,14 @@ if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
   T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   rcl() { rclone --config "$RC" --retries 3 --low-level-retries 5 "$@" 2>>"$T/err"; }
   if /usr/local/bin/moba gateway-backup -data "$DATA" -password-file "$PW" -out "$T/d.mobakapija" >/dev/null 2>>"$T/err" \
-     && rcl copyto "$T/d.mobakapija" "r2:$BUCKET/dnevno/moba-kapija-$DAN.mobakapija"; then
+     && rcl copyto "$T/d.mobakapija" "r2:$BUCKET/dnevno/moba-kapija-$KAD.mobakapija"; then
     remote_ok=true; remote_size=$(du -h "$T/d.mobakapija" | cut -f1)
-    echo "oblak:   dnevno/moba-kapija-$DAN.mobakapija ($remote_size)"
+    echo "oblak:   dnevno/moba-kapija-$KAD.mobakapija ($remote_size)"
     # nedeljna: nedeljom, ili ako u oblaku nema nijedne mlađe od 7 dana
     if [[ $(date +%u) == 7 ]] || ! rclone --config "$RC" lsf --max-age 7d "r2:$BUCKET/nedeljno/" 2>/dev/null | grep -q .; then
       if /usr/local/bin/moba gateway-backup -full -data "$DATA" -password-file "$PW" -out "$T/w.mobakapija" >/dev/null 2>>"$T/err" \
-         && rcl copyto "$T/w.mobakapija" "r2:$BUCKET/nedeljno/moba-kapija-$DAN-sa-sajtovima.mobakapija"; then
-        echo "oblak:   nedeljno/moba-kapija-$DAN-sa-sajtovima.mobakapija ($(du -h "$T/w.mobakapija" | cut -f1))"
+         && rcl copyto "$T/w.mobakapija" "r2:$BUCKET/nedeljno/moba-kapija-$KAD-sa-sajtovima.mobakapija"; then
+        echo "oblak:   nedeljno/moba-kapija-$KAD-sa-sajtovima.mobakapija ($(du -h "$T/w.mobakapija" | cut -f1))"
         rcl delete --min-age 27d "r2:$BUCKET/nedeljno/" || true
       else
         remote_ok=false

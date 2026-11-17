@@ -152,7 +152,7 @@ func (g *Gateway) adminBackup(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "šifrovanje nije uspelo", http.StatusInternalServerError)
 		return
 	}
-	name := "moba-kapija-" + time.Now().Format("2006-01-02")
+	name := backupFileName("moba-kapija", "", time.Now())
 	if req.Full {
 		name += "-sa-sajtovima"
 	}

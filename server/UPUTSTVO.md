@@ -156,7 +156,7 @@ echo "ime-sajta" >> /var/lib/moba/blocklist.txt
 
 **Rezervna kopija kapije.** U `/var/lib/moba` su nalozi, imena, pravila, poruke sa sajta, brojači, kopije sajtova i poruke koje čekaju (šifrovane). Postoje dve kopije:
 
-- **Noćna, na serveru.** Svake noći oko 03:30 server sam napravi kopiju u `/var/backups/moba` i čuva poslednjih 14. Od verzije 0.10.4 kopija je šifrovana lozinkom iz `/etc/moba/kopija.lozinka` (ista lozinka kao za kopije u oblaku), a stare nešifrovane kopije se brišu. Pomaže kod greške ili oštećenog fajla, ali ne i ako otkaže ceo server. Ručno je pokrećeš sa `moba-kopija`, a spisak vidiš sa `ls -lh /var/backups/moba`.
+- **Noćna, na serveru.** Svake noći oko 03:30 server sam napravi kopiju u `/var/backups/moba` i čuva sve kopije iz poslednjih 14 dana (a najmanje 14 poslednjih). U imenu fajla su datum i vreme (npr. `moba-kapija-2026-11-17_03-30-01.tar.gz.enc`), pa ručno napravljene kopije ne zamenjuju noćnu. Od verzije 0.10.4 kopija je šifrovana lozinkom iz `/etc/moba/kopija.lozinka` (ista lozinka kao za kopije u oblaku), a stare nešifrovane kopije se brišu. Pomaže kod greške ili oštećenog fajla, ali ne i ako otkaže ceo server. Ručno je pokrećeš sa `moba-kopija`, a spisak vidiš sa `ls -lh /var/backups/moba`.
 - **Na tvom računaru.** U upravljanju, pod „Pravila“, upiši lozinku i klikni „Preuzmi kopiju podataka“ (mali fajl) ili „Preuzmi kopiju sa sajtovima“. Radi to bar jednom nedeljno. Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje. Bez lozinke kopija ne može da se vrati.
 
 - **U oblaku (Cloudflare R2).** Posle podešavanja (`bash instaliraj.sh kopija-r2`) server svake noći šalje šifrovanu kopiju podataka u `dnevno/` (čuva se 30 dana), a jednom nedeljno i kopiju sa sajtovima u `nedeljno/` (čuvaju se poslednje 4). U kopiju sa sajtovima ide sadržaj samo odobrenih naloga koji rade ili su u počeku; probni, ugašeni i blokirani nalozi su u kopiji samo kao nalog i ime, a njihov sadržaj ponovo pošalje Moba vlasnika kad se poveže. Ključ za upravljanje i tajna za prijavu u dva koraka ne idu u oblak. Stanje poslednje kopije vidiš u upravljanju, pod „Bezbednost“ → „Server“.
@@ -175,7 +175,7 @@ echo "ime-sajta" >> /var/lib/moba/blocklist.txt
 
 ```
 systemctl stop moba-gateway
-moba gateway-restore -in moba-kapija-2026-11-15.mobakapija -data /var/lib/moba
+moba gateway-restore -in moba-kapija-2026-11-15_03-30-01.mobakapija -data /var/lib/moba
 chown -R moba:moba /var/lib/moba
 systemctl start moba-gateway
 ```
@@ -188,7 +188,7 @@ Program pita za lozinku kopije. Ključ za upravljanje ostaje onaj koji je na ser
 systemctl stop moba-gateway
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 \
   -pass file:/etc/moba/kopija.lozinka \
-  -in /var/backups/moba/moba-kapija-2026-11-15.tar.gz.enc | tar -xz -C /var/lib/moba
+  -in /var/backups/moba/moba-kapija-2026-11-15_03-30-01.tar.gz.enc | tar -xz -C /var/lib/moba
 chown -R moba:moba /var/lib/moba
 systemctl start moba-gateway
 ```

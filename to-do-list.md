@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.25**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.26**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -45,9 +45,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.25 [MJ]
+## 4. Posle nadogradnje na 0.10.26 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.25 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 62 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Nadogradi kapiju na 0.10.26 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 62 koraka). Paket nosi i `preuzimanje/Moba.exe`.
 - [ ] Probaj rezervacije: Podaci → Rezervacije termina → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u „Poruke i mejl“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
 - [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
@@ -93,6 +93,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.26** U imenu rezervnih kopija su datum i vreme (npr. `moba-kapija-2026-11-17_11-58-12`): kopija iz Mobe, kopija sa stranice za upravljanje kapijom i noćna kopija na serveru i u oblaku. Više kopija u istom danu ostaje; na serveru se čuvaju sve iz poslednjih 14 dana, a najmanje 14 poslednjih.
 - **0.10.25** Provera sajta više ne prijavljuje `_book.js` kao fajl koji ne postoji (daje ga kapija).
 - **0.10.24** Rezervacije, nadogradnja: uputstvo „Kako da dodam zakazivanje na sajt?“ i dugme „Napravi stranicu zakazi.html“, pauza u radnom vremenu, termin koji vlasnik upiše ručno (podaci ostaju kod vlasnika), potvrda mejlom posetiocu sa kodom i linkom za otkazivanje, dve nove stavke u Pomoći · `moba selftest` 62 koraka.
 - **0.10.23** Rezervacije termina: kalendar u Mobi (radni dani i vreme, trajanje, mesta u terminu, unapred/najkasnije, neradni dani), blok za sajt `/_book.js`, kapija zauzima termin pod bravom i nikad ne da isti termin dvojici (i dok je vlasnik ugašen), ime i kontakt šifrovani samo vlasniku, kod za proveru i otkazivanje, otkazivanje iz Mobe, spisak zakazanih termina · politika privatnosti dopunjena · `moba selftest` 61 korak.

@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestBackupRestore(t *testing.T) {
@@ -78,5 +79,20 @@ func TestBackupRestore(t *testing.T) {
 	}
 	if _, ok := m.Files["index.html"]; !ok || m.Files["_data/proizvodi.json"].Size == 0 {
 		t.Fatal("republish from copy lost files")
+	}
+}
+
+func TestBackupFileName(t *testing.T) {
+	loc := time.FixedZone("CET", 3600)
+	a := backupFileName("moba-latica", ".moba", time.Date(2026, 11, 17, 9, 5, 7, 0, loc))
+	b := backupFileName("moba-latica", ".moba", time.Date(2026, 11, 17, 11, 58, 12, 0, loc))
+	if a != "moba-latica-2026-11-17_09-05-07.moba" {
+		t.Errorf("name = %q", a)
+	}
+	if a == b {
+		t.Error("two backups on the same day get the same name")
+	}
+	if a >= b {
+		t.Error("names do not sort by time")
 	}
 }

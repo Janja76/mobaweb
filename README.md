@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.25
+# 🤝 Moba 0.10.26
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -268,7 +268,7 @@ moba selftest              samo funkcije (radi i na računaru, bez servera)
 
 ## Rezervna kopija
 
-Na Početnoj je kartica **Rezervna kopija**: upišeš lozinku (bar 8 znakova) i preuzmeš jedan `.moba` fajl. U njemu su:
+Na Početnoj je kartica **Rezervna kopija**: upišeš lozinku (bar 8 znakova) i preuzmeš jedan `.moba` fajl, sa datumom i vremenom u imenu (npr. `moba-latica-2026-11-17_11-58-12.moba`), pa više kopija istog dana ne zamenjuje jedna drugu. U njemu su:
 - **ključ sajta**, odnosno vlasništvo nad sajtom i imenom (bez njega niko, pa ni ti, ne može ponovo da objavi sajt pod tim imenom),
 - ključ za poruke, podešavanja, podaci (kolekcije), poruke,
 - poslednja objavljena verzija sajta.
