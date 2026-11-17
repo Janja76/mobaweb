@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
@@ -326,4 +327,52 @@ func (n *Node) alertDomain(old, di *DomainInfo) {
 			}
 		}()
 	}
+}
+
+// ---------- is the domain registered at all? does it have email? ----------
+
+// Second-level endings under which names are registered (mojafirma.co.rs).
+var secondLevel = map[string]bool{
+	"co.rs": true, "org.rs": true, "edu.rs": true, "in.rs": true, "ac.rs": true, "gov.rs": true, "upr.rs": true,
+	"co.me": true, "net.me": true, "org.me": true, "edu.me": true, "its.me": true, "priv.me": true,
+	"com.mk": true, "org.mk": true, "net.mk": true, "edu.mk": true, "inf.mk": true,
+	"com.ba": true, "co.ba": true, "org.ba": true, "net.ba": true, "edu.ba": true,
+	"from.hr": true, "iz.hr": true, "com.hr": true,
+	"co.uk": true, "org.uk": true, "me.uk": true, "ac.uk": true, "ltd.uk": true, "plc.uk": true,
+	"com.au": true, "net.au": true, "org.au": true, "co.at": true, "or.at": true,
+	"com.tr": true, "com.pl": true, "co.il": true, "co.nz": true, "co.za": true, "com.br": true, "com.cy": true,
+}
+
+// registrable: the name someone buys (mojafirma.rs for www.mojafirma.rs).
+func registrable(domain string) string {
+	l := strings.Split(domain, ".")
+	if len(l) >= 3 && secondLevel[strings.Join(l[len(l)-2:], ".")] {
+		return strings.Join(l[len(l)-3:], ".")
+	}
+	if len(l) >= 2 {
+		return strings.Join(l[len(l)-2:], ".")
+	}
+	return domain
+}
+
+func isNotFound(err error) bool {
+	var de *net.DNSError
+	return errors.As(err, &de) && de.IsNotFound
+}
+
+// unregistered: nobody has bought the name yet (the DNS says it does not exist).
+func (g *Gateway) unregistered(domain string) bool {
+	_, err := g.lookupNS(registrable(domain))
+	return isNotFound(err)
+}
+
+func defaultLookupMX(name string) ([]string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	mx, err := net.DefaultResolver.LookupMX(ctx, name)
+	var out []string
+	for _, m := range mx {
+		out = append(out, strings.TrimSuffix(strings.ToLower(m.Host), "."))
+	}
+	return out, err
 }
