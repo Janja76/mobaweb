@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.17**
+Poslednja izmena: 16. 11. 2026, uz verziju **0.10.18**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -35,9 +35,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.17 [MJ]
+## 4. Posle nadogradnje na 0.10.18 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.17 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 57 koraka). Zameni i `Moba.exe` na računaru.
+- [ ] Nadogradi kapiju na 0.10.18 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 57 koraka). Zameni i `Moba.exe` na računaru.
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
 - [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
 - [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
@@ -87,6 +87,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.18** Vodič za prvu objavu čeka „Dalje“ na svakom koraku (ranije je sam preskakao prvi korak kad je folder već upisan i čekao objavu na drugom) · dugme „Nazad“ · „Preskoči vodič“ levo, „Dalje“ desno · Esc zatvara vodič · treći korak ima odgovarajući tekst i kad sajt još nije objavljen.
 - **0.10.17 (dopuna)** `moba-provera` čita Cloudflare sertifikat preko IPv4 adrese (openssl je pokušavao IPv6, koji server nema), a ako openssl ne uspe, preko curl-a; kad ipak ne može, piše razlog.
 - **0.10.17** Sopstveni domen: kapija pronađe zonu i provajdera DNS-a i Moba pokaže gde se kod njega upisuju zapisi i tačna imena (`www`, `_moba.www`, `@`) · poruke o grešci kažu tačan razlog (TXT pod imenom sa duplom zonom ili na pogrešnom mestu, pogrešna vrednost, CNAME na stari hosting, pogrešna adresa, Cloudflare proxy) · praćenje povezanog domena: da li stiže do kapije, https sertifikat (do kada važi, ko ga je izdao, upozorenje 14 dana pre isteka) · Moba javi problem jednom (dnevnik, obaveštenje pored sata, mejl) i kad prođe · `moba selftest` 57 koraka.
 - **16. 11. (MJ)** Odluka: kartica „Sopstveni domen“ dobija stanje sertifikata, uputstvo po provajderu i Cloudflare proveru; ostale ideje za domen upisane u deo 5.

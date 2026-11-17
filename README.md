@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.17
+# 🤝 Moba 0.10.18
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -25,7 +25,7 @@ Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vla
 - **Obaveštenje mejlom.** U panelu upišeš SMTP podatke (za Gmail: `smtp.gmail.com`, port 587, „App password“) i za svaku novu poruku stiže ti mejl. Ako forma ima polje sa mejlom, „Odgovori“ ide pravo pošiljaocu. Lozinka se čuva samo na tvom računaru, a panel je nikad ne prikazuje.
 - **Izvoz u Excel.** Sve poruke preuzimaš kao CSV (UTF-8, `;`), koji Excel otvara direktno. Tekst koji liči na formulu se neutrališe.
 - **Panel** ima sedam kartica: **Sajt** (kapija na vrhu, objava, provera, pregled, zakazivanje, ime sajta (poddomen), pristup sajtu, istorija), **Sopstveni domen**, **Statistika**, **Podaci** (baza), **Poruke i mejl**, **Ovaj računar** (komšije, rezervna kopija, dnevnik) i **Pomoć** (opis svake funkcije, sa pretragom). Brojevi na karticama pokazuju šta je novo, a „!“ na „Ovaj računar“ znači da još nema rezervne kopije. Znak Mobe u zaglavlju se pomera dok Moba radi; siv je i miruje kad Moba ne odgovara (ugašena) ili nije povezana sa kapijom, a za njim i ikonica kartice u pregledaču.
-- **Vodič za prvu objavu:** kad se Moba pokrene prvi put (sajt još nije objavljen), vodič kroz tri klika pokaže „Izaberi…“, „Objavi“ i adresu sajta, pa predloži da korisnik sam istraži napredne opcije u kartici Pomoć. Može se preskočiti i ponovo pokrenuti iz Pomoći („Pokreni vodič“).
+- **Vodič za prvu objavu:** kad se Moba pokrene prvi put (sajt još nije objavljen), vodič kroz tri klika pokaže „Izaberi…“, „Objavi“ i adresu sajta (na svakom koraku čeka „Dalje“, ima „Nazad“, a „Preskoči vodič“ ili Esc ga zatvara), pa predloži da korisnik sam istraži napredne opcije u kartici Pomoć. Može se preskočiti i ponovo pokrenuti iz Pomoći („Pokreni vodič“).
 
 ## Najbrže: dupli klik
 
