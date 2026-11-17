@@ -127,6 +127,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("slike se smanjuju pri objavi, okrenute kako treba, original netaknut", t.imageOpt)
 	t.step("stranica sa rokom važenja nestaje u zadato vreme", t.pageExpiry)
 	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
+	t.step("rezervacije: bez duplih termina, i kad je vlasnik ugašen; ime i kontakt samo vlasniku", t.bookings)
 	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
@@ -2388,4 +2389,218 @@ func (t *selfTest) domainExtra() error {
 		return errors.New("uklonjen dodatni domen i dalje vodi na sajt")
 	}
 	return nil
+}
+
+func (t *selfTest) bookings() error {
+	t.g.formLimit = newRateLimiter(10, 10*time.Minute) // a fresh limit for this step's many bookings
+	all := [7][][2]int{}
+	for d := range all {
+		all[d] = [][2]int{{0, 24 * 60}}
+	}
+	cal := BookingCal{Name: "termini", Title: "Zakaži", TZ: "Europe/Belgrade", Hours: all, SlotMin: 60, Capacity: 1, DaysAhead: 3}
+	bad := cal
+	bad.SlotMin = 0
+	if err := t.owner.SetBookingCal(bad); err == nil {
+		return errors.New("prihvaćen kalendar sa terminom od 0 minuta")
+	}
+	if err := t.owner.SetBookingCal(cal); err != nil {
+		return err
+	}
+	// a forged request (signed for other settings) is refused
+	forged := signBookingReq(t.owner.id, BookingReq{Cal: &cal})
+	more := cal
+	more.Capacity = 50
+	forged.Cal = &more
+	raw, _ := json.Marshal(forged)
+	if r, err := stClient.Post(t.gwURL+"/_moba/api/booking", "application/json", bytes.NewReader(raw)); err != nil || r.StatusCode != 403 {
+		return fmt.Errorf("izmenjen zahtev za kalendar nije odbijen (%v)", err)
+	}
+	type slotList struct {
+		OK   bool `json:"ok"`
+		Days []struct {
+			Slots []struct {
+				T    int64 `json:"t"`
+				Free int   `json:"free"`
+			} `json:"slots"`
+		} `json:"days"`
+	}
+	free := func() (map[int64]int, []int64, error) {
+		a, err := t.page(t.site(), "/_book/termini?dana=3")
+		if err := expect(a, err, 200, `"ok":true`); err != nil {
+			return nil, nil, err
+		}
+		var l slotList
+		json.Unmarshal([]byte(a.body), &l)
+		m, order := map[int64]int{}, []int64{}
+		for _, d := range l.Days {
+			for _, s := range d.Slots {
+				m[s.T] = s.Free
+				order = append(order, s.T)
+			}
+		}
+		return m, order, nil
+	}
+	book := func(v map[string]any) (answer, error) {
+		b, _ := json.Marshal(v)
+		return t.visit("POST", t.site(), "/_book/termini", bytes.NewReader(b), map[string]string{"Content-Type": "application/json"})
+	}
+	m, order, err := free()
+	if err != nil {
+		return err
+	}
+	if len(order) < 3 {
+		return fmt.Errorf("premalo slobodnih termina: %d", len(order))
+	}
+	t0, t1 := order[0], order[1]
+	const name = "Petar Proba-Rezervacija"
+	a, err := book(map[string]any{"t": t0, "ime": name, "telefon": "060 123 4567", "napomena": "prvi put"})
+	if err := expect(a, err, 201, `"code"`); err != nil {
+		return fmt.Errorf("rezervacija: %v", err)
+	}
+	var res struct {
+		Code  string `json:"code"`
+		Label string `json:"label"`
+	}
+	json.Unmarshal([]byte(a.body), &res)
+	if a, err := book(map[string]any{"t": t0, "ime": "Drugi", "email": "drugi@proba.test"}); expect(a, err, 409, "zauzet") != nil {
+		return fmt.Errorf("isti termin je rezervisan dvaput: %d %s", a.code, a.body)
+	}
+	if m, _, _ = free(); m[t0] != 0 {
+		return errors.New("zauzet termin se i dalje nudi kao slobodan")
+	}
+	for what, v := range map[string]map[string]any{
+		"pola sata posle početka termina": {"t": t1 + 1800, "ime": "X", "telefon": "1"},
+		"prošli termin":                   {"t": t0 - 2*3600, "ime": "X", "telefon": "1"},
+		"posle dozvoljenih dana":          {"t": t0 + 10*86400, "ime": "X", "telefon": "1"},
+		"bez telefona i mejla":            {"t": t1, "ime": "X"},
+	} {
+		if a, err := book(v); err != nil || a.code != 400 {
+			return fmt.Errorf("prihvaćena rezervacija: %s (%d)", what, a.code)
+		}
+	}
+	if a, err := book(map[string]any{"t": t1, "ime": "Robot", "telefon": "1", "_gotcha": "x"}); err != nil || a.code != 200 {
+		return errors.New("robot (skriveno polje) nije dobio lažnu potvrdu")
+	}
+	if m, _, _ = free(); m[t1] != 1 {
+		return errors.New("robot je zauzeo termin")
+	}
+	// the gateway keeps no name, only the taken slot and a hash of the code
+	if raw, _ := os.ReadFile(filepath.Join(t.g.dataDir, "bookings", t.site()+".json")); len(raw) == 0 || strings.Contains(string(raw), name) || strings.Contains(string(raw), "060 123") || strings.Contains(string(raw), res.Code) {
+		return errors.New("kapija čuva ime, telefon ili kod rezervacije otvoreno")
+	}
+	var entry BookingEntry
+	if err := until(10*time.Second, "rezervacija stiže vlasniku", func() bool {
+		for _, e := range t.owner.bookings.upcoming() {
+			if e.Slot == t0 && e.Name == name && e.Phone == "060 123 4567" && e.Note == "prvi put" {
+				entry = e
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		return err
+	}
+	// the visitor checks and cancels with the code
+	a, err = t.page(t.site(), "/_book/termini/kod?k="+url.QueryEscape(strings.ToLower(res.Code)))
+	if err := expect(a, err, 200, res.Label); err != nil {
+		return fmt.Errorf("provera koda: %v", err)
+	}
+	if a, err := t.visit("POST", t.site(), "/_book/termini/otkazi", strings.NewReader(`{"k":"POGRESAN-KOD"}`), map[string]string{"Content-Type": "application/json"}); err != nil || a.code != 404 {
+		return errors.New("otkazivanje pogrešnim kodom nije odbijeno")
+	}
+	a, err = t.visit("POST", t.site(), "/_book/termini/otkazi", strings.NewReader(`{"k":"`+res.Code+`"}`), map[string]string{"Content-Type": "application/json"})
+	if err := expect(a, err, 200, `"ok":true`); err != nil {
+		return fmt.Errorf("otkazivanje kodom: %v", err)
+	}
+	if m, _, _ = free(); m[t0] != 1 {
+		return errors.New("otkazan termin se nije oslobodio")
+	}
+	if err := until(10*time.Second, "vlasnik vidi da je kupac otkazao", func() bool {
+		e, _ := t.owner.bookings.get(entry.ID)
+		return e.State == "kupac"
+	}); err != nil {
+		return err
+	}
+	// the owner cancels a booking
+	t.g.formLimit = newRateLimiter(10, 10*time.Minute)
+	if a, err := book(map[string]any{"t": t0, "ime": "Ana", "email": "ana@proba.test"}); expect(a, err, 201, "") != nil {
+		return errors.New("oslobođen termin ne može ponovo da se rezerviše")
+	}
+	var ana BookingEntry
+	if err := until(10*time.Second, "nova rezervacija stiže vlasniku", func() bool {
+		for _, e := range t.owner.bookings.upcoming() {
+			if e.Name == "Ana" && e.State == "" {
+				ana = e
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		return err
+	}
+	if err := t.owner.CancelBooking(ana.ID); err != nil {
+		return err
+	}
+	if err := t.owner.CancelBooking(ana.ID); err == nil {
+		return errors.New("ista rezervacija je otkazana dvaput")
+	}
+	if m, _, _ = free(); m[t0] != 1 {
+		return errors.New("termin koji je vlasnik otkazao se nije oslobodio")
+	}
+	// two places per slot: two bookings, the third is refused
+	cal.Capacity = 2
+	if err := t.owner.SetBookingCal(cal); err != nil {
+		return err
+	}
+	for i, want := range []int{201, 201, 409} {
+		if a, err := book(map[string]any{"t": t1, "ime": fmt.Sprintf("Gost %d", i), "telefon": "1"}); err != nil || a.code != want {
+			return fmt.Errorf("termin sa 2 mesta, rezervacija %d: %d (treba %d)", i+1, a.code, want)
+		}
+	}
+	// with the owner's computer off, a booking still works and waits for Moba
+	if err := t.ownerOffline(); err != nil {
+		return err
+	}
+	t.g.formLimit = newRateLimiter(10, 10*time.Minute)
+	if a, err := book(map[string]any{"t": order[2], "ime": "Dok je ugašen", "telefon": "1"}); expect(a, err, 201, "") != nil {
+		t.ownerReconnect()
+		return errors.New("rezervacija ne radi dok je vlasnik ugašen")
+	}
+	if a, err := book(map[string]any{"t": order[2], "ime": "Drugi dok je ugašen", "telefon": "1"}); err != nil || a.code != 201 {
+		t.ownerReconnect()
+		return fmt.Errorf("drugo mesto u terminu dok je vlasnik ugašen: %d", a.code)
+	}
+	if a, err := book(map[string]any{"t": order[2], "ime": "Treći dok je ugašen", "telefon": "1"}); err != nil || a.code != 409 {
+		t.ownerReconnect()
+		return errors.New("pun termin je rezervisan dok je vlasnik ugašen")
+	}
+	if err := t.ownerReconnect(); err != nil {
+		return err
+	}
+	if err := until(15*time.Second, "rezervacija iz vremena kad je bio ugašen", func() bool {
+		for _, e := range t.owner.bookings.upcoming() {
+			if e.Name == "Dok je ugašen" {
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		return err
+	}
+	// the block for the site, and an unknown calendar
+	if a, err := t.page(t.site(), "/_book.js"); expect(a, err, 200, "data-moba-termini") != nil {
+		return errors.New("kapija ne daje /_book.js za sajt")
+	}
+	if a, err := t.page(t.site(), "/_book/nema-ga"); err != nil || a.code != 404 {
+		return errors.New("nepostojeći kalendar ne vraća 404")
+	}
+	return nil
+}
+
+func (t *selfTest) ownerReconnect() error {
+	if err := t.owner.SetGateway(t.gwURL); err != nil {
+		return err
+	}
+	t.stopped = false
+	return until(20*time.Second, "ponovno povezivanje", t.owner.isConnected)
 }

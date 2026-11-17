@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.22
+# 🤝 Moba 0.10.23
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -200,6 +200,21 @@ U kartici Statistika → „Kopije kod komšija“ vlasnik bira „Najmanje kopi
 - Komšija čije je mesto popunjeno (broj sajtova ili MB) pravi mesto sajtu ispod cilja tako što ispusti kopiju sajta koji i posle toga ima bar svoj cilj i bar dve kopije (onog sa najvećim viškom). Stara kopija se briše tek kad je nova preuzeta i proverena. Kopija uzeta u istom krugu se ne ispušta, pa se kopije ne premeštaju u krug. Niko ne čuva više nego što je dozvolio.
 - U Statistici vlasnik vidi koliko kopija fali do cilja.
 
+## Rezervacije termina (0.10.23)
+
+Vlasnik u Mobi (Podaci → Rezervacije termina) podesi kalendar: radne dane i vreme, trajanje termina, broj mesta u terminu, koliko dana unapred i koliko najkasnije pre termina, neradne dane. Moba ga šalje kapiji potpisanog (`/_moba/api/booking`, potpis pokriva ceo raspored) i čuva ga i kod sebe. Na sajtu:
+
+```html
+<div data-moba-termini="termini"></div>
+<script src="/_book.js" defer></script>
+```
+
+- `GET /_book/<kalendar>?od=GGGG-MM-DD&dana=14`: slobodni termini (vreme u zoni vlasnika, sa ugrađenim podacima o zonama).
+- `POST /_book/<kalendar>` (JSON `t`, `ime`, `telefon` ili `email`, `napomena`, skriveno `_gotcha`): kapija pod bravom proveri da je `t` početak termina u dozvoljenom periodu i da ima mesta, zauzme mesto i odmah šifruje ime i kontakt za vlasnikovo sanduče (kao poruku sa forme). Posetilac dobije kod (8 znakova); kapija čuva samo njegov SHA-256 otisak. Zauzet termin: 409.
+- `GET /_book/<kalendar>/kod?k=…` i `POST …/otkazi`: posetilac proverava ili otkazuje svoj termin; vlasnik dobija obaveštenje.
+- Vlasnik otkazuje iz Mobe (potpisan zahtev sa otiskom koda); termin se oslobađa.
+- Radi i kad je vlasnikov računar ugašen: rezervacije čekaju šifrovane u sandučetu. Ograničenje po adresi kao kod formi. Prošli termini se brišu sa kapije dan posle. Kalendar i zauzeti termini ostaju i kad se sajt privremeno ukloni.
+
 ## Sopstveni domen
 
 Vlasnik u Mobi (kartica „Sopstveni domen“) upiše npr. `www.mojafirma.rs`. Moba pokaže tačne zapise za DNS kod registra domena:
@@ -239,7 +254,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 60 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 61 korak: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 

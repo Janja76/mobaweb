@@ -55,6 +55,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/expire", n.apiExpire)
 	mux.HandleFunc("/api/copies", n.apiCopyGoal)
 	mux.HandleFunc("/api/quit", n.apiQuit)
+	mux.HandleFunc("/api/bookings", n.apiBookings)
 	mux.HandleFunc("/api/accesslink", n.apiAccessLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
@@ -499,6 +500,7 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 #tourHole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(15,26,60,.55);outline:3px solid #6fa0f0;transition:left .25s,top .25s,width .25s,height .25s;pointer-events:none}
 #tourBox{position:fixed;pointer-events:auto;background:#fff;border-radius:14px;padding:16px 18px;width:min(360px,calc(100vw - 24px));box-sizing:border-box;box-shadow:0 12px 40px rgba(15,26,60,.35)}
 #tourStep{font-size:13px;margin-bottom:4px}#tourBox .mdl-row{display:flex;gap:10px;justify-content:flex-end;align-items:center}#tourSkip{margin-right:auto}#tourTxt{margin:0 0 14px;line-height:1.5}
+.bkdays{display:grid;grid-template-columns:90px 150px 14px 150px;justify-content:start;gap:6px 10px;align-items:center;margin:8px 0}.bkdays input[type=time]{padding:6px 8px;width:150px}#bkBox input[type=date]{width:auto}#bkBox .autorow select{width:auto}.bkchip{display:inline-flex;gap:6px;align-items:center;background:var(--soft);border-radius:99px;padding:3px 6px 3px 10px;margin:3px;font-size:13px}.bkchip button{padding:0 6px;background:none;color:var(--muted)}table.bk{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}table.bk td,table.bk th{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}table.bk tr.off td{opacity:.55;text-decoration:line-through}table.bk tr.off td:last-child{text-decoration:none}
 .helphd{display:flex;align-items:center;gap:10px}.helphd h2{margin:0}.helphd button{margin-left:auto}
 .help details{border-top:1px solid var(--line);padding:10px 0}.help details:first-of-type{margin-top:10px}
 .help summary{cursor:pointer;font-weight:600}.helpbody p{margin:8px 0 0;line-height:1.55;font-size:15px}.helpbody code{font:13px ui-monospace,Menlo,monospace;background:#f3f6fb;padding:1px 5px;border-radius:5px;word-break:break-all}
@@ -587,6 +589,10 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="card"><h2>Predlozi sa sajta</h2>
 <div class="row" style="justify-content:space-between"><span class="muted" id="scanHint" style="font-size:14px"></span><button id="scanBtn" class="ghost">Pregledaj sajt ponovo</button></div>
 <div id="scanForms"></div><div id="scanColls"></div><div id="scanWarn"></div></div>
+
+<div class="card"><h2>Rezervacije termina</h2>
+<div class="muted" style="font-size:14px;margin:-6px 0 10px">Posetioci biraju slobodan termin na sajtu. Kapija ne dozvoljava da dvoje dobiju isti termin, i kad je tvoj računar ugašen. Ime i kontakt stižu šifrovani, samo tebi.</div>
+<div id="bkBox"></div></div>
 
 <div class="card"><h2>Podaci (baza) <span id="dataBadge" class="badge"></span></h2>
 <div class="tabs" id="colls"></div>
@@ -818,6 +824,7 @@ function helpData(){return [
   ['Najmanje kopija na mreži','At least this many copies online','Cilj od 2 do 5 kopija. Dok sajt ima manje, kapija ga nudi komšijama prvog, a komšija bez slobodnog mesta mu ustupa mesto kopije sajta koji ima više kopija nego što mu treba. Ne važi za privatan sajt.','A goal of 2 to 5 copies. While the site has fewer, the gateway offers it to neighbours first, and a neighbour with no free space gives it the place of a copy of a site that has more copies than it needs. Not for private sites.']]},
  {tab:'data',h:['Podaci','Data'],items:[
   ['Predlozi sa sajta','Suggestions from your site','Moba čita tvoj sajt i pokazuje forme i JavaScript koji čita podatke. Jednim klikom povežeš formu kao poruke ili kao kolekciju. Tvoj HTML se ne menja: Moba preusmeri formu tek u kopiji koja se objavljuje.','Moba reads your site and shows its forms and the JavaScript that reads data. One click connects a form as messages or as a collection. Your HTML is not changed: Moba redirects the form only in the published copy.'],
+  ['Rezervacije termina','Bookings','U kartici Podaci → „Rezervacije termina“ podesiš radne dane i vreme, trajanje termina, broj mesta u terminu, koliko dana unapred i koliko najkasnije pre termina se zakazuje, i neradne dane. Moba zatim pokaže dva reda koda za stranicu sajta: tamo posetioci vide slobodne termine i rezervišu.\nKapija ne dozvoljava da dvoje dobije isti termin, i kad je tvoj računar ugašen. Ime, telefon, mejl i napomena stižu šifrovani, samo tebi (i kao poruka, sa obaveštenjem). Kapija čuva samo koji su termini zauzeti.\nPosetilac posle rezervacije dobije kod i link kojim proverava ili otkazuje termin. Ti otkazuješ dugmetom „Otkaži“ pored rezervacije; termin se tada oslobađa, a osobi javljaš sam. Izgled bloka na sajtu menjaš CSS-om (promenljiva --mbk-accent i klase .mbk).','On the Data tab → “Bookings” you set the working days and hours, the length of a slot, the places per slot, how many days ahead and how late before a slot people may book, and days off. Moba then shows two lines of code for a page of your site: there visitors see the free slots and book.\nThe gateway never lets two people get the same slot, also when your computer is off. The name, phone, email and note arrive encrypted, only to you (also as a message, with a notification). The gateway keeps only which slots are taken.\nAfter booking, the visitor gets a code and a link to check or cancel the booking. You cancel with “Cancel” next to a booking; the slot becomes free, and you let the person know yourself. The look of the block on your site is changed with CSS (the --mbk-accent variable and the .mbk classes).'],
   ['Kolekcije (mala baza)','Collections (a small database)','Javna (ponuda, cenovnik, događaji): pišeš ti, čitaju svi na \u0060_data/ime\u0060. Privatna (porudžbine, rezervacije): pišu posetioci, čitaš samo ti. Uz odobrenje (recenzije): pišu posetioci, a svi vide tek kad odobriš. Svaka izmena se objavi sama.\nKolekcija se pravi iz šablona (uz gotov HTML za sajt), uvozom iz Excela, CSV-a ili JSON-a, ili ručno. Svaka ima CSV izvoz.','Public (offer, price list, events): you write, everyone reads at \u0060_data/name\u0060. Private (orders, bookings): visitors write, only you read. With approval (reviews): visitors write, and everyone sees it only once you approve. Every change is published by itself.\nA collection is made from a template (with ready HTML for the site), by importing Excel, CSV or JSON, or by hand. Each one has a CSV export.']]},
  {tab:'msgs',h:['Poruke i mejl','Messages and email'],items:[
   ['Poruke sa sajta','Messages from your site','Forma sa \u0060action="_forms/kontakt"\u0060 šalje poruke ovde, šifrovane. Kad je računar ugašen, poruke čekaju šifrovane na kapiji i stižu kad se vratiš. Poruke se izvoze u CSV za Excel.','A form with \u0060action="_forms/contact"\u0060 sends messages here, encrypted. When the computer is off, messages wait encrypted on the gateway and arrive when you are back. Messages export to CSV for Excel.'],
@@ -853,8 +860,47 @@ function markState(st){if(st===MARK_ST)return;MARK_ST=st;const m=document.queryS
  const base=(document.querySelector('#prod')||{}).textContent||'Moba';document.title=st==='off'?base+' '+T('(ne radi)','(not running)'):base;
  const ic=document.querySelector('link[rel=icon]');if(ic){if(st){let x=m.outerHTML.replace(/<title>.*?<\/title>/,'').replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"').replace(/class="[^"]*"/g,'');
   [['#1a2a5e','#7b808a'],['#6fa0f0','#b9bdc5'],['#9fc6ff','#d3d6db'],['#1f6fe5','#7b808a']].forEach(p=>{x=x.split(p[0]).join(p[1])});ic.href='data:image/svg+xml,'+encodeURIComponent(x)}else ic.href='/favicon.ico'}}
+// ---------- Bookings (Rezervacije termina) ----------
+var BK=null;
+function bkDefault(){return{name:'termini',title:'',tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Belgrade',hours:[[],[[540,1020]],[[540,1020]],[[540,1020]],[[540,1020]],[[540,1020]],[]],slot_min:30,capacity:1,days_ahead:30,notice_min:60,closed:[]}}
+async function loadBookings(){try{BK=await (await fetch('/api/bookings')).json();drawBookings()}catch(e){}}
+function hm(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function mins(v){const p=(v||'').split(':');return (+p[0])*60+(+p[1]||0)}
+function sel(opts,val){const s=document.createElement('select');opts.forEach(o=>{const x=document.createElement('option');x.value=o[0];x.textContent=o[1];if(String(o[0])===String(val))x.selected=true;s.appendChild(x)});return s}
+function drawBookings(){const box=$('bkBox');box.textContent='';const c=JSON.parse(JSON.stringify((BK.cals&&BK.cals[0])||bkDefault()));const saved=!!(BK.cals&&BK.cals.length);
+ const ti=document.createElement('input');ti.type='text';ti.placeholder=T('Naslov iznad termina (nije obavezno), npr. Zakaži šišanje','Title above the slots (optional), e.g. Book a haircut');ti.value=c.title||'';box.appendChild(ti);
+ box.appendChild(mk('div','muted',T('Radno vreme:','Working hours:')));
+ const g=mk('div','bkdays');const dn=T('ned,pon,uto,sre,čet,pet,sub','Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(',');const rows=[];
+ [1,2,3,4,5,6,0].forEach(d=>{const on=document.createElement('input');on.type='checkbox';const h=(c.hours[d]||[])[0];on.checked=!!h;const a=document.createElement('input');a.type='time';a.value=hm(h?h[0]:540);const b=document.createElement('input');b.type='time';b.value=hm(h?h[1]:1020);
+  const l=mk('label','',dn[d]);l.prepend(on);l.style.cssText='display:flex;gap:6px;align-items:center;margin:0';g.append(l,a,mk('span','muted','–'),b);rows.push({d,on,a,b})});box.appendChild(g);
+ const slot=sel([[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,T('1 sat','1 hour')],[90,T('1,5 sat','1.5 hours')],[120,T('2 sata','2 hours')]],c.slot_min);
+ const cap=document.createElement('input');cap.type='number';cap.min=1;cap.max=100;cap.value=c.capacity;cap.style.width='80px';
+ const ahead=sel([[7,T('7 dana','7 days')],[14,T('14 dana','14 days')],[30,T('30 dana','30 days')],[60,T('60 dana','60 days')],[90,T('90 dana','90 days')],[180,T('180 dana','180 days')]],c.days_ahead);
+ const notice=sel([[0,T('bilo kad','any time')],[60,T('1 sat ranije','1 hour before')],[120,T('2 sata ranije','2 hours before')],[240,T('4 sata ranije','4 hours before')],[1440,T('dan ranije','a day before')],[2880,T('2 dana ranije','2 days before')]],c.notice_min);
+ const r1=mk('div','autorow');r1.append(mk('span','',T('Termin traje','A slot lasts')),slot,mk('span','',T('mesta u terminu','places per slot')),cap);box.appendChild(r1);
+ const r2=mk('div','autorow');r2.append(mk('span','',T('Rezervacije unapred','Book ahead')),ahead,mk('span','',T('najkasnije','at the latest')),notice);box.appendChild(r2);
+ box.appendChild(mk('div','muted',T('Neradni dani:','Days off:')));const chips=mk('div','');const closed=(c.closed||[]).slice();
+ function drawChips(){chips.textContent='';closed.sort().forEach((d,i)=>{const ch=mk('span','bkchip',new Date(d+'T12:00:00').toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS'));const x=mk('button','','×');x.type='button';x.onclick=()=>{closed.splice(closed.indexOf(d),1);drawChips()};ch.appendChild(x);chips.appendChild(ch)})}drawChips();
+ const cd=document.createElement('input');cd.type='date';const ca=mk('button','ghost sm',T('Dodaj','Add'));ca.onclick=()=>{if(cd.value&&!closed.includes(cd.value)){closed.push(cd.value);drawChips()}};const r3=mk('div','autorow');r3.append(cd,ca);box.append(chips,r3);
+ const save=mk('button','',saved?T('Sačuvaj promene','Save changes'):T('Uključi rezervacije','Turn on bookings'));const msgE=mk('div','msg');
+ save.onclick=async()=>{const h=[[],[],[],[],[],[],[]];rows.forEach(r=>{if(r.on.checked)h[r.d]=[[mins(r.a.value),mins(r.b.value)]]});
+  const nc={name:c.name,title:ti.value.trim(),tz:c.tz||bkDefault().tz,hours:h,slot_min:+slot.value,capacity:+cap.value,days_ahead:+ahead.value,notice_min:+notice.value,closed:closed.sort()};
+  save.disabled=true;msgE.className='msg';txt(msgE,T('Čuvam…','Saving…'));try{BK=await post('/api/bookings',{cal:nc});drawBookings();const m=$('bkBox').querySelector('.msg');if(m){txt(m,T('Sačuvano. Rezervacije rade po novom rasporedu.','Saved. Bookings now follow the new schedule.'))}}catch(e){msgE.className='msg err';txt(msgE,e.message);save.disabled=false}};
+ const sr=mk('div','');sr.style.marginTop='12px';sr.append(save);box.append(sr,msgE);
+ if(saved){let path='/';try{const u=$('url').querySelector('a');if(u)path=new URL(u.href).pathname}catch(e){}
+  const code='<div data-moba-termini="'+c.name+'"></div>\n<script src="'+path+'_book.js" defer><\/script>';
+  box.appendChild(mk('div','',T('Kod za stranicu sajta na kojoj se zakazuje (ubaci ga, pa objavi sajt):','Code for the site page where people book (paste it in, then publish the site):'))).style.marginTop='14px';
+  const ta=document.createElement('textarea');ta.readOnly=true;ta.rows=2;ta.value=code;ta.style.cssText='width:100%;font:13px ui-monospace,Menlo,monospace';const cp=mk('button','ghost sm',T('Kopiraj','Copy'));cp.onclick=async()=>{try{await navigator.clipboard.writeText(code);cp.textContent=T('Kopirano','Copied')}catch(e){ta.select()}};box.append(ta,cp);
+  const bs=BK.bookings||[];box.appendChild(mk('h3','',T('Zakazani termini','Booked slots'))).style.margin='18px 0 4px';
+  if(!bs.length){box.appendChild(mk('div','muted',T('Još nema rezervacija.','No bookings yet.')));return}
+  const tb=document.createElement('table');tb.className='bk';const hr=document.createElement('tr');[T('Termin','Slot'),T('Ime','Name'),T('Kontakt','Contact'),T('Napomena','Note'),''].forEach(x=>hr.appendChild(mk('th','',x)));tb.appendChild(hr);
+  bs.forEach(b=>{const tr=document.createElement('tr');if(b.state)tr.className='off';const when=new Date(b.slot*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+   [when,b.name,[b.phone,b.email].filter(Boolean).join(', '),b.note||''].forEach(x=>tr.appendChild(mk('td','',x)));const last=document.createElement('td');
+   if(b.state)last.appendChild(mk('span','muted',b.state==='kupac'?T('otkazao kupac','cancelled by the visitor'):T('otkazano','cancelled')));
+   else if(b.slot*1000>Date.now()){const x=mk('button','ghost sm',T('Otkaži','Cancel'));x.onclick=async()=>{if(!await mAsk(T('Otkazati termin '+when+' ('+b.name+')? Termin se oslobađa. Javi se osobi sam (telefon ili mejl).','Cancel the booking '+when+' ('+b.name+')? The slot becomes free. Let the person know yourself (phone or email).'),T('Otkaži termin','Cancel booking')))return;try{BK=await post('/api/bookings',{cancel:b.id});drawBookings()}catch(e){await modal(e.message,{cancel:false})}};last.appendChild(x)}
+   tr.appendChild(last);tb.appendChild(tr)});box.appendChild(tb)}}
 var TABS=['home','domain','stats','data','msgs','pc','help'];
-function showTab(t){if(!TABS.includes(t))t='home';if(t==='stats')loadStats();if(t==='help')showHelp();
+function showTab(t){if(!TABS.includes(t))t='home';if(t==='stats')loadStats();if(t==='data')loadBookings();if(t==='help')showHelp();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  TABS.forEach(x=>{$('t-'+x).hidden=x!==t});
  try{history.replaceState(null,'','#'+t)}catch(e){}}

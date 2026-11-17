@@ -121,6 +121,7 @@ func (g *Gateway) scheduleLoop() {
 
 func (g *Gateway) runSchedules() {
 	g.runExpiries()
+	g.bookings.prune()
 	for _, site := range g.schedules.due() {
 		raw, err := os.ReadFile(g.schedules.bundlePath(site))
 		if err != nil {

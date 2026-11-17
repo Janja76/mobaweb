@@ -1,0 +1,575 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	_ "time/tzdata" // the owner's time zone works on any server
+)
+
+// Bookings without double booking ("Rezervacije termina").
+//
+// The owner sets the hours in Moba (signed request). The gateway keeps only
+// which slots are taken and a hash of each booking's code: never who booked.
+// A visitor's name and contact are sealed for the owner's inbox right away,
+// exactly like a form message, and wait encrypted until Moba picks them up.
+// Because the gateway decides whether a slot is free, two visitors can never
+// get the same slot, also while the owner's computer is off.
+
+type BookingCal struct {
+	Name      string      `json:"name"`
+	Title     string      `json:"title,omitempty"`
+	TZ        string      `json:"tz"`               // IANA zone, e.g. Europe/Belgrade
+	Hours     [7][][2]int `json:"hours"`            // per weekday (0 = Sunday): [from, to] in minutes after midnight
+	SlotMin   int         `json:"slot_min"`         // length of one slot
+	Capacity  int         `json:"capacity"`         // bookings per slot
+	DaysAhead int         `json:"days_ahead"`       // how far ahead visitors may book
+	NoticeMin int         `json:"notice_min"`       // how soon (at least) before the slot
+	Closed    []string    `json:"closed,omitempty"` // YYYY-MM-DD days off
+}
+
+var bookNameRe = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
+
+func (c *BookingCal) validate() error {
+	if !bookNameRe.MatchString(c.Name) {
+		return errors.New("ime kalendara: mala slova, cifre i crtica (npr. termini)")
+	}
+	if _, err := time.LoadLocation(c.TZ); err != nil || c.TZ == "" {
+		return errors.New("nepoznata vremenska zona")
+	}
+	if c.SlotMin < 5 || c.SlotMin > 8*60 {
+		return errors.New("trajanje termina mora biti od 5 minuta do 8 sati")
+	}
+	if c.Capacity < 1 || c.Capacity > 100 {
+		return errors.New("broj mesta u terminu mora biti od 1 do 100")
+	}
+	if c.DaysAhead < 1 || c.DaysAhead > 365 {
+		return errors.New("rezervacije unapred: od 1 do 365 dana")
+	}
+	if c.NoticeMin < 0 || c.NoticeMin > 14*24*60 {
+		return errors.New("najkasnije pre termina: do 14 dana")
+	}
+	if len(c.Closed) > 400 || len(c.Title) > 80 {
+		return errors.New("previše podataka")
+	}
+	for _, d := range c.Closed {
+		if _, err := time.Parse("2006-01-02", d); err != nil {
+			return fmt.Errorf("neispravan neradni dan %q", d)
+		}
+	}
+	any := false
+	for _, day := range c.Hours {
+		if len(day) > 6 {
+			return errors.New("najviše 6 delova radnog vremena u danu")
+		}
+		for _, h := range day {
+			if h[0] < 0 || h[1] > 24*60 || h[0]+c.SlotMin > h[1] {
+				return errors.New("radno vreme mora biti duže od jednog termina")
+			}
+			any = true
+		}
+	}
+	if !any {
+		return errors.New("nijedan dan nema radno vreme")
+	}
+	return nil
+}
+
+// slots: the starts of all slots on the date (in the calendar's zone).
+func (c *BookingCal) slots(date time.Time) []time.Time {
+	loc, _ := time.LoadLocation(c.TZ)
+	d := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, loc)
+	ds := d.Format("2006-01-02")
+	for _, x := range c.Closed {
+		if x == ds {
+			return nil
+		}
+	}
+	var out []time.Time
+	for _, h := range c.Hours[d.Weekday()] {
+		for m := h[0]; m+c.SlotMin <= h[1]; m += c.SlotMin {
+			out = append(out, time.Date(d.Year(), d.Month(), d.Day(), m/60, m%60, 0, 0, loc))
+		}
+	}
+	return out
+}
+
+// bookable: t is the start of a slot in the window visitors may book.
+func (c *BookingCal) bookable(t time.Time, now time.Time) bool {
+	if t.Before(now.Add(time.Duration(c.NoticeMin)*time.Minute)) || t.After(now.AddDate(0, 0, c.DaysAhead+1)) {
+		return false
+	}
+	loc, _ := time.LoadLocation(c.TZ)
+	for _, s := range c.slots(t.In(loc)) {
+		if s.Equal(t) {
+			return true
+		}
+	}
+	return false
+}
+
+type bookingCode struct {
+	Cal  string `json:"cal"`
+	Slot int64  `json:"slot"`
+}
+
+type siteBookings struct {
+	Cals  map[string]*BookingCal        `json:"cals"`
+	Taken map[string]map[int64][]string `json:"taken"` // cal → slot → code hashes
+	Codes map[string]bookingCode        `json:"codes"` // code hash → where
+}
+
+type Bookings struct {
+	mu     sync.Mutex
+	dir    string
+	sites  map[string]*siteBookings
+	pruned time.Time
+}
+
+func openBookings(dataDir string) *Bookings {
+	b := &Bookings{dir: filepath.Join(dataDir, "bookings"), sites: map[string]*siteBookings{}}
+	os.MkdirAll(b.dir, 0o700)
+	return b
+}
+
+func (b *Bookings) siteLocked(site string) *siteBookings {
+	if s, ok := b.sites[site]; ok {
+		return s
+	}
+	s := &siteBookings{}
+	if raw, err := os.ReadFile(filepath.Join(b.dir, site+".json")); err == nil {
+		json.Unmarshal(raw, s)
+	}
+	if s.Cals == nil {
+		s.Cals = map[string]*BookingCal{}
+	}
+	if s.Taken == nil {
+		s.Taken = map[string]map[int64][]string{}
+	}
+	if s.Codes == nil {
+		s.Codes = map[string]bookingCode{}
+	}
+	b.sites[site] = s
+	return s
+}
+
+func (b *Bookings) saveLocked(site string) {
+	s := b.sites[site]
+	// forget slots that ended more than a day ago
+	old := time.Now().Add(-24 * time.Hour).Unix()
+	for cal, m := range s.Taken {
+		for t, codes := range m {
+			if t < old {
+				for _, h := range codes {
+					delete(s.Codes, h)
+				}
+				delete(m, t)
+			}
+		}
+		if len(m) == 0 {
+			delete(s.Taken, cal)
+		}
+	}
+	raw, _ := json.Marshal(s)
+	p := filepath.Join(b.dir, site+".json")
+	if os.WriteFile(p+".tmp", raw, 0o600) == nil {
+		os.Rename(p+".tmp", p)
+	}
+}
+
+func (b *Bookings) removeSite(site string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.sites, site)
+	os.Remove(filepath.Join(b.dir, site+".json"))
+}
+
+func codeHash(code string) string {
+	sum := sha256.Sum256([]byte(strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(code), "-", ""))))
+	return hex.EncodeToString(sum[:])
+}
+
+// newBookingCode: 8 characters without ones that are easy to confuse.
+func newBookingCode() string {
+	const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+	b := make([]byte, 8)
+	rand.Read(b)
+	for i := range b {
+		b[i] = abc[int(b[i])%len(abc)]
+	}
+	return string(b[:4]) + "-" + string(b[4:])
+}
+
+var srDays = []string{"ned", "pon", "uto", "sre", "čet", "pet", "sub"}
+
+func bookingLabel(t time.Time) string {
+	return fmt.Sprintf("%s %s u %s", srDays[t.Weekday()], t.Format("02.01.2006."), t.Format("15:04"))
+}
+
+// ---------- the owner sets the calendar ----------
+
+type BookingReq struct {
+	OwnerReq
+	Cal    *BookingCal `json:"cal,omitempty"`
+	Remove string      `json:"remove,omitempty"` // calendar name
+	Cancel string      `json:"cancel,omitempty"` // code hash of a booking the owner cancels
+	Name   string      `json:"name,omitempty"`   // calendar of Cancel
+}
+
+func bookingWhat(r *BookingReq) string {
+	switch {
+	case r.Cancel != "":
+		return "booking-cancel|" + r.Name + "|" + r.Cancel
+	case r.Remove != "":
+		return "booking-remove|" + r.Remove
+	case r.Cal != nil:
+		raw, _ := json.Marshal(r.Cal)
+		sum := sha256.Sum256(raw)
+		return "booking|" + hex.EncodeToString(sum[:])
+	}
+	return "booking-status"
+}
+
+func signBookingReq(id *Identity, r BookingReq) BookingReq {
+	r.OwnerReq = signOwnerReqWhat(id, bookingWhat(&r), time.Now().Unix())
+	return r
+}
+
+// POST /_moba/api/booking
+func (g *Gateway) handleBookingAdmin(w http.ResponseWriter, r *http.Request) {
+	var req BookingReq
+	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	site, err := verifyOwnerReq(req.OwnerReq, bookingWhat(&req))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+	b := g.bookings
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	s := b.siteLocked(site)
+	switch {
+	case req.Cancel != "":
+		bc, ok := s.Codes[req.Cancel]
+		if !ok || bc.Cal != req.Name {
+			http.Error(w, "rezervacija ne postoji ili je već otkazana", http.StatusNotFound)
+			return
+		}
+		b.freeLocked(s, req.Cancel)
+		b.saveLocked(site)
+	case req.Remove != "":
+		delete(s.Cals, req.Remove)
+		b.saveLocked(site)
+	case req.Cal != nil:
+		if err := req.Cal.validate(); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if _, ok := s.Cals[req.Cal.Name]; !ok && len(s.Cals) >= 5 {
+			http.Error(w, "najviše 5 kalendara po sajtu", http.StatusBadRequest)
+			return
+		}
+		sort.Strings(req.Cal.Closed)
+		s.Cals[req.Cal.Name] = req.Cal
+		b.saveLocked(site)
+		log.Printf("sajt %s: kalendar za rezervacije „%s“ je podešen", site, req.Cal.Name)
+	}
+	names := []string{}
+	for n := range s.Cals {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	writeJSON(w, map[string]any{"cals": names})
+}
+
+func (b *Bookings) freeLocked(s *siteBookings, hash string) {
+	bc, ok := s.Codes[hash]
+	if !ok {
+		return
+	}
+	delete(s.Codes, hash)
+	m := s.Taken[bc.Cal]
+	codes := m[bc.Slot][:0]
+	for _, h := range m[bc.Slot] {
+		if h != hash {
+			codes = append(codes, h)
+		}
+	}
+	if len(codes) == 0 {
+		delete(m, bc.Slot)
+	} else {
+		m[bc.Slot] = codes
+	}
+}
+
+// ---------- visitors ----------
+
+// handleBook: /_book/<cal>[/kod|/otkazi] on the site's own address.
+func (g *Gateway) handleBook(w http.ResponseWriter, r *http.Request, site, rest string) {
+	w.Header().Set("Cache-Control", "no-store")
+	fail := func(code int, msg, en string) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": msg, "error_en": en})
+	}
+	if g.blocked(site) || g.offline(site) || g.removedNow(site) || g.store.Get(site) == nil {
+		fail(http.StatusGone, "rezervacije ovog sajta trenutno ne rade", "bookings on this site do not work right now")
+		return
+	}
+	cal, action, _ := strings.Cut(rest, "/")
+	b := g.bookings
+	b.mu.Lock()
+	s := b.siteLocked(site)
+	c := s.Cals[cal]
+	b.mu.Unlock()
+	if c == nil {
+		fail(http.StatusNotFound, "ovaj kalendar za rezervacije ne postoji", "this booking calendar does not exist")
+		return
+	}
+	loc, _ := time.LoadLocation(c.TZ)
+	now := time.Now()
+	switch {
+	case action == "" && r.Method == http.MethodGet:
+		from := now.In(loc)
+		if f, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("od"), loc); err == nil && f.After(from) {
+			from = f
+		}
+		n, _ := strconv.Atoi(r.URL.Query().Get("dana"))
+		if n < 1 || n > 31 {
+			n = 14
+		}
+		type slot struct {
+			T    int64  `json:"t"`
+			Time string `json:"time"`
+			Free int    `json:"free"`
+		}
+		type day struct {
+			Date  string `json:"date"`
+			Slots []slot `json:"slots"`
+		}
+		days := []day{}
+		b.mu.Lock()
+		taken := s.Taken[cal]
+		for i := 0; i < n; i++ {
+			d := from.AddDate(0, 0, i)
+			ds := []slot{}
+			for _, t := range c.slots(d) {
+				if !c.bookable(t, now) {
+					continue
+				}
+				free := c.Capacity - len(taken[t.Unix()])
+				if free > 0 {
+					ds = append(ds, slot{t.Unix(), t.Format("15:04"), free})
+				}
+			}
+			days = append(days, day{d.Format("2006-01-02"), ds})
+		}
+		b.mu.Unlock()
+		writeJSON(w, map[string]any{"ok": true, "title": c.Title, "tz": c.TZ, "slot_min": c.SlotMin, "days_ahead": c.DaysAhead, "days": days})
+	case action == "" && r.Method == http.MethodPost:
+		g.book(w, r, site, c, fail)
+	case action == "kod" && r.Method == http.MethodGet:
+		h := codeHash(r.URL.Query().Get("k"))
+		b.mu.Lock()
+		bc, ok := s.Codes[h]
+		b.mu.Unlock()
+		if !ok || bc.Cal != cal {
+			fail(http.StatusNotFound, "rezervacija sa tim kodom ne postoji (ili je otkazana)", "there is no booking with that code (or it was cancelled)")
+			return
+		}
+		t := time.Unix(bc.Slot, 0).In(loc)
+		writeJSON(w, map[string]any{"ok": true, "t": bc.Slot, "label": bookingLabel(t), "past": t.Before(now)})
+	case action == "otkazi" && r.Method == http.MethodPost:
+		if !g.formLimit.Allow(g.clientIP(r) + "|" + site) {
+			fail(http.StatusTooManyRequests, "previše pokušaja; probaj ponovo za nekoliko minuta", "too many tries; try again in a few minutes")
+			return
+		}
+		var req struct {
+			K string `json:"k"`
+		}
+		json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req)
+		h := codeHash(req.K)
+		b.mu.Lock()
+		bc, ok := s.Codes[h]
+		if ok && bc.Cal == cal && time.Unix(bc.Slot, 0).After(now) {
+			b.freeLocked(s, h)
+			b.saveLocked(site)
+		}
+		b.mu.Unlock()
+		if !ok || bc.Cal != cal {
+			fail(http.StatusNotFound, "rezervacija sa tim kodom ne postoji (ili je već otkazana)", "there is no booking with that code (or it was already cancelled)")
+			return
+		}
+		if !time.Unix(bc.Slot, 0).After(now) {
+			fail(http.StatusBadRequest, "termin je već prošao", "the slot has already passed")
+			return
+		}
+		label := bookingLabel(time.Unix(bc.Slot, 0).In(loc))
+		g.queueBooking(site, Submission{Form: "rezervacija", Fields: map[string][]string{"otkazano": {label}},
+			Booking: &BookingRef{Cal: cal, Slot: bc.Slot, Label: label, Code: h, Cancelled: "kupac"}})
+		writeJSON(w, map[string]any{"ok": true, "label": label})
+	default:
+		fail(http.StatusMethodNotAllowed, "nepoznat zahtev", "unknown request")
+	}
+}
+
+// BookingRef travels inside a sealed Submission to the owner.
+type BookingRef struct {
+	Cal       string `json:"cal"`
+	Slot      int64  `json:"slot"`
+	Label     string `json:"label"`
+	Code      string `json:"code"`                // hash of the visitor's code (what the owner uses to cancel)
+	Cancelled string `json:"cancelled,omitempty"` // "kupac": the visitor cancelled
+}
+
+func (g *Gateway) queueBooking(site string, sub Submission) error {
+	st := g.store.Get(site)
+	if st == nil || st.Manifest.Inbox == "" {
+		return errors.New("nema sanduče")
+	}
+	sub.ID, sub.Site, sub.Time = newMsgID(), site, time.Now().Unix()
+	plain, _ := json.Marshal(sub)
+	blob, err := sealForInbox(st.Manifest.Inbox, plain)
+	if err != nil {
+		return err
+	}
+	if err := g.enqueue(site, sub.ID, blob); err != nil {
+		return err
+	}
+	go g.deliver(site)
+	return nil
+}
+
+func (g *Gateway) book(w http.ResponseWriter, r *http.Request, site string, c *BookingCal, fail func(int, string, string)) {
+	if !g.formLimit.Allow(g.clientIP(r) + "|" + site) {
+		w.Header().Set("Retry-After", "600")
+		fail(http.StatusTooManyRequests, "previše rezervacija sa ove adrese; probaj ponovo za nekoliko minuta", "too many bookings from this address; try again in a few minutes")
+		return
+	}
+	var req struct {
+		T        int64  `json:"t"`
+		Ime      string `json:"ime"`
+		Telefon  string `json:"telefon"`
+		Email    string `json:"email"`
+		Napomena string `json:"napomena"`
+		Gotcha   string `json:"_gotcha"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&req); err != nil {
+		fail(http.StatusBadRequest, "neispravan zahtev", "invalid request")
+		return
+	}
+	trim := func(s string, n int) string {
+		s = strings.TrimSpace(s)
+		if len(s) > n {
+			s = s[:n]
+		}
+		return s
+	}
+	req.Ime, req.Telefon, req.Email, req.Napomena = trim(req.Ime, 100), trim(req.Telefon, 40), trim(req.Email, 120), trim(req.Napomena, 1000)
+	if req.Gotcha != "" { // a robot: looks accepted, books nothing
+		writeJSON(w, map[string]any{"ok": true, "code": newBookingCode(), "label": ""})
+		return
+	}
+	if req.Ime == "" || (req.Telefon == "" && req.Email == "") {
+		fail(http.StatusBadRequest, "upiši ime i telefon ili mejl", "enter your name and a phone number or email")
+		return
+	}
+	loc, _ := time.LoadLocation(c.TZ)
+	t := time.Unix(req.T, 0).In(loc)
+	if !c.bookable(t, time.Now()) {
+		fail(http.StatusBadRequest, "taj termin ne može da se rezerviše", "that slot cannot be booked")
+		return
+	}
+	st := g.store.Get(site)
+	if st == nil || st.Manifest.Inbox == "" {
+		fail(http.StatusServiceUnavailable, "rezervacije trenutno ne rade (vlasnik treba ponovo da objavi sajt)", "bookings do not work right now (the owner needs to publish the site again)")
+		return
+	}
+	code := newBookingCode()
+	h := codeHash(code)
+	b := g.bookings
+	b.mu.Lock()
+	s := b.siteLocked(site)
+	if s.Cals[c.Name] == nil {
+		b.mu.Unlock()
+		fail(http.StatusNotFound, "ovaj kalendar za rezervacije ne postoji", "this booking calendar does not exist")
+		return
+	}
+	if s.Taken[c.Name] == nil {
+		s.Taken[c.Name] = map[int64][]string{}
+	}
+	if len(s.Taken[c.Name][req.T]) >= c.Capacity {
+		b.mu.Unlock()
+		fail(http.StatusConflict, "taj termin je upravo zauzet; izaberi drugi", "that slot has just been taken; choose another one")
+		return
+	}
+	s.Taken[c.Name][req.T] = append(s.Taken[c.Name][req.T], h)
+	s.Codes[h] = bookingCode{Cal: c.Name, Slot: req.T}
+	b.saveLocked(site)
+	b.mu.Unlock()
+	label := bookingLabel(t)
+	fields := map[string][]string{"termin": {label}, "ime": {req.Ime}}
+	if req.Telefon != "" {
+		fields["telefon"] = []string{req.Telefon}
+	}
+	if req.Email != "" {
+		fields["email"] = []string{req.Email}
+	}
+	if req.Napomena != "" {
+		fields["napomena"] = []string{req.Napomena}
+	}
+	page := ""
+	if ref := r.Referer(); ref != "" {
+		if i := strings.Index(ref, "://"); i > 0 {
+			if j := strings.IndexByte(ref[i+3:], '/'); j >= 0 {
+				page = ref[i+3+j:]
+			}
+		}
+	}
+	if err := g.queueBooking(site, Submission{Form: "rezervacija", Page: page, Fields: fields,
+		Booking: &BookingRef{Cal: c.Name, Slot: req.T, Label: label, Code: h}}); err != nil {
+		b.mu.Lock()
+		b.freeLocked(b.siteLocked(site), h)
+		b.saveLocked(site)
+		b.mu.Unlock()
+		fail(http.StatusServiceUnavailable, "rezervacija nije sačuvana; pokušaj kasnije", "the booking was not saved; try later")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]any{"ok": true, "code": code, "label": label, "t": req.T})
+}
+
+// prune forgets past slots of every site, at most once an hour.
+func (b *Bookings) prune() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if time.Since(b.pruned) < time.Hour {
+		return
+	}
+	b.pruned = time.Now()
+	es, _ := os.ReadDir(b.dir)
+	for _, e := range es {
+		if site, ok := strings.CutSuffix(e.Name(), ".json"); ok && siteIDRe.MatchString(site) {
+			b.siteLocked(site)
+			b.saveLocked(site)
+		}
+	}
+}
