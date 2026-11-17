@@ -26,7 +26,7 @@ func TestCheckSite(t *testing.T) {
 <script src="http://cdn.example.com/x.js"></script></head><body>
 <a href="onama">O nama</a> <a href="kontakt.html">Kontakt</a> <a href="https://google.com">G</a> <a href="#gore">gore</a>
 <img src="img/Ruza.JPG"> <img src="img/nema.png"> <img srcset="img/ruza.jpg 1x, img/ruza2.jpg 2x">
-<form action="_forms/kontakt"></form> <a href="C:\Users\mj\sajt\a.html">x</a> <a href="mailto:a@b.rs">m</a>
+<form action="_forms/kontakt"></form> <script src="_book.js" defer></script> <script src="/s/abc/_book.js"></script> <a href="C:\Users\mj\sajt\a.html">x</a> <a href="mailto:a@b.rs">m</a>
 <!-- <img src="komentar.png"> -->
 <script>var u = "nepostoji.html"; fetch('_data/proizvodi')</script>
 <div style="background:url('img/pozadina.jpg')"></div></body></html>`,
@@ -71,7 +71,7 @@ func TestCheckSite(t *testing.T) {
 			t.Errorf("missing: %s\n--- got:\n%s", w, txt)
 		}
 	}
-	for _, bad := range []string{"komentar.png", "nepostoji.html", "onama“", "google", "mailto", "_forms", "„/“", "podfolder/“", "pozadina.jpg“", "#gore", "nova.html"} {
+	for _, bad := range []string{"komentar.png", "nepostoji.html", "onama“", "google", "mailto", "_forms", "_book.js", "„/“", "podfolder/“", "pozadina.jpg“", "#gore", "nova.html"} {
 		if strings.Contains(txt, bad) {
 			t.Errorf("false alarm %q:\n%s", bad, txt)
 		}
