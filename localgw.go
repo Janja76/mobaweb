@@ -81,7 +81,7 @@ func (lg *LocalGateway) SetLAN(lan bool, want string) error {
 		return err
 	}
 	lg.g.setBase(base)
-	srv := &http.Server{Handler: lg.g, ReadHeaderTimeout: 15 * time.Second}
+	srv := gatewayServer("", lg.g)
 	go srv.Serve(l)
 	lg.srv, lg.lan, lg.url = srv, lan, base
 	log.Printf("probna kapija: %s (%s)", base, map[bool]string{true: "kućna mreža", false: "samo ovaj računar"}[lan])

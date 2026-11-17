@@ -188,6 +188,9 @@ for s in moba-gateway moba-caddy moba-kopija.timer; do
   if systemctl is-active --quiet "$s" 2>/dev/null; then ok "$s radi"; else los "$s ne radi  (journalctl -u ${s%.timer} -n 30)"; fi
   systemctl is-enabled --quiet "$s" 2>/dev/null || upoz "$s se ne pokreće sam posle restarta"
 done
+if systemctl is-active --quiet moba-nadzor.timer 2>/dev/null; then ok "dnevni nadzor (moba-nadzor) uključen"; else upoz "dnevni nadzor nije uključen (sudo bash instaliraj.sh nadogradnja)"; fi
+if $BIN gateway-notify -check -data "$DATA" >/dev/null 2>&1; then ok "nadzor i kapija javljaju mejlom (Upravljanje kapijom → Obaveštenja mejlom)"
+else upoz "nadzor nema kome da javi: u Upravljanju kapijom uključi Obaveštenja mejlom"; fi
 R=$(systemctl show moba-gateway -p NRestarts --value 2>/dev/null || echo 0)
 [[ "${R:-0}" -gt 3 ]] && upoz "kapija se restartovala $R puta od pokretanja servisa" || ok "kapija stabilna (restartovanja: ${R:-0})"
 if [[ -f /etc/moba/Caddyfile ]]; then

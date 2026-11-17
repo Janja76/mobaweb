@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"os"
@@ -174,14 +175,23 @@ func (s *Store) ServeSite(w http.ResponseWriter, r *http.Request, site, urlPath 
 			return
 		}
 	}
-	b, err := os.ReadFile(filepath.Join(st.Dir, "files", filepath.FromSlash(rel)))
+	// streamed from disk: memory use does not grow with the file size or the
+	// number of visitors (http.ServeContent reads in small chunks)
+	f, err := os.Open(filepath.Join(st.Dir, "files", filepath.FromSlash(rel)))
 	if err != nil {
 		http.Error(w, "greška pri čitanju", http.StatusInternalServerError)
 		return
 	}
+	defer f.Close()
 	ct := mime.TypeByExtension(path.Ext(rel))
 	if ct == "" {
-		ct = http.DetectContentType(b)
+		head := make([]byte, 512)
+		n, _ := io.ReadFull(f, head)
+		ct = http.DetectContentType(head[:n])
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			http.Error(w, "greška pri čitanju", http.StatusInternalServerError)
+			return
+		}
 	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -190,11 +200,13 @@ func (s *Store) ServeSite(w http.ResponseWriter, r *http.Request, site, urlPath 
 	w.Header().Set("Cache-Control", "no-cache")
 	if status != http.StatusOK {
 		w.WriteHeader(status)
-		w.Write(b)
+		if r.Method != http.MethodHead {
+			io.Copy(w, f)
+		}
 		return
 	}
 	w.Header().Set("ETag", fmt.Sprintf(`"%s"`, st.Manifest.Files[rel].SHA256[:32]))
-	http.ServeContent(w, r, rel, time.Unix(0, st.Manifest.Version), bytes.NewReader(b))
+	http.ServeContent(w, r, rel, time.Unix(0, st.Manifest.Version), f)
 }
 
 // fileOf: the bytes of one file of the site version held now (for partial bundles).

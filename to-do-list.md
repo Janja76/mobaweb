@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.36**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.37**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -13,7 +13,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
 
 - [ ] **Sajtovi u nedeljnoj kopiji** **[MJ]**: probni oporavak (17. 11, VM sa Debianom 13) je uspeo, ali nedeljna kopija nema nijedan sajt, jer u nju idu samo sajtovi odobrenih naloga. Odobri nalog svog sajta u upravljanju, pošalji novu nedeljnu kopiju i ponovi probu (treba „Sajtovi: 1 od 1“). Odluka: da li i sajtovi probnih naloga idu u nedeljnu kopiju.
-- [ ] **0.10.37** Fajlovi se šalju sa diska (ne ceo fajl u memoriju), ograničenje istovremenih objava, vremenska ograničenja servera · test opterećenja (10/50/100 istovremenih klijenata, jedan sajt ne sme da iscrpi ostale) · dnevni nadzor: `moba-provera --brzo` sa mejlom kad nađe problem.
 - [ ] Caddy sa fiksnom verzijom i proverenim otiskom · potpis paketa za server (Ed25519, kao objave) · firewall pri prvoj instalaciji.
 - [ ] **Poseban domen za korisničke sajtove** (npr. `moba.site`) ili Public Suffix List, pre javnog otvaranja. **[MJ odlučuje]**
 - [ ] **0.11.0** Stabilno izdanje za kontrolisani pilot: prošli testovi opterećenja i oporavka sa novog servera, prekid diska ili procesa tokom upisa rezervacije.
@@ -46,8 +45,10 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.36 [MJ]
+## 4. Posle nadogradnje na 0.10.37 [MJ]
 
+- [ ] **Mejl za nadzor:** u Upravljanju kapijom → „Obaveštenja mejlom“ uključi „Šalji mi mejl“ i upiši nalog (ako već nije). Zatim na serveru jednom `sudo moba-nadzor`: prvi put pošalje mejl sa svim trenutnim upozorenjima, posle samo kad nešto novo ili pokvareno. `sudo moba-provera --brzo` pokazuje „nadzor i kapija javljaju mejlom“.
+- [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.rs/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
@@ -72,8 +73,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odloženo do prvih stvarnih korisnika (odluka MJ, 15. 11.). Tada: produžiti mobaweb.rs na bar 2 godine do isteka, pull request na `publicsuffix/list` (opis priprema C), TXT zapis `_psl.mobaweb.rs` sa adresom pull request-a, ostaviti ga zauvek. Besplatno, odobrenje traje nedeljama. **[MJ + C]**
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
-- [ ] Ograničenja po korisniku: broj fajlova, zahtevi, protok, istovremene veze. *(revizija)*
-- [ ] Nadzor: obaveštenje kad kapija ne radi, kad je disk pun ili ima mnogo grešaka. *(revizija)*
+- [ ] Ograničenja po korisniku: broj fajlova i protok (istovremeni zahtevi po sajtu i objave su ograničeni od 0.10.37). *(revizija)*
+- [ ] Nadzor češći od dnevnog (npr. na 15 minuta, samo ključne stavke: kapija odgovara, disk, sertifikat), ako dnevni i spoljni nadzor ne budu dovoljni. *(revizija)*
 - [ ] Automatsko, potpisano ažuriranje programa kod korisnika. *(revizija)*
 - [ ] Testovi otpornosti: prekidi, opterećenje, neispravni paketi, istek naloga, vraćanje iz kopije. *(revizija, faza 3)*
 - [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
@@ -92,6 +93,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.37** Stabilizacija, treći deo: kapija fajlove sajta šalje direktno sa diska (memorija ne raste sa veličinom fajla ni brojem posetilaca) · najviše 3 objave odjednom, najviše 2 sa jedne adrese, ostale dobiju „pokušaj za minut“ (503) · svaki sajt najviše 48 istovremenih zahteva: zagušen sajt ne koči druge · rokovi: telo zahteva za minut (objava za 10 minuta), neaktivne veze se zatvaraju posle 2 minuta, tuneli računara bez roka · test opterećenja u `moba selftest` (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, objave) · dnevni nadzor na serveru: `moba-nadzor` svakog jutra pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem ili novo upozorenje, i kad se popravi (`moba gateway-notify`, mejl iz Upravljanja kapijom) · `moba selftest` 67 koraka.
 - **0.10.36** (dopuna) Probni oporavak na drugoj mašini uspeo (17. 11.): kopija iz R2 se otvara lozinkom zapisanom van servera i kapija se iz nje pokreće · `proba-oporavka` radi i iz zatvorenog kućnog foldera (Debian 13).
 - **0.10.36** Stabilizacija, drugi deo: nadogradnja prvo proveri ceo paket i tek onda menja; ako nova kapija ne radi, vraća i prethodni sajt (sa otiscima), ne samo program · lokalne noćne kopije u istom formatu kao kopije u oblaku (AES-256-GCM, izmena se otkrije), sa svim podacima · `moba gateway-check-backup`: kopija se otvori, raspakuje i iz nje se pokrene privremena kapija samo na 127.0.0.1, otvori se svaki sajt · mesečna proba oporavka iz R2 (`moba-proba-kopije`, rezultat u `moba-provera`) · `instaliraj.sh proba-oporavka FAJL` za drugu mašinu · starije `.tar.gz.enc` kopije se otvaraju i vraćaju istim komandama.
 - **0.10.35** Stabilizacija, prvi deo: rezervacije, otkazivanja, ručni termini, izmene kalendara i porudžbine sa kodom upisuju se na disk sa `fsync` i potvrđuju tek posle uspešnog upisa (ako disk ne radi: greška i ništa se ne menja) · kopija podataka kapije ne uspeva ako neki fajl ne može da se pročita (pre ga je tiho preskakala) · `/_moba/admin/logout-all` samo POST · datum bez vremena znači kraj tog dana po kalendaru (i na dan promene sata) · napomena u pomoći i politici privatnosti: lozinka privatnog sajta nije šifrovanje sadržaja od operatera kapije · UPUTSTVO usklađeno · `moba selftest` 66 koraka.

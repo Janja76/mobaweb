@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/mail"
@@ -161,4 +162,23 @@ func (g *Gateway) adminNotify(w http.ResponseWriter, r *http.Request, test bool)
 	}
 	g.sec.audit(g.clientIP(r), "obaveštenja mejlom izmenjena", "")
 	writeJSON(w, map[string]any{"ok": true})
+}
+
+// notifyOperatorDirect sends one mail to the operator right now, with the mail
+// settings of the gateway (notify.json in its data folder). Used by the daily
+// server check (moba-nadzor), so it works also when the gateway itself is down.
+func notifyOperatorDirect(dataDir, subject, body string) error {
+	if err := notifyConfigured(dataDir); err != nil {
+		return err
+	}
+	n := openNotifier(dataDir)
+	return sendAlertMail(n.mailSettings(n.get()), subject, body)
+}
+
+func notifyConfigured(dataDir string) error {
+	c := openNotifier(dataDir).get()
+	if !c.Enabled || c.Host == "" || c.To == "" {
+		return errors.New("slanje mejla operateru nije podešeno (Upravljanje kapijom → Obaveštenja mejlom)")
+	}
+	return nil
 }
