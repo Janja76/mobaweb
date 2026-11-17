@@ -156,7 +156,7 @@ echo "ime-sajta" >> /var/lib/moba/blocklist.txt
 
 **Rezervna kopija kapije.** U `/var/lib/moba` su nalozi, imena, pravila, poruke sa sajta, brojači, kopije sajtova i poruke koje čekaju (šifrovane). Postoje dve kopije:
 
-- **Noćna, na serveru.** Svake noći oko 03:30 server sam napravi kopiju u `/var/backups/moba` i čuva sve kopije iz poslednjih 14 dana (a najmanje 14 poslednjih). U imenu fajla su datum i vreme (npr. `moba-kapija-2026-11-17_03-30-01.tar.gz.enc`), pa ručno napravljene kopije ne zamenjuju noćnu. Od verzije 0.10.4 kopija je šifrovana lozinkom iz `/etc/moba/kopija.lozinka` (ista lozinka kao za kopije u oblaku), a stare nešifrovane kopije se brišu. Pomaže kod greške ili oštećenog fajla, ali ne i ako otkaže ceo server. Ručno je pokrećeš sa `moba-kopija`, a spisak vidiš sa `ls -lh /var/backups/moba`.
+- **Noćna, na serveru.** Svake noći oko 03:30 server sam napravi kopiju u `/var/backups/moba` i čuva sve kopije iz poslednjih 14 dana (a najmanje 14 poslednjih). U imenu fajla su datum i vreme (npr. `moba-kapija-2026-11-17_03-30-01.mobakapija`), pa ručno napravljene kopije ne zamenjuju noćnu. Kopija je šifrovana lozinkom iz `/etc/moba/kopija.lozinka` (ista lozinka kao za kopije u oblaku). Od 0.10.36 je u istom formatu kao kopije u oblaku (AES-256-GCM: izmenjen ili oštećen fajl se otkrije pri otvaranju) i sadrži sve, i ključ za upravljanje, jer ostaje na serveru. Starije kopije (`.tar.gz.enc`, do 0.10.35) i dalje se otvaraju istim komandama. Pomaže kod greške ili oštećenog fajla, ali ne i ako otkaže ceo server. Ručno je pokrećeš sa `moba-kopija`, a spisak vidiš sa `ls -lh /var/backups/moba`.
 - **Na tvom računaru.** U upravljanju, pod „Pravila“, upiši lozinku i klikni „Preuzmi kopiju podataka“ (mali fajl) ili „Preuzmi kopiju sa sajtovima“. Radi to bar jednom nedeljno. Fajl je šifrovan tom lozinkom i u njemu nema ključa za upravljanje. Bez lozinke kopija ne može da se vrati.
 
 - **U oblaku (Cloudflare R2).** Posle podešavanja (`bash instaliraj.sh kopija-r2`) server svake noći šalje šifrovanu kopiju podataka u `dnevno/` (čuva se 30 dana), a jednom nedeljno i kopiju sa sajtovima u `nedeljno/` (čuvaju se poslednje 4). U kopiju sa sajtovima ide sadržaj samo odobrenih naloga koji rade ili su u počeku; probni, ugašeni i blokirani nalozi su u kopiji samo kao nalog i ime, a njihov sadržaj ponovo pošalje Moba vlasnika kad se poveže. Ključ za upravljanje i tajna za prijavu u dva koraka ne idu u oblak. Stanje poslednje kopije vidiš u upravljanju, pod „Bezbednost“ → „Server“.
@@ -182,16 +182,44 @@ systemctl start moba-gateway
 
 Program pita za lozinku kopije. Ključ za upravljanje ostaje onaj koji je na serveru.
 
-**Vraćanje iz noćne kopije na serveru:**
+**Vraćanje iz noćne kopije na serveru** (`.mobakapija`, ili starije `.tar.gz.enc`):
 
 ```
 systemctl stop moba-gateway
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 \
-  -pass file:/etc/moba/kopija.lozinka \
-  -in /var/backups/moba/moba-kapija-2026-11-15_03-30-01.tar.gz.enc | tar -xz -C /var/lib/moba
+MOBA_BACKUP_PASSWORD="$(cat /etc/moba/kopija.lozinka)" moba gateway-restore \
+  -in /var/backups/moba/moba-kapija-2026-11-15_03-30-01.mobakapija -data /var/lib/moba
 chown -R moba:moba /var/lib/moba
 systemctl start moba-gateway
 ```
+
+**Provera kopije bez vraćanja** (bilo koje: noćne, iz oblaka, sa računara):
+
+```
+moba gateway-check-backup -in FAJL -password-file /etc/moba/kopija.lozinka
+```
+
+Kopija se otvori lozinkom, raspakuje u privremeni folder i iz nje se pokrene privremena kapija samo na 127.0.0.1; otvori se svaki sajt iz kopije. Prava kapija se ne dira. Na kraju piše „kopija je ispravna i kapija se iz nje pokreće“ ili šta nije u redu.
+
+**Mesečna proba oporavka (sama).** Prvog u mesecu ujutru server preuzme poslednju nedeljnu kopiju iz oblaka (bez R2: poslednju lokalnu) i proveri je na isti način. Rezultat pokazuje `sudo moba-provera` („mesečna proba oporavka pre N dana: uspela“). Ručno: `sudo moba-proba-kopije`.
+
+## Proba oporavka na drugoj mašini (npr. virtuelnoj, kod kuće)
+
+Prava proba da se kapija može vratiti i ako ovaj server nestane. Ne treba ni stalna adresa ni domen: proverava se kopija i pokretanje kapije iz nje, na toj mašini, bez veze sa pravom kapijom.
+
+**Šta ti treba van servera** (to je i suština probe): lozinka rezervnih kopija (zapisana van servera), prijava u Cloudflare (R2) i ovaj paket.
+
+1. Virtuelna mašina sa **Debianom 12** (VirtualBox, Hyper-V, Proxmox…), 1 GB RAM, 10 GB diska, običan izlaz na internet.
+2. U Cloudflare-u: R2 → `moba-kopije` → `nedeljno/` → preuzmi najnoviji fajl (kopija sa sajtovima). Ništa se ne preuzima sa servera.
+3. Prebaci na VM paket (`mobaweb-server.zip`) i taj fajl, npr. u `/root`, pa:
+   ```
+   apt-get install -y unzip
+   unzip mobaweb-server.zip && cd mobaweb-server
+   sudo bash instaliraj.sh proba-oporavka /root/moba-kapija-….mobakapija
+   ```
+4. Upiši lozinku rezervnih kopija (ne vidi se dok kucaš). Komanda ništa ne instalira i ništa ne šalje.
+5. Rezultat: format kopije, šta je u njoj, koliko sajtova se otvara na privremenoj kapiji, i „Proba je uspela“ ili šta nije u redu.
+
+Ključ za upravljanje namerno nije u kopijama iz oblaka: pri pravom oporavku na novom serveru instalacija napravi nov. Sajtovi probnih i ugašenih naloga nisu u nedeljnoj kopiji; vrate se kad se vlasnici povežu. Posle probe obriši fajl kopije sa VM-a.
 
 Ako kopija nema sajtove, oni se vrate sami kad se vlasnici sledeći put povežu. Do tada ti sajtovi nisu dostupni.
 
@@ -221,7 +249,7 @@ systemctl restart moba-gateway
 
 ## Nadogradnja i vraćanje
 
-`bash instaliraj.sh nadogradnja` čuva prethodni program kao `/usr/local/bin/moba.prethodna`. Posle zamene proverava da kapija odgovara; ako ne odgovara, sama vraća prethodnu verziju i ispisuje poruke o grešci. Ručno vraćanje:
+`bash instaliraj.sh nadogradnja` prvo proveri ceo paket (otiske iz `SHA256SUMS.txt` i da novi program može da se pokrene) i tek onda menja bilo šta. Prethodni program čuva kao `/usr/local/bin/moba.prethodna`, a prethodni sajt kao `/var/www/mobaweb.prethodni`. Posle zamene proverava da kapija odgovara; ako ne odgovara, sama vraća prethodni program, njegov servis i prethodni sajt (sa otiscima) i ispisuje poruke o grešci. Dopune Caddy-ja (stranica 404, HSTS, domeni) svaka za sebe proveravaju podešavanje i vraćaju se ako Caddy ne prihvati izmenu. Ako je vraćen stariji program, noćna kopija se pravi njegovim načinom (`.tar.gz.enc`) dok ponovo ne prođe nadogradnja. Ručno vraćanje:
 
 ```
 cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba

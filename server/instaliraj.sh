@@ -11,6 +11,7 @@
 #   sudo ./instaliraj.sh javno         sajt DOMEN ponovo vide svi
 #   sudo ./instaliraj.sh samo-kljuc    SSH prijava samo ključem (lozinka isključena); proveri ključ pre toga
 #   sudo ./instaliraj.sh lozinka-ponovo vrati SSH prijavu lozinkom (ako ključ ne radi)
+#   sudo ./instaliraj.sh proba-oporavka FAJL  proba oporavka iz kopije (i na drugoj mašini, npr. virtuelnoj)
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -22,7 +23,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.35"
+VERSION="0.10.36"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -75,9 +76,11 @@ postavi_sajt() {
     install -d -m 0755 /etc/moba
     (umask 077; echo "$(sha256sum "$d/Moba.exe" | cut -d' ' -f1) preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe" > /etc/moba/preuzimanje.sha256.novo)
   fi
-  [[ -d /var/www/mobaweb ]] && mv /var/www/mobaweb /var/www/mobaweb.stari
+  # prethodni sajt i njegovi otisci ostaju dok nadogradnja ne uspe (vrati_sajt)
+  rm -rf /var/www/mobaweb.prethodni
+  [[ -d /var/www/mobaweb ]] && mv /var/www/mobaweb /var/www/mobaweb.prethodni
   mv /var/www/mobaweb.novi /var/www/mobaweb
-  rm -rf /var/www/mobaweb.stari
+  for h in sajt preuzimanje; do [[ -f /etc/moba/$h.sha256 ]] && cp -p /etc/moba/$h.sha256 /etc/moba/$h.sha256.prethodni; done
   if [[ -f /etc/moba/preuzimanje.sha256.novo ]]; then mv /etc/moba/preuzimanje.sha256.novo /etc/moba/preuzimanje.sha256; else rm -f /etc/moba/preuzimanje.sha256; fi
   # otisak svakog fajla sajta: moba-provera prijavi izmenjen, nestao ili dodat fajl
   (umask 077; cd /var/www/mobaweb && find . -type f -print0 | sort -z | xargs -0 sha256sum > /etc/moba/sajt.sha256)
@@ -90,6 +93,17 @@ proveri_paket() {
   (cd "$HERE" && sha256sum --quiet -c SHA256SUMS.txt) || die "paket je oštećen ili izmenjen (otisci se ne slažu sa SHA256SUMS.txt); preuzmi ga ponovo"
   echo "paket:   otisci se slažu (SHA256SUMS.txt)"
 }
+# Ako nadogradnja ne uspe: prethodni sajt (i otisci) se vraćaju zajedno sa programom.
+vrati_sajt() {
+  [[ -d /var/www/mobaweb.prethodni ]] || return 0
+  rm -rf /var/www/mobaweb.vracen; mv /var/www/mobaweb /var/www/mobaweb.vracen
+  mv /var/www/mobaweb.prethodni /var/www/mobaweb; rm -rf /var/www/mobaweb.vracen
+  for h in sajt preuzimanje; do
+    if [[ -f /etc/moba/$h.sha256.prethodni ]]; then mv /etc/moba/$h.sha256.prethodni /etc/moba/$h.sha256; else rm -f /etc/moba/$h.sha256; fi
+  done
+  echo "sajt:    vraćen prethodni"
+}
+zaboravi_prethodni_sajt() { rm -rf /var/www/mobaweb.prethodni /etc/moba/sajt.sha256.prethodni /etc/moba/preuzimanje.sha256.prethodni; }
 # Stari program se čuva kao moba.prethodna, da nadogradnja može da se vrati.
 postavi_program() {
   korak "Program kapije → /usr/local/bin/moba"
@@ -145,9 +159,11 @@ postavi_kopiju() {
   cat > /usr/local/bin/moba-kopija <<'KOPIJA'
 #!/usr/bin/env bash
 # Kopija podataka Moba kapije.
-#  - na serveru: /var/backups/moba, kopije iz poslednjih 14 dana (najmanje 14), šifrovano (lozinka iz /etc/moba/kopija.lozinka)
-#      vraćanje: openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass file:/etc/moba/kopija.lozinka \
-#                  -in FAJL.tar.gz.enc | tar -xz -C /var/lib/moba
+#  - na serveru: /var/backups/moba, kopije iz poslednjih 14 dana (najmanje 14), šifrovano (AES-256-GCM, lozinka iz
+#    /etc/moba/kopija.lozinka), sve podatke kapije, i ključ za upravljanje (ova kopija ostaje na serveru)
+#      provera:  moba gateway-check-backup -in FAJL -password-file /etc/moba/kopija.lozinka
+#      vraćanje: systemctl stop moba-gateway; moba gateway-restore -in FAJL -data /var/lib/moba; chown -R moba:moba /var/lib/moba
+#      (starije kopije .tar.gz.enc, do 0.10.35, otvaraju se istim komandama)
 #  - u oblaku (ako je podešeno: instaliraj.sh kopija-r2): šifrovano, na Cloudflare R2
 #      dnevno/    kopija podataka, čuva se 30 dana
 #      nedeljno/  kopija sa sajtovima odobrenih naloga, jednom nedeljno, čuvaju se poslednje 4
@@ -159,23 +175,29 @@ mkdir -p "$D"; chmod 700 "$D"
 KAD=$(date +%F_%H-%M-%S); NOW=$(date +%s)
 local_ok=false; remote=off; remote_ok=false; remote_size=""; remote_err=""
 
-F="$D/moba-kapija-$KAD.tar.gz.enc"
+F="$D/moba-kapija-$KAD.mobakapija"
+napravi_lokalnu() { # Moba format (AES-256-GCM); program bez -all (vraćena starija verzija): stari način
+  if /usr/local/bin/moba gateway-backup -h 2>&1 | grep -q -- '-all'; then
+    ( umask 077; /usr/local/bin/moba gateway-backup -all -data "$DATA" -password-file "$PW" -out "$F" >/dev/null )
+  else
+    F="${F%.mobakapija}.tar.gz.enc"
+    ( umask 077; tar --warning=no-file-changed -czf - -C "$DATA" . ; rc=$?; [[ $rc -le 1 ]] || exit 1 ) \
+      | ( umask 077; openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 -md sha256 -pass "file:$PW" -out "$F" )
+    [[ ${PIPESTATUS[0]} == 0 && ${PIPESTATUS[1]} == 0 ]]
+  fi
+}
 if [[ -s $PW ]]; then
-  ( umask 077
-    tar --warning=no-file-changed -czf - -C "$DATA" . ; rc=$?; [[ $rc -le 1 ]] || exit 1 ) \
-  | ( umask 077; openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 -md sha256 -pass "file:$PW" -out "$F.tmp" )
-  ps=("${PIPESTATUS[@]}")
-  if [[ ${ps[0]} == 0 && ${ps[1]} == 0 && -s "$F.tmp" ]]; then
-    mv "$F.tmp" "$F"; chmod 600 "$F"; local_ok=true
-    # čuvaju se sve kopije iz poslednjih 14 dana, a najmanje 14 poslednjih
-    ls -1t "$D"/moba-kapija-*.tar.gz.enc | tail -n +15 | while IFS= read -r f; do
+  if napravi_lokalnu && [[ -s "$F" ]]; then
+    chmod 600 "$F"; local_ok=true
+    # čuvaju se sve kopije iz poslednjih 14 dana, a najmanje 14 poslednjih (i starije .tar.gz.enc, dok ne zastare)
+    ls -1t "$D"/moba-kapija-*.mobakapija "$D"/moba-kapija-*.tar.gz.enc 2>/dev/null | tail -n +15 | while IFS= read -r f; do
       [[ -n $(find "$f" -mtime +13 2>/dev/null) ]] && rm -f "$f"
     done
     # stare nešifrovane kopije (pre 0.10.12) brišu se kad postoji šifrovana
     rm -f "$D"/moba-kapija-*.tar.gz
     echo "server:  $F ($(du -h "$F" | cut -f1), šifrovano)"
   else
-    rm -f "$F.tmp"; echo "server:  GREŠKA pri pravljenju kopije"
+    rm -f "$F" "$F.tmp"; echo "server:  GREŠKA pri pravljenju kopije"
   fi
 else
   echo "server:  GREŠKA: nema lozinke $PW (pokreni: sudo bash instaliraj.sh nadogradnja)"
@@ -235,7 +257,58 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+  cat > /usr/local/bin/moba-proba-kopije <<'PROBA'
+#!/usr/bin/env bash
+# Mesečna proba oporavka: poslednja nedeljna kopija iz oblaka (R2; ako R2 nije podešen,
+# poslednja lokalna) otvara se lozinkom, raspakuje u privremeni folder i iz nje se
+# pokrene privremena kapija samo na 127.0.0.1; otvori se svaki sajt. Prava kapija
+# se ne dira. Rezultat: /var/lib/moba-provera/proba-kopije.json (pokazuje ga moba-provera).
+set -uo pipefail
+PW=/etc/moba/kopija.lozinka; RC=/etc/moba/rclone.conf; R2ENV=/etc/moba/r2.env
+OUT=/var/lib/moba-provera/proba-kopije.json; install -d -m 0700 /var/lib/moba-provera
+T=$(mktemp -d /tmp/moba-proba.XXXXXX); trap 'rm -rf "$T"' EXIT; chmod 711 "$T"
+src=""
+if [[ -f $R2ENV && -f $RC ]]; then
+  . "$R2ENV"
+  f=$(rclone --config "$RC" lsf --files-only "r2:$BUCKET/nedeljno/" 2>/dev/null | sort | tail -1)
+  if [[ -n "$f" ]] && rclone --config "$RC" copyto "r2:$BUCKET/nedeljno/$f" "$T/k" 2>/dev/null; then src="oblak: nedeljno/$f"; fi
+fi
+if [[ -z "$src" ]]; then
+  f=$(ls -1t /var/backups/moba/moba-kapija-*.mobakapija /var/backups/moba/moba-kapija-*.tar.gz.enc 2>/dev/null | head -1)
+  [[ -n "$f" ]] && cp "$f" "$T/k" && src="server: $(basename "$f")"
+fi
+if [[ -z "$src" ]]; then
+  printf '{"checked":%s,"ok":false,"problems":["nema nijedne kopije za probu"]}\n' "$(date +%s)" > "$OUT"; echo "nema kopije za probu"; exit 1
+fi
+install -m 0400 -o nobody "$PW" "$T/p"; chown nobody "$T/k" "$T"
+echo "Proba oporavka iz kopije ($src)"
+(cd "$T" && TMPDIR="$T" runuser -u nobody -- /usr/local/bin/moba gateway-check-backup -in "$T/k" -password-file "$T/p" -json "$T/r.json"); rc=$?
+if [[ -s "$T/r.json" ]]; then sed "s#\"file\": \"k\"#\"file\": \"$src\"#" "$T/r.json" > "$OUT"; chmod 600 "$OUT"; fi
+exit $rc
+PROBA
+  chmod 755 /usr/local/bin/moba-proba-kopije
+  cat > /etc/systemd/system/moba-proba-kopije.service <<'UNIT'
+[Unit]
+Description=Moba: mesečna proba oporavka iz rezervne kopije
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moba-proba-kopije
+UNIT
+  cat > /etc/systemd/system/moba-proba-kopije.timer <<'UNIT'
+[Unit]
+Description=Moba: proba oporavka jednom mesečno
+
+[Timer]
+OnCalendar=*-*-01 05:10:00
+RandomizedDelaySec=3600
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
   systemctl daemon-reload
+  systemctl enable --now moba-proba-kopije.timer >/dev/null 2>&1
   systemctl enable --now moba-kopija.timer >/dev/null 2>&1
   /usr/local/bin/moba-kopija || echo "kopija:  prva kopija nije uspela, proveri: journalctl -u moba-kopija"
   if [[ $NOVA_PW == 1 ]]; then
@@ -566,7 +639,32 @@ lozinka_ponovo() {
   systemctl reload "$(ssh_servis)"
   echo "SSH ponovo prima lozinku (kao pre). Kad ključ proradi: sudo bash instaliraj.sh samo-kljuc"
 }
-if [[ "$MODE" == "sajt" ]]; then postavi_sajt; echo "Sajt je osvežen."; exit 0; fi
+# Proba oporavka na drugoj mašini (npr. virtuelnoj, kod kuće): kopija se otvara
+# lozinkom, iz nje se pokrene privremena kapija samo na 127.0.0.1 i otvori svaki sajt.
+# Ne instalira ništa, ne povezuje se sa pravom kapijom i ne šalje ništa u oblak.
+proba_oporavka() {
+  local f="${1:-}"
+  [[ -n "$f" && -f "$f" ]] || die "upotreba: sudo bash instaliraj.sh proba-oporavka /putanja/do/kopije.mobakapija"
+  [[ -x "$HERE/bin/moba" ]] || die "u paketu nema bin/moba"
+  korak "Proba oporavka iz kopije $(basename "$f")"
+  local T pw k; T=$(mktemp -d /tmp/moba-proba.XXXXXX); chmod 711 "$T"
+  k="$T/$(basename "$f")"; cp "$f" "$k"
+  if [[ -s /etc/moba/kopija.lozinka ]]; then install -m 0400 /etc/moba/kopija.lozinka "$T/p"
+  else
+    read -r -s -p "Lozinka rezervnih kopije (ne prikazuje se dok kucaš): " pw; echo
+    (umask 077; printf '%s\n' "$pw" > "$T/p"); unset pw
+  fi
+  chown nobody "$T" "$k" "$T/p"
+  local rc=0
+  (cd "$T" && TMPDIR="$T" runuser -u nobody -- "$HERE/bin/moba" gateway-check-backup -in "$k" -password-file "$T/p") || rc=$?
+  rm -rf "$T"
+  echo
+  if (( rc == 0 )); then echo "Proba je uspela: iz ove kopije i lozinke kapija može da se vrati."
+  else echo "Proba NIJE uspela (vidi iznad)."; fi
+  return $rc
+}
+if [[ "$MODE" == "sajt" ]]; then postavi_sajt; zaboravi_prethodni_sajt; echo "Sajt je osvežen."; exit 0; fi
+if [[ "$MODE" == "proba-oporavka" ]]; then rc=0; proba_oporavka "${2:-}" || rc=$?; exit $rc; fi
 if [[ "$MODE" == "samo-kljuc" ]]; then samo_kljuc; exit 0; fi
 if [[ "$MODE" == "lozinka-ponovo" ]]; then lozinka_ponovo; exit 0; fi
 if [[ "$MODE" == "u-izradi" ]]; then u_izradi; exit 0; fi
@@ -586,6 +684,9 @@ kljuc_info() {
 }
 if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   [[ -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana. Pokreni:  bash instaliraj.sh"
+  korak "Provera paketa"
+  proveri_paket   # ceo paket pre bilo kakve izmene
+  [[ -x "$HERE/bin/moba" ]] && "$HERE/bin/moba" help >/dev/null 2>&1 || die "novi program ne može da se pokrene na ovom serveru; ništa nije promenjeno"
   [[ "$MODE" == "nadogradnja" ]] && postavi_sajt
   [[ "$MODE" == "nadogradnja" ]] && dodaj_404
   [[ "$MODE" == "nadogradnja" ]] && dodaj_hsts
@@ -605,6 +706,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
     cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
     sha256sum /usr/local/bin/moba | cut -d' ' -f1 > /etc/moba/program.sha256
     cp -p /etc/systemd/system/moba-gateway.service.prethodna /etc/systemd/system/moba-gateway.service
+    vrati_sajt
     systemctl daemon-reload; systemctl restart moba-gateway
     if kapija_radi; then echo "kapija:  prethodna verzija je vraćena i radi. Pošalji poruke iznad da vidimo šta nije u redu."
     else echo "kapija:  NE RADI ni prethodna verzija   (journalctl -u moba-gateway -n 30 --no-pager)"; fi
@@ -612,6 +714,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   else
     echo "kapija:  NE RADI   (journalctl -u moba-gateway -n 30 --no-pager)"; exit 1
   fi
+  zaboravi_prethodni_sajt
   caddy_otisak
   /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true   # Mobine izmene (cron, tajmeri, portovi) nisu „nepoznate promene“
   kljuc_info; exit 0
@@ -689,6 +792,7 @@ fi
 chown root:caddy "$TOKEN_FILE"; chmod 0640 "$TOKEN_FILE"
 
 postavi_sajt
+zaboravi_prethodni_sajt
 
 korak "Caddyfile"
 [[ -f /etc/moba/Caddyfile ]] && cp -p /etc/moba/Caddyfile "/etc/moba/Caddyfile.staro-$(date +%Y%m%d-%H%M%S)"

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -16,7 +17,7 @@ import (
 	"time"
 )
 
-const version = "0.10.35"
+const version = "0.10.36"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -87,7 +88,8 @@ func main() {
 		fs := flag.NewFlagSet("gateway-backup", flag.ExitOnError)
 		data := fs.String("data", "/var/lib/moba", "folder za podatke kapije")
 		out := fs.String("out", "", "fajl koji se pravi (.mobakapija)")
-		full := fs.Bool("full", false, "i kopije svih sajtova")
+		full := fs.Bool("full", false, "i kopije sajtova odobrenih naloga")
+		all := fs.Bool("all", false, "sve, i ključ za upravljanje i tajnu za dva koraka (samo za kopiju koja ostaje na serveru)")
 		pwFile := fs.String("password-file", "", "fajl sa lozinkom (umesto MOBA_BACKUP_PASSWORD)")
 		fs.Parse(os.Args[2:])
 		pw := os.Getenv("MOBA_BACKUP_PASSWORD")
@@ -101,7 +103,14 @@ func main() {
 		if *out == "" || len([]rune(pw)) < 10 {
 			fatal("upotreba: moba gateway-backup -out fajl.mobakapija -password-file lozinka.txt [-full]  (lozinka bar 10 znakova)")
 		}
-		plain, err := archiveDataDir(*data, *full)
+		mode := archiveData
+		if *full {
+			mode = archiveSites
+		}
+		if *all {
+			mode = archiveAll
+		}
+		plain, err := archiveDataDirMode(*data, mode)
 		if err != nil {
 			fatal(err.Error())
 		}
@@ -116,6 +125,38 @@ func main() {
 			fatal(err.Error())
 		}
 		fmt.Printf("%s (%d KB)\n", *out, (len(blob)+1023)/1024)
+	case "gateway-check-backup":
+		// opens a gateway backup and starts a temporary gateway from it, on this computer only
+		fs := flag.NewFlagSet("gateway-check-backup", flag.ExitOnError)
+		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija, ili stariji .tar.gz.enc)")
+		pwFile := fs.String("password-file", "", "fajl sa lozinkom (umesto MOBA_BACKUP_PASSWORD ili upisivanja)")
+		jsonOut := fs.String("json", "", "upiši i rezultat u ovaj fajl (JSON)")
+		fs.Parse(os.Args[2:])
+		if *in == "" {
+			fatal("upotreba: moba gateway-check-backup -in kopija.mobakapija [-password-file lozinka.txt] [-json rezultat.json]")
+		}
+		pw := os.Getenv("MOBA_BACKUP_PASSWORD")
+		if *pwFile != "" {
+			b, err := os.ReadFile(*pwFile)
+			if err != nil {
+				fatal(err.Error())
+			}
+			pw = strings.TrimSpace(string(b))
+		}
+		if pw == "" {
+			fmt.Print("Lozinka kopije: ")
+			line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+			pw = strings.TrimRight(line, "\r\n")
+		}
+		rep, err := checkGatewayBackup(*in, pw)
+		rep.print(os.Stdout)
+		if *jsonOut != "" {
+			raw, _ := json.MarshalIndent(rep, "", "  ")
+			os.WriteFile(*jsonOut, raw, 0o600)
+		}
+		if err != nil || len(rep.Problems) > 0 {
+			os.Exit(1)
+		}
 	case "gateway-restore":
 		fs := flag.NewFlagSet("gateway-restore", flag.ExitOnError)
 		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija)")

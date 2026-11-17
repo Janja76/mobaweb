@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.35**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.36**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,7 +12,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
 
-- [ ] **0.10.36** Nadogradnja prvo proveri ceo paket, pa menja; ako nova kapija ne radi, vraća i prethodni sajt (ne samo program) · lokalne i R2 kopije šifrovane tako da se izmena otkrije (umesto AES-CBC) · probni oporavak na novom serveru, zajedno **[MJ + C]**, i mesečna automatska provera da se kopija iz R2 otvara.
+- [ ] **Probni oporavak na drugoj mašini** **[MJ + C]**: virtuelna mašina kod kuće (Debian 12), najnovija nedeljna kopija iz R2 (Cloudflare panel), `sudo bash instaliraj.sh proba-oporavka FAJL`, lozinka rezervnih kopija **zapisana van servera**. Uputstvo: UPUTSTVO.md, „Proba oporavka na drugoj mašini“.
 - [ ] **0.10.37** Fajlovi se šalju sa diska (ne ceo fajl u memoriju), ograničenje istovremenih objava, vremenska ograničenja servera · test opterećenja (10/50/100 istovremenih klijenata, jedan sajt ne sme da iscrpi ostale) · dnevni nadzor: `moba-provera --brzo` sa mejlom kad nađe problem.
 - [ ] Caddy sa fiksnom verzijom i proverenim otiskom · potpis paketa za server (Ed25519, kao objave) · firewall pri prvoj instalaciji.
 - [ ] **Poseban domen za korisničke sajtove** (npr. `moba.site`) ili Public Suffix List, pre javnog otvaranja. **[MJ odlučuje]**
@@ -46,7 +46,7 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.35 [MJ]
+## 4. Posle nadogradnje na 0.10.36 [MJ]
 
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -92,6 +92,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.36** Stabilizacija, drugi deo: nadogradnja prvo proveri ceo paket i tek onda menja; ako nova kapija ne radi, vraća i prethodni sajt (sa otiscima), ne samo program · lokalne noćne kopije u istom formatu kao kopije u oblaku (AES-256-GCM, izmena se otkrije), sa svim podacima · `moba gateway-check-backup`: kopija se otvori, raspakuje i iz nje se pokrene privremena kapija samo na 127.0.0.1, otvori se svaki sajt · mesečna proba oporavka iz R2 (`moba-proba-kopije`, rezultat u `moba-provera`) · `instaliraj.sh proba-oporavka FAJL` za drugu mašinu · starije `.tar.gz.enc` kopije se otvaraju i vraćaju istim komandama.
 - **0.10.35** Stabilizacija, prvi deo: rezervacije, otkazivanja, ručni termini, izmene kalendara i porudžbine sa kodom upisuju se na disk sa `fsync` i potvrđuju tek posle uspešnog upisa (ako disk ne radi: greška i ništa se ne menja) · kopija podataka kapije ne uspeva ako neki fajl ne može da se pročita (pre ga je tiho preskakala) · `/_moba/admin/logout-all` samo POST · datum bez vremena znači kraj tog dana po kalendaru (i na dan promene sata) · napomena u pomoći i politici privatnosti: lozinka privatnog sajta nije šifrovanje sadržaja od operatera kapije · UPUTSTVO usklađeno · `moba selftest` 66 koraka.
 - **0.10.34** Znak pri pokretanju nestaje i kad se otvori stranica za prijavu na panel (pre je ostajao preko polja za lozinku).
 - **0.10.33** Server: `instaliraj.sh samo-kljuc` / `lozinka-ponovo` (SSH samo ključem, uz proveru da ova prijava jeste ključem); `moba-provera` ima deo „Bezbednost servera“ (otisak svakog fajla sajta, Moba.exe i programa kapije prema paketu, ključevi za SSH, korisnici, sudo, cron i tajmeri, portovi, SSH prijave sa novih adresa, prijave preko konzole, restart; `--prihvati`), instalacija proverava paket (`SHA256SUMS.txt`) i zapisuje otiske.
