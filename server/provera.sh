@@ -6,16 +6,21 @@
 # 2) sve funkcije kapije i Mobe na privremenoj kapiji (moba selftest)
 #
 # Samo čita: ništa ne menja na pravoj kapiji, ne otvara naloge i ne šalje mejl.
-# Opcije:  --brzo   samo instalacija (bez funkcionalnih testova)
-#          -v       uz funkcionalne testove prikaži i dnevnik
+# 3) bezbednost servera: otisak Moba.exe i programa kapije, ključevi za SSH,
+#    korisnici, sudo, cron, portovi, prijave (nove SSH adrese, konzola), restart
+#
+# Opcije:  --brzo      samo instalacija (bez funkcionalnih testova)
+#          -v          uz funkcionalne testove prikaži i dnevnik
+#          --prihvati  samo bezbednost: prikaži promene i prihvati trenutno stanje kao ispravno
 
 set -uo pipefail
 DOMAIN="mobaweb.rs"
 DATA=/var/lib/moba
 BIN=/usr/local/bin/moba
 BRZO=0; VERB=""
+AKCIJA=""
 for a in "$@"; do
-  case "$a" in --brzo) BRZO=1 ;; -v) VERB="-v" ;; -h|--help) sed -n '2,10p' "$0"; exit 0 ;; esac
+  case "$a" in --brzo) BRZO=1 ;; -v) VERB="-v" ;; --prihvati) AKCIJA=prihvati ;; --posle-instalacije) AKCIJA=posle-instalacije ;; -h|--help) sed -n '2,15p' "$0"; exit 0 ;; esac
 done
 [[ $EUID -eq 0 ]] || { echo "Pokreni kao root:  sudo moba-provera"; exit 1; }
 [[ -f /etc/moba/domen ]] && DOMAIN="$(cat /etc/moba/domen)"
@@ -25,6 +30,126 @@ ok()   { echo "  ✓ $*"; OK=$((OK+1)); }
 los()  { echo "  ✗ $*"; LOS=$((LOS+1)); }
 upoz() { echo "  ! $*"; UPOZ=$((UPOZ+1)); }
 deo()  { echo; echo "$*"; }
+
+# ---------- Bezbednost servera ----------
+# Snimak stanja (ključevi, korisnici, sudo, cron, portovi, SSH adrese, pokretanje)
+# poredi se sa stanjem zapisanim pri prvoj proveri ili poslednjem
+# „sudo moba-provera --prihvati“. Promena ostaje upozorenje dok je ne prihvatiš.
+SP=${SP:-/var/lib/moba-provera}
+WWW=${WWW:-/var/www/mobaweb}
+ETC=${ETC:-/etc/moba}
+snimak() { # piše trenutno stanje u folder $1, jedan fajl po celini
+  local o=$1 f u h
+  mkdir -p "$o"
+  # ključevi za SSH: korisnik i otisak svakog ključa
+  : > "$o/kljucevi"
+  while IFS=: read -r u _ _ _ _ h _; do
+    for f in "$h/.ssh/authorized_keys" "$h/.ssh/authorized_keys2"; do
+      [[ -s "$f" ]] || continue
+      grep -vE '^\s*(#|$)' "$f" | while IFS= read -r line; do
+        printf '%s\n' "$line" > "$o/.k"
+        echo "$u $(ssh-keygen -lf "$o/.k" 2>/dev/null | awk '{$1=""; print substr($0,2)}' || echo nečitljiv-ključ)"
+      done >> "$o/kljucevi"
+    done
+  done < <(getent passwd)
+  rm -f "$o/.k"; sort -u -o "$o/kljucevi" "$o/kljucevi"
+  # korisnici koji mogu da se prijave (uid 0 ili od 1000, sa pravom ljuskom)
+  getent passwd | awk -F: '($3==0 || $3>=1000) && $3!=65534 && $7 !~ /(nologin|false|sync)$/ {print $1" uid="$3" "$7}' | sort > "$o/korisnici"
+  # ko ima sudo: članovi grupa sudo/admin/wheel i fajlovi sudoers
+  { for g in sudo admin wheel; do getent group $g | awk -F: -v g=$g '{print "grupa "g": "$4}'; done
+    sha256sum /etc/sudoers /etc/sudoers.d/* 2>/dev/null | awk '{print "fajl "$2" "substr($1,1,16)}'; } | sort > "$o/sudo"
+  # cron i systemd tajmeri
+  { sha256sum /etc/crontab /etc/cron.d/* /etc/cron.hourly/* /etc/cron.daily/* /etc/cron.weekly/* /etc/cron.monthly/* /var/spool/cron/crontabs/* 2>/dev/null | awk '{print $2" "substr($1,1,16)}'
+    systemctl list-unit-files --type=timer --no-legend 2>/dev/null | awk '$2!="disabled" && $2!="masked" {print "tajmer "$1}'; } | sort -u > "$o/cron"
+  # programi koji slušaju na portovima: program, adresa i port
+  ss -Hltnup 2>/dev/null | awk '{a=$5; p=$NF; sub(/.*\(\("/,"",p); sub(/".*/,"",p); n=split(a,x,":"); port=x[n]; host=substr(a,1,length(a)-length(port)-1); print p" "host":"port" "($1=="udp"?"udp":"tcp")}' | sort -u > "$o/portovi"
+  # SSH prijave (adrese) i prijave preko konzole (tty, npr. VNC kod Contaba):
+  # iz dnevnika sistema (60 dana); ako ga nema, iz „last“
+  local J; J="$(journalctl -q --no-pager -o short-iso --since "60 days ago" 2>/dev/null)"
+  if [[ -n "$J" ]]; then
+    sed -nE 's/^[^ ]+ .*sshd\[[0-9]+\]: Accepted [a-z-]+ for ([^ ]+) from ([^ ]+) .*/\2 \1/p' <<<"$J" | sort -u > "$o/ssh-adrese"
+    sed -nE 's/^([^ ]+) .*login\[[0-9]+\]: ROOT LOGIN ON ([^ ]+).*/\1 root \2/p; s/^([^ ]+) .*login\[[0-9]+\]: LOGIN ON ([^ ]+) BY ([^ ]+).*/\1 \3 \2/p' <<<"$J" | sort -u > "$o/konzola"
+  else
+    last -iw 2>/dev/null | awk '$2 ~ /^pts/ && $3 ~ /[0-9]+\.[0-9]+|:/ {print $3" "$1}' | sort -u > "$o/ssh-adrese"
+    last -Fw 2>/dev/null | awk '$2 ~ /^(tty[0-9]+|ttyS[0-9]+|console)$/ {print $5"."$4"."$7"-"$6" "$1" "$2}' | sort -u > "$o/konzola"
+  fi
+  # kada je server poslednji put pokrenut
+  uptime -s 2>/dev/null > "$o/pokrenut"
+}
+razlika() { # $1 celina, $2 staro, $3 novo → ispis novih i nestalih redova
+  comm -13 "$2" "$3" | sed "s/^/      + /"
+  comm -23 "$2" "$3" | sed "s/^/      − /"
+}
+bezbednost() {
+  local AK=${1:-}   # "prihvati" ili "posle-instalacije"
+  deo "Bezbednost servera"
+  install -d -m 0700 "$SP"
+  local N; N=$(mktemp -d /tmp/moba-bezbednost.XXXXXX)
+  snimak "$N"
+  # 1) programi koje ljudi preuzimaju i koje kapija pokreće: otisak iz paketa (zapisan pri instalaciji)
+  if [[ -s $ETC/preuzimanje.sha256 ]]; then
+    local bad=0 f
+    while read -r h f; do
+      if [[ ! -f "$WWW/$f" ]]; then los "Moba.exe za preuzimanje ne postoji: $WWW/$f"; bad=1
+      elif [[ "$(sha256sum "$WWW/$f" | cut -d' ' -f1)" != "$h" ]]; then los "Moba.exe za preuzimanje JE IZMENJEN (otisak se ne slaže sa paketom): $WWW/$f — vrati ispravan iz paketa: sudo bash instaliraj.sh sajt"; bad=1; fi
+    done < $ETC/preuzimanje.sha256
+    local extra; extra=$(find "$WWW/preuzmi" -type f 2>/dev/null | sed "s#^$WWW/##" | grep -vxF -f <(awk '{print $2}' $ETC/preuzimanje.sha256) || true)
+    [[ -n "$extra" ]] && { los "u folderu za preuzimanje ima i fajlova koje instalacija nije postavila: $(echo $extra)"; bad=1; }
+    (( bad == 0 )) && ok "Moba.exe za preuzimanje je isti kao u paketu (sha256)"
+  else upoz "nema zapisanog otiska za Moba.exe (zapisuje ga instalacija od 0.10.33: sudo bash instaliraj.sh nadogradnja)"; fi
+  if [[ -s $ETC/program.sha256 ]]; then
+    [[ "$(sha256sum ${BIN:-/usr/local/bin/moba} | cut -d' ' -f1)" == "$(cat $ETC/program.sha256)" ]] && ok "program kapije je isti kao u paketu (sha256)" || los "program kapije /usr/local/bin/moba JE IZMENJEN posle instalacije — vrati ispravan iz paketa: sudo bash instaliraj.sh program"
+  fi
+  # 2) poređenje sa zapisanim stanjem
+  if [[ ! -f $SP/stanje/pokrenut ]]; then
+    rm -rf "$SP/stanje"; cp -r "$N" "$SP/stanje"; date '+%F %T' > "$SP/zapisano"
+    ok "zapisano početno stanje servera; sledeće provere ga porede sa njim"
+    echo "      Pregledaj da li je sve ovo tvoje (ako nije, javi odmah):"
+    sed 's/^/      ključ: /' "$N/kljucevi"
+    echo "      korisnici: $(cut -d' ' -f1 "$N/korisnici" | tr '\n' ' ')"
+    echo "      SSH prijave za 60 dana sa adresa: $(cut -d' ' -f1 "$N/ssh-adrese" | sort -u | tr '\n' ' ')"
+    [[ -s "$N/konzola" ]] && sed 's/^/      prijava preko konzole: /' "$N/konzola"
+    rm -rf "$N"; return
+  fi
+  local S=$SP/stanje izmena=0 c
+  if [[ "$AK" == "posle-instalacije" ]]; then # samo Mobine stavke (cron/tajmeri moba*, portovi moba/caddy)
+    { grep -v moba "$S/cron"; grep moba "$N/cron"; } | sort -u > "$S/cron.n" && mv "$S/cron.n" "$S/cron"
+    { grep -vE '^(moba|caddy) ' "$S/portovi"; grep -E '^(moba|caddy) ' "$N/portovi"; } | sort -u > "$S/portovi.n" && mv "$S/portovi.n" "$S/portovi"
+    rm -rf "$N"; return
+  fi
+  declare -A IME=([kljucevi]="ključevi za SSH prijavu" [korisnici]="korisnici koji mogu da se prijave" [sudo]="ko ima sudo" [cron]="cron i tajmeri" [portovi]="programi koji slušaju na portovima" [ssh-adrese]="SSH prijave sa novih adresa" [konzola]="prijave preko konzole (VNC/tty)")
+  declare -A NIVO=([kljucevi]=los [korisnici]=los [sudo]=los [cron]=upoz [portovi]=upoz [ssh-adrese]=upoz [konzola]=upoz)
+  for c in kljucevi korisnici sudo cron portovi ssh-adrese konzola; do
+    touch "$S/$c"
+    local d
+    if [[ $c == ssh-adrese || $c == konzola ]]; then d=$(comm -13 "$S/$c" "$N/$c" | sed "s/^/      + /") # novo je važno; stare prijave ispadaju iz dnevnika
+    else d=$(razlika "$c" "$S/$c" "$N/$c"); fi
+    if [[ -z "$d" ]]; then ok "${IME[$c]}: bez promene"
+    else ${NIVO[$c]} "${IME[$c]}: PROMENA od $(cat $SP/zapisano 2>/dev/null)"; echo "$d"; izmena=1; fi
+  done
+  # javno slušaju samo sshd, caddy i moba
+  local jav; jav=$(awk '$2 !~ /^(127\.|\[::1\]|::1|localhost|\[?fe80)/ && $1 !~ /^(sshd|caddy|moba|systemd-resolve|chronyd|dhclient|systemd-network|ntpd)$/ {print $1" "$2}' "$N/portovi" | sort -u | tr '\n' ';')
+  [[ -n "$jav" ]] && upoz "spolja dostupni i drugi programi: $jav"
+  if [[ "$(cat "$S/pokrenut")" != "$(cat "$N/pokrenut")" ]]; then upoz "server je ponovo pokretan: $(cat "$N/pokrenut") (zapisano: $(cat "$S/pokrenut"))"; izmena=1
+  else ok "server nije ponovo pokretan od $(cat "$N/pokrenut")"; fi
+  if [[ "$AK" == "prihvati" ]]; then
+    for c in kljucevi korisnici sudo cron portovi pokrenut; do cp "$N/$c" "$S/$c"; done
+    sort -u "$S/ssh-adrese" "$N/ssh-adrese" -o "$S/ssh-adrese"; sort -u "$S/konzola" "$N/konzola" -o "$S/konzola"
+    date '+%F %T' > "$SP/zapisano"
+    echo; echo "  Trenutno stanje je prihvaćeno kao ispravno (od $(cat $SP/zapisano))."
+  elif (( izmena )); then
+    echo "      Ako su sve promene iznad tvoje (npr. novi ključ, restart koji si ti uradio): sudo moba-provera --prihvati"
+  fi
+  rm -rf "$N"
+}
+
+if [[ -n "$AKCIJA" ]]; then
+  [[ "$AKCIJA" == prihvati ]] && echo "Bezbednost Moba servera ($DOMAIN) — $(date '+%d.%m.%Y. %H:%M')"
+  bezbednost "$AKCIJA"
+  [[ "$AKCIJA" == prihvati ]] && { echo; echo "Ukupno: u redu $OK, upozorenja $UPOZ, problema $LOS"; }
+  exit 0
+fi
+
 
 dana_do() { # days until a certificate expires: host, IPv4 address:port to connect to
   # prints "<days>" or "-1 <reason>". openssl first; if it cannot (e.g. it tries
@@ -140,6 +265,8 @@ grep -qiE '^permitrootlogin (no|prohibit-password|without-password)' <<<"$SSHD" 
 if timedatectl show -p NTPSynchronized --value 2>/dev/null | grep -q yes; then ok "sat je usklađen (NTP)"; else upoz "sat nije usklađen; potpisani zahtevi traže tačno vreme"; fi
 U=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst .*security' || true)
 [[ "$U" -gt 0 ]] && upoz "$U bezbednosnih ispravki čeka (apt upgrade)" || ok "nema bezbednosnih ispravki na čekanju"
+
+bezbednost
 
 deo "Podaci i rezervne kopije"
 [[ -d $DATA ]] && [[ "$(stat -c %U $DATA)" == moba ]] && ok "$DATA pripada korisniku moba" || los "$DATA ne postoji ili ne pripada korisniku moba"

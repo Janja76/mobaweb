@@ -20,7 +20,7 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.32"
+VERSION="0.10.33"
 MODE="${1:-sve}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -57,6 +57,7 @@ postavi_link_za_preuzimanje() {
 postavi_sajt() {
   korak "Sajt → /var/www/mobaweb"
   rm -rf /var/www/mobaweb.novi /var/www/mobaweb.stari
+  [[ "$MODE" == "sajt" ]] && proveri_paket
   install -d -m 0755 /var/www/mobaweb.novi
   cp -r "$HERE/sajt/." /var/www/mobaweb.novi/
   chown -R root:root /var/www/mobaweb.novi
@@ -64,22 +65,37 @@ postavi_sajt() {
   find /var/www/mobaweb.novi -type f -exec chmod 0644 {} +
   [[ -f /var/www/mobaweb.novi/index.html ]] || die "u paketu nema sajt/index.html"
   # Moba.exe for users: on an address only Moba panels know (sent with -download)
+  rm -f /etc/moba/preuzimanje.sha256.novo
   if [[ -f "$HERE/preuzimanje/Moba.exe" ]]; then
     local d="/var/www/mobaweb.novi/preuzmi/$(kljuc_preuzimanja)/$VERSION"
     install -d -m 0755 "$d"
     install -m 0644 "$HERE/preuzimanje/Moba.exe" "$d/Moba.exe"
+    install -d -m 0755 /etc/moba
+    (umask 077; echo "$(sha256sum "$d/Moba.exe" | cut -d' ' -f1) preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe" > /etc/moba/preuzimanje.sha256.novo)
   fi
   [[ -d /var/www/mobaweb ]] && mv /var/www/mobaweb /var/www/mobaweb.stari
   mv /var/www/mobaweb.novi /var/www/mobaweb
   rm -rf /var/www/mobaweb.stari
+  if [[ -f /etc/moba/preuzimanje.sha256.novo ]]; then mv /etc/moba/preuzimanje.sha256.novo /etc/moba/preuzimanje.sha256; else rm -f /etc/moba/preuzimanje.sha256; fi
+}
+# Paket mora biti isti kao kad je napravljen (SHA256SUMS u paketu): i program
+# kapije i Moba.exe koju korisnici preuzimaju. Otisci se zapisuju u /etc/moba, pa
+# „sudo moba-provera“ (Bezbednost servera) primeti ako ih neko kasnije izmeni.
+proveri_paket() {
+  [[ -f "$HERE/SHA256SUMS.txt" ]] || { echo "paket:   nema SHA256SUMS.txt, otisci se ne proveravaju"; return 0; }
+  (cd "$HERE" && sha256sum --quiet -c SHA256SUMS.txt) || die "paket je oštećen ili izmenjen (otisci se ne slažu sa SHA256SUMS.txt); preuzmi ga ponovo"
+  echo "paket:   otisci se slažu (SHA256SUMS.txt)"
 }
 # Stari program se čuva kao moba.prethodna, da nadogradnja može da se vrati.
 postavi_program() {
   korak "Program kapije → /usr/local/bin/moba"
+  proveri_paket
   [[ -f /usr/local/bin/moba ]] && cp -p /usr/local/bin/moba /usr/local/bin/moba.prethodna
   install -m 0755 "$HERE/bin/moba" /usr/local/bin/moba.novo
   /usr/local/bin/moba.novo help >/dev/null 2>&1 || { rm -f /usr/local/bin/moba.novo; die "novi program ne može da se pokrene na ovom serveru"; }
   mv /usr/local/bin/moba.novo /usr/local/bin/moba
+  install -d -m 0755 /etc/moba
+  sha256sum /usr/local/bin/moba | cut -d' ' -f1 > /etc/moba/program.sha256
   install -m 0755 "$HERE/provera.sh" /usr/local/bin/moba-provera   # sudo moba-provera
   # popravka iz 0.10.3 (kopija-r2 je folderu dala 0700, pa Caddy nije mogao da pročita Caddyfile)
   [[ -d /etc/moba ]] && chmod 755 /etc/moba
@@ -503,6 +519,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
     echo "kapija:  nova verzija NE RADI, vraćam prethodnu…"
     journalctl -u moba-gateway -n 15 --no-pager 2>/dev/null | tail -15 || true
     cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
+    sha256sum /usr/local/bin/moba | cut -d' ' -f1 > /etc/moba/program.sha256
     cp -p /etc/systemd/system/moba-gateway.service.prethodna /etc/systemd/system/moba-gateway.service
     systemctl daemon-reload; systemctl restart moba-gateway
     if kapija_radi; then echo "kapija:  prethodna verzija je vraćena i radi. Pošalji poruke iznad da vidimo šta nije u redu."
@@ -512,6 +529,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
     echo "kapija:  NE RADI   (journalctl -u moba-gateway -n 30 --no-pager)"; exit 1
   fi
   caddy_otisak
+  /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true   # Mobine izmene (cron, tajmeri, portovi) nisu „nepoznate promene“
   kljuc_info; exit 0
 fi
 [[ "$MODE" == "sve" ]] || die "nepoznata opcija: $MODE"
@@ -739,6 +757,7 @@ if [[ -n "$OK" ]]; then
   echo "HTTPS:   radi, sertifikat je izdat"
   echo
   echo "Gotovo. Otvori https://$DOMAIN/ (sajt) i https://$DOMAIN/_moba/ (stanje kapije)."
+  /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true
   kljuc_info
 else
   echo "HTTPS:   još ne odgovara"
