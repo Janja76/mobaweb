@@ -3194,8 +3194,18 @@ func (t *selfTest) panelLogin() error {
 	if r := call(b1, "POST", "/api/settings", `{"tour_done":true}`, panelToken); r.code != 401 {
 		return fmt.Errorf("izmena bez prijave nije odbijena: %d", r.code)
 	}
+	splashMu.Lock()
+	closed := false
+	splashClose = func() { closed = true }
+	splashMu.Unlock()
 	if r := call(b1, "GET", "/", "", ""); r.code != 200 || !strings.Contains(r.body, `id="pw"`) || strings.Contains(r.body, `id="nav"`) {
 		return errors.New("bez prijave se ne prikazuje stranica za prijavu (ili se vidi panel)")
+	}
+	if !closed {
+		splashMu.Lock()
+		splashClose = nil
+		splashMu.Unlock()
+		return errors.New("znak pri pokretanju ostaje preko stranice za prijavu")
 	}
 	if r := call(b1, "GET", "/api/status", "", panelCLIToken); r.code != 200 {
 		return errors.New("lokalni program (komanda moba) ne može do panela sa svojim ključem")
