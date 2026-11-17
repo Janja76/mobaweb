@@ -284,6 +284,22 @@ Proverava instalaciju (servisi, sertifikati, DNS, firewall, SSH, rezervne kopije
 
 Dobro je pokrenuti je posle svake nadogradnje.
 
+## Bezbednost servera (deo `sudo moba-provera`)
+
+Od 0.10.33 `sudo moba-provera` ima i deo „Bezbednost servera“, umesto ručnog pregleda posle sumnje na neovlašćen pristup:
+
+- **Moba.exe za preuzimanje i program kapije**: otisak (sha256) se poredi sa otiskom iz paketa, zapisanim pri instalaciji (`/etc/moba/preuzimanje.sha256`, `/etc/moba/program.sha256`). Svaki drugi fajl u folderu za preuzimanje je greška. Izmena se ne „prihvata“: ispravan fajl vraćaš iz paketa (`sudo bash instaliraj.sh sajt` ili `program`). Instalacija pre postavljanja proverava i sam paket (`SHA256SUMS.txt`); to otkriva oštećen paket, a izmene posle instalacije otkriva provera.
+- **Ključevi za SSH** (`authorized_keys` kod svih korisnika), **korisnici koji mogu da se prijave** (uid 0 ili od 1000, sa ljuskom), **ko ima sudo**: svaka promena je greška (✗).
+- **Cron i systemd tajmeri**, **programi koji slušaju na portovima** (i posebno: spolja dostupno nešto osim sshd, caddy i moba), **SSH prijave sa novih adresa** i **prijave preko konzole** (tty, npr. VNC u Contabo panelu; iz dnevnika sistema, 60 dana), **restart servera**: upozorenje (!).
+
+Prva provera zapiše stanje u `/var/lib/moba-provera` (samo root) i ispiše ga da ga pregledaš (ključevi sa otiskom i imenom, korisnici, adrese SSH prijava). Sledeće provere porede sa njim. Promena ostaje prijavljena dok je ne prihvatiš, kad proveriš da je tvoja (novi ključ, restart koji si uradio, nova adresa):
+
+```
+sudo moba-provera --prihvati
+```
+
+Nadogradnja sama prihvata samo svoje izmene (cron i tajmeri `moba*`, portovi kapije i Caddy-ja), pa posle nje nema lažnih upozorenja.
+
 ## Sajt u izradi (vidiš ga samo ti)
 
 Dok projekat nije spreman, glavni sajt https://mobaweb.rs/ može da bude skriven: svi ostali vide samo stranicu „Uskoro“ (sa oznakom da je pretraživači ne indeksiraju), a ti vidiš pravi sajt.

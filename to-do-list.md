@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.32**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.33**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,13 +12,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 - [ ] Ujutru 16. 11. proveriti da je noćna kopija sama otišla u R2: novi fajl u `dnevno/` i „Kopija u oblaku" bez greške u upravljanju (Bezbednost → Server). **[MJ]**
 
-- [ ] **`moba-provera`: deo „Bezbednost servera“** [C] (posle Contabo obaveštenja o neovlašćenom pristupu, 17. 11.; ručni pregled tada je bio čist). Jedna komanda umesto ručnog pregleda:
-  - otisak `Moba.exe` za preuzimanje (`/var/www/mobaweb/preuzmi/…`) poredi sa otiskom zapisanim pri instalaciji i upozori ako se razlikuje;
-  - novi ili promenjeni ključevi u `/root/.ssh/authorized_keys` i kod drugih korisnika (poređenje sa stanjem zapisanim pri instalaciji/prošloj proveri);
-  - novi korisnici sa ljuskom (uid 0 ili ≥ 1000), novi `sudo` korisnici;
-  - prijave preko konzole (`tty`, npr. VNC) i SSH prijave sa adresa koje ranije nisu viđene (`last`, `journalctl`);
-  - restart servera koji nije najavljen, nove stavke u `cron`-u i programi koji slušaju na portovima osim sshd, caddy i moba.
-  *Težina: srednja.*
 - [ ] **Prijava na server samo SSH ključem** (isključiti lozinku za root). **[MJ]** javlja kad se odluči; tada uputstvo korak po korak, uz proveru da ključ radi pre isključivanja lozinke. Do tada: nova root lozinka (`passwd`).
 
 ## 2. Pravno i poslovno [MJ]
@@ -45,9 +38,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.32 [MJ]
+## 4. Posle nadogradnje na 0.10.33 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.32 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Nadogradi kapiju na 0.10.33 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 65 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Posle nadogradnje: `sudo moba-provera` → u delu „Bezbednost servera“ pregledaj zapisano stanje (tvoji ključevi, korisnici root i debian, tvoje adrese). Ako vidiš nešto što nije tvoje, javi. Kasnije, posle promene koja je tvoja: `sudo moba-provera --prihvati`.
 - [ ] Sakrij sajt dok je u razvoju: `sudo bash instaliraj.sh u-izradi` → otvori ispisani link jednom u svakom svom pregledaču (link nikome ne šalji) → proveri sa telefona bez linka (mobilni podaci) da se vidi „Uskoro“. Kad bude spreman: `sudo bash instaliraj.sh javno`.
 - [ ] Pogledaj novi izgled panela (početna sa pločicama, meni sa inicijalima gore desno) i probaj prijavu: Ovaj računar → „Prijava na panel“ → postavi lozinku → **sačuvaj kod za oporavak** → po želji „Prijava u dva koraka“ (telefon) → meni → „Zaključaj panel“ → prijavi se ponovo.
 - [ ] Pogledaj novi raspored kartica (Poruke · Forme · Rezervacije · Podaci; kopije kod komšija i mejl nalog su u „Ovaj računar“) i klikni nekoliko puta na ikonicu pored sata: treba da ostane jedna kartica pregledača.
@@ -97,6 +91,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.33** Server: `moba-provera` ima deo „Bezbednost servera“ (otisak Moba.exe i programa kapije prema paketu, ključevi za SSH, korisnici, sudo, cron i tajmeri, portovi, SSH prijave sa novih adresa, prijave preko konzole, restart; `--prihvati`), instalacija proverava paket (`SHA256SUMS.txt`) i zapisuje otiske.
 - **0.10.32** Kartice preuređene: Poruke (samo poruke), nova kartica Forme (uređivač, predlozi sa sajta, ručno napisana forma, pravila), nova kartica Rezervacije, Podaci (samo baza), kopije kod komšija i mejl nalog u „Ovaj računar“ · Pomoć: celine i teme zatvorene dok se ne otvore · klik na ikonicu pored sata više ne otvara novu karticu svaki put.
 - **0.10.31** Nova verzija zatvara staru i kad panel stare ima lozinku (0.10.30 to nije mogla: ostajala je stara 0.10.29) · server: sajt u izradi se ne kešira u pregledaču (`no-store`, `Vary: Cookie`), a ponovno `u-izradi` osvežava podešavanje.
 - **0.10.30** Kartica Sajt: bočna kartica u visini pozdrava, pločica i kapije, ostale kartice preko cele širine · server: `instaliraj.sh u-izradi` / `javno` (sajt mobaweb.rs vidi samo vlasnik sa tajnim linkom, ostali „Uskoro“; kapija i sajtovi korisnika rade) i stavka u `moba-provera`.
