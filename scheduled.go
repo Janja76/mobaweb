@@ -330,6 +330,9 @@ func (n *Node) scheduleLoop() {
 		time.Sleep(15 * time.Second)
 		n.checkSchedule()
 		n.checkExpire()
+		if i%4 == 0 { // every minute
+			n.remindBookings(time.Now())
+		}
 		if i%40 == 0 { // every 10 minutes: is the own domain connected yet (or still)?
 			n.mu.Lock()
 			d := n.settings.Domain

@@ -42,6 +42,7 @@ type BookingCal struct {
 	Closed    []string    `json:"closed,omitempty"` // YYYY-MM-DD days off
 	// only in Moba: send the visitor a confirmation email (through the owner's mail account)
 	ConfirmMail bool `json:"confirm_mail,omitempty"`
+	RemindMail  bool `json:"remind_mail,omitempty"` // and a reminder the day before
 }
 
 var bookNameRe = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
@@ -138,6 +139,10 @@ type siteBookings struct {
 	Cals  map[string]*BookingCal        `json:"cals"`
 	Taken map[string]map[int64][]string `json:"taken"` // cal → slot → code hashes
 	Codes map[string]bookingCode        `json:"codes"` // code hash → where
+	// Business Studio (business.go)
+	Track  []string                `json:"track,omitempty"`
+	PerDay int                     `json:"per_day,omitempty"`
+	Orders map[string]*orderStatus `json:"orders,omitempty"` // code hash → status
 }
 
 type Bookings struct {
@@ -145,6 +150,9 @@ type Bookings struct {
 	dir    string
 	sites  map[string]*siteBookings
 	pruned time.Time
+	// messages from one address today, for the owner's daily limit
+	daily    map[string]int
+	dailyDay string
 }
 
 func openBookings(dataDir string) *Bookings {
@@ -170,6 +178,9 @@ func (b *Bookings) siteLocked(site string) *siteBookings {
 	if s.Codes == nil {
 		s.Codes = map[string]bookingCode{}
 	}
+	if s.Orders == nil {
+		s.Orders = map[string]*orderStatus{}
+	}
 	b.sites[site] = s
 	return s
 }
@@ -189,6 +200,13 @@ func (b *Bookings) saveLocked(site string) {
 		}
 		if len(m) == 0 {
 			delete(s.Taken, cal)
+		}
+	}
+	// forget orders not changed for half a year
+	stale := time.Now().AddDate(0, -6, 0).Unix()
+	for h, o := range s.Orders {
+		if o.Updated < stale {
+			delete(s.Orders, h)
 		}
 	}
 	raw, _ := json.Marshal(s)

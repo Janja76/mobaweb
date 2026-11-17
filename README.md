@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.26
+# 🤝 Moba 0.10.27
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -223,6 +223,15 @@ Dodato u 0.10.24:
 - **Termin koji upiše vlasnik** (npr. zakazan telefonom): potpisan zahtev `booking-add`; kapija proveri početak termina i mesto i zauzme ga, a ime i telefon ostaju samo u Mobi. Označen je u spisku i otkazuje se kao i ostali.
 - **Potvrda mejlom posetiocu** (uključuje se po kalendaru): kad posetilac ostavi mejl, Moba mu preko vlasnikovog mejl naloga pošalje termin, kod i link `…?moba-kod=KOD` za proveru i otkazivanje; „odgovori“ ide vlasniku. Kod putuje do vlasnika samo unutar šifrovane poruke, šalje se jednom (ne i kad kapija ponovi isporuku) i ne čuva se u porukama ni u spisku rezervacija. Kapija ne šalje mejlove.
 
+## Poslovno: porudžbine sa kodom, neželjene poruke, podsetnik (0.10.27)
+
+Kartica „Poruke i mejl“ → „Pravila za poruke i porudžbine“:
+
+- **Porudžbine sa kodom.** Za forme koje vlasnik navede (npr. `porudzbina`), kapija pri slanju napravi kod (8 znakova, kao kod rezervacija) i čuva samo njegov otisak sa statusom; sama porudžbina se šifruje kao svaka poruka. Kupac posle slanja vidi kod i link za proveru (ili, uz `_next`, stiže na tvoju stranicu sa `?moba-kod=KOD`; JSON odgovor ima `code` i `check`). Status proverava na `/_status` na adresi sajta (HTML, ili JSON sa `?format=json`; `&lang=en` na engleskom; najviše 30 provera za 10 minuta sa jedne adrese). Vlasnik menja status kod porudžbine u spisku poruka (Primljeno, U pripremi, Spremno za preuzimanje, Poslato, Isporučeno, Otkazano) uz napomenu do 200 znakova; potpisan zahtev `/_moba/api/business`. Uz „Pošalji kupcu kod mejlom“ Moba preko vlasnikovog mejl naloga šalje kupcu kod i mejl pri svakoj promeni statusa. Kapija briše status šest meseci posle poslednje promene.
+- **Neželjene poruke.** Reči i izrazi (do 200) i najveći broj linkova: Moba takvu poruku stavlja u „Neželjeno“ (ne broji se kao nova, bez mejla i obaveštenja); „Nije neželjeno“ je vraća, ništa se ne briše samo. Pravila primenjuje Moba, kapija ih ne vidi.
+- **Dnevno ograničenje** sa jedne adrese (kapija, uz postojećih 10 poruka za 10 minuta): preko broja odgovor je 429.
+- **Podsetnik dan pre termina** (opcija kalendara rezervacija): oko 24 sata pre termina, jednom, za termine zakazane bar dan ranije, ako je posetilac ostavio mejl.
+
 ## Sopstveni domen
 
 Vlasnik u Mobi (kartica „Sopstveni domen“) upiše npr. `www.mojafirma.rs`. Moba pokaže tačne zapise za DNS kod registra domena:
@@ -262,7 +271,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 62 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 63 koraka: objava, poddomeni, 404, veliki fajlovi, odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 

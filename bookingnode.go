@@ -34,6 +34,7 @@ type BookingEntry struct {
 	Code     string `json:"code"`               // hash of the visitor's code
 	State    string `json:"state,omitempty"`    // "" booked, "kupac" / "vlasnik": cancelled by the visitor / the owner
 	Received int64  `json:"received"`
+	Reminded bool   `json:"reminded,omitempty"` // the reminder email went out
 }
 
 type BookingStore struct {

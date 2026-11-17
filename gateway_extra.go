@@ -277,6 +277,11 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 		fail(http.StatusTooManyRequests, "Previše slanja", "Poslao si previše poruka u kratkom roku. Pokušaj ponovo za nekoliko minuta.", base+"/")
 		return
 	}
+	if !g.bookings.allowDaily(site, g.clientIP(r)) {
+		w.Header().Set("Retry-After", "3600")
+		fail(http.StatusTooManyRequests, "Previše slanja", "Danas je sa ove adrese poslato previše poruka ovom sajtu. Pokušaj ponovo sutra.", base+"/")
+		return
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
 	values := url.Values{}
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
@@ -339,6 +344,12 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 	if collection {
 		sub.Collection = form
 	}
+	code := ""
+	if !collection && g.bookings.tracked(site, form) {
+		var h string
+		code, h = g.bookings.newOrder(site, form)
+		sub.Order = &OrderRef{Code: h, Key: code}
+	}
 	plain, _ := json.Marshal(sub)
 	blob, err := sealForInbox(st.Manifest.Inbox, plain)
 	if err != nil {
@@ -346,10 +357,23 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 		return
 	}
 	if err := g.enqueue(site, id, blob); err != nil {
+		if sub.Order != nil {
+			g.bookings.dropOrder(site, sub.Order.Code)
+		}
 		fail(http.StatusServiceUnavailable, "Sanduče je puno", "Vlasnik sajta trenutno ne prima nove poruke. Pokušaj kasnije.", back)
 		return
 	}
 	go g.deliver(site)
+	if code != "" {
+		if asJSON {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusAccepted)
+			json.NewEncoder(w).Encode(map[string]any{"ok": true, "status": "primljeno", "code": code, "check": base + "/_status?k=" + url.QueryEscape(code)})
+			return
+		}
+		g.orderDone(w, r, base, next, back, code)
+		return
+	}
 	done()
 }
 
