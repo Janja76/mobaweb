@@ -284,6 +284,25 @@ Proverava instalaciju (servisi, sertifikati, DNS, firewall, SSH, rezervne kopije
 
 Dobro je pokrenuti je posle svake nadogradnje.
 
+## SSH prijava samo ključem
+
+Kad se root prijavljuje ključem, prijava lozinkom preko SSH-a je samo dodatna meta za pogađanje. Isključuje se jednom komandom, **dok si prijavljen ključem**:
+
+```
+sudo bash instaliraj.sh samo-kljuc
+```
+
+Komanda pre bilo kakve izmene proveri: da root ima bar jedan ispravan ključ (ispiše ih sa otiskom da potvrdiš da su tvoji), da je ova prijava ključem (ako je lozinkom, odbije) i da sshd prihvata novo podešavanje. Posle potvrde (`da`) upiše `/etc/ssh/sshd_config.d/00-moba-samo-kljuc.conf` (lozinka i „keyboard-interactive“ isključeni, root samo ključem) i ponovo učita SSH. Postojeće veze ostaju otvorene.
+
+Zatim:
+
+1. **Ne zatvaraj** prozor u kom si pokrenuo komandu.
+2. Otvori **nov** terminal i prijavi se kao i obično (`ssh root@144.91.84.65`).
+3. Radi → gotovo; `sudo moba-provera --brzo` pokazuje „SSH: prijava lozinkom isključena“.
+4. Ne radi → u starom prozoru: `sudo bash instaliraj.sh lozinka-ponovo` (vraća sve kako je bilo).
+
+Rezervni ulaz ostaje konzola (VNC) u Contabo panelu: ona nije SSH i prima root lozinku, zato je čuvaj (i promeni je ako je stara: `passwd`). Ako izgubiš ključ (nov računar), uđi preko te konzole, dodaj nov ključ u `/root/.ssh/authorized_keys` ili privremeno pokreni `lozinka-ponovo`.
+
 ## Bezbednost servera (deo `sudo moba-provera`)
 
 Od 0.10.33 `sudo moba-provera` ima i deo „Bezbednost servera“, umesto ručnog pregleda posle sumnje na neovlašćen pristup:

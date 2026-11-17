@@ -9,6 +9,8 @@
 #   sudo ./instaliraj.sh caddy         samo dopune Caddy-ja (stranica 404, HSTS, sopstveni domeni), sa vraćanjem ako ne uspe
 #   sudo ./instaliraj.sh u-izradi      sajt DOMEN vidi samo ko otvori tajni link; ostali vide „Uskoro“ (kapija i sajtovi korisnika rade)
 #   sudo ./instaliraj.sh javno         sajt DOMEN ponovo vide svi
+#   sudo ./instaliraj.sh samo-kljuc    SSH prijava samo ključem (lozinka isključena); proveri ključ pre toga
+#   sudo ./instaliraj.sh lozinka-ponovo vrati SSH prijavu lozinkom (ako ključ ne radi)
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -486,7 +488,86 @@ javno() {
   grep -qF -- "$UZ_POCETAK" $CF && die "sajt nije vraćen na javni (vidi razlog iznad)"
   echo "Sajt https://$DOMAIN/ ponovo vide svi."
 }
+# SSH samo ključem. Pre isključivanja lozinke: root mora imati ključ, a ova
+# prijava (ili bar jedna skorašnja) mora biti ključem, da se niko ne zaključa.
+# Postojeće SSH veze ostaju otvorene; konzola u Contabo panelu (VNC) i dalje
+# prima root lozinku, pa je to rezervni ulaz.
+SK=${SK:-/etc/ssh/sshd_config.d/00-moba-samo-kljuc.conf}
+SSHD_CFG=${SSHD_CFG:-/etc/ssh/sshd_config}
+ssh_servis() { systemctl list-unit-files ssh.service >/dev/null 2>&1 && systemctl cat ssh.service >/dev/null 2>&1 && echo ssh || echo sshd; }
+samo_kljuc() {
+  korak "SSH prijava samo ključem"
+  command -v sshd >/dev/null || die "nema sshd na ovom serveru"
+  grep -qiE '^\s*Include\s+/etc/ssh/sshd_config\.d/\*\.conf' "$SSHD_CFG" || die "$SSHD_CFG ne učitava /etc/ssh/sshd_config.d/*.conf; podesi ručno (vidi UPUTSTVO.md)"
+  # 1) root ima bar jedan ispravan ključ
+  local AK=${ROOT_AK:-/root/.ssh/authorized_keys} n=0 line t
+  t=$(mktemp)
+  echo "Ključevi kojima se root može prijaviti ($AK):"
+  if [[ -s $AK ]]; then
+    while IFS= read -r line; do
+      [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+      printf '%s\n' "$line" > "$t"
+      if ssh-keygen -lf "$t" >/dev/null 2>&1; then n=$((n+1)); echo "    $(ssh-keygen -lf "$t")"; fi
+    done < "$AK"
+  fi
+  rm -f "$t"
+  (( n > 0 )) || die "root nema nijedan ispravan ključ u $AK; lozinka ostaje uključena"
+  # 2) ova prijava je ključem (ili bar jedna skorašnja, ako se ne vidi odakle je ova)
+  local ip="${SSH_CONNECTION%% *}" J
+  J="$(journalctl -q --no-pager --since "-7 days" _COMM=sshd 2>/dev/null | grep -E 'Accepted (publickey|password|keyboard-interactive/pam) for root from ' || true)"
+  if [[ -n "$ip" ]]; then
+    local poslednja; poslednja=$(grep -F " from $ip " <<<"$J" | tail -1)
+    if grep -q 'Accepted publickey' <<<"$poslednja"; then echo "ova prijava: ključem, sa $ip"
+    elif [[ -n "$poslednja" ]]; then die "ova prijava (sa $ip) je LOZINKOM, ne ključem. Prvo se prijavi ključem (ssh -i …), pa pokreni ponovo"
+    else echo "ova prijava: u dnevniku nema zapisa za $ip (proveriću skorašnje prijave)"; ip=""; fi
+  fi
+  if [[ -z "$ip" ]]; then
+    grep -q 'Accepted publickey for root' <<<"$J" || die "u poslednjih 7 dana nema nijedne root prijave ključem; prvo proveri da ključ radi (nova prijava: ssh root@server)"
+    echo "skorašnja prijava ključem: $(grep 'Accepted publickey for root' <<<"$J" | tail -1 | sed -E 's/.* from ([^ ]+) .*/\1/')"
+  fi
+  # 3) potvrda
+  if [[ -t 0 ]]; then
+    read -r -p "Da li su ovo tvoji ključevi i da li hoćeš da isključiš SSH prijavu lozinkom? (da/ne) " t
+    [[ "$t" == "da" ]] || { echo "Ništa nije promenjeno."; return 0; }
+  fi
+  # 4) podešavanje, provera, primena
+  install -d -m 0755 "$(dirname "$SK")"
+  cat > "$SK" <<'CFG'
+# Moba (instaliraj.sh samo-kljuc): SSH prijava samo ključem.
+# Vraćanje lozinke: sudo bash instaliraj.sh lozinka-ponovo  (ili obriši ovaj fajl i: systemctl reload ssh)
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+CFG
+  chmod 644 "$SK"
+  if ! sshd -t 2>/tmp/sshd-t.txt; then cat /tmp/sshd-t.txt; rm -f "$SK"; die "sshd ne prihvata podešavanje; ništa nije promenjeno"; fi
+  local T; T="$(sshd -T 2>/dev/null)"
+  if ! grep -qi '^passwordauthentication no' <<<"$T" || ! grep -qiE '^permitrootlogin (prohibit-password|without-password)' <<<"$T" || ! grep -qi '^kbdinteractiveauthentication no' <<<"$T"; then
+    rm -f "$SK"; die "neko drugo podešavanje SSH-a ima prednost (npr. Match blok); ništa nije promenjeno"
+  fi
+  systemctl reload "$(ssh_servis)" || { rm -f "$SK"; systemctl reload "$(ssh_servis)" || true; die "SSH nije mogao da učita novo podešavanje; vraćeno je staro"; }
+  echo
+  echo "SSH prijava lozinkom je ISKLJUČENA. Ova veza ostaje otvorena."
+  echo
+  echo "  1. NE ZATVARAJ ovaj prozor."
+  echo "  2. Otvori NOV terminal i prijavi se kao i obično (ssh root@server, ključem)."
+  echo "  3. Ako nova prijava radi: gotovo. Proveri:  sudo moba-provera --brzo  (SSH: prijava lozinkom isključena)"
+  echo "  4. Ako NE radi: u ovom prozoru pokreni  sudo bash instaliraj.sh lozinka-ponovo"
+  echo
+  echo "Rezervni ulaz: konzola (VNC) u Contabo panelu i dalje prima root lozinku. Čuvaj je."
+}
+lozinka_ponovo() {
+  korak "SSH prijava lozinkom ponovo dozvoljena"
+  [[ -f "$SK" ]] || { echo "Prijava lozinkom nije bila isključena ovom komandom (nema $SK)."; return 0; }
+  rm -f "$SK"
+  sshd -t || die "sshd -t javlja grešku u ostalom podešavanju; proveri $SSHD_CFG"
+  systemctl reload "$(ssh_servis)"
+  echo "SSH ponovo prima lozinku (kao pre). Kad ključ proradi: sudo bash instaliraj.sh samo-kljuc"
+}
 if [[ "$MODE" == "sajt" ]]; then postavi_sajt; echo "Sajt je osvežen."; exit 0; fi
+if [[ "$MODE" == "samo-kljuc" ]]; then samo_kljuc; exit 0; fi
+if [[ "$MODE" == "lozinka-ponovo" ]]; then lozinka_ponovo; exit 0; fi
 if [[ "$MODE" == "u-izradi" ]]; then u_izradi; exit 0; fi
 if [[ "$MODE" == "javno" ]]; then javno; exit 0; fi
 if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; dodaj_domene; exit 0; fi
