@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.24
+# 🤝 Moba 0.10.25
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -217,6 +217,7 @@ Vlasnik u Mobi (Podaci → Rezervacije termina) podesi kalendar: radne dane i vr
 
 Dodato u 0.10.24:
 
+- Provera sajta zna da `_book.js` i `_book/…` daje kapija (0.10.25), kao `_forms/` i `_data/`, pa ih ne prijavljuje kao fajlove koji ne postoje.
 - **Kako da dodam zakazivanje na sajt**: u kartici je uputstvo u 4 koraka i dugme „Napravi stranicu zakazi.html“, koje u folderu sajta napravi gotovu stranicu sa blokom (nikad ne prepisuje postojeću `zakazi.html`). Posle se doda link u meni i objavi.
 - **Pauza**: dan može imati dva dela radnog vremena (npr. 9–12 i 13–17); termini u pauzi se ne nude i kapija ih odbija.
 - **Termin koji upiše vlasnik** (npr. zakazan telefonom): potpisan zahtev `booking-add`; kapija proveri početak termina i mesto i zauzme ga, a ime i telefon ostaju samo u Mobi. Označen je u spisku i otkazuje se kao i ostali.

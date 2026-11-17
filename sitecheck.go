@@ -216,10 +216,13 @@ func checkSite(dir string) (*CheckReport, error) {
 				target += "/"
 			}
 		}
-		for _, pre := range []string{"_forms/", "_data/", "_moba/"} {
+		for _, pre := range []string{"_forms/", "_data/", "_moba/", "_book/"} {
 			if strings.HasPrefix(target, pre) {
 				return // served by Moba and the gateway
 			}
+		}
+		if path.Base(target) == "_book.js" {
+			return // the booking block, served by the gateway (also as /s/<site>/_book.js)
 		}
 		got, ok := resolve(target)
 		if ok {
