@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 16. 11. 2026, uz verziju **0.10.23**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.24**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -45,10 +45,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.23 [MJ]
+## 4. Posle nadogradnje na 0.10.24 [MJ]
 
-- [ ] Nadogradi kapiju na 0.10.23 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 60 koraka; nova stavka „nova Moba za korisnike se preuzima“). Paket sada nosi i `preuzimanje/Moba.exe`.
-- [ ] Probaj rezervacije: Podaci → Rezervacije termina → podesi radno vreme → „Uključi rezervacije“ → kopiraj dva reda koda u stranicu sajta → objavi → na sajtu rezerviši termin → vidi ga u Mobi (i kao poruku) → otkaži ga linkom sa kodom.
+- [ ] Nadogradi kapiju na 0.10.24 (`sudo bash instaliraj.sh nadogradnja`), pa `sudo moba-provera` (selftest 62 koraka). Paket nosi i `preuzimanje/Moba.exe`.
+- [ ] Probaj rezervacije: Podaci → Rezervacije termina → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u „Poruke i mejl“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 - [ ] Znak pri pokretanju u 0.10.16 kreće ranije (prva stvar u programu, brže iscrtavanje i kraće pojavljivanje). Javi da li je kašnjenje manje. Ostatak kašnjenja je Windows koji proverava nepotpisan program pre pokretanja; to skraćuje tek digitalni potpis (stavka u delu 2).
 - [ ] Pogledaj raspored kartica (Sajt · Sopstveni domen · Statistika · Podaci · Poruke i mejl · Ovaj računar · Pomoć) i siv znak u zaglavlju kad ugasiš Mobu dok je panel otvoren.
 - [ ] Vodič za prvu objavu: Pomoć → „Pokreni vodič“ (sam se pokreće samo dok sajt još nije objavljen).
@@ -64,7 +64,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
-- [ ] **Posle rezervacija (Business Studio):** statusi porudžbina koje kupac proverava kodom (isti kod kao kod rezervacija), pravila protiv neželjenih poruka (npr. zabranjene reči, više slanja sa iste adrese), potvrda rezervacije mejlom posetiocu (kad kapija bude slala mejlove), više delova radnog vremena u danu (pauza) u panelu. *Težina: srednja.*
+- [ ] **Posle rezervacija (Business Studio):** statusi porudžbina koje kupac proverava kodom (isti kod kao kod rezervacija), pravila protiv neželjenih poruka (npr. zabranjene reči, više slanja sa iste adrese), podsetnik posetiocu mejlom dan pre termina. (Potvrda mejlom, pauza i ručni termini su urađeni u 0.10.24.) *Težina: srednja.*
 - [ ] **Vizuelni uređivač formi.** Posle rezervacija, u okviru istog dela. *Težina: srednja do visoka.*
 
 - [ ] **Slike u WebP/AVIF formatu** i više veličina iste slike za telefone (`srcset`): nastavak optimizacije slika iz 0.10.13. Go bez dodatnih biblioteka ih ne pravi dobro. *Težina: srednja.*
@@ -93,6 +93,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.24** Rezervacije, nadogradnja: uputstvo „Kako da dodam zakazivanje na sajt?“ i dugme „Napravi stranicu zakazi.html“, pauza u radnom vremenu, termin koji vlasnik upiše ručno (podaci ostaju kod vlasnika), potvrda mejlom posetiocu sa kodom i linkom za otkazivanje, dve nove stavke u Pomoći · `moba selftest` 62 koraka.
 - **0.10.23** Rezervacije termina: kalendar u Mobi (radni dani i vreme, trajanje, mesta u terminu, unapred/najkasnije, neradni dani), blok za sajt `/_book.js`, kapija zauzima termin pod bravom i nikad ne da isti termin dvojici (i dok je vlasnik ugašen), ime i kontakt šifrovani samo vlasniku, kod za proveru i otkazivanje, otkazivanje iz Mobe, spisak zakazanih termina · politika privatnosti dopunjena · `moba selftest` 61 korak.
 - **0.10.22** Sopstveni domen i Google: stranice otvorene preko adrese na kapiji šalju `rel="canonical"` zaglavlje sa adresom na domenu (kad preusmeravanje nije uključeno), sitemap.xml uvek navodi adrese na domenu · domen bez www: kod Cloudflare-a (CNAME) i Namecheap-a (ALIAS) tabela nudi zapis po imenu umesto IP adrese servera · **17. 11. (MJ)** 0.10.21: nova verzija sama zamenila staru, sve u redu.
 - **0.10.21** Popravka (javio MJ): nova Moba nije zatvarala staru jer verzije pre 0.10.20 ne znaju za zahtev za zatvaranje, pa se samo otvarao panel stare Mobe sa istim upozorenjem. Sada nova na Windowsu zatvori stariju sama (samo proces Mobe koji drži adresu panela), a ako ne može, kaže kako da se stara zatvori · otvoren panel se sam osveži kad nova verzija preuzme.

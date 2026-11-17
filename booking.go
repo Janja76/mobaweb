@@ -40,6 +40,8 @@ type BookingCal struct {
 	DaysAhead int         `json:"days_ahead"`       // how far ahead visitors may book
 	NoticeMin int         `json:"notice_min"`       // how soon (at least) before the slot
 	Closed    []string    `json:"closed,omitempty"` // YYYY-MM-DD days off
+	// only in Moba: send the visitor a confirmation email (through the owner's mail account)
+	ConfirmMail bool `json:"confirm_mail,omitempty"`
 }
 
 var bookNameRe = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
@@ -100,11 +102,16 @@ func (c *BookingCal) slots(date time.Time) []time.Time {
 		}
 	}
 	var out []time.Time
+	seen := map[int]bool{}
 	for _, h := range c.Hours[d.Weekday()] {
 		for m := h[0]; m+c.SlotMin <= h[1]; m += c.SlotMin {
-			out = append(out, time.Date(d.Year(), d.Month(), d.Day(), m/60, m%60, 0, 0, loc))
+			if !seen[m] {
+				seen[m] = true
+				out = append(out, time.Date(d.Year(), d.Month(), d.Day(), m/60, m%60, 0, 0, loc))
+			}
 		}
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Before(out[j]) })
 	return out
 }
 
@@ -227,11 +234,14 @@ type BookingReq struct {
 	Cal    *BookingCal `json:"cal,omitempty"`
 	Remove string      `json:"remove,omitempty"` // calendar name
 	Cancel string      `json:"cancel,omitempty"` // code hash of a booking the owner cancels
-	Name   string      `json:"name,omitempty"`   // calendar of Cancel
+	Name   string      `json:"name,omitempty"`   // calendar of Cancel / Add
+	Add    int64       `json:"add,omitempty"`    // the owner takes this slot (a booking by phone); nothing about the person is sent
 }
 
 func bookingWhat(r *BookingReq) string {
 	switch {
+	case r.Add != 0:
+		return fmt.Sprintf("booking-add|%s|%d", r.Name, r.Add)
 	case r.Cancel != "":
 		return "booking-cancel|" + r.Name + "|" + r.Cancel
 	case r.Remove != "":
@@ -266,6 +276,39 @@ func (g *Gateway) handleBookingAdmin(w http.ResponseWriter, r *http.Request) {
 	defer b.mu.Unlock()
 	s := b.siteLocked(site)
 	switch {
+	case req.Add != 0:
+		c := s.Cals[req.Name]
+		if c == nil {
+			http.Error(w, "kalendar ne postoji", http.StatusNotFound)
+			return
+		}
+		loc, _ := time.LoadLocation(c.TZ)
+		t := time.Unix(req.Add, 0).In(loc)
+		valid := t.After(time.Now())
+		if valid {
+			valid = false
+			for _, x := range c.slots(t) {
+				valid = valid || x.Equal(t)
+			}
+		}
+		if !valid {
+			http.Error(w, "to nije početak termina u radnom vremenu (ili je prošao)", http.StatusBadRequest)
+			return
+		}
+		if s.Taken[c.Name] == nil {
+			s.Taken[c.Name] = map[int64][]string{}
+		}
+		if len(s.Taken[c.Name][req.Add]) >= c.Capacity {
+			http.Error(w, "taj termin je već pun", http.StatusConflict)
+			return
+		}
+		code := newBookingCode()
+		h := codeHash(code)
+		s.Taken[c.Name][req.Add] = append(s.Taken[c.Name][req.Add], h)
+		s.Codes[h] = bookingCode{Cal: c.Name, Slot: req.Add}
+		b.saveLocked(site)
+		writeJSON(w, map[string]any{"code": code, "hash": h, "label": bookingLabel(t)})
+		return
 	case req.Cancel != "":
 		bc, ok := s.Codes[req.Cancel]
 		if !ok || bc.Cal != req.Name {
@@ -436,6 +479,7 @@ type BookingRef struct {
 	Slot      int64  `json:"slot"`
 	Label     string `json:"label"`
 	Code      string `json:"code"`                // hash of the visitor's code (what the owner uses to cancel)
+	Key       string `json:"key,omitempty"`       // the visitor's code itself: only inside the sealed message, for the confirmation email
 	Cancelled string `json:"cancelled,omitempty"` // "kupac": the visitor cancelled
 }
 
@@ -544,7 +588,7 @@ func (g *Gateway) book(w http.ResponseWriter, r *http.Request, site string, c *B
 		}
 	}
 	if err := g.queueBooking(site, Submission{Form: "rezervacija", Page: page, Fields: fields,
-		Booking: &BookingRef{Cal: c.Name, Slot: req.T, Label: label, Code: h}}); err != nil {
+		Booking: &BookingRef{Cal: c.Name, Slot: req.T, Label: label, Code: h, Key: code}}); err != nil {
 		b.mu.Lock()
 		b.freeLocked(b.siteLocked(site), h)
 		b.saveLocked(site)
