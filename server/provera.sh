@@ -26,10 +26,19 @@ los()  { echo "  ✗ $*"; LOS=$((LOS+1)); }
 upoz() { echo "  ! $*"; UPOZ=$((UPOZ+1)); }
 deo()  { echo; echo "$*"; }
 
-dana_do() { # days until a certificate expires: host, address to connect to
-  local end
-  end="$(echo | timeout 10 openssl s_client -servername "$1" -connect "$2" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
-  [[ -z "$end" ]] && { echo -1; return; }
+dana_do() { # days until a certificate expires: host, IPv4 address:port to connect to
+  # prints "<days>" or "-1 <reason>". openssl first; if it cannot (e.g. it tries
+  # IPv6 first and this server has no IPv6 route), curl over IPv4 to the same address.
+  local end out
+  out="$(echo | timeout 10 openssl s_client -4 -servername "$1" -connect "$2" 2>&1)"
+  end="$(openssl x509 -noout -enddate 2>/dev/null <<<"$out" | cut -d= -f2)"
+  if [[ -z "$end" ]]; then
+    end="$(curl -4 -sv --max-time 10 -o /dev/null --connect-to "$1:443:$2" "https://$1/" 2>&1 | sed -n 's/^\*  *expire date: //p' | head -1)"
+  fi
+  if [[ -z "$end" ]]; then
+    echo "-1 $(grep -m1 -iE 'errno|error|refused|timed out|unable|no route' <<<"$out" | sed -E 's/.*:([^:]+):\.\.\/.*/\1/' | tr -s ' ' | cut -c1-100)"
+    return
+  fi
   echo $(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
 }
 
@@ -57,9 +66,9 @@ c=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "http:/
 [[ "$c" == 30[18]\ https://* ]] && ok "http:// preusmerava na https://" || los "http:// ne preusmerava na https:// ($c)"
 # the certificate Caddy itself holds (what Cloudflare or the visitor gets from this server)
 for h in "$DOMAIN" "provera-$(date +%s).$DOMAIN"; do
-  d=$(dana_do "$h" 127.0.0.1:443)
+  read -r d zasto <<<"$(dana_do "$h" 127.0.0.1:443)"
   label="$h"; [[ "$h" == provera-* ]] && label="poddomene (*.$DOMAIN)"
-  if (( d < 0 )); then los "Caddy nema sertifikat za $label"
+  if (( d < 0 )); then los "Caddy nema sertifikat za $label${zasto:+ ($zasto)}"
   elif (( d < 14 )); then los "sertifikat za $label na serveru ističe za $d dana (Caddy treba sam da ga obnovi)"
   else ok "sertifikat za $label na serveru važi još $d dana"; fi
 done
@@ -79,11 +88,12 @@ curl -fsS --max-time 10 "https://$DOMAIN/_moba/api/public" 2>/dev/null | grep -q
 deo "DNS"
 MOJ=$(hostname -I 2>/dev/null)
 CFN=0
+CFIP=
 for h in "$DOMAIN" "www.$DOMAIN" "bilo-sta-$RANDOM.$DOMAIN"; do
   ip=$(getent ahostsv4 "$h" | awk 'NR==1{print $1}')
   if [[ -z "$ip" ]]; then los "$h se ne razrešava"
   elif grep -qw "$ip" <<<"$MOJ"; then ok "$h → $ip (ovaj server)"
-  elif $BIN cloudflare-ip "$ip" 2>/dev/null; then ok "$h → $ip (Cloudflare, narandžasti oblak)"; CFN=$((CFN+1))
+  elif $BIN cloudflare-ip "$ip" 2>/dev/null; then ok "$h → $ip (Cloudflare, narandžasti oblak)"; CFN=$((CFN+1)); [[ "$h" == "$DOMAIN" ]] && CFIP=$ip
   else upoz "$h → $ip, a adrese servera su: $MOJ"; fi
 done
 # sopstveni domeni korisnika: domeni.<domen> mora direktno na server (sivi oblak)
@@ -100,8 +110,10 @@ if (( CFN > 0 )); then
   if $BIN help 2>/dev/null | grep -q selftest && $BIN cloudflare-ip 104.16.0.1 2>/dev/null; then
     ok "kapija prepoznaje Cloudflare i koristi stvarne adrese posetilaca"
   else los "kapija ne prepoznaje Cloudflare: ograničenja po adresi važe za Cloudflare servere, ne za posetioce (nadogradi kapiju)"; fi
-  d=$(dana_do "$DOMAIN" "$DOMAIN:443")
-  (( d >= 0 )) && ok "Cloudflare sertifikat za posetioce važi još $d dana" || upoz "ne mogu da pročitam Cloudflare sertifikat (ne utiče na rad)"
+  read -r d zasto <<<"$(dana_do "$DOMAIN" "${CFIP:-$DOMAIN}:443")"
+  if (( d >= 14 )); then ok "Cloudflare sertifikat za posetioce važi još $d dana"
+  elif (( d >= 0 )); then upoz "Cloudflare sertifikat za posetioce ističe za $d dana (Cloudflare ga obnavlja sam)"
+  else upoz "ne mogu da pročitam Cloudflare sertifikat (ne utiče na rad)${zasto:+: $zasto}"; fi
 fi
 
 deo "Zaštita servera"

@@ -87,6 +87,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.17 (dopuna)** `moba-provera` čita Cloudflare sertifikat preko IPv4 adrese (openssl je pokušavao IPv6, koji server nema), a ako openssl ne uspe, preko curl-a; kad ipak ne može, piše razlog.
 - **0.10.17** Sopstveni domen: kapija pronađe zonu i provajdera DNS-a i Moba pokaže gde se kod njega upisuju zapisi i tačna imena (`www`, `_moba.www`, `@`) · poruke o grešci kažu tačan razlog (TXT pod imenom sa duplom zonom ili na pogrešnom mestu, pogrešna vrednost, CNAME na stari hosting, pogrešna adresa, Cloudflare proxy) · praćenje povezanog domena: da li stiže do kapije, https sertifikat (do kada važi, ko ga je izdao, upozorenje 14 dana pre isteka) · Moba javi problem jednom (dnevnik, obaveštenje pored sata, mejl) i kad prođe · `moba selftest` 57 koraka.
 - **16. 11. (MJ)** Odluka: kartica „Sopstveni domen“ dobija stanje sertifikata, uputstvo po provajderu i Cloudflare proveru; ostale ideje za domen upisane u deo 5.
 - **0.10.16** Znak Mobe u zaglavlju panela i ikonica kartice u pregledaču posive i stanu kad Moba ne odgovara ili nije povezana sa kapijom; naslov kartice „(ne radi)“ · ime sajta (poddomen) i pristup sajtu vraćeni na prvu karticu, druga kartica je „Sopstveni domen“ (odluka MJ) · znak pri pokretanju se pojavljuje ranije (prva stvar u programu, prvi kadar oko 4 puta brži, kraće pojavljivanje).
