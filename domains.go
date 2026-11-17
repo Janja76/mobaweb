@@ -385,6 +385,7 @@ type DomainInfo struct {
 	ErrEN        string      `json:"error_en,omitempty"`
 	Proxied      bool        `json:"proxied,omitempty"`
 	Extra        []ExtraInfo `json:"extra,omitempty"`
+	ApexRecord   string      `json:"apex_record,omitempty"` // "CNAME"/"ALIAS": the domain without www can point by name
 	Unregistered bool        `json:"unregistered,omitempty"`
 	Registrable  string      `json:"registrable,omitempty"`
 	MX           string      `json:"mx,omitempty"` // the domain has email here: its records must stay
@@ -431,6 +432,7 @@ func (g *Gateway) domainInfo(site string, e *DomainEntry) DomainInfo {
 		di.NS = strings.Join(ns, ", ")
 		if p := providerFor(ns); p != nil {
 			di.Provider, di.ProviderHow, di.ProviderEN = p.name, p.how, p.en
+			di.ApexRecord = p.apex
 		}
 	}
 	return di

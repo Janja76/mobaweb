@@ -1484,6 +1484,9 @@ func (t *selfTest) domainNoTXT() error {
 	if di.TXTName != "_moba.www.mojafirma.test" || di.TXTValue != "moba="+t.site() || di.Target != "domeni."+t.domain {
 		return fmt.Errorf("uputstvo za DNS nije dobro: %+v", di)
 	}
+	if di.ApexRecord != "" {
+		return fmt.Errorf("Loopia nema CNAME za domen bez www, a Moba kaže %q", di.ApexRecord)
+	}
 	if di.MX != "mail.mojafirma.test" || di.Unregistered {
 		return fmt.Errorf("Moba ne upozorava da na domenu radi mejl (MX %q)", di.MX)
 	}
@@ -2106,6 +2109,9 @@ func (t *selfTest) domainDiagnose() error {
 	if err := check("Cloudflare proxy", di, err, "Cloudflare", "DNS only"); err != nil {
 		return err
 	}
+	if di.ApexRecord != "CNAME" {
+		return fmt.Errorf("Cloudflare dozvoljava CNAME i za domen bez www, a Moba kaže %q", di.ApexRecord)
+	}
 	if !di.Proxied || di.Provider != "Cloudflare" || !strings.Contains(di.Err, "zapisa za www") {
 		return fmt.Errorf("Cloudflare: proxy %v, provajder %q, poruka %s", di.Proxied, di.Provider, di.Err)
 	}
@@ -2241,6 +2247,22 @@ func (t *selfTest) autoSitemap() error {
 	}
 	if !strings.Contains(a.body, "://www.mojafirma.test/sitemap.xml") {
 		return fmt.Errorf("robots.txt ne pokazuje na sitemap na domenu: %s", a.body)
+	}
+	// through the gateway address: the sitemap still names the domain, and every page says
+	// (HTTP header) that its real address is on the domain
+	a, err = t.page(t.site(), "/sitemap.xml")
+	if err := expect(a, err, 200, "https://www.mojafirma.test/onama.html</loc>"); err != nil {
+		return fmt.Errorf("sitemap preko adrese na kapiji: %v", err)
+	}
+	a, err = t.page(t.site(), "/onama.html")
+	if err := expect(a, err, 200, ""); err != nil {
+		return err
+	}
+	if l := a.hdr.Get("Link"); l != `<https://www.mojafirma.test/onama.html>; rel="canonical"` {
+		return fmt.Errorf("stranica preko adrese na kapiji ne upućuje na domen: Link %q", l)
+	}
+	if a, _ := t.hostGet("www.mojafirma.test", "/onama.html"); a.hdr.Get("Link") != "" {
+		return errors.New("stranica na samom domenu ima suvišno upućivanje")
 	}
 	// the site's own sitemap.xml wins
 	writeFiles(t.siteDir(), map[string]string{"sitemap.xml": "<urlset>MOJ-SITEMAP</urlset>"})

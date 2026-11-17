@@ -122,21 +122,22 @@ type dnsProvider struct {
 	name     string
 	how, en  string // where the records are added
 	proxyTip bool   // has a proxy that must be off (Cloudflare)
+	apex     string // how a domain without www can point by name (CNAME flattening, ALIAS), or ""
 }
 
 var dnsProviders = []dnsProvider{
-	{[]string{"ns.cloudflare.com"}, "Cloudflare", "dash.cloudflare.com → izaberi domen → DNS → Records → Add record. Kod CNAME zapisa isključi narandžasti oblak (Proxy status: DNS only).", "dash.cloudflare.com → pick the domain → DNS → Records → Add record. For the CNAME record turn the orange cloud off (Proxy status: DNS only).", true},
-	{[]string{"loopia.se", "loopia.rs", "loopia.com"}, "Loopia", "Loopia Customer Zone → izaberi domen → DNS editor → dodaj zapis (poddomen pa vrsta zapisa).", "Loopia Customer Zone → pick the domain → DNS editor → add a record (subdomain, then record type).", false},
-	{[]string{"domaincontrol.com"}, "GoDaddy", "GoDaddy → My Products → domen → DNS → Add New Record.", "GoDaddy → My Products → the domain → DNS → Add New Record.", false},
-	{[]string{"registrar-servers.com"}, "Namecheap", "Namecheap → Domain List → Manage → Advanced DNS → Add New Record.", "Namecheap → Domain List → Manage → Advanced DNS → Add New Record.", false},
-	{[]string{"dns-parking.com"}, "Hostinger", "Hostinger hPanel → Domeni → izaberi domen → DNS / Nameservers → DNS records.", "Hostinger hPanel → Domains → pick the domain → DNS / Nameservers → DNS records.", false},
-	{[]string{"hetzner.com", "hetzner.de", "your-server.de"}, "Hetzner", "Hetzner DNS Console (dns.hetzner.com) → zona domena → Add record.", "Hetzner DNS Console (dns.hetzner.com) → the domain’s zone → Add record.", false},
-	{[]string{"awsdns"}, "Amazon Route 53", "AWS konzola → Route 53 → Hosted zones → domen → Create record.", "AWS console → Route 53 → Hosted zones → the domain → Create record.", false},
-	{[]string{"ovh.net", "ovh.ca"}, "OVHcloud", "OVHcloud → Web Cloud → Domain names → domen → DNS zone → Add an entry.", "OVHcloud → Web Cloud → Domain names → the domain → DNS zone → Add an entry.", false},
-	{[]string{"digitalocean.com"}, "DigitalOcean", "DigitalOcean → Networking → Domains → domen → dodaj zapis.", "DigitalOcean → Networking → Domains → the domain → add a record.", false},
-	{[]string{"contabo.net"}, "Contabo", "Contabo Customer Control Panel → DNS Zone Management → domen.", "Contabo Customer Control Panel → DNS Zone Management → the domain.", false},
-	{[]string{"wixdns.net"}, "Wix", "Wix → Domains → domen → Manage DNS Records.", "Wix → Domains → the domain → Manage DNS Records.", false},
-	{[]string{"googledomains.com", "squarespacedns.com"}, "Squarespace Domains", "Squarespace → Domains → domen → DNS → Custom records.", "Squarespace → Domains → the domain → DNS → Custom records.", false},
+	{[]string{"ns.cloudflare.com"}, "Cloudflare", "dash.cloudflare.com → izaberi domen → DNS → Records → Add record. Kod CNAME zapisa isključi narandžasti oblak (Proxy status: DNS only).", "dash.cloudflare.com → pick the domain → DNS → Records → Add record. For the CNAME record turn the orange cloud off (Proxy status: DNS only).", true, "CNAME"},
+	{[]string{"loopia.se", "loopia.rs", "loopia.com"}, "Loopia", "Loopia Customer Zone → izaberi domen → DNS editor → dodaj zapis (poddomen pa vrsta zapisa).", "Loopia Customer Zone → pick the domain → DNS editor → add a record (subdomain, then record type).", false, ""},
+	{[]string{"domaincontrol.com"}, "GoDaddy", "GoDaddy → My Products → domen → DNS → Add New Record.", "GoDaddy → My Products → the domain → DNS → Add New Record.", false, ""},
+	{[]string{"registrar-servers.com"}, "Namecheap", "Namecheap → Domain List → Manage → Advanced DNS → Add New Record.", "Namecheap → Domain List → Manage → Advanced DNS → Add New Record.", false, "ALIAS"},
+	{[]string{"dns-parking.com"}, "Hostinger", "Hostinger hPanel → Domeni → izaberi domen → DNS / Nameservers → DNS records.", "Hostinger hPanel → Domains → pick the domain → DNS / Nameservers → DNS records.", false, ""},
+	{[]string{"hetzner.com", "hetzner.de", "your-server.de"}, "Hetzner", "Hetzner DNS Console (dns.hetzner.com) → zona domena → Add record.", "Hetzner DNS Console (dns.hetzner.com) → the domain’s zone → Add record.", false, ""},
+	{[]string{"awsdns"}, "Amazon Route 53", "AWS konzola → Route 53 → Hosted zones → domen → Create record.", "AWS console → Route 53 → Hosted zones → the domain → Create record.", false, ""},
+	{[]string{"ovh.net", "ovh.ca"}, "OVHcloud", "OVHcloud → Web Cloud → Domain names → domen → DNS zone → Add an entry.", "OVHcloud → Web Cloud → Domain names → the domain → DNS zone → Add an entry.", false, ""},
+	{[]string{"digitalocean.com"}, "DigitalOcean", "DigitalOcean → Networking → Domains → domen → dodaj zapis.", "DigitalOcean → Networking → Domains → the domain → add a record.", false, ""},
+	{[]string{"contabo.net"}, "Contabo", "Contabo Customer Control Panel → DNS Zone Management → domen.", "Contabo Customer Control Panel → DNS Zone Management → the domain.", false, ""},
+	{[]string{"wixdns.net"}, "Wix", "Wix → Domains → domen → Manage DNS Records.", "Wix → Domains → the domain → Manage DNS Records.", false, ""},
+	{[]string{"googledomains.com", "squarespacedns.com"}, "Squarespace Domains", "Squarespace → Domains → domen → DNS → Custom records.", "Squarespace → Domains → the domain → DNS → Custom records.", false, ""},
 }
 
 func providerFor(ns []string) *dnsProvider {

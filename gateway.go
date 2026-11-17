@@ -909,5 +909,6 @@ func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base
 	if g.autoSEO(w, r, id, base, p) {
 		return
 	}
+	g.canonicalHeader(w, r, id, p)
 	g.serveSite(w, r, id, p)
 }
