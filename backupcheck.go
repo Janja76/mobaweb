@@ -175,7 +175,8 @@ func (r backupReport) print(w io.Writer) {
 		}
 		fmt.Fprintf(w, "Imena:    %d\n", r.Names)
 		if r.Sites == 0 {
-			fmt.Fprintln(w, "Sajtovi:  kopija nema fajlove sajtova (dnevna kopija); vraćaju se kad se vlasnici ponovo povežu, ili iz nedeljne kopije")
+			fmt.Fprintln(w, "Sajtovi:  u kopiji nema fajlova sajtova. Dnevna kopija ih nikad nema, a nedeljna ima samo sajtove odobrenih naloga.")
+			fmt.Fprintln(w, "          Sajtovi ostalih naloga vraćaju se kad se Moba vlasnika ponovo poveže na kapiju.")
 		} else {
 			fmt.Fprintf(w, "Sajtovi:  %d od %d se otvaraju na privremenoj kapiji\n", r.SitesOK, r.Sites)
 		}

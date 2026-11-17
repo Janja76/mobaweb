@@ -651,7 +651,7 @@ proba_oporavka() {
   k="$T/$(basename "$f")"; cp "$f" "$k"
   if [[ -s /etc/moba/kopija.lozinka ]]; then install -m 0400 /etc/moba/kopija.lozinka "$T/p"
   else
-    read -r -s -p "Lozinka rezervnih kopije (ne prikazuje se dok kucaš): " pw; echo
+    read -r -s -p "Lozinka rezervnih kopija (ne prikazuje se dok kucaš): " pw; echo
     (umask 077; printf '%s\n' "$pw" > "$T/p"); unset pw
   fi
   # program u privremeni folder: korisnik nobody ne mora da može u folder paketa (npr. /home/ime je zatvoren na Debianu 13)
