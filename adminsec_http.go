@@ -83,7 +83,23 @@ func (g *Gateway) gatewayArchive(full bool) ([]byte, error) {
 // archiveReadFile reads a file for the backup (the selftest can make it fail).
 var archiveReadFile = os.ReadFile
 
+// What a gateway backup holds.
+const (
+	archiveData  = iota // data without the sites' files (daily copy in the cloud)
+	archiveSites        // + files of the approved accounts' sites (weekly copy in the cloud)
+	archiveAll          // everything, also the operator's key and 2FA secret (the local copy that stays on the server)
+)
+
 func archiveDataDir(root string, full bool) ([]byte, error) {
+	mode := archiveData
+	if full {
+		mode = archiveSites
+	}
+	return archiveDataDirMode(root, mode)
+}
+
+func archiveDataDirMode(root string, mode int) ([]byte, error) {
+	full := mode >= archiveSites
 	var keep map[string]bool
 	if full {
 		keep = keptSites(root)
@@ -107,12 +123,13 @@ func archiveDataDir(root string, full bool) ([]byte, error) {
 				return filepath.SkipDir
 			}
 			// cache/<site>: only sites of approved, working accounts (see keptSites)
-			if dir, site := filepath.Split(rel); full && filepath.Clean(dir) == "cache" && !keep[site] {
+			if dir, site := filepath.Split(rel); mode == archiveSites && filepath.Clean(dir) == "cache" && !keep[site] {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if rel == "admin.key" || rel == "admin-2fa.json" || rel == "backup-status.json" || rel == "notify.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
+		secret := rel == "admin.key" || rel == "admin-2fa.json" || rel == "notify.json"
+		if (secret && mode != archiveAll) || rel == "backup-status.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
 			return nil
 		}
 		b, err := archiveReadFile(p)
@@ -176,14 +193,15 @@ func (g *Gateway) adminBackup(w http.ResponseWriter, r *http.Request) {
 // encrypted backup into the data folder (files in the backup replace the ones
 // there; the admin key on the server is kept).
 func restoreGatewayBackup(file, dataDir, password string) (int, error) {
-	blob, err := os.ReadFile(file)
+	plain, _, err := openGatewayBackup(file, password)
 	if err != nil {
 		return 0, err
 	}
-	plain, err := decryptBackup(password, blob)
-	if err != nil {
-		return 0, err
-	}
+	return extractGatewayArchive(plain, dataDir)
+}
+
+// extractGatewayArchive unpacks a gateway archive (tar.gz) into dataDir.
+func extractGatewayArchive(plain []byte, dataDir string) (int, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(plain))
 	if err != nil {
 		return 0, errors.New("kopija je oštećena")
@@ -198,8 +216,12 @@ func restoreGatewayBackup(file, dataDir, password string) (int, error) {
 		if err != nil {
 			return n, errors.New("kopija je oštećena")
 		}
-		rel := filepath.FromSlash(h.Name)
-		if h.Typeflag != tar.TypeReg || !filepath.IsLocal(rel) {
+		name := strings.TrimPrefix(h.Name, "./") // copies made with tar -C DATA . (up to 0.10.35)
+		if h.Typeflag == tar.TypeDir {
+			continue // folders are made as needed
+		}
+		rel := filepath.FromSlash(name)
+		if h.Typeflag != tar.TypeReg || name == "" || !filepath.IsLocal(rel) {
 			return n, fmt.Errorf("neispravna putanja u kopiji: %s", h.Name)
 		}
 		dst := filepath.Join(dataDir, rel)

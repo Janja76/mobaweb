@@ -289,15 +289,25 @@ for f in admin.key admin-2fa.json notify.json; do
 done
 [[ -f $DATA/admin-2fa.json ]] && grep -q '"enabled": *true' $DATA/admin-2fa.json && ok "dvostepena prijava uključena" || upoz "dvostepena prijava za upravljanje nije uključena"
 [[ -s /etc/moba/kopija.lozinka && "$(stat -c %a /etc/moba/kopija.lozinka)" == 600 ]] && ok "lozinka za kopije postoji (600)" || los "nema /etc/moba/kopija.lozinka ili su prava pogrešna"
-L=$(ls -1t /var/backups/moba/moba-kapija-*.tar.gz.enc 2>/dev/null | head -1)
+L=$(ls -1t /var/backups/moba/moba-kapija-*.mobakapija /var/backups/moba/moba-kapija-*.tar.gz.enc 2>/dev/null | head -1)
 if [[ -z "$L" ]]; then los "nema šifrovane noćne kopije u /var/backups/moba"
 else
   h=$(( ( $(date +%s) - $(stat -c %Y "$L") ) / 3600 ))
   (( h <= 26 )) && ok "poslednja noćna kopija pre $h h ($(du -h "$L" | cut -f1))" || los "poslednja noćna kopija je stara $h h"
-  if openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass file:/etc/moba/kopija.lozinka -in "$L" 2>/dev/null | tar -tz >/dev/null 2>&1; then
-    ok "poslednja kopija se otvara lozinkom i ispravna je"
-  else los "poslednja kopija se ne otvara (lozinka ili oštećen fajl)"; fi
+  [[ "$L" == *.tar.gz.enc ]] && upoz "poslednja kopija je u starom formatu (bez provere izmena); od 0.10.36 kopije su .mobakapija"
+  PT=$(mktemp -d /tmp/moba-pk.XXXXXX); chmod 711 "$PT"; cp "$L" "$PT/k"; install -m 0400 /etc/moba/kopija.lozinka "$PT/p"; chown nobody "$PT" "$PT/k" "$PT/p"
+  PR=$(cd "$PT" && TMPDIR="$PT" runuser -u nobody -- $BIN gateway-check-backup -in "$PT/k" -password-file "$PT/p" 2>&1); prc=$?
+  rm -rf "$PT"
+  if (( prc == 0 )); then ok "poslednja kopija se otvara lozinkom, cela je, i kapija se iz nje pokreće ($(grep -m1 '^Sajtovi' <<<"$PR" | sed 's/^Sajtovi: *//'))"
+  else los "poslednja kopija NIJE ispravna:"; grep -E '^(PROBLEM|Format)' <<<"$PR" | sed 's/^/      /'; fi
 fi
+PK=/var/lib/moba-provera/proba-kopije.json
+if [[ -s $PK ]]; then
+  pd=$(( ( $(date +%s) - $(grep -o '"checked": *[0-9]*' $PK | grep -o '[0-9]*$') ) / 86400 ))
+  if grep -q '"ok": *true' $PK; then
+    (( pd <= 40 )) && ok "mesečna proba oporavka pre $pd dana: uspela ($(grep -o '"file": *"[^"]*"' $PK | cut -d'"' -f4))" || upoz "poslednja mesečna proba oporavka je stara $pd dana (systemctl status moba-proba-kopije.timer)"
+  else los "mesečna proba oporavka pre $pd dana NIJE uspela (sudo moba-proba-kopije)"; fi
+else upoz "mesečna proba oporavka još nije rađena (pokreni odmah: sudo moba-proba-kopije)"; fi
 ls /var/backups/moba/moba-kapija-*.tar.gz >/dev/null 2>&1 && upoz "ima starih nešifrovanih kopija (.tar.gz) u /var/backups/moba"
 if [[ -f /etc/moba/r2.env ]]; then
   ST=$DATA/backup-status.json

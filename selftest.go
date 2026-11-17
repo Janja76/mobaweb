@@ -4,7 +4,11 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/pbkdf2"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -966,6 +970,100 @@ func (t *selfTest) gatewayBackup() error {
 	}
 	if !bytes.Equal(back, plain) {
 		return errors.New("otvorena kopija se ne poklapa sa originalom")
+	}
+	// the local copy (stays on the server) holds everything, also the operator's key
+	if all, err := archiveDataDirMode(filepath.Join(t.root, "kapija"), archiveAll); err != nil || !tarHas(all, "admin.key") {
+		return fmt.Errorf("lokalna kopija nema ključ za upravljanje: %v", err)
+	}
+	// the restore drill: a temporary gateway from the copy, every site opened
+	dir, _ := os.MkdirTemp("", "moba-st-kopija-")
+	defer os.RemoveAll(dir)
+	file := filepath.Join(dir, "k.mobakapija")
+	os.WriteFile(file, blob, 0o600)
+	rep, err := checkGatewayBackup(file, "proba-lozinka-123")
+	if err != nil || !rep.OK || rep.Sites == 0 || rep.SitesOK != rep.Sites || !strings.Contains(rep.Format, "GCM") {
+		return fmt.Errorf("proba oporavka nije prošla: %v %+v", err, rep)
+	}
+	if rep, err := checkGatewayBackup(file, "pogresna-lozinka"); err == nil || rep.OK {
+		return errors.New("proba oporavka prolazi sa pogrešnom lozinkom")
+	}
+	// a copy in which a site's file is missing: the check must say so
+	{
+		var b bytes.Buffer
+		gz := gzip.NewWriter(&b)
+		tw := tar.NewWriter(gz)
+		zr, _ := gzip.NewReader(bytes.NewReader(plain))
+		tr := tar.NewReader(zr)
+		dropped := false
+		for {
+			h, err := tr.Next()
+			if err != nil {
+				break
+			}
+			body, _ := io.ReadAll(tr)
+			if !dropped && strings.HasPrefix(h.Name, "cache/") && strings.HasSuffix(h.Name, "/files/index.html") {
+				dropped = true
+				continue
+			}
+			tw.WriteHeader(h)
+			tw.Write(body)
+		}
+		tw.Close()
+		gz.Close()
+		if !dropped {
+			return errors.New("u kopiji za probu nema index.html nijednog sajta")
+		}
+		broken, _ := encryptBackup("proba-lozinka-123", b.Bytes())
+		bf := filepath.Join(dir, "pokvarena.mobakapija")
+		os.WriteFile(bf, broken, 0o600)
+		if rep, _ := checkGatewayBackup(bf, "proba-lozinka-123"); rep.OK || len(rep.Problems) == 0 {
+			return fmt.Errorf("kopija sa sajtom bez fajla je prošla probu: %+v", rep)
+		}
+	}
+	bad := append([]byte{}, blob...)
+	bad[len(bad)/2] ^= 1
+	os.WriteFile(file, bad, 0o600)
+	if rep, err := checkGatewayBackup(file, "proba-lozinka-123"); err == nil || rep.OK {
+		return errors.New("izmenjena kopija nije otkrivena")
+	}
+	// the older local copies (tar -C DATA . | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256) still open
+	{
+		var b bytes.Buffer
+		gz := gzip.NewWriter(&b)
+		tw := tar.NewWriter(gz)
+		tw.WriteHeader(&tar.Header{Name: "./", Typeflag: tar.TypeDir, Mode: 0o755})
+		zr, _ := gzip.NewReader(bytes.NewReader(plain))
+		tr := tar.NewReader(zr)
+		for {
+			h, err := tr.Next()
+			if err != nil {
+				break
+			}
+			body, _ := io.ReadAll(tr)
+			if dir := filepath.ToSlash(filepath.Dir(h.Name)); dir != "." {
+				tw.WriteHeader(&tar.Header{Name: "./" + dir + "/", Typeflag: tar.TypeDir, Mode: 0o755})
+			}
+			h.Name = "./" + h.Name
+			tw.WriteHeader(h)
+			tw.Write(body)
+		}
+		tw.Close()
+		gz.Close()
+		plain = b.Bytes()
+	}
+	salt := []byte("12345678")
+	kiv, _ := pbkdf2.Key(sha256.New, "proba-lozinka-123", salt, 600000, 48)
+	pad := aes.BlockSize - len(plain)%aes.BlockSize
+	pt := append(append([]byte{}, plain...), bytes.Repeat([]byte{byte(pad)}, pad)...)
+	ct := make([]byte, len(pt))
+	blk, _ := aes.NewCipher(kiv[:32])
+	cipher.NewCBCEncrypter(blk, kiv[32:]).CryptBlocks(ct, pt)
+	os.WriteFile(file, append(append([]byte("Salted__"), salt...), ct...), 0o600)
+	if _, err := checkGatewayBackup(file, "pogresna-lozinka"); err == nil || !strings.Contains(err.Error(), "pogrešna lozinka") {
+		return fmt.Errorf("stara kopija sa pogrešnom lozinkom: %v", err)
+	}
+	if rep, err := checkGatewayBackup(file, "proba-lozinka-123"); err != nil || !rep.OK || !strings.Contains(rep.Format, "openssl") || rep.Sites == 0 {
+		return fmt.Errorf("stara lokalna kopija se ne otvara: %v %+v", err, rep)
 	}
 	return nil
 }
