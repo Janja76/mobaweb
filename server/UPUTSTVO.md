@@ -262,7 +262,7 @@ Prijava na server ide samo SSH ključem; prijava lozinkom je isključena (`/etc/
 
 ## Nalozi korisnika na sajtu (od 0.12.0)
 
-Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statistiku na `https://mobaweb.net/_moba/nalog/` sa bilo kog uređaja. Nalog služi samo za pregled.
+Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statistiku na `https://mobaweb.net/nalog/` sa bilo kog uređaja (prijava je gore desno na sajtu o Mobi). Nalog služi samo za pregled.
 
 - Mejlove za potvrdu i novu lozinku kapija šalje preko „Obaveštenja mejlom“ u upravljanju. Dok to nije podešeno, Moba javlja da nalog ne može da se otvori.
 - **Pošiljalac** tih mejlova je SMTP nalog iz tog podešavanja i korisnici ga vide. Za to koristi posebnu adresu, ne privatnu. Adresa na koju tebi stižu obaveštenja se ne vidi.

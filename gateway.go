@@ -69,6 +69,7 @@ type Gateway struct {
 	loginLimit   *rateLimiter
 	limits       *loadLimits
 	users        *Users
+	siteDir      string
 	base         string // public base URL, e.g. https://gw.example.com
 	domain       string // optional: sites served as <site>.<domain>
 
@@ -98,6 +99,7 @@ type gwConfig struct {
 	trustProxy                    bool
 	minProto                      int
 	latest, download              string
+	siteDir                       string // the website (mobaweb.net): /nalog takes its look from nalog/index.html
 }
 
 func newGateway(cfg gwConfig) (*Gateway, error) {
@@ -154,6 +156,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.loginLimit = newRateLimiter(8, 10*time.Minute)
 	g.limits = newLoadLimits()
 	g.users = openUsers(cfg.dataDir)
+	g.siteDir = cfg.siteDir
 	if n := cleanInterruptedWrites(cfg.dataDir); n > 0 {
 		log.Printf("kapija: obrisano %d nedovršenih upisa (prekid pre pokretanja)", n)
 	}
@@ -265,8 +268,14 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		g.handlePublish(w, r)
 	case p == "/_moba/api/nalog" && r.Method == http.MethodPost:
 		g.handleNalogAPI(w, r)
-	case p == "/_moba/nalog" || strings.HasPrefix(p, "/_moba/nalog/"):
+	case p == "/nalog" || strings.HasPrefix(p, "/nalog/"):
 		g.handleNalog(w, r)
+	case p == "/_moba/nalog" || strings.HasPrefix(p, "/_moba/nalog/"): // 0.12.0 addresses
+		to := strings.TrimPrefix(p, "/_moba")
+		if r.URL.RawQuery != "" {
+			to += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, to, http.StatusMovedPermanently)
 	case p == "/_moba/api/booking" && r.Method == http.MethodPost:
 		g.handleBookingAdmin(w, r)
 	case p == "/_moba/api/business" && r.Method == http.MethodPost:

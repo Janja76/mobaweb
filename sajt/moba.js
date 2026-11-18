@@ -7,6 +7,13 @@ up.onclick=function(){scrollTo({top:0,behavior:'smooth'})};
 var bg=document.querySelector('.burger'),menu=document.querySelector('.menu');
 if(bg)bg.onclick=function(){var o=menu.classList.toggle('open');bg.setAttribute('aria-expanded',o)};
 document.querySelectorAll('.soc a').forEach(function(a){a.addEventListener('click',function(e){if(a.getAttribute('href')==='#')e.preventDefault()})});
+/* account: "Prijava" opens the sign-in form; once signed in it is "Moj nalog" (cookie moba_prijava, set by the gateway) */
+var ac=document.querySelector('.acct');
+if(ac){var ab=ac.querySelector('.acct-btn'),pop=ac.querySelector('.acct-pop');
+ if(/(^|; )moba_prijava=1/.test(document.cookie)){ab.querySelector('span').textContent=ab.dataset.in}
+ else{ab.setAttribute('aria-expanded','false');ab.addEventListener('click',function(e){e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input').focus()});
+  document.addEventListener('click',function(e){if(!ac.contains(e.target)){pop.hidden=true;ab.setAttribute('aria-expanded','false')}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){pop.hidden=true;ab.setAttribute('aria-expanded','false');ab.focus()}})}}
 var y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear();
 
 /* guide: contents built from the headings */

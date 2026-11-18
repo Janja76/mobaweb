@@ -76,7 +76,7 @@ func (t *selfTest) userAccounts() error {
 		return t.visit("POST", "", p, strings.NewReader(v.Encode()), h)
 	}
 	login := func(email, pw string) (answer, string, error) {
-		a, err := form("/_moba/nalog/prijava", url.Values{"email": {email}, "lozinka": {pw}}, "")
+		a, err := form("/nalog/prijava", url.Values{"email": {email}, "lozinka": {pw}}, "")
 		if err != nil {
 			return a, "", err
 		}
@@ -91,7 +91,7 @@ func (t *selfTest) userAccounts() error {
 		return a, "", nil
 	}
 	dash := func(cookie string) (answer, error) {
-		return t.visit("GET", "", "/_moba/nalog/", nil, map[string]string{"Cookie": cookie})
+		return t.visit("GET", "", "/nalog/", nil, map[string]string{"Cookie": cookie})
 	}
 
 	// 1) no account yet
@@ -106,17 +106,17 @@ func (t *selfTest) userAccounts() error {
 		return fmt.Errorf("otvaranje naloga: %d %s", code, short(body))
 	}
 	m := lastMail()
-	tok := tokenIn(m, "/_moba/nalog/potvrda")
+	tok := tokenIn(m, "/nalog/potvrda")
 	if !strings.HasPrefix(m, "vlasnik@primer.rs|") || tok == "" {
 		return fmt.Errorf("mejl za potvrdu nije kako treba: %q", short(m))
 	}
 	if a, _, _ := login("vlasnik@primer.rs", "dobra-lozinka-1"); a.code != 401 || !strings.Contains(a.body, "potvr") {
 		return fmt.Errorf("prijava pre potvrde mejla: %d", a.code)
 	}
-	if a, _ := t.page("", "/_moba/nalog/potvrda?t="+strings.Repeat("0", 64)); a.code != 400 {
+	if a, _ := t.page("", "/nalog/potvrda?t="+strings.Repeat("0", 64)); a.code != 400 {
 		return fmt.Errorf("lažna potvrda: %d", a.code)
 	}
-	if a, _ := t.page("", "/_moba/nalog/potvrda?t="+tok); a.code != 303 || !strings.Contains(a.hdr.Get("Location"), "potvrdjen") {
+	if a, _ := t.page("", "/nalog/potvrda?t="+tok); a.code != 303 || !strings.Contains(a.hdr.Get("Location"), "potvrdjen") {
 		return fmt.Errorf("potvrda mejla: %d", a.code)
 	}
 	if st := g.users.Status(t.site()); !st.Confirmed || st.Email != "vlasnik@primer.rs" {
@@ -150,8 +150,28 @@ func (t *selfTest) userAccounts() error {
 	if strings.Contains(strings.ToLower(d.body), "<script") {
 		return errors.New("stranica naloga ima skriptu (treba samo HTML)")
 	}
+	if !strings.Contains(a.hdr.Get("Set-Cookie")+strings.Join(a.hdr.Values("Set-Cookie"), ";"), "moba_prijava=1") {
+		return errors.New("posle prijave nema kolačića-oznake za zaglavlje sajta (moba_prijava)")
+	}
+	// inside the website's own page: its header and footer, the account in the middle
+	tdir := filepath.Join(t.root, "sajt-o-mobi")
+	os.MkdirAll(filepath.Join(tdir, "nalog"), 0o755)
+	os.WriteFile(filepath.Join(tdir, "nalog", "index.html"), []byte(`<html><body><header>ZAGLAVLJE-SAJTA</header><main><!--NALOG--></main><footer>PODNOZJE</footer></body></html>`), 0o644)
+	g.siteDir = tdir
+	d2, _ := dash(cookie)
+	g.siteDir = ""
+	if !strings.Contains(d2.body, "ZAGLAVLJE-SAJTA") || !strings.Contains(d2.body, "PODNOZJE") || !strings.Contains(d2.body, "Posete u poslednjih 30 dana") || strings.Contains(d2.body, "<!--NALOG-->") {
+		return errors.New("nalog nije prikazan unutar stranice sajta o Mobi")
+	}
+	// the old address leads to the new one
+	if a, _ := t.page("", "/_moba/nalog/potvrda?t=abc"); a.code != 301 || a.hdr.Get("Location") != "/nalog/potvrda?t=abc" {
+		return fmt.Errorf("stara adresa /_moba/nalog: %d %s", a.code, a.hdr.Get("Location"))
+	}
+	if a, _ := t.page("", "/nalog/"); !strings.Contains(a.body, "samo u aplikaciji Moba") {
+		return errors.New("stranica za prijavu ne kaže da se nalog otvara samo u Mobi")
+	}
 	// a form from another site is refused
-	if a, _ := t.visit("POST", "", "/_moba/nalog/odjava-svuda", strings.NewReader(""), map[string]string{"Cookie": cookie, "Origin": "http://zlo.test"}); a.code != 403 {
+	if a, _ := t.visit("POST", "", "/nalog/odjava-svuda", strings.NewReader(""), map[string]string{"Cookie": cookie, "Origin": "http://zlo.test"}); a.code != 403 {
 		return fmt.Errorf("odjava sa tuđeg sajta: %d (treba 403)", a.code)
 	}
 	if d, _ := dash(cookie); !strings.Contains(d.body, "Odjavi me") {
@@ -204,7 +224,7 @@ func (t *selfTest) userAccounts() error {
 
 	// 7) a forgotten password: a mail with a one-time link; unknown e-mails get the same answer and no mail
 	before = mailCount()
-	a, _ = form("/_moba/nalog/zaboravljena", url.Values{"email": {"nepostoji@primer.rs"}}, "")
+	a, _ = form("/nalog/zaboravljena", url.Values{"email": {"nepostoji@primer.rs"}}, "")
 	same := a.body
 	time.Sleep(100 * time.Millisecond)
 	if a.code != 200 || mailCount() != before {
@@ -214,30 +234,30 @@ func (t *selfTest) userAccounts() error {
 	if _, err := g.users.Link("nepotvrdjen000000000000000", "nepotvrdjen@primer.rs", "neka-lozinka-55"); err != nil {
 		return err
 	}
-	form("/_moba/nalog/zaboravljena", url.Values{"email": {"nepotvrdjen@primer.rs"}}, "")
+	form("/nalog/zaboravljena", url.Values{"email": {"nepotvrdjen@primer.rs"}}, "")
 	time.Sleep(100 * time.Millisecond)
 	if mailCount() != before {
 		return errors.New("zaboravljena lozinka za nepotvrđen nalog poslala mejl")
 	}
 	g.users.RemoveSite("nepotvrdjen000000000000000")
-	a, _ = form("/_moba/nalog/zaboravljena", url.Values{"email": {"vlasnik@primer.rs"}}, "")
+	a, _ = form("/nalog/zaboravljena", url.Values{"email": {"vlasnik@primer.rs"}}, "")
 	if a.body != same {
 		return errors.New("odgovor otkriva da li nalog postoji")
 	}
 	if err := until(3*time.Second, "mejl za novu lozinku", func() bool { return mailCount() > before }); err != nil {
 		return err
 	}
-	rt := tokenIn(lastMail(), "/_moba/nalog/nova-lozinka")
+	rt := tokenIn(lastMail(), "/nalog/nova-lozinka")
 	if rt == "" {
 		return fmt.Errorf("mejl za novu lozinku nema link: %q", short(lastMail()))
 	}
-	if a, _ := form("/_moba/nalog/nova-lozinka", url.Values{"t": {rt}, "lozinka": {"treca-lozinka-333"}, "lozinka2": {"nije-ista-333"}}, ""); !strings.Contains(a.body, "ne slažu") {
+	if a, _ := form("/nalog/nova-lozinka", url.Values{"t": {rt}, "lozinka": {"treca-lozinka-333"}, "lozinka2": {"nije-ista-333"}}, ""); !strings.Contains(a.body, "ne slažu") {
 		return errors.New("nove lozinke koje se ne slažu su prihvaćene")
 	}
-	if a, _ := form("/_moba/nalog/nova-lozinka", url.Values{"t": {rt}, "lozinka": {"treca-lozinka-333"}, "lozinka2": {"treca-lozinka-333"}}, ""); a.code != 303 {
+	if a, _ := form("/nalog/nova-lozinka", url.Values{"t": {rt}, "lozinka": {"treca-lozinka-333"}, "lozinka2": {"treca-lozinka-333"}}, ""); a.code != 303 {
 		return fmt.Errorf("nova lozinka preko mejla: %d", a.code)
 	}
-	if a, _ := form("/_moba/nalog/nova-lozinka", url.Values{"t": {rt}, "lozinka": {"cetvrta-lozinka-4"}, "lozinka2": {"cetvrta-lozinka-4"}}, ""); a.code != 400 {
+	if a, _ := form("/nalog/nova-lozinka", url.Values{"t": {rt}, "lozinka": {"cetvrta-lozinka-4"}, "lozinka2": {"cetvrta-lozinka-4"}}, ""); a.code != 400 {
 		return errors.New("link za novu lozinku radi dva puta")
 	}
 	if d, _ := dash(cookie); strings.Contains(d.body, "Odjavi me") {
@@ -249,8 +269,8 @@ func (t *selfTest) userAccounts() error {
 
 	// 8) sign out everywhere; sign out
 	_, c3, _ := login("vlasnik@primer.rs", "treca-lozinka-333")
-	if a, _ := form("/_moba/nalog/odjava-svuda", nil, cookie); a.code != 303 {
-		return fmt.Errorf("odjava svuda: %d", a.code)
+	if a, _ := form("/nalog/odjava-svuda", nil, cookie); a.code != 303 || !strings.Contains(strings.Join(a.hdr.Values("Set-Cookie"), ";"), "moba_prijava=;") {
+		return fmt.Errorf("odjava svuda: %d (i kolačić-oznaka treba da se obriše)", a.code)
 	}
 	if d, _ := dash(c3); strings.Contains(d.body, "Odjavi me") {
 		return errors.New("odjava svuda nije odjavila drugi uređaj")

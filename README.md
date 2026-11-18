@@ -1,4 +1,4 @@
-# 🤝 Moba 0.12.0
+# 🤝 Moba 0.12.1
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -309,7 +309,7 @@ moba selftest              samo funkcije (radi i na računaru, bez servera)
 
 ## Nalog na sajtu kapije (0.12.0)
 
-Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `https://mobaweb.net/_moba/nalog/` (i `/nalog/` na sajtu o Mobi).
+Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `https://mobaweb.net/nalog/`: prijava je u gornjem desnom uglu sajta o Mobi („Prijava“, posle prijave „Moj nalog“), a nalog je stranica sajta, u njegovom izgledu, koju vide samo prijavljeni.
 
 - **Otvaranje iz Mobe:** kartica „Nalog na sajtu kapije“ (Ovaj računar). Mejl i lozinka (bar 10 znakova) idu kapiji u zahtevu potpisanom ključem sajta, pa niko ne može da otvori nalog za tuđi sajt. Kapija pošalje mejl za potvrdu (link važi 48 sati); prijava radi tek posle potvrde. Jedan mejl može imati više sajtova; za postojeći mejl treba njegova lozinka.
 - **Samo pregled:** stanje naloga (probni/odobren, rok, prostor), sajt (Moba povezana, poslednja objava, kopije kod komšija), poruke koje čekaju računar (broj; sadržaj je šifrovan), obaveštenja (rok, ugašen, čeka odobrenje, sopstveni domen), posete za 30 dana i najposećenije stranice, najnovija verzija Mobe. Sva podešavanja ostaju u Mobi; ukradena lozinka ne može ništa da promeni na sajtu.

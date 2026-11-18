@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.12.0"
+const version = "0.12.1"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -239,9 +239,10 @@ func main() {
 		minProto := fs.Int("min-protocol", 1, "najstarija verzija protokola čvora koja se prihvata")
 		latest := fs.String("latest", version, "najnovija verzija Mobe (čvorovi sa starijom vide obaveštenje)")
 		download := fs.String("download", "", "adresa sa koje se preuzima nova verzija Mobe")
+		siteDir := fs.String("site-dir", "/var/www/mobaweb", "folder sajta o Mobi (izgled stranice /nalog uzima iz nalog/index.html)")
 		fs.Parse(args)
 		fatal(runGateway(gwConfig{listen: *listen, dataDir: *data, base: *public, domain: *domain, maxSiteMB: *maxMB, trustProxy: *trust,
-			minProto: *minProto, latest: *latest, download: *download}))
+			minProto: *minProto, latest: *latest, download: *download, siteDir: *siteDir}))
 	case "node":
 		fs := flag.NewFlagSet("node", flag.ExitOnError)
 		gw := fs.String("gateway", cliDefaultGateway(), "adresa kapije")
