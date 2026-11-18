@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.39**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.10.39**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -18,7 +18,6 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 
 ## 1. Bezbednost servera
 
-- [ ] Ujutru 16. 11. proveriti da je noćna kopija sama otišla u R2: novi fajl u `dnevno/` i „Kopija u oblaku" bez greške u upravljanju (Bezbednost → Server). **[MJ]**
 
 ## 2. Pravno i poslovno [MJ]
 
