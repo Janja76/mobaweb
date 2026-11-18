@@ -555,6 +555,7 @@ body{overflow-x:hidden}.topbar{position:relative;z-index:30;display:flex;align-i
 .tb-r{margin-left:auto;display:flex;align-items:center;gap:12px}.topbar a{color:#cfe0ff}
 #lang{margin:0;border:1px solid rgba(255,255,255,.25);border-radius:8px}#lang button{padding:3px 9px;font-size:12px}
 header{display:flex;align-items:center;gap:12px;margin:0 0 24px;padding:14px 0;background:#fff;color:var(--ink);box-shadow:0 0 0 100vmax #fff,0 1px 0 100vmax var(--line);clip-path:inset(0 -100vmax -1px)}
+header{position:sticky;top:0;z-index:25}html{scrollbar-gutter:stable}
 header h1{font:800 25px/1 var(--head);color:var(--ink);margin:0 8px 0 0}.mark{width:40px;height:40px}
 header .nav{margin:0 0 0 auto;border:0;gap:2px;flex-wrap:wrap;justify-content:flex-end}
 .nav button{color:var(--ink);font-weight:500;padding:8px 11px;border-bottom:0;border-radius:8px}.nav button:hover{background:var(--soft);color:var(--fire)}
@@ -738,7 +739,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 
 <div class="card"><h2>Forma napisana ručno</h2>
 <div class="muted" style="font-size:14px;margin:-6px 0 10px">Ako formu pišeš sam u HTML-u (ili je već imaš na sajtu), dovoljno je da šalje na <code>_forms/ime-forme</code>.</div>
-<details open><summary class="muted">Kako da dodam formu na sajt?</summary>
+<details><summary class="muted">Kako da dodam formu na sajt?</summary>
 <pre class="log" id="helpForm" style="background:#faf7f2;padding:10px;border-radius:8px">&lt;form action="_forms/kontakt" method="post"&gt;
   &lt;input name="ime" required&gt;
   &lt;input name="email" type="email"&gt;
@@ -964,8 +965,10 @@ function markState(st){if(st===MARK_ST)return;MARK_ST=st;const m=document.queryS
  const tip=st==='off'?T('Moba ne odgovara','Moba is not responding'):st==='nogw'?T('Moba nije povezana sa kapijom','Moba is not connected to the gateway'):T('Moba radi','Moba is running');
  m.setAttribute('aria-label',tip);let t=m.querySelector('title');if(!t){t=document.createElementNS('http://www.w3.org/2000/svg','title');m.prepend(t)}t.textContent=tip;
  const base=(document.querySelector('#prod')||{}).textContent||'Moba';document.title=st==='off'?base+' '+T('(ne radi)','(not running)'):base;
- const ic=document.querySelector('link[rel=icon]');if(ic){if(st){let x=m.outerHTML.replace(/<title>.*?<\/title>/,'').replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"').replace(/class="[^"]*"/g,'');
-  [['#1a2a5e','#7b808a'],['#6fa0f0','#b9bdc5'],['#9fc6ff','#d3d6db'],['#1f6fe5','#7b808a']].forEach(p=>{x=x.split(p[0]).join(p[1])});ic.href='data:image/svg+xml,'+encodeURIComponent(x)}else ic.href='/favicon.ico'}}
+ const ic=document.querySelector('link[rel=icon]');if(ic){let x=m.outerHTML.replace(/<title>.*?<\/title>/,'').replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"').replace(/class="[^"]*"/g,'').replace(/ aria-[a-z]+="[^"]*"/g,'');
+  if(st)[['#1a2a5e','#7b808a'],['#6fa0f0','#b9bdc5'],['#9fc6ff','#d3d6db'],['#1f6fe5','#7b808a']].forEach(p=>{x=x.split(p[0]).join(p[1])});
+  // a new <link> element: browsers do not always repaint the tab when only href changes back
+  const n=document.createElement('link');n.rel='icon';n.type='image/svg+xml';n.href='data:image/svg+xml,'+encodeURIComponent(x);ic.replaceWith(n)}}
 // ---------- Bookings (Rezervacije termina) ----------
 var BK=null;
 function bkDefault(){return{name:'termini',title:'',tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Belgrade',hours:[[],[[540,1020]],[[540,1020]],[[540,1020]],[[540,1020]],[[540,1020]],[]],slot_min:30,capacity:1,days_ahead:30,notice_min:60,closed:[]}}
@@ -1526,6 +1529,7 @@ async function drawFE(){const box=$('feBox');try{FEsaved=(await (await fetch('/a
  const pf=document.createElement('input');pf.type='text';pf.value=FE.name;pf.style.width='130px';pf.setAttribute('aria-label',T('Ime stranice','Page name'));
  const mp=mk('button','ghost',T('Napravi stranicu','Make the page'));mp.onclick=async()=>{try{const r=await post('/api/forms',{page:FE,file:pf.value});msg.className='msg fe-msg';txt(msg,T('Napravljena je stranica '+r.page+'. Dodaj link do nje u meni sajta i objavi sajt.','The page '+r.page+' is made. Add a link to it in the site menu and publish the site.'))}catch(e){msg.className='msg err fe-msg';txt(msg,e.message)}};
  act.append(sv,cp,mp,pf,mk('span','muted','.html'));
+ {const cl=mk('button','ghost',T('Zatvori uređivač','Close the editor'));cl.onclick=async()=>{const c=JSON.parse(JSON.stringify(FE));delete c._saved;const sv=FEsaved.find(f=>f.name===FE.name);if(!(sv&&JSON.stringify(sv)===JSON.stringify(c))&&!await mAsk(T('Zatvoriti uređivač? Nesačuvane izmene ove forme se gube.','Close the editor? Unsaved changes to this form are lost.'),T('Zatvori','Close')))return;FE=null;clearTimeout(feTimer);drawFE()};act.appendChild(cl)}
  if(FE._saved){const dl=mk('button','ghost',T('Obriši formu','Delete the form'));dl.onclick=async()=>{if(!await mAsk(T('Obrisati formu „'+FE.name+'“ iz uređivača? Stranice na sajtu i poruke ostaju.','Delete the form “'+FE.name+'” from the editor? Pages on the site and messages stay.'),T('Obriši','Delete')))return;await post('/api/forms',{delete:FE.name});FE=null;drawFE()};act.appendChild(dl)}
  msg.classList.add('fe-msg');ed.append(act,msg);
  fePreview(true);
