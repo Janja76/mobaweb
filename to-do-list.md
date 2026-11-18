@@ -12,7 +12,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
 
-- [ ] **Sajtovi u nedeljnoj kopiji** **[MJ]**: probni oporavak (17. 11, VM sa Debianom 13) je uspeo, ali nedeljna kopija nema nijedan sajt, jer u nju idu samo sajtovi odobrenih naloga. Odobri nalog svog sajta u upravljanju, pošalji novu nedeljnu kopiju i ponovi probu (treba „Sajtovi: 1 od 1“). Odluka: da li i sajtovi probnih naloga idu u nedeljnu kopiju.
+- [ ] **Odluka [MJ]:** da li i sajtovi probnih (neodobrenih) naloga idu u nedeljnu kopiju. Sada idu samo sajtovi odobrenih; ostali se vrate kad se vlasnik poveže.
 - [ ] **Pilot izdanje** (posle 0.11.0) za kontrolisani pilot: prošli testovi opterećenja i oporavka sa novog servera, prekid diska ili procesa tokom upisa rezervacije.
 
 ## 1. Bezbednost servera
@@ -90,6 +90,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **18. 11.** Probni oporavak iz nedeljne kopije sa sajtovima (odobren nalog, VM sa Debianom 13): uspeo.
 - **0.11.0** Dva domena: `mobaweb.net` za kapiju, sajt o Mobi, upravljanje, veze programa i preuzimanje; `*.mobaweb.rs` samo za sajtove korisnika. Sadržaj korisnika se ne prikazuje na glavnom domenu, `mobaweb.rs` preusmerava na `mobaweb.net`, a starije Mobe se i dalje povezuju preko `mobaweb.rs`. Glavni domen ne može da se poveže kao sopstveni domen korisnika. Nadogradnja sama prelazi (proveri DNS i HTTPS pre izmene, vraća staro ako ne radi), `instaliraj.sh dva-domena` za ručni prelazak. Moba.exe za mobaweb: ugrađena adresa `https://mobaweb.net`. Sajt o Mobi: kanonske adrese i politika privatnosti na `mobaweb.net`. `moba-provera` proverava oba domena. `moba selftest` 68 koraka.
 - **0.10.39** Ispravka za Caddy: caddyserver.com ne nudi preuzimanje zadate verzije (zahtev sa verzijom vraćao je grešku 400), pa se preuzme ono što daje i proveri da je od proverenih verzija; spisak proverenih može imati više verzija; provereno: Caddy v2.11.9, Cloudflare modul v0.2.4 · jasnija poruka kad se otisak ne slaže.
 - **0.10.38** Stabilizacija, četvrti deo: serverski paket je potpisan (Ed25519); `SHA256SUMS.txt` pokriva svaki fajl, a `moba-paket` na serveru odbija paket koji nije potpisao izdavač, u kom je fajl izmenjen, dodat ili nedostaje (`moba-paket nadogradi`, `proveri`, `novi-kljuc`) · Caddy tačno zadatih verzija (v2.10.2, Cloudflare modul v0.2.4), proveren iz samog programa (`caddy build-info`, otisci izvornog koda kao u go.sum) pre postavljanja; `instaliraj.sh caddy-program` menja postojeći sa vraćanjem ako HTTPS ne radi · firewall (ufw) se uključuje pri prvoj instalaciji (SSH na stvarnom portu, 80, 443, 443/udp), `instaliraj.sh firewall` za postojeći server · `moba-provera` pokazuje proverenu verziju Caddy-ja i ključ za pakete.
