@@ -171,5 +171,49 @@ func (n *Node) apiStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.Write(raw)
+	w.Write(n.withPageTitles(raw))
+}
+
+// withPageTitles adds to each of the most visited pages its title ("t"), read
+// from the site folder, so the panel shows "Cene" and not "/cene.html".
+func (n *Node) withPageTitles(raw []byte) []byte {
+	dir, ok := n.sourceDir()
+	if !ok {
+		return raw
+	}
+	var r map[string]json.RawMessage
+	var pages []map[string]any
+	if json.Unmarshal(raw, &r) != nil || json.Unmarshal(r["pages"], &pages) != nil || len(pages) == 0 {
+		return raw
+	}
+	for _, pg := range pages {
+		k, _ := pg["k"].(string)
+		if k == "" || k == "…" {
+			continue
+		}
+		t := titleOfPage(k, func(rel string) (io.ReadCloser, bool) {
+			f, err := os.Open(filepath.Join(dir, filepath.FromSlash(rel)))
+			if err != nil {
+				return nil, false
+			}
+			if fi, err := f.Stat(); err != nil || !fi.Mode().IsRegular() {
+				f.Close()
+				return nil, false
+			}
+			return f, true
+		})
+		if t != "" {
+			pg["t"] = t
+		}
+	}
+	b, err := json.Marshal(pages)
+	if err != nil {
+		return raw
+	}
+	r["pages"] = b
+	out, err := json.Marshal(r)
+	if err != nil {
+		return raw
+	}
+	return out
 }

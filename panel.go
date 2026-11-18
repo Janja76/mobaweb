@@ -107,7 +107,7 @@ func (n *Node) servePanel(addr string) error {
 				return
 			}
 		}
-		if sf := r.Header.Get("Sec-Fetch-Site"); sf != "" && sf != "same-origin" && sf != "none" {
+		if sf := r.Header.Get("Sec-Fetch-Site"); sf != "" && sf != "same-origin" && sf != "none" && !linkToPanel(r) {
 			http.Error(w, "zabranjeno", http.StatusForbidden)
 			return
 		}
@@ -126,6 +126,15 @@ func (n *Node) servePanel(addr string) error {
 	writePanelFile(n.dataDir, addr)
 	waitForPort(addr)
 	return http.ListenAndServe(addr, h)
+}
+
+// linkToPanel: the browser opens the panel page itself by a link from another
+// site ("Otvori Mobu" on mobaweb.net). That only shows the page (in its own tab,
+// not in a frame); everything the page then does is same-origin and needs its token.
+func linkToPanel(r *http.Request) bool {
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) && r.URL.Path == "/" &&
+		r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document" &&
+		r.Header.Get("Origin") == ""
 }
 
 func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
@@ -524,7 +533,7 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}.grid2 .card{margin:0}
 .kv{list-style:none;margin:0;padding:0}.kv li{padding:7px 0;border-top:1px solid var(--line);font-size:14px}.kv li:first-child{border-top:0}
 .kv .r{display:flex;gap:10px}.kv .k{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}.kv .v{font-variant-numeric:tabular-nums;font-weight:600}
-.kv .b{height:3px;border-radius:2px;background:var(--fire);opacity:.35;margin-top:5px}
+.kv .k.tt{font-family:inherit;font-size:14px;font-weight:600}.kv .pth{color:var(--muted);font:400 12px ui-monospace,Menlo,monospace;margin-left:6px}.kv .b{height:3px;border-radius:2px;background:var(--fire);opacity:.35;margin-top:5px}
 .cp{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.cp:first-child{border-top:0}.cp .c{flex:1}
 .pill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;white-space:nowrap}.pill.ok{background:#e3f4ea;color:var(--ok)}.pill.old{background:var(--soft);color:var(--fire-d)}.pill.bad{background:#fde8e6;color:#b3261e}.pill.noanswer,.pill.offline{background:#eef1f6;color:var(--muted)}
 .dns{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}.dns th,.dns td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}.dns th{font-weight:600;color:var(--muted);font-size:12px;border-top:0}
@@ -822,7 +831,7 @@ const $=id=>document.getElementById(id);
 function fmtB(b){const u=['B','KB','MB','GB'];let i=0;while(b>=1024&&i<3){b/=1024;i++}return (i?b.toFixed(b<10?1:0):b)+' '+u[i]}
 function fmtD(d,long){const x=new Date(d+'T12:00:00');return x.toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS',long?{weekday:'short',day:'numeric',month:'numeric'}:{day:'numeric',month:'numeric'})}
 function kvList(el,items,empty){el.textContent='';if(!items||!items.length){const li=document.createElement('li');li.className='muted';li.textContent=empty;el.appendChild(li);return}
- const mx=items[0].n||1;items.forEach(i=>{const li=document.createElement('li');const r=document.createElement('div');r.className='r';const k=document.createElement('span');k.className='k';k.textContent=i.k==='…'?T('(ostalo)','(other)'):i.k;k.title=i.k;
+ const mx=items[0].n||1;items.forEach(i=>{const li=document.createElement('li');const r=document.createElement('div');r.className='r';const k=document.createElement('span');k.className='k';k.textContent=i.k==='…'?T('(ostalo)','(other)'):(i.t||(i.k==='/'?T('Početna strana','Home page'):i.k));k.title=i.k;if(i.t||i.k==='/'){k.classList.add('tt');const pth=document.createElement('span');pth.className='pth';pth.textContent=' '+i.k;k.appendChild(pth)}
  const v=document.createElement('span');v.className='v';v.textContent=i.n;r.append(k,v);const b=document.createElement('div');b.className='b';b.style.width=Math.max(2,i.n/mx*100)+'%';li.append(r,b);el.appendChild(li)})}
 function drawChart(days){const el=$('stChart');el.textContent='';const W=600,H=150,P=22,n=days.length,bw=W/n,mx=Math.max(1,...days.map(d=>d.views));
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+(H+P));svg.setAttribute('role','img');

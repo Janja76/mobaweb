@@ -12,7 +12,7 @@ const loginHTML = `<!doctype html><html lang="sr"><head><meta charset="utf-8"><m
 .hd{background:#0f1a3c;color:#fff;padding:22px 26px;display:flex;gap:12px;align-items:center}.hd h1{font:700 22px/1.1 "Bricolage Grotesque",system-ui;margin:0;letter-spacing:-.02em}.hd p{margin:2px 0 0;color:#aebce0;font-size:14px}
 .bd{padding:22px 26px 24px}label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
 input[type=password],input[type=text]{width:100%;padding:11px 12px;border:1px solid #cfd7e6;border-radius:8px;font:inherit;margin-bottom:14px}
-.pwwrap{position:relative}.pwwrap input{padding-right:84px}.pwshow{position:absolute;right:6px;top:6px;padding:6px 10px;border:0;border-radius:6px;background:#eef2fa;color:#1a2a5e;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.pwwrap{position:relative;margin-bottom:14px}.pwwrap input{padding-right:46px;margin-bottom:0;display:block}.pwwrap .pwshow{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#5a6785;cursor:pointer}.pwwrap .pwshow:hover{background:#eef2fa;color:#1a2a5e}.pwwrap .pwshow:focus-visible{outline:2px solid #1f6fe5;outline-offset:1px}.pwshow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pwshow .x{display:none}.pwshow[aria-pressed="true"] .x{display:inline}
 input:focus-visible,button:focus-visible{outline:3px solid #8fb8ff;outline-offset:1px}
 .rm{display:flex;gap:8px;align-items:center;font-size:14px;margin:-2px 0 16px;font-weight:400}
 button{width:100%;background:#1f6fe5;color:#fff;border:0;border-radius:8px;padding:11px;font:inherit;font-weight:600;cursor:pointer}button:hover{background:#1657b8}button:disabled{opacity:.6}
@@ -21,7 +21,7 @@ button{width:100%;background:#1f6fe5;color:#fff;border:0;border-radius:8px;paddi
 </style></head><body><div class="top"></div><div class="wrap"><div class="box">
 <div class="hd"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#1a2a5e"/><path d="M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg><div><h1>Moba</h1><p id="sub">Prijava na panel</p></div></div>
 <form class="bd" id="f">
-<div id="pwBox"><label for="pw" id="lPw">Lozinka</label><div class="pwwrap"><input type="password" id="pw" autocomplete="current-password" required autofocus><button type="button" id="pwShow" class="pwshow" aria-pressed="false">Prikaži</button></div></div>
+<div id="pwBox"><label for="pw" id="lPw">Lozinka</label><div class="pwwrap"><input type="password" id="pw" autocomplete="current-password" required autofocus><button type="button" id="pwShow" class="pwshow" aria-pressed="false" aria-label="Prikaži lozinku" title="Prikaži lozinku"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="x" d="M4 4l16 16"/></svg></button></div></div>
 <div id="codeBox" hidden><label for="code" id="lCode">Kod iz aplikacije za prijavu</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></div>
 <div id="recBox" hidden><label for="rec" id="lRec">Kod za oporavak</label><input type="text" id="rec" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX"><p class="muted" id="recHint">Kod za oporavak otvara panel i uklanja lozinku. Posle postavi novu (Ovaj računar → Prijava na panel).</p></div>
 <label class="rm"><input type="checkbox" id="rem"> <span id="lRem">Zapamti me na ovom računaru 30 dana</span></label>
@@ -30,7 +30,7 @@ button{width:100%;background:#1f6fe5;color:#fff;border:0;border-radius:8px;paddi
 </form></div></div>
 <script>
 const EN='__LANG__'==='en',$=id=>document.getElementById(id),T=(s,e)=>EN?e:s;
-(function(){const b=$('pwShow'),i=$('pw');if(!b||!i)return;b.textContent=T('Prikaži','Show');b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.textContent=v?T('Sakrij','Hide'):T('Prikaži','Show');b.setAttribute('aria-pressed',v);i.focus()}})();
+(function(){const b=$('pwShow'),i=$('pw');if(!b||!i)return;const lab=v=>{const t=v?T('Sakrij lozinku','Hide password'):T('Prikaži lozinku','Show password');b.setAttribute('aria-label',t);b.title=t};lab(false);b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';lab(v);b.setAttribute('aria-pressed',v);i.focus()}})();
 // one panel tab: a newly opened tab (e.g. a click on the tray icon) asks the older ones to close
 (function(){if(!window.BroadcastChannel)return;const ch=new BroadcastChannel('moba-panel'),me=Math.random().toString(36).slice(2);
  const T2=(a,b)=>(EN?b:a);
