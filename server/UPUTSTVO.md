@@ -266,7 +266,7 @@ systemctl restart moba-gateway
 
 ## Caddy: proverena verzija
 
-Caddy se ne preuzima „najnoviji“, nego tačno zadate verzije (u `instaliraj.sh`: Caddy v2.10.2, Cloudflare modul v0.2.4). Pre postavljanja se iz samog programa (`caddy build-info`) proveri da je napravljen baš od tih verzija, sa otiscima izvornog koda kao u Go-ovoj bazi otisaka; drugačiji program se ne postavlja. Otisak postavljenog programa je u `/etc/moba/caddy.sha256`, a `moba-provera` kaže da li je Caddy proverena verzija.
+caddyserver.com ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, ali se pre postavljanja iz samog programa (`caddy build-info`) proveri da je napravljen od jedne od proverenih verzija (u `instaliraj.sh`: Caddy v2.11.9, Cloudflare modul v0.2.4), sa otiscima izvornog koda kao u Go-ovoj bazi otisaka. Drugačiji program se ne postavlja; kad izađe novi Caddy, ulazi tek sa novim paketom Mobe. Otisak postavljenog programa je u `/etc/moba/caddy.sha256`, a `moba-provera` kaže da li je Caddy proverena verzija.
 
 Zamena postojećeg Caddy-ja proverenom verzijom (npr. na serveru instaliranom pre 0.10.38):
 

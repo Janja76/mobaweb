@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 17. 11. 2026, uz verziju **0.10.38**
+Poslednja izmena: 17. 11. 2026, uz verziju **0.10.39**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -44,10 +44,10 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.38 [MJ]
+## 4. Posle nadogradnje na 0.10.39 [MJ]
 
-- [ ] **Nadogradnja na 0.10.38** ide još jednom starim načinom (`bash instaliraj.sh nadogradnja`). Tada se ispiše „Otisak ključa“: mora biti `ca0e 7c0e 86b1 7a2b fea4 50ce c9b7 0e56`. Ako nije, prekini i javi. Od 0.10.39: `sudo moba-paket nadogradi /root/mobaweb-server`.
-- [ ] **Caddy proverene verzije:** `sudo bash instaliraj.sh caddy-program` (sadašnji Caddy je preuzet kao „najnoviji“ pri instalaciji). Ako preuzimanje ili provera ne uspe, ništa se ne menja; pošalji mi poruku. Posle: `sudo moba-provera --brzo` treba da kaže „Caddy je proverena verzija“.
+- [ ] **Nadogradnja na 0.10.39** prvi put novim načinom: `sudo moba-paket nadogradi /root/mobaweb-server` (ključ `ca0e 7c0e 86b1 7a2b fea4 50ce c9b7 0e56` je već na serveru).
+- [ ] **Caddy proverene verzije:** posle nadogradnje `sudo bash instaliraj.sh caddy-program`. Ako je tvoj Caddy v2.11.9 sa Cloudflare modulom v0.2.4, samo potvrdi da je proveren; ako nije, preuzme proveren. Ako preuzimanje ili provera ne uspe, ništa se ne menja; pošalji mi poruku. Posle: `sudo moba-provera --brzo` treba da kaže „Caddy je proverena verzija“.
 - [ ] **Firewall:** `sudo bash instaliraj.sh firewall` (doda i 443/udp za HTTP/3; ufw je već uključen, pa se samo dodaju pravila).
 - [ ] **Mejl za nadzor:** u Upravljanju kapijom → „Obaveštenja mejlom“ uključi „Šalji mi mejl“ i upiši nalog (ako već nije). Zatim na serveru jednom `sudo moba-nadzor`: prvi put pošalje mejl sa svim trenutnim upozorenjima, posle samo kad nešto novo ili pokvareno. `sudo moba-provera --brzo` pokazuje „nadzor i kapija javljaju mejlom“.
 - [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.rs/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
@@ -96,6 +96,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.10.39** Ispravka za Caddy: caddyserver.com ne nudi preuzimanje zadate verzije (zahtev sa verzijom vraćao je grešku 400), pa se preuzme ono što daje i proveri da je od proverenih verzija; spisak proverenih može imati više verzija; provereno: Caddy v2.11.9, Cloudflare modul v0.2.4 · jasnija poruka kad se otisak ne slaže.
 - **0.10.38** Stabilizacija, četvrti deo: serverski paket je potpisan (Ed25519); `SHA256SUMS.txt` pokriva svaki fajl, a `moba-paket` na serveru odbija paket koji nije potpisao izdavač, u kom je fajl izmenjen, dodat ili nedostaje (`moba-paket nadogradi`, `proveri`, `novi-kljuc`) · Caddy tačno zadatih verzija (v2.10.2, Cloudflare modul v0.2.4), proveren iz samog programa (`caddy build-info`, otisci izvornog koda kao u go.sum) pre postavljanja; `instaliraj.sh caddy-program` menja postojeći sa vraćanjem ako HTTPS ne radi · firewall (ufw) se uključuje pri prvoj instalaciji (SSH na stvarnom portu, 80, 443, 443/udp), `instaliraj.sh firewall` za postojeći server · `moba-provera` pokazuje proverenu verziju Caddy-ja i ključ za pakete.
 - **0.10.37** Stabilizacija, treći deo: kapija fajlove sajta šalje direktno sa diska (memorija ne raste sa veličinom fajla ni brojem posetilaca) · najviše 3 objave odjednom, najviše 2 sa jedne adrese, ostale dobiju „pokušaj za minut“ (503) · svaki sajt najviše 48 istovremenih zahteva: zagušen sajt ne koči druge · rokovi: telo zahteva za minut (objava za 10 minuta), neaktivne veze se zatvaraju posle 2 minuta, tuneli računara bez roka · test opterećenja u `moba selftest` (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, objave) · dnevni nadzor na serveru: `moba-nadzor` svakog jutra pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem ili novo upozorenje, i kad se popravi (`moba gateway-notify`, mejl iz Upravljanja kapijom) · `moba selftest` 67 koraka.
 - **0.10.36** (dopuna) Probni oporavak na drugoj mašini uspeo (17. 11.): kopija iz R2 se otvara lozinkom zapisanom van servera i kapija se iz nje pokreće · `proba-oporavka` radi i iz zatvorenog kućnog foldera (Debian 13).
