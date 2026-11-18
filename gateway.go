@@ -152,6 +152,9 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	}
 	g.loginLimit = newRateLimiter(8, 10*time.Minute)
 	g.limits = newLoadLimits()
+	if n := cleanInterruptedWrites(cfg.dataDir); n > 0 {
+		log.Printf("kapija: obrisano %d nedovršenih upisa (prekid pre pokretanja)", n)
+	}
 	return g, nil
 }
 

@@ -369,6 +369,16 @@ Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“
 
 Dnevni nadzor ne može da javi kad je ceo server ugašen. Za to: besplatan spoljni nadzor (npr. UptimeRobot) koji na 5 minuta proverava `https://mobaweb.net/_moba/api/public`.
 
+### Proba opterećenja preko interneta (od 0.11.1)
+
+Sa druge mašine (npr. virtuelne kod kuće), samo za svoj sajt:
+
+```
+/opt/mobaweb-server/bin/moba loadtest -site https://ime.mobaweb.rs
+```
+
+Na Windowsu isto radi `Moba.exe loadtest -site https://ime.mobaweb.rs` u komandnoj liniji. Proba traje oko 20 sekundi: po 5 sekundi 10, 50 i 100 posetilaca odjednom, a u isto vreme meri koliko brzo odgovara sama kapija (`mobaweb.net`). Posete se ne broje u statistici sajta. „Zauzeto (503)“ nije greška: sajt prima najviše 48 zahteva odjednom, ostali posle kratkog čekanja dobiju „pokušaj ponovo“. Greške i spora kapija se označe sa ✗. Male stranice idu sa računara vlasnika, pa i on mora biti uključen; veće fajlove dodaj sa `-paths /,/slika.jpg`.
+
 ### Opterećenje (od 0.10.37)
 
 Kapija prima najviše 3 objave odjednom (2 sa iste adrese), a jedan sajt najviše 48 istovremenih zahteva; preko toga dobija se „pokušaj ponovo“ (503), a ostali sajtovi rade normalno. Fajlovi se šalju direktno sa diska, pa veliki fajlovi i mnogo posetilaca ne troše memoriju.

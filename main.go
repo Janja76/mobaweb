@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -17,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.11.0"
+const version = "0.11.1"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -155,6 +156,25 @@ func main() {
 			os.WriteFile(*jsonOut, raw, 0o600)
 		}
 		if err != nil || len(rep.Problems) > 0 {
+			os.Exit(1)
+		}
+	case "loadtest":
+		// a short load test of your own site over the internet (moba loadtest -site https://ime.mobaweb.rs)
+		fs := flag.NewFlagSet("loadtest", flag.ExitOnError)
+		site := fs.String("site", "", "adresa tvog sajta, npr. https://ime.mobaweb.rs")
+		gw := fs.String("gateway", defaultGatewayOr("https://mobaweb.net"), "adresa kapije")
+		paths := fs.String("paths", "/", "putanje na sajtu, odvojene zarezom (npr. /,/slika.jpg)")
+		levels := fs.String("levels", "10,50,100", "broj posetilaca odjednom, po nivoima")
+		dur := fs.Duration("duration", 5*time.Second, "trajanje svakog nivoa (1s–30s)")
+		fs.Parse(os.Args[2:])
+		o, err := loadOptionsFromArgs(*site, *gw, *paths, *levels, *dur)
+		if err != nil || *site == "" {
+			if err == nil {
+				err = errors.New("upotreba: moba loadtest -site https://ime.mobaweb.rs [-paths /,/slika.jpg] [-levels 10,50,100] [-duration 5s]")
+			}
+			fatal(err.Error())
+		}
+		if _, good := runLoadTest(o, os.Stdout); !good {
 			os.Exit(1)
 		}
 	case "gateway-notify":

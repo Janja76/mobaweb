@@ -1,4 +1,4 @@
-# 🤝 Moba 0.11.0
+# 🤝 Moba 0.11.1
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -295,7 +295,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 68 koraka: dva domena, objava, poddomeni, 404, veliki fajlovi, opterećenje (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, ograničene objave), odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, prijava na panel (lozinka, dva koraka, zaključavanje, oporavak), trajni upis rezervacija i porudžbina kad disk ne radi, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 70 koraka: nagli prekid usred upisa, proba opterećenja, dva domena, objava, poddomeni, 404, veliki fajlovi, opterećenje (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, ograničene objave), odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, prijava na panel (lozinka, dva koraka, zaključavanje, oporavak), trajni upis rezervacija i porudžbina kad disk ne radi, optimizacija slika, cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 
@@ -306,6 +306,11 @@ moba selftest              samo funkcije (radi i na računaru, bez servera)
 - Svaki sajt ima najviše 48 istovremenih zahteva; preko toga posetioci tog sajta čekaju do 3 s, pa dobiju 503. Drugi sajtovi i kapija rade normalno.
 - Rokovi: zaglavlje zahteva za 15 s, telo za minut (paket objave za 10 minuta), neaktivna veza se zatvara posle 2 minuta. Tuneli računara i dugačka preuzimanja nemaju opšti rok.
 - Na serveru: `moba-nadzor` (tajmer svakog jutra) pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem (✗) ili novo upozorenje (npr. nov SSH ključ), i kad se sve popravi. Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“ (`moba gateway-notify`, `-check` samo proverava podešavanje). Za slučaj da je ceo server ugašen preporuka je spoljni nadzor (npr. provera adrese `/_moba/api/public` na 5 minuta).
+
+## Nagli prekid i proba opterećenja (0.11.1)
+
+- Poruke vlasniku (i potvrde rezervacija u njima) upisuju se kao i rezervacije: preko privremenog fajla, na disk, pa zamena. Prekid usred upisa nikad ne ostavi pokvarenu poruku; kapija pri pokretanju obriše nedovršene upise. `moba selftest` proces koji rezerviše ubija sa `kill -9` dvanaest puta i proverava da nijedna potvrđena rezervacija ni poruka nije izgubljena.
+- `moba loadtest -site https://ime.mobaweb.rs [-paths /,/slika.jpg] [-levels 10,50,100] [-duration 5s]`: kratka proba opterećenja preko interneta, samo za tvoj sajt. Za svaki nivo: broj zahteva, uspešni, „zauzeto“ (503, granica od 48 zahteva odjednom po sajtu), greške, brzina odgovora sajta i, u isto vreme, brzina same kapije. Posete se ne broje u statistici sajta.
 
 ## Dva domena (0.11.0)
 

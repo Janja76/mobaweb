@@ -221,3 +221,42 @@ func (t *selfTest) loadLimits() error {
 	}
 	return nil
 }
+
+// loadCommand: "moba loadtest" against this gateway (the real one goes over the internet).
+func (t *selfTest) loadCommand() error {
+	host := strings.TrimPrefix(t.gwURL, "http://")
+	_, port, _ := net.SplitHostPort(host)
+	o, err := loadOptionsFromArgs("http://"+t.site()+"."+t.domain+":"+port, "http://"+t.domain+":"+port, "/,/veliki.bin", "5,20", time.Second)
+	if err != nil {
+		return err
+	}
+	o.dialTo = host
+	var out strings.Builder
+	res, good := runLoadTest(o, &out)
+	if !good || len(res) != 2 || res[1].OK == 0 || res[1].GwProbes == 0 || res[1].GwFail > 0 {
+		return fmt.Errorf("proba opterećenja na ispravnom sajtu nije prošla:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "kapija je izdržala") {
+		return errors.New("izveštaj probe nema zaključak")
+	}
+	// errors must not look like a success: a missing page among good ones, and a missing site
+	o.paths = []string{"/", "/nema-ove-strane.html"}
+	o.levels = []int{3}
+	out.Reset()
+	if res, good := runLoadTest(o, &out); good || res[0].Errors == 0 || !strings.Contains(out.String(), "nema-ove-strane") {
+		return fmt.Errorf("strana koja ne postoji nije prijavljena kao greška:\n%s", out.String())
+	}
+	o.site = "http://nepostoji-sajt." + t.domain + ":" + port
+	o.paths = []string{"/"}
+	out.Reset()
+	if _, good := runLoadTest(o, &out); good {
+		return fmt.Errorf("proba na nepostojećem sajtu prijavljena kao uspešna:\n%s", out.String())
+	}
+	if _, err := loadOptionsFromArgs("mobaweb.rs", "https://mobaweb.net", "/", "10", time.Second); err == nil {
+		return errors.New("prihvaćena neispravna adresa sajta")
+	}
+	if _, err := loadOptionsFromArgs("https://a.mobaweb.rs", "https://mobaweb.net", "/", "1000", time.Second); err == nil {
+		return errors.New("prihvaćeno 1000 posetilaca (najviše 200)")
+	}
+	return nil
+}
