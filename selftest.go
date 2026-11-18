@@ -135,6 +135,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("sopstveni domen: adresa na kapiji preusmerava na domen", t.domainRedirect)
 	t.step("sopstveni domen: bez TXT zapisa 3 dana se isključuje", t.domainLost)
 	t.step("slike se smanjuju pri objavi, okrenute kako treba, original netaknut", t.imageOpt)
+	t.step("velike slike dobijaju manje kopije i srcset za telefone", t.responsiveImg)
 	t.step("stranica sa rokom važenja nestaje u zadato vreme", t.pageExpiry)
 	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
 	t.step("rezervacije: bez duplih termina, i kad je vlasnik ugašen; ime i kontakt samo vlasniku", t.bookings)
