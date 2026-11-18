@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.11.0**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.11.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,7 +12,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
 
-- [ ] **Pilot izdanje** (posle 0.11.0) za kontrolisani pilot: prošli testovi opterećenja i oporavka sa novog servera, prekid diska ili procesa tokom upisa rezervacije.
+- [ ] **Proba opterećenja preko interneta [MJ]:** sa virtuelne mašine `/opt/mobaweb-server/bin/moba loadtest -site https://TVOJ-SAJT.mobaweb.rs` (ili `Moba.exe loadtest -site …` u komandnoj liniji na računaru) i pošalji mi rezultat. Ako prođe, 0.11.x je spremna za kontrolisani pilot.
 
 ## 1. Bezbednost servera
 
@@ -90,6 +90,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.11.1** Pred pilot: poruke vlasniku (i uz rezervacije) upisuju se trajno i celo, kao rezervacije (do sada su mogle da ostanu nedovršene pri naglom prekidu); kapija pri pokretanju briše nedovršene upise · test naglog prekida: proces koji rezerviše ubija se `kill -9` 12 puta, nijedna potvrđena rezervacija ni poruka se ne gubi, ništa nije oštećeno · `moba loadtest`: proba opterećenja tvog sajta preko interneta (10/50/100 posetilaca, brzina sajta i kapije u isto vreme, posete se ne broje u statistici) · `moba selftest` 70 koraka.
 - **18. 11.** Probni oporavak iz nedeljne kopije sa sajtovima (odobren nalog, VM sa Debianom 13): uspeo.
 - **0.11.0** Dva domena: `mobaweb.net` za kapiju, sajt o Mobi, upravljanje, veze programa i preuzimanje; `*.mobaweb.rs` samo za sajtove korisnika. Sadržaj korisnika se ne prikazuje na glavnom domenu, `mobaweb.rs` preusmerava na `mobaweb.net`, a starije Mobe se i dalje povezuju preko `mobaweb.rs`. Glavni domen ne može da se poveže kao sopstveni domen korisnika. Nadogradnja sama prelazi (proveri DNS i HTTPS pre izmene, vraća staro ako ne radi), `instaliraj.sh dva-domena` za ručni prelazak. Moba.exe za mobaweb: ugrađena adresa `https://mobaweb.net`. Sajt o Mobi: kanonske adrese i politika privatnosti na `mobaweb.net`. `moba-provera` proverava oba domena. `moba selftest` 68 koraka.
 - **0.10.39** Ispravka za Caddy: caddyserver.com ne nudi preuzimanje zadate verzije (zahtev sa verzijom vraćao je grešku 400), pa se preuzme ono što daje i proveri da je od proverenih verzija; spisak proverenih može imati više verzija; provereno: Caddy v2.11.9, Cloudflare modul v0.2.4 · jasnija poruka kad se otisak ne slaže.

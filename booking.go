@@ -220,6 +220,10 @@ func (b *Bookings) saveLocked(site string) error {
 // bookingDiskFail lets the selftest simulate a full or broken disk.
 var bookingDiskFail func() error
 
+// durableCrash lets the selftest stop a write half-way, as a crash would
+// (stages: "upisano" = written but not synced, "pre-zamene" = synced, not yet renamed).
+var durableCrash func(stage string)
+
 // writeDurable writes the file so that it survives a crash or power loss:
 // a temporary file, synced to the disk, renamed over the old one, and the
 // folder synced too. Any failure is reported (the old file stays).
@@ -238,6 +242,9 @@ func writeDurable(p string, raw []byte) error {
 		os.Remove(p + ".tmp")
 		return err
 	}
+	if durableCrash != nil {
+		durableCrash("upisano")
+	}
 	if err := f.Sync(); err != nil {
 		f.Close()
 		os.Remove(p + ".tmp")
@@ -246,6 +253,9 @@ func writeDurable(p string, raw []byte) error {
 	if err := f.Close(); err != nil {
 		os.Remove(p + ".tmp")
 		return err
+	}
+	if durableCrash != nil {
+		durableCrash("pre-zamene")
 	}
 	if err := os.Rename(p+".tmp", p); err != nil {
 		os.Remove(p + ".tmp")

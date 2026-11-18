@@ -406,7 +406,24 @@ func (g *Gateway) enqueue(site, id string, blob []byte) error {
 	if es, _ := os.ReadDir(dir); len(es) >= maxQueuedPerSite {
 		return fmt.Errorf("red je pun")
 	}
-	return os.WriteFile(filepath.Join(dir, id+".msg"), blob, 0o600)
+	// durable and whole: a message the visitor was told is sent survives a crash,
+	// and a crash half-way never leaves a broken .msg (only a .msg.tmp, removed at start)
+	return writeDurable(filepath.Join(dir, id+".msg"), blob)
+}
+
+// cleanInterruptedWrites removes what writes cut off by a crash left behind
+// (.tmp files next to messages and bookings); the old complete files stay.
+func cleanInterruptedWrites(dataDir string) int {
+	n := 0
+	for _, pat := range []string{filepath.Join(dataDir, "inbox", "*", "*.tmp"), filepath.Join(dataDir, "bookings", "*.tmp")} {
+		ms, _ := filepath.Glob(pat)
+		for _, m := range ms {
+			if os.Remove(m) == nil {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 // deliver pushes every queued message to the owner, if connected. Messages stay
