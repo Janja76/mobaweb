@@ -44,9 +44,6 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 
 ## 4. Posle nadogradnje na 0.11.0 [MJ]
 
-- [ ] **Nadogradnja na 0.11.0** (`sudo moba-paket nadogradi /root/mobaweb-server`) sama prelazi na dva domena: `mobaweb.net` za kapiju, sajt i upravljanje, `*.mobaweb.rs` za sajtove korisnika. Prvo server, tek onda nova Moba.exe (ona se povezuje na `mobaweb.net`).
-- [ ] Posle nje: upravljanje na `https://mobaweb.net/_moba/admin` (prijavi se ponovo), tajni link za pregled sajta ponovo (`sudo bash instaliraj.sh u-izradi` ga ispiše, sada na `mobaweb.net`), `sudo moba-provera --brzo`, pa nova Moba.exe na svom računaru: u kartici „Kapija“ treba da piše `https://mobaweb.net`.
-- [ ] Spoljni nadzor (ako ga postaviš) neka proverava `https://mobaweb.net/_moba/api/public`.
 - [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.net/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
