@@ -12,7 +12,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
 
-- [ ] **Odluka [MJ]:** da li i sajtovi probnih (neodobrenih) naloga idu u nedeljnu kopiju. Sada idu samo sajtovi odobrenih; ostali se vrate kad se vlasnik poveže.
 - [ ] **Pilot izdanje** (posle 0.11.0) za kontrolisani pilot: prošli testovi opterećenja i oporavka sa novog servera, prekid diska ili procesa tokom upisa rezervacije.
 
 ## 1. Bezbednost servera
@@ -39,7 +38,8 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 
 ## 3. Izgled i sadržaj sajta
 
-- [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
+- [ ] Nov snimak panela na sajtu mobaweb.net (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
+- [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
 ## 4. Posle nadogradnje na 0.11.0 [MJ]
