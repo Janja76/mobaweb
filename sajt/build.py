@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1011"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1012"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -84,7 +84,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 <div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span>{social(t)}</div></div>
 <header class="bar"><div class="wrap">{logo}
  <button class="burger" aria-label="{t["menu"]}" aria-expanded="false">{ic("burger")}</button>
- <nav class="menu">{nav}{langs}{acct}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header>
+ <nav class="menu">{nav}{langs}{acct}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header><script src="{root}moba-glava.js?v={VER}"></script>
 <main>
 {body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{PRIV}", href("priv")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
 </main>
