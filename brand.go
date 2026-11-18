@@ -12,9 +12,9 @@ import (
 // One program, many deployments. Which gateway a copy of Moba uses by default
 // (and, optionally, under which product name) is decided without changing code:
 //
-//  1. at build time:  go build -ldflags "-X main.defaultGateway=https://mobaweb.rs"
+//  1. at build time:  go build -ldflags "-X main.defaultGateway=https://mobaweb.net"
 //  2. by a file next to the program, moba-config.json (wins over 1):
-//     { "gateway": "https://mobaweb.rs", "product": "Moba", "support": "https://mobaweb.rs/pomoc" }
+//     { "gateway": "https://mobaweb.net", "product": "Moba", "support": "https://mobaweb.net/pomoc" }
 //
 // With a default gateway set ("managed" mode) the user never configures a
 // gateway: no local test gateway is started and the address field moves under

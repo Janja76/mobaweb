@@ -224,6 +224,9 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if h, _, err := net.SplitHostPort(host); err == nil {
 			host = h
 		}
+		if g.splitDomains(w, r, host) {
+			return
+		}
 		if g.isCustomHost(host) {
 			g.serveCustomHost(w, r, host)
 			return
@@ -244,6 +247,11 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	g.serveMain(w, r)
+}
+
+// serveMain: the gateway's own addresses (status, API, management, tunnel, /s/…).
+func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	switch {
 	case p == "/_moba/tunnel":

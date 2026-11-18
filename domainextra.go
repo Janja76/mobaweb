@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
 	"time"
 )
 
@@ -132,7 +131,7 @@ func (g *Gateway) handleExtra(w http.ResponseWriter, site string, req DomainReq)
 		writeJSON(w, g.domainInfo(site, e))
 		return
 	}
-	if d == g.domain || strings.HasSuffix(d, "."+g.domain) {
+	if g.ownHost(d) {
 		http.Error(w, "to je adresa same kapije; upiši svoj domen", http.StatusBadRequest)
 		return
 	}

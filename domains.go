@@ -494,7 +494,7 @@ func (g *Gateway) handleDomain(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := normalizeDomain(req.Domain)
-	if err == nil && (d == g.domain || strings.HasSuffix(d, "."+g.domain)) {
+	if err == nil && g.ownHost(d) {
 		err = errors.New("to je adresa same kapije; upiši svoj domen")
 	}
 	if err != nil {
@@ -568,7 +568,7 @@ func (g *Gateway) isCustomHost(host string) bool {
 	if g.domain == "" || host == "" || host == "localhost" || net.ParseIP(host) != nil {
 		return false
 	}
-	return host != g.domain && !strings.HasSuffix(host, "."+g.domain)
+	return !g.ownHost(host)
 }
 
 func (g *Gateway) serveCustomHost(w http.ResponseWriter, r *http.Request, host string) {
