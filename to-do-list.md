@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.12.3**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.12.4**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -33,7 +33,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.12.3 [MJ]
+## 4. Posle nadogradnje na 0.12.4 [MJ]
 
 - [ ] **Adresa pošiljaoca za mejlove korisnicima:** mejlovi za nalog (potvrda, nova lozinka) idu preko „Obaveštenja mejlom“ u upravljanju, a pošiljalac je nalog kojim se kapija prijavljuje na SMTP. Ako je to tvoj privatni mejl, korisnici bi ga videli: za to podesi posebnu adresu (npr. nov nalog samo za Mobu). Adresa na koju tebi stižu obaveštenja se ne vidi.
 - [ ] Probaj nalog: u Mobi „Ovaj računar“ → „Nalog na sajtu kapije“ → mejl i lozinka → potvrdi mejl → „Prijava“ gore desno na `https://mobaweb.net/` sa telefona.
@@ -56,7 +56,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
 
-- [ ] **Slike u WebP/AVIF formatu** i više veličina iste slike za telefone (`srcset`): nastavak optimizacije slika iz 0.10.13. Go bez dodatnih biblioteka ih ne pravi dobro. *Težina: srednja.*
 
 
 ## 6. Veći poslovi, kasnije [C]
@@ -78,12 +77,14 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - Upravljanje na drugom domenu: ostaje na mobaweb.rs, zaštićeno prijavom u dva koraka i proverom porekla zahteva.
 - Uvredljive reči na spisku rezervisanih imena: takvi sajtovi se rešavaju dugmetom „Blokiraj".
 - Trenutni automatski odgovor mejlom posetiocu dok je vlasnik ugašen: kapija ne može da pročita šifrovanu poruku, pa ne zna kome da odgovori. Umesto toga: stranica zahvalnice posle slanja (`_next`, već postoji) i odgovor kad se Moba poveže.
+- WebP/AVIF slike: Go bez dodatnih biblioteka nema enkoder. Sopstveni WebP enkoder je veliki posao, a ne bi pravio manje fajlove od JPEG-a kvaliteta 82; manje kopije za telefone (0.12.4) daju veću uštedu. Samo ako se pokaže potreba.
 - Proizvoljan kod na serveru (funkcije kao kod Netlify-ja i Vercel-a): višestruko veći bezbednosni i operativni rizik. Moba ostaje za statičke sajtove sa formama i podacima.
 
 ---
 
 ## Urađeno po verzijama
 
+- **0.12.4** Manje kopije slika za telefone: velika slika iz oznake `<img>` dobija u objavljenoj kopiji verzije širine 480, 960 i 1440 px i `srcset`, pa telefon preuzme sliku svoje veličine (originali u folderu se ne menjaju; isključuje se zajedno sa optimizacijom slika, a za jednu sliku sa `data-moba="bez-srcset"`). WebP/AVIF se ne prave (obrazloženje u 4a).
 - **0.12.3** Sajt: prijavljen korisnik prelazi sa strane na stranu bez treptanja zaglavlja (stanje se zna pre crtanja strane, `moba-rano.js`). Moba: meni ostaje na vrhu pri pomeranju, širina sadržaja ne skače kad se pojavi traka za pomeranje, ikonica kartice pregledača ponovo u boji kad je Moba povezana, lozinka na prijavi može da se prikaže, „Kako da dodam formu na sajt?“ skupljeno, uređivač formi može da se zatvori (pita ako ima nesačuvanih izmena).
 - **0.12.2** Zaglavlje sajta posle prijave: mejl (vodi na Moj nalog) i „Odjava“, bez poziva „Budi online“ · Moj nalog u izgledu ostalih strana (zaglavlje strane, puna širina) · verzija povezane Mobe i link „Otvori Mobu“ · najposećenije stranice sa naslovom stranice i brojem poseta · u Mobi brze veze „Nalog na sajtu“ i sajt kapije (mobaweb.net).
 - **0.12.1** Prijava na nalog u gornjem desnom uglu sajta o Mobi (iskačuća forma; posle prijave „Moj nalog“), nalog je stranica sajta `/nalog` u izgledu sajta (kapija je popunjava), napomena da se nalog otvara samo u aplikaciji Moba; stare adrese `/_moba/nalog` preusmeravaju na `/nalog`; Caddy šalje `/nalog` kapiji (nadogradnja to dopisuje sama).

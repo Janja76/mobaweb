@@ -30,14 +30,22 @@ const (
 	imgVersion  = "1" // part of the cache key: change when the method changes
 )
 
+// pubTransform: what Moba changes in the published copy (never the owner's files).
+// each runs per file; all runs once on the whole site and may add files
+// (budget: bytes it may still add within the size limit).
+type pubTransform struct {
+	each func(rel string, b []byte) []byte
+	all  func(contents map[string][]byte, budget int64)
+}
+
 // publishTransform: what Moba changes in the published copy of each file.
-func (n *Node) publishTransform() func(string, []byte) []byte {
+func (n *Node) publishTransform() *pubTransform {
 	forms := n.formTransform()
 	n.mu.Lock()
 	opt := !n.settings.NoOptimizeImages
 	n.mu.Unlock()
 	cache := filepath.Join(n.dataDir, "imgcache")
-	return func(rel string, b []byte) []byte {
+	t := &pubTransform{each: func(rel string, b []byte) []byte {
 		if forms != nil {
 			b = forms(rel, b)
 		}
@@ -45,7 +53,11 @@ func (n *Node) publishTransform() func(string, []byte) []byte {
 			b = optimizeImageCached(cache, rel, b)
 		}
 		return b
+	}}
+	if opt {
+		t.all = func(c map[string][]byte, budget int64) { responsiveImages(c, cache, budget) }
 	}
+	return t
 }
 
 func optimizeImageCached(cache, rel string, b []byte) []byte {

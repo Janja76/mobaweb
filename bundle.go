@@ -130,8 +130,8 @@ func resolvePath(m *Manifest, urlPath string) (string, bool) {
 
 // buildBundle packs a folder into a signed bundle.
 // extra: generated files (the public data snapshot, _data/*.json) added to the site.
-// transform (optional) may change an HTML file in the published copy only.
-func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extra map[string][]byte, submit map[string]string, transform func(rel string, b []byte) []byte, opts ...func(*Manifest)) ([]byte, *Manifest, error) {
+// transform (optional) changes the published copy only (forms, images, srcset).
+func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extra map[string][]byte, submit map[string]string, transform *pubTransform, opts ...func(*Manifest)) ([]byte, *Manifest, error) {
 	m := &Manifest{
 		Format:  bundleFormat,
 		Site:    id.SiteID(),
@@ -190,26 +190,33 @@ func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extr
 		return nil, nil, errors.New("folder je prazan")
 	}
 	contents := make(map[string][]byte, len(items))
+	var size int64
 	for _, it := range items {
 		b, err := os.ReadFile(it.abs)
 		if err != nil {
 			return nil, nil, err
 		}
-		ext := strings.ToLower(path.Ext(it.rel))
-		if transform != nil { // every file: form links in pages, smaller images…
-			b = transform(it.rel, b)
+		if transform != nil && transform.each != nil { // every file: form links in pages, smaller images…
+			b = transform.each(it.rel, b)
 		}
+		contents[it.rel] = b
+		size += int64(len(b))
+	}
+	if transform != nil && transform.all != nil { // the whole site: srcset copies…
+		transform.all(contents, maxBytes-size)
+	}
+	for rel, b := range contents {
+		ext := strings.ToLower(path.Ext(rel))
 		if ext == ".html" || ext == ".htm" {
 			if exp := pageExpiry(b); exp > 0 {
 				if m.Expires == nil {
 					m.Expires = map[string]int64{}
 				}
-				m.Expires[it.rel] = exp
+				m.Expires[rel] = exp
 			}
 		}
 		sum := sha256.Sum256(b)
-		m.Files[it.rel] = FileEntry{SHA256: hex.EncodeToString(sum[:]), Size: int64(len(b))}
-		contents[it.rel] = b
+		m.Files[rel] = FileEntry{SHA256: hex.EncodeToString(sum[:]), Size: int64(len(b))}
 	}
 	for rel, b := range extra {
 		if !validPath(rel) {
