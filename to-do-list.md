@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.12.5**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.12.6**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -33,11 +33,9 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.12.5 [MJ]
+## 4. Posle nadogradnje na 0.12.6 [MJ]
 
 - [ ] **Adresa pošiljaoca za mejlove korisnicima:** mejlovi za nalog (potvrda, nova lozinka) idu preko „Obaveštenja mejlom“ u upravljanju, a pošiljalac je nalog kojim se kapija prijavljuje na SMTP. Ako je to tvoj privatni mejl, korisnici bi ga videli: za to podesi posebnu adresu (npr. nov nalog samo za Mobu). Adresa na koju tebi stižu obaveštenja se ne vidi.
-- [ ] Probaj nalog: u Mobi „Ovaj računar“ → „Nalog na sajtu kapije“ → mejl i lozinka → potvrdi mejl → „Prijava“ gore desno na `https://mobaweb.net/` sa telefona.
-- [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.net/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
@@ -84,6 +82,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.12.6** Moj nalog: „Otvori sajt“ i „Otvori Mobu“ u novoj kartici · zaglavlje sajta prijavljenog korisnika se crta u konačnom obliku odmah ispod menija (`moba-glava.js`), pa se meni više ne pomera pri prelasku sa strane na stranu · MJ proverio nalog sa telefona i uključio spoljni nadzor (UptimeRobot).
 - **0.12.5** „Otvori Mobu“ sa stranice Moj nalog otvara panel (link sa drugog sajta sme da otvori samo stranicu panela, u svojoj kartici; podaci i okviri i dalje zabranjeni) · sajt: fontovi se učitavaju unapred i ne menjaju se usred prikaza, pa nema treptanja pri prelasku sa strane na stranu · najposećenije stranice u Mobi sa naslovom stranice (kao na nalogu) · na prijavi u Mobu ikonica oka u polju za lozinku.
 - **0.12.4** Manje kopije slika za telefone: velika slika iz oznake `<img>` dobija u objavljenoj kopiji verzije širine 480, 960 i 1440 px i `srcset`, pa telefon preuzme sliku svoje veličine (originali u folderu se ne menjaju; isključuje se zajedno sa optimizacijom slika, a za jednu sliku sa `data-moba="bez-srcset"`). WebP/AVIF se ne prave (obrazloženje u 4a).
 - **0.12.3** Sajt: prijavljen korisnik prelazi sa strane na stranu bez treptanja zaglavlja (stanje se zna pre crtanja strane, `moba-rano.js`). Moba: meni ostaje na vrhu pri pomeranju, širina sadržaja ne skače kad se pojavi traka za pomeranje, ikonica kartice pregledača ponovo u boji kad je Moba povezana, lozinka na prijavi može da se prikaže, „Kako da dodam formu na sajt?“ skupljeno, uređivač formi može da se zatvori (pita ako ima nesačuvanih izmena).

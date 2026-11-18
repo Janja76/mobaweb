@@ -372,7 +372,7 @@ func (g *Gateway) userSiteView(site string) string {
 	var b strings.Builder
 	addr := g.siteURL(site)
 	label := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(addr, "https://"), "http://"), "/")
-	fmt.Fprintf(&b, `<section class="box"><h2>%s</h2><p class="muted"><a href="%s" rel="noopener">Otvori sajt</a></p>`, esc(label), esc(addr))
+	fmt.Fprintf(&b, `<section class="box"><h2>%s</h2><p class="muted"><a href="%s" target="_blank" rel="noopener">Otvori sajt</a></p>`, esc(label), esc(addr))
 	info := g.accountInfo(site)
 	x, _ := g.accounts.Get(site)
 	st := g.store.Get(site)
@@ -442,7 +442,7 @@ func (g *Gateway) userSiteView(site string) string {
 	if !online {
 		conn = `<span class="warn">Moba trenutno nije povezana</span>`
 	}
-	conn += `<br><a href="http://127.0.0.1:7777/" rel="noopener">Otvori Mobu</a> <span class="muted">(radi na računaru gde je Moba)</span>`
+	conn += `<br><a href="http://127.0.0.1:7777/" target="_blank" rel="noopener">Otvori Mobu</a> <span class="muted">(radi na računaru gde je Moba)</span>`
 	last := "—"
 	if st != nil {
 		last = time.Unix(0, st.Manifest.Version).Format("2.1.2006. u 15:04")

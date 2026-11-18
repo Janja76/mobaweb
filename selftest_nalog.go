@@ -149,7 +149,7 @@ func (t *selfTest) userAccounts() error {
 	for i := 0; i < 3; i++ {
 		t.page(t.site(), "/")
 	}
-	for _, want := range []string{label, "Posete u poslednjih 30 dana", "Moba " + version + " je povezana", "http://127.0.0.1:7777/", "Prostor:", "Odjavi me sa svih uređaja", "vlasnik@primer.rs", "<b>Proba</b>"} {
+	for _, want := range []string{label, "Posete u poslednjih 30 dana", "Moba " + version + " je povezana", `<a href="http://127.0.0.1:7777/" target="_blank" rel="noopener">Otvori Mobu</a>`, `target="_blank" rel="noopener">Otvori sajt</a>`, "Prostor:", "Odjavi me sa svih uređaja", "vlasnik@primer.rs", "<b>Proba</b>"} {
 		if !strings.Contains(d.body, want) {
 			return fmt.Errorf("stranica naloga nema %q", want)
 		}
