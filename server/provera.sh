@@ -193,11 +193,12 @@ if $BIN gateway-notify -check -data "$DATA" >/dev/null 2>&1; then ok "nadzor i k
 else upoz "nadzor nema kome da javi: u Upravljanju kapijom uključi Obaveštenja mejlom"; fi
 if [[ -s /etc/moba/caddy.verzije && -x /usr/local/bin/caddy ]]; then
   BI=$(/usr/local/bin/caddy build-info 2>/dev/null); CPIN=1
-  while read -r m v h; do [[ -z $m ]] && continue
-    awk -v m="$m" -v v="$v" -v h="$h" -F'\t' '$1=="dep" && $2==m && $3==v && $4==h {f=1} END {exit !f}' <<<"$BI" || CPIN=0
-  done < /etc/moba/caddy.verzije
+  for m in $(awk 'NF{print $1}' /etc/moba/caddy.verzije | sort -u); do
+    awk -v m="$m" -F'\t' 'NR==FNR { if ($0 ~ /./) { split($0, a, " "); if (a[1]==m) ok[a[2]" "a[3]]=1 }; next }
+                          $1=="dep" && $2==m && (($3" "$4) in ok) {f=1} END {exit !f}' /etc/moba/caddy.verzije - <<<"$BI" || CPIN=0
+  done
   grep -q '^=>' <<<"$BI" && CPIN=0
-  (( CPIN )) && ok "Caddy je proverena verzija ($(awk 'NR==1{print $2}' /etc/moba/caddy.verzije), Cloudflare modul $(awk 'NR==2{print $2}' /etc/moba/caddy.verzije))" \
+  (( CPIN )) && ok "Caddy je proverena verzija ($(/usr/local/bin/caddy version 2>/dev/null | cut -d' ' -f1))" \
     || upoz "Caddy nije proverena verzija ($(/usr/local/bin/caddy version 2>/dev/null | cut -d' ' -f1)); zameni ga:  sudo bash instaliraj.sh caddy-program"
 fi
 if [[ -f /etc/moba/paket.pub && -x /usr/local/bin/moba-paket ]]; then ok "nadogradnje primaju samo potpisane pakete (ključ $(/usr/local/bin/moba-paket otisak))"

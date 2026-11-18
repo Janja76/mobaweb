@@ -25,11 +25,13 @@ set -euo pipefail
 
 DOMAIN="mobaweb.rs"
 EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.38"
-# Caddy: tačne verzije i otisci izvornog koda (h1, kao u go.sum). Caddy se preuzima sa
-# caddyserver.com sa ovim verzijama, a pre upotrebe se proveri da je program zaista
-# napravljen baš od njih (caddy build-info). Drugačiji program se ne postavlja.
-CADDY_PIN="github.com/caddyserver/caddy/v2 v2.10.2 h1:g/gTYjGMD0dec+UgMw8SnfmJ3I9+M2TdvoRL/Ovu6U8=
+VERSION="0.10.39"
+# Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
+# ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
+# proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
+# Drugačiji program se ne postavlja; nova verzija Caddy-ja ulazi tek sa novim paketom Mobe.
+# Za isti modul može biti više redova (bilo koji od njih važi).
+CADDY_PIN="github.com/caddyserver/caddy/v2 v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=
 github.com/caddy-dns/cloudflare v0.2.4 h1:h51SY6+JeevBcPtQ6xZxGRakYzbGiOXeJCFowQj/bGg=
 github.com/libdns/cloudflare v0.2.2 h1:XWHv+C1dDcApqazlh08Q6pjytYLgR2a+Y3xrXFu0vsI="
 MODE="${1:-sve}"
@@ -244,29 +246,25 @@ proveri_caddy() {
   local f=$1 bi m v h
   bi=$("$f" build-info 2>/dev/null) || { echo "caddy:   program ne može da se pokrene"; return 1; }
   if grep -q '^=>' <<<"$bi"; then echo "caddy:   program je napravljen sa zamenjenim modulima"; return 1; fi
-  while read -r m v h; do
-    [[ -n $m ]] || continue
-    awk -v m="$m" -v v="$v" -v h="$h" -F'\t' '$1=="dep" && $2==m && $3==v && $4==h {f=1} END {exit !f}' <<<"$bi" \
-      || { echo "caddy:   $m nije $v sa proverenim otiskom ($(awk -v m="$m" -F'\t' '$2==m {print $3}' <<<"$bi" | head -1))"; return 1; }
-  done <<<"$CADDY_PIN"
+  for m in $(awk 'NF{print $1}' <<<"$CADDY_PIN" | sort -u); do
+    awk -v m="$m" -F'\t' 'NR==FNR { if ($0 ~ /./) { split($0, a, " "); if (a[1]==m) ok[a[2]" "a[3]]=1 }; next }
+                          $1=="dep" && $2==m && (($3" "$4) in ok) {f=1} END {exit !f}' <(printf '%s\n' "$CADDY_PIN") - <<<"$bi" \
+      || { local ima dozv; ima=$(awk -v m="$m" -F'\t' '$2==m {print $3}' <<<"$bi" | head -1)
+           dozv=$(awk -v m="$m" '$1==m {printf "%s ", $2}' <<<"$CADDY_PIN" | sed 's/ $//')
+           if [[ " $dozv " == *" $ima "* ]]; then echo "caddy:   $m $ima: otisak izvornog koda se ne slaže sa proverenim"
+           else echo "caddy:   $m ${ima:-(nema)} nije među proverenim verzijama ($dozv)"; fi; return 1; }
+  done
   "$f" list-modules 2>/dev/null | grep -q '^dns.providers.cloudflare$' || { echo "caddy:   nema Cloudflare modula"; return 1; }
 }
-caddy_url() {
-  local u="https://caddyserver.com/api/download?os=linux&arch=${ARCH}" m v h
-  while read -r m v h; do
-    [[ $m == github.com/libdns/* ]] && continue   # dolazi sa Cloudflare modulom
-    u+="&p=$(sed 's#/#%2F#g' <<<"$m")%40$v"
-  done <<<"$CADDY_PIN"
-  echo "$u"
-}
+caddy_url() { echo "https://caddyserver.com/api/download?os=linux&arch=${ARCH}&p=github.com%2Fcaddy-dns%2Fcloudflare"; }
 # preuzmi_caddy FAJL: preuzme proverenu verziju u FAJL (ili ne uspe i ništa ne ostavi)
 preuzmi_caddy() {
   local out=$1
   rm -f "$out"
   curl -fsSL --retry 3 --max-time 300 -o "$out" "$(caddy_url)" || { rm -f "$out"; echo "caddy:   preuzimanje nije uspelo"; return 1; }
   chmod 0755 "$out"
-  proveri_caddy "$out" || { rm -f "$out"; return 1; }
-  echo "caddy:   preuzet i proveren: $(awk 'NR==1{print $2}' <<<"$CADDY_PIN"), Cloudflare modul $(awk 'NR==2{print $2}' <<<"$CADDY_PIN")"
+  proveri_caddy "$out" || { rm -f "$out"; echo "caddy:   caddyserver.com sada daje verziju koju ovaj paket Mobe još ne poznaje; potreban je noviji paket Mobe"; return 1; }
+  echo "caddy:   preuzet i proveren: $("$out" version 2>/dev/null | cut -d" " -f1), sa Cloudflare modulom"
 }
 https_radi() {
   local i

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.10.38
+# 🤝 Moba 0.10.39
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -310,7 +310,7 @@ moba selftest              samo funkcije (radi i na računaru, bez servera)
 ## Potpisan serverski paket, proveren Caddy, firewall (0.10.38)
 
 - `SHA256SUMS.txt` serverskog paketa navodi svaki fajl i potpisan je ključem Ed25519 (`SHA256SUMS.txt.sig`, javni ključ `paket.pub`). Na serveru `moba-paket` proverava paket ključem koji server već ima (`/etc/moba/paket.pub`): `sudo moba-paket nadogradi FOLDER`.
-- Caddy se preuzima u tačno zadatim verzijama i pre postavljanja se iz `caddy build-info` proveri da je napravljen od njih (verzije i h1 otisci kao u go.sum, bez zamenjenih modula). `instaliraj.sh caddy-program` menja postojeći Caddy sa vraćanjem ako HTTPS ne radi.
+- Caddy se pre postavljanja proveri iz `caddy build-info`: mora biti napravljen od proverenih verzija (0.10.39: Caddy v2.11.9, Cloudflare modul v0.2.4) (verzije i h1 otisci kao u go.sum, bez zamenjenih modula). `instaliraj.sh caddy-program` menja postojeći Caddy sa vraćanjem ako HTTPS ne radi.
 - Prva instalacija uključuje ufw: SSH na portu na kom stvarno radi, 80, 443 i 443/udp. Za postojeći server: `instaliraj.sh firewall`.
 
 ## Rezervna kopija
