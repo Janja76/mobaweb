@@ -8,15 +8,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ---
 
-## 0. Stabilizacija do 0.11.0 (posle revizije 0.10.34, 17. 11.) [C]
-
-Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
-
-- [ ] **Proba opterećenja preko interneta [MJ]:** sa virtuelne mašine `/opt/mobaweb-server/bin/moba loadtest -site https://TVOJ-SAJT.mobaweb.rs` (ili `Moba.exe loadtest -site …` u komandnoj liniji na računaru) i pošalji mi rezultat. Ako prođe, 0.11.x je spremna za kontrolisani pilot.
-
-## 1. Bezbednost servera
-
-
 ## 2. Pravno i poslovno [MJ]
 
 - [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt.
@@ -90,6 +81,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **18. 11.** Proba opterećenja preko interneta (`moba loadtest`, sajt greendecornm.mobaweb.rs preko Cloudflare-a): 10/50/100 posetilaca, svih 13.649 zahteva uspešno, bez grešaka i bez „zauzeto“; sajt 95% za 63–116 ms, kapija u isto vreme 95% za 38–63 ms. Uz probni oporavak (isti dan) i test naglog prekida (0.11.1): **0.11.1 je spremna za kontrolisani pilot.**
 - **0.11.1** Pred pilot: poruke vlasniku (i uz rezervacije) upisuju se trajno i celo, kao rezervacije (do sada su mogle da ostanu nedovršene pri naglom prekidu); kapija pri pokretanju briše nedovršene upise · test naglog prekida: proces koji rezerviše ubija se `kill -9` 12 puta, nijedna potvrđena rezervacija ni poruka se ne gubi, ništa nije oštećeno · `moba loadtest`: proba opterećenja tvog sajta preko interneta (10/50/100 posetilaca, brzina sajta i kapije u isto vreme, posete se ne broje u statistici) · `moba selftest` 70 koraka.
 - **18. 11.** Probni oporavak iz nedeljne kopije sa sajtovima (odobren nalog, VM sa Debianom 13): uspeo.
 - **0.11.0** Dva domena: `mobaweb.net` za kapiju, sajt o Mobi, upravljanje, veze programa i preuzimanje; `*.mobaweb.rs` samo za sajtove korisnika. Sadržaj korisnika se ne prikazuje na glavnom domenu, `mobaweb.rs` preusmerava na `mobaweb.net`, a starije Mobe se i dalje povezuju preko `mobaweb.rs`. Glavni domen ne može da se poveže kao sopstveni domen korisnika. Nadogradnja sama prelazi (proveri DNS i HTTPS pre izmene, vraća staro ako ne radi), `instaliraj.sh dva-domena` za ručni prelazak. Moba.exe za mobaweb: ugrađena adresa `https://mobaweb.net`. Sajt o Mobi: kanonske adrese i politika privatnosti na `mobaweb.net`. `moba-provera` proverava oba domena. `moba selftest` 68 koraka.
