@@ -7,13 +7,17 @@ up.onclick=function(){scrollTo({top:0,behavior:'smooth'})};
 var bg=document.querySelector('.burger'),menu=document.querySelector('.menu');
 if(bg)bg.onclick=function(){var o=menu.classList.toggle('open');bg.setAttribute('aria-expanded',o)};
 document.querySelectorAll('.soc a').forEach(function(a){a.addEventListener('click',function(e){if(a.getAttribute('href')==='#')e.preventDefault()})});
-/* account: "Prijava" opens the sign-in form; once signed in it is "Moj nalog" (cookie moba_prijava, set by the gateway) */
+/* account: "Prijava" opens the sign-in form; when signed in, the header shows the e-mail (link to /nalog/) and "Odjava" */
 var ac=document.querySelector('.acct');
 if(ac){var ab=ac.querySelector('.acct-btn'),pop=ac.querySelector('.acct-pop');
- if(/(^|; )moba_prijava=1/.test(document.cookie)){ab.querySelector('span').textContent=ab.dataset.in}
- else{ab.setAttribute('aria-expanded','false');ab.addEventListener('click',function(e){e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input').focus()});
-  document.addEventListener('click',function(e){if(!ac.contains(e.target)){pop.hidden=true;ab.setAttribute('aria-expanded','false')}});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){pop.hidden=true;ab.setAttribute('aria-expanded','false');ab.focus()}})}}
+ function closePop(){pop.hidden=true;ab.setAttribute('aria-expanded','false')}
+ function signedOut(){ab.setAttribute('aria-expanded','false');ab.addEventListener('click',function(e){if(ac.classList.contains('in'))return;e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input').focus()});
+  document.addEventListener('click',function(e){if(!ac.contains(e.target))closePop()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){closePop();ab.focus()}})}
+ function signedIn(email){ac.classList.add('in');var mn=ac.closest('.menu');if(mn)mn.classList.add('signed');ab.removeAttribute('aria-expanded');var sp=ab.querySelector('span');sp.textContent=email;ab.title=ab.dataset.in+': '+email;
+  var f=document.createElement('form');f.method='post';f.action='/nalog/odjava';f.className='acct-out';var b=document.createElement('button');b.type='submit';b.textContent=ab.dataset.out;f.appendChild(b);ac.appendChild(f)}
+ signedOut();
+ if(/(^|; )moba_prijava=1/.test(document.cookie)){fetch('/nalog/ja',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(d&&d.email)signedIn(d.email)}).catch(function(){})}}
 var y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear();
 
 /* guide: contents built from the headings */

@@ -86,6 +86,7 @@ type session struct {
 	hasCity  bool
 	since    time.Time
 	agent    string
+	version  string // the node's Moba version
 	mu       sync.Mutex
 	replicas map[string]bool
 	pending  map[uint32]chan []byte
@@ -438,7 +439,7 @@ func (g *Gateway) handshake(fc *frameConn, remote string) (*session, error) {
 		return nil, fmt.Errorf("odbijen protokol %d (%s)", h.Proto, h.Version)
 	}
 	s := &session{
-		fc: fc, site: siteIDFromPub(pub), remote: remote, since: time.Now(), agent: h.Agent, city: h.City, hasCity: h.HasCity,
+		fc: fc, site: siteIDFromPub(pub), remote: remote, since: time.Now(), agent: h.Agent, version: h.Version, city: h.City, hasCity: h.HasCity,
 		replicas: map[string]bool{}, pending: map[uint32]chan []byte{}, closed: make(chan struct{}),
 	}
 	for _, r := range h.Replicas {
