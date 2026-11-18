@@ -68,6 +68,7 @@ type Gateway struct {
 	adminKey     string
 	loginLimit   *rateLimiter
 	limits       *loadLimits
+	users        *Users
 	base         string // public base URL, e.g. https://gw.example.com
 	domain       string // optional: sites served as <site>.<domain>
 
@@ -152,6 +153,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	}
 	g.loginLimit = newRateLimiter(8, 10*time.Minute)
 	g.limits = newLoadLimits()
+	g.users = openUsers(cfg.dataDir)
 	if n := cleanInterruptedWrites(cfg.dataDir); n > 0 {
 		log.Printf("kapija: obrisano %d nedovršenih upisa (prekid pre pokretanja)", n)
 	}
@@ -261,6 +263,10 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:
 		g.handlePublish(w, r)
+	case p == "/_moba/api/nalog" && r.Method == http.MethodPost:
+		g.handleNalogAPI(w, r)
+	case p == "/_moba/nalog" || strings.HasPrefix(p, "/_moba/nalog/"):
+		g.handleNalog(w, r)
 	case p == "/_moba/api/booking" && r.Method == http.MethodPost:
 		g.handleBookingAdmin(w, r)
 	case p == "/_moba/api/business" && r.Method == http.MethodPost:

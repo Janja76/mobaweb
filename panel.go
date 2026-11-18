@@ -69,6 +69,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/forms", n.apiForms)
 	mux.HandleFunc("/api/login", n.apiLogin)
 	mux.HandleFunc("/api/auth", n.apiAuth)
+	mux.HandleFunc("/api/nalog", n.apiNalog)
 	mux.HandleFunc("/api/accesslink", n.apiAccessLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
@@ -782,6 +783,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <div class="muted" style="font-size:13px;margin-top:6px">Za Gmail: smtp.gmail.com, port 587, a umesto obične lozinke napravi „App password“ u Google nalogu. Lozinka se čuva samo na ovom računaru.</div></div>
 
 <div class="card" id="authBox"></div>
+<div class="card" id="nalogBox"></div>
 
 <div class="card" id="bkCard"><h2>Rezervna kopija</h2>
 <div id="bkInfo" style="font-size:14px"></div>
@@ -1111,6 +1113,35 @@ function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabl
  if(!window._acctDoc){window._acctDoc=1;document.addEventListener('click',e=>{const mm=document.querySelector('.acctMenu');if(mm&&!$('acct').contains(e.target)){mm.hidden=true;const bb=$('acct').querySelector('button');if(bb)bb.setAttribute('aria-expanded','false')}})}
  box.append(b,m);if(wasOpen){m.hidden=false;b.setAttribute('aria-expanded','true')}}
 // the panel login card
+async function drawNalog(){const box=$('nalogBox');if(!box)return;box.textContent='';
+ box.appendChild(mk('h2','',T('Nalog na sajtu kapije','Account on the gateway site')));
+ const p=(t)=>{const x=mk('p','',t);x.style.cssText='margin:0 0 10px;font-size:14px';return x};
+ const inp=(type,ph,ac)=>{const i=document.createElement('input');i.type=type;i.placeholder=ph;i.autocomplete=ac;return i};
+ const msg=mk('div','msg');
+ let st;try{const r=await fetch('/api/nalog');if(!r.ok)throw new Error(await r.text());st=await r.json()}catch(e){box.appendChild(p(T('Stanje naloga trenutno nije dostupno: ','The account state is not available right now: ')+e.message));return}
+ const act=async(b,body,ok)=>{b.disabled=true;msg.className='msg';txt(msg,'');try{await post('/api/nalog',body);if(ok){msg.className='msg ok';txt(msg,ok)}setTimeout(drawNalog,ok?1500:0)}catch(e){msg.className='msg err';txt(msg,e.message);b.disabled=false}};
+ const pwPair=()=>{const a=inp('password',T('Lozinka (bar 10 znakova)','Password (at least 10 characters)'),'new-password'),b=inp('password',T('Ponovi lozinku','Repeat the password'),'new-password');const g=mk('div','grid');g.style.gap='10px';g.append(a,b);return [g,a,b]};
+ const same=(a,b)=>{if(a.value!==b.value){msg.className='msg err';txt(msg,T('Lozinke se ne poklapaju.','The passwords do not match.'));return false}return true};
+ if(!st.email){
+  box.appendChild(p(T('Sa nalogom vidiš stanje sajta, rok i statistiku i kad nisi za ovim računarom: na telefonu ili drugom računaru, prijavom mejlom i lozinkom. Nalog služi samo za pregled; sva podešavanja ostaju ovde, u Mobi. Kapija čuva samo mejl i otisak lozinke.','With an account you see the state of the site, the term and the statistics even away from this computer: on a phone or another computer, with your e-mail and password. The account is only for viewing; every setting stays here, in Moba. The gateway keeps only the e-mail and a hash of the password.')));
+  const em=inp('email',T('Tvoj mejl','Your e-mail'),'email');em.style.marginBottom='10px';box.appendChild(em);
+  const [g,a,b]=pwPair();box.appendChild(g);
+  const go=mk('button','',T('Otvori nalog','Open the account'));go.style.marginTop='10px';
+  go.onclick=()=>{if(same(a,b))act(go,{action:'link',email:em.value,password:a.value},T('Poslali smo mejl za potvrdu. Otvori link iz njega.','We sent a confirmation e-mail. Open the link in it.'))};
+  box.append(go,msg);return}
+ if(!st.confirmed){
+  const w=mk('div','warn',T('Nalog za '+st.email+' čeka potvrdu: otvori link iz mejla koji ti je kapija poslala (proveri i neželjenu poštu).','The account for '+st.email+' waits for confirmation: open the link in the e-mail the gateway sent (check the spam folder too).'));w.style.margin='0 0 12px';box.appendChild(w);
+  const rs=mk('button','',T('Pošalji mejl ponovo','Send the e-mail again'));rs.onclick=()=>act(rs,{action:'resend'},T('Mejl je poslat ponovo.','The e-mail was sent again.'));
+  const un=mk('button','ghost',T('Odustani (ukloni nalog)','Cancel (remove the account)'));un.style.marginLeft='8px';un.onclick=async()=>{if(await mAsk(T('Ukloniti ovaj sajt sa naloga '+st.email+'?','Take this site off the account '+st.email+'?'),T('Ukloni','Remove')))act(un,{action:'unlink'})};
+  box.append(rs,un,msg);return}
+ box.appendChild(p(T('Nalog: ','Account: ')+st.email+(st.sites>1?T(' (sajtova na nalogu: '+st.sites+')',' (sites on the account: '+st.sites+')'):'')));
+ const op=document.createElement('a');op.href=st.url;op.target='_blank';op.rel='noopener';op.className='btn';op.textContent=T('Otvori nalog na sajtu','Open the account on the site');box.appendChild(op);
+ const h=mk('h3','',T('Nova lozinka','New password'));h.style.margin='16px 0 6px';box.appendChild(h);
+ box.appendChild(p(T('Posle promene nalog se odjavljuje na svim uređajima.','After the change the account is signed out on every device.')));
+ const [g,a,b]=pwPair();box.appendChild(g);
+ const ch=mk('button','',T('Promeni lozinku','Change the password'));ch.style.marginTop='10px';ch.onclick=()=>{if(same(a,b))act(ch,{action:'password',password:a.value},T('Lozinka je promenjena.','The password was changed.'))};
+ const un=mk('button','ghost',T('Ukloni ovaj sajt sa naloga','Take this site off the account'));un.style.cssText='margin:10px 0 0 8px';un.onclick=async()=>{if(await mAsk(T('Ukloniti ovaj sajt sa naloga '+st.email+'? Ako je jedini, nalog se briše.','Take this site off the account '+st.email+'? If it is the only one, the account is deleted.'),T('Ukloni','Remove')))act(un,{action:'unlink'})};
+ box.append(ch,un,msg)}
 async function drawAuth(rec){try{AUTH=await (await fetch('/api/auth')).json()}catch(e){return}ACCT_K='';const box=$('authBox');box.textContent='';
  box.appendChild(mk('h2','',T('Prijava na panel','Panel login')));
  const p=(t)=>{const x=mk('p','',t);x.style.cssText='margin:0 0 10px;font-size:14px';return x};
@@ -1711,5 +1742,5 @@ $('rsGo').onclick=async()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.c
   catch(e){m.className='msg err';txt(m,e.message);$('rsGo').disabled=false}};fr.readAsDataURL(f)};
 $('readAll').onclick=async()=>{await post('/api/messages',{action:'read_all'});loadMsgs()};
 let lastUnread=-1;
-decorate();drawAuth();setInterval(()=>{if(AUTH.enabled&&Date.now()-lastAct<60000)post('/api/auth',{action:'ping'}).catch(()=>{})},60000);if(RECOVERED)setTimeout(()=>goCard('pc','authBox'),300);refresh();loadMsgs();drawBiz();drawFE();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
+decorate();drawAuth();drawNalog();setInterval(()=>{if(AUTH.enabled&&Date.now()-lastAct<60000)post('/api/auth',{action:'ping'}).catch(()=>{})},60000);if(RECOVERED)setTimeout(()=>goCard('pc','authBox'),300);refresh();loadMsgs();drawBiz();drawFE();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
 </script>` + pwToggleJS + `</body></html>`

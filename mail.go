@@ -26,6 +26,7 @@ type MailSettings struct {
 	User    string `json:"user"`
 	Pass    string `json:"pass,omitempty"`
 	To      string `json:"to"`
+	From    string `json:"-"` // set: sender (mail to users of the gateway's site goes from the operator's address)
 }
 
 // publicSettings is what the panel may see: never the SMTP password.
@@ -111,9 +112,12 @@ func sendSubmissionMail(m MailSettings, siteName string, s Submission) error {
 }
 
 func sendMail(m MailSettings, subject, body, replyTo string) error {
-	from := m.User
-	if _, err := mail.ParseAddress(from); err != nil {
-		from = m.To
+	from := m.From
+	if from == "" {
+		from = m.User
+		if _, err := mail.ParseAddress(from); err != nil {
+			from = m.To
+		}
 	}
 	var msg bytes.Buffer
 	fmt.Fprintf(&msg, "From: Moba <%s>\r\n", from)
