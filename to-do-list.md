@@ -45,10 +45,6 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 
 ## 4. Posle nadogradnje na 0.10.39 [MJ]
 
-- [ ] **Nadogradnja na 0.10.39** prvi put novim načinom: `sudo moba-paket nadogradi /root/mobaweb-server` (ključ `ca0e 7c0e 86b1 7a2b fea4 50ce c9b7 0e56` je već na serveru).
-- [ ] **Caddy proverene verzije:** posle nadogradnje `sudo bash instaliraj.sh caddy-program`. Ako je tvoj Caddy v2.11.9 sa Cloudflare modulom v0.2.4, samo potvrdi da je proveren; ako nije, preuzme proveren. Ako preuzimanje ili provera ne uspe, ništa se ne menja; pošalji mi poruku. Posle: `sudo moba-provera --brzo` treba da kaže „Caddy je proverena verzija“.
-- [ ] **Firewall:** `sudo bash instaliraj.sh firewall` (doda i 443/udp za HTTP/3; ufw je već uključen, pa se samo dodaju pravila).
-- [ ] **Mejl za nadzor:** u Upravljanju kapijom → „Obaveštenja mejlom“ uključi „Šalji mi mejl“ i upiši nalog (ako već nije). Zatim na serveru jednom `sudo moba-nadzor`: prvi put pošalje mejl sa svim trenutnim upozorenjima, posle samo kad nešto novo ili pokvareno. `sudo moba-provera --brzo` pokazuje „nadzor i kapija javljaju mejlom“.
 - [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.rs/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
