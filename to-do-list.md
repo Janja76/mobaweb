@@ -60,6 +60,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## 6. Veći poslovi, kasnije [C]
 
+- [ ] **mobaweb.net preko Cloudflare-a (narandžast oblak)**, kad Moba bude imala mnogo korisnika: zaštita glavnog sajta i upravljanja od velikih napada. Uz to sertifikat za `mobaweb.net` preko Cloudflare tokena (kao `mobaweb.rs`), jer obnavljanje preko porta 80 iza Cloudflare-a nije pouzdano; token tada dobija i zonu `mobaweb.net`. Adresa servera se time ne krije (vidi se preko `domeni.mobaweb.rs`). **[MJ odlučuje kada]**
 - [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odloženo do prvih stvarnih korisnika (odluka MJ, 15. 11.). Tada: produžiti mobaweb.rs na bar 2 godine do isteka, pull request na `publicsuffix/list` (opis priprema C), TXT zapis `_psl.mobaweb.rs` sa adresom pull request-a, ostaviti ga zauvek. Besplatno, odobrenje traje nedeljama. **[MJ + C]**
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
 - [ ] Ograničenja po korisniku: broj fajlova i protok (istovremeni zahtevi po sajtu i objave su ograničeni od 0.10.37). *(revizija)*
