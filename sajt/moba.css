@@ -142,4 +142,8 @@ footer .bot{border-top:1px solid rgba(255,255,255,.1)}footer .bot .wrap{display:
 .acct-out button{font:inherit;font-weight:600;font-size:14.5px;color:var(--ink2);background:none;border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer}
 .acct-out button:hover{color:var(--blue);border-color:var(--blue)}
 @media (max-width:980px){.acct{flex-wrap:wrap}.acct-pop{flex-basis:100%}.acct.in .acct-btn span{max-width:none}}
-.menu.signed>a.btn{display:none} /* signed in: they already have Moba, the call to action only takes room */
+html.signed .menu>a.btn{display:none} /* signed in: they already have Moba, the call to action only takes room */
+html.signed .acct:not(.in) .acct-btn span{font-size:0}
+html.signed .acct:not(.in) .acct-btn span::after{content:var(--acct-email,"");font-size:15.5px;display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+html.signed .acct:not(.in)::after{content:"";display:inline-block;width:76px} /* room for "Odjava" until it is added */
+@media (max-width:1240px) and (min-width:981px){html.signed .acct:not(.in) .acct-btn span::after{max-width:90px}}

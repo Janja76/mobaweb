@@ -7,17 +7,23 @@ up.onclick=function(){scrollTo({top:0,behavior:'smooth'})};
 var bg=document.querySelector('.burger'),menu=document.querySelector('.menu');
 if(bg)bg.onclick=function(){var o=menu.classList.toggle('open');bg.setAttribute('aria-expanded',o)};
 document.querySelectorAll('.soc a').forEach(function(a){a.addEventListener('click',function(e){if(a.getAttribute('href')==='#')e.preventDefault()})});
-/* account: "Prijava" opens the sign-in form; when signed in, the header shows the e-mail (link to /nalog/) and "Odjava" */
+/* account: "Prijava" opens the sign-in form; when signed in, the header shows the e-mail (link to /nalog/) and "Odjava".
+   moba-rano.js has already marked the page (html.signed) before it was drawn, so nothing jumps. */
 var ac=document.querySelector('.acct');
-if(ac){var ab=ac.querySelector('.acct-btn'),pop=ac.querySelector('.acct-pop');
+if(ac){var ab=ac.querySelector('.acct-btn'),pop=ac.querySelector('.acct-pop'),H=document.documentElement,sp=ab.querySelector('span'),label=sp.textContent;
  function closePop(){pop.hidden=true;ab.setAttribute('aria-expanded','false')}
- function signedOut(){ab.setAttribute('aria-expanded','false');ab.addEventListener('click',function(e){if(ac.classList.contains('in'))return;e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input').focus()});
-  document.addEventListener('click',function(e){if(!ac.contains(e.target))closePop()});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){closePop();ab.focus()}})}
- function signedIn(email){ac.classList.add('in');var mn=ac.closest('.menu');if(mn)mn.classList.add('signed');ab.removeAttribute('aria-expanded');var sp=ab.querySelector('span');sp.textContent=email;ab.title=ab.dataset.in+': '+email;
-  var f=document.createElement('form');f.method='post';f.action='/nalog/odjava';f.className='acct-out';var b=document.createElement('button');b.type='submit';b.textContent=ab.dataset.out;f.appendChild(b);ac.appendChild(f)}
- signedOut();
- if(/(^|; )moba_prijava=1/.test(document.cookie)){fetch('/nalog/ja',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(d&&d.email)signedIn(d.email)}).catch(function(){})}}
+ ab.setAttribute('aria-expanded','false');
+ ab.addEventListener('click',function(e){if(ac.classList.contains('in'))return;e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input').focus()});
+ document.addEventListener('click',function(e){if(!ac.contains(e.target))closePop()});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){closePop();ab.focus()}});
+ function forget(){try{localStorage.removeItem('moba_email')}catch(x){}}
+ function signedIn(email){H.classList.add('signed');ac.classList.add('in');ab.removeAttribute('aria-expanded');sp.textContent=email;ab.title=ab.dataset.in+': '+email;H.style.removeProperty('--acct-email');
+  if(!ac.querySelector('.acct-out')){var f=document.createElement('form');f.method='post';f.action='/nalog/odjava';f.className='acct-out';f.addEventListener('submit',forget);
+   var b=document.createElement('button');b.type='submit';b.textContent=ab.dataset.out;f.appendChild(b);ac.appendChild(f)}}
+ function signedOut(){H.classList.remove('signed');H.style.removeProperty('--acct-email');ac.classList.remove('in');sp.textContent=label;ab.removeAttribute('title');
+  var f=ac.querySelector('.acct-out');if(f)f.remove();forget()}
+ if(H.classList.contains('signed')){var c=null;try{c=localStorage.getItem('moba_email')}catch(x){}if(c)signedIn(c);
+  fetch('/nalog/ja',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!d.email)throw 0;signedIn(d.email);try{localStorage.setItem('moba_email',d.email)}catch(x){}}).catch(signedOut)}}
 var y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear();
 
 /* guide: contents built from the headings */

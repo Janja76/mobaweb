@@ -2109,6 +2109,25 @@ func (t *selfTest) splashFrames() error {
 }
 
 func (t *selfTest) panelTabs() error {
+	// small things of the panel (0.12.3): the menu stays on top, the width does not jump with
+	// a scroll bar, the form help starts closed, the editor can be closed, the password can be shown,
+	// the tab icon is redrawn from the mark when the state changes
+	for _, c := range [][2]string{
+		{"header{position:sticky;top:0", "meni nije zalepljen na vrhu"},
+		{"html{scrollbar-gutter:stable}", "širina sadržaja skače kad se pojavi traka za pomeranje"},
+		{"Zatvori uređivač", "uređivač formi nema dugme za zatvaranje"},
+		{"ic.replaceWith(n)", "ikonica kartice se ne crta ponovo"},
+	} {
+		if !strings.Contains(panelHTML, c[0]) {
+			return errors.New(c[1])
+		}
+	}
+	if strings.Contains(panelHTML, `<details open><summary class="muted">Kako da dodam formu na sajt?`) {
+		return errors.New("pomoć „Kako da dodam formu“ nije skupljena")
+	}
+	if !strings.Contains(loginHTML, `id="pwShow"`) || !strings.Contains(loginHTML, "i.type=v?'text':'password'") {
+		return errors.New("na prijavi u Mobu lozinka ne može da se prikaže")
+	}
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
