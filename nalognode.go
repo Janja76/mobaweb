@@ -53,5 +53,5 @@ func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
-	writeJSON(w, map[string]any{"email": st.Email, "confirmed": st.Confirmed, "sites": st.Sites, "url": n.gw() + "/_moba/nalog/"})
+	writeJSON(w, map[string]any{"email": st.Email, "confirmed": st.Confirmed, "sites": st.Sites, "url": n.gw() + "/nalog/"})
 }

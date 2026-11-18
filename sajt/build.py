@@ -6,21 +6,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1004"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1005"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
     "feat": ("mogucnosti.html", "features.html"), "guide": ("uputstvo.html", "guide.html"),
     "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"), "nf": ("404.html", "404.html"), "priv": ("privatnost.html", "privacy.html"),
+    "acct": ("nalog/", "nalog/"),  # the account: a template the gateway fills in (not generated in the loop)
 }
 NAV = ["home", "how", "feat", "guide", "access"]
 T = {
  "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Pristup", "terms": "Uslovi korišćenja", "priv": "Politika privatnosti"}, "abuse": "Prijavi zloupotrebu",
-        "cta": "Budi online već danas!", "three": "Objavi svoj sajt u tri klika!", "addr": "tvoj-sajt", "menu": "Meni", "top": "Na vrh",
+        "cta": "Budi online već danas!", "login": "Prijava", "myacc": "Moj nalog", "l_title": "Prijava na nalog", "l_mail": "Mejl", "l_pw": "Lozinka", "l_go": "Prijavi se", "l_forgot": "Zaboravljena lozinka?", "l_note": "Nalog se otvara (registruje) samo u aplikaciji Moba.", "three": "Objavi svoj sajt u tri klika!", "addr": "tvoj-sajt", "menu": "Meni", "top": "Na vrh",
         "foot": "Moba objavljuje sajt pravo sa tvog računara. Bez zakupa hostinga i bez podešavanja servera.",
         "f_site": "Sajt", "f_help": "Pomoć", "rights": "Sva prava zadržana.", "contact": "Kontakt i pitanja", "soc": "uskoro"},
  "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Get access", "terms": "Terms of use", "priv": "Privacy policy"}, "abuse": "Report abuse",
-        "cta": "Get online today!", "three": "Publish your site in three clicks!", "addr": "your-site", "menu": "Menu", "top": "Back to top",
+        "cta": "Get online today!", "login": "Sign in", "myacc": "My account", "l_title": "Sign in to your account", "l_mail": "E-mail", "l_pw": "Password", "l_go": "Sign in", "l_forgot": "Forgot your password?", "l_note": "An account can be opened (registered) only in the Moba app.", "three": "Publish your site in three clicks!", "addr": "your-site", "menu": "Menu", "top": "Back to top",
         "foot": "Moba publishes a website straight from your own computer. No hosting plan to rent and no server to set up.",
         "f_site": "Site", "f_help": "Help", "rights": "All rights reserved.", "contact": "Contact and questions", "soc": "coming soon"},
 }
@@ -57,20 +58,25 @@ def social(t):
 def page(lang, key, title, desc, body, hero_canvas=False):
     t = T[lang]; other = "en" if lang == "sr" else "sr"
     root = "" if lang == "sr" else "../"          # path to shared files
-    if key == "nf": root = "/"                     # the 404 page is shown at any address
+    if key in ("nf", "acct"): root = "/"          # the 404 page is shown at any address; the account lives under /nalog/
     def href(k, l=lang):                           # link from this page to page k in language l
         f = PAGES[k][0 if l == "sr" else 1]
-        if key == "nf": return "/" + ("" if l == "sr" else "en/") + (PAGES["home"][0] if k == "nf" else f)
+        if key in ("nf", "acct"): return "/" + ("" if l == "sr" else "en/") + (PAGES["home"][0] if k in ("nf", "acct") else f)
         if l == lang: return f
         return (root + f) if l == "sr" else ("en/" + f)
     nav = "".join(f'<a href="{href(k)}"{" aria-current=\"page\"" if k == key else ""}>{t["nav"][k]}</a>' for k in NAV)
     langs = f'<div class="lang" role="group" aria-label="Jezik / Language"><a href="{href(key, "sr")}" lang="sr" hreflang="sr"{" aria-current=\"true\"" if lang == "sr" else ""}>SR</a><a href="{href(key, "en")}" lang="en" hreflang="en"{" aria-current=\"true\"" if lang == "en" else ""}>EN</a></div>'
     logo = f'<a class="logo" href="{href("home")}">{MARK}moba</a>'
     url = f"https://{MAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1]
+    acct = (f'<div class="acct"><a class="acct-btn" href="/nalog/" data-in="{t["myacc"]}">{ic("lock")}<span>{t["login"]}</span></a>'
+            f'<form class="acct-pop" method="post" action="/nalog/prijava" hidden><b>{t["l_title"]}</b>'
+            f'<label>{t["l_mail"]}<input name="email" type="email" autocomplete="username" required></label>'
+            f'<label>{t["l_pw"]}<input name="lozinka" type="password" autocomplete="current-password" required></label>'
+            f'<button class="btn" type="submit">{t["l_go"]}</button><a href="/nalog/zaboravljena">{t["l_forgot"]}</a><p>{t["l_note"]}</p></form></div>')
     alt = f"https://{MAIN}/" + ("" if other == "sr" else "en/") + PAGES[key][0 if other == "sr" else 1]
     return f'''<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)}</title>{"<meta name=\"robots\" content=\"noindex\">" if key == "nf" else ""}<meta name="description" content="{html.escape(desc)}">
+<title>{html.escape(title)}</title>{"<meta name=\"robots\" content=\"noindex\">" if key in ("nf", "acct") else ""}<meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{url}"><link rel="alternate" hreflang="{lang}" href="{url}"><link rel="alternate" hreflang="{other}" href="{alt}">
 <meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:type" content="website">
 <link rel="icon" href="{FAV}">
@@ -78,7 +84,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 <div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span>{social(t)}</div></div>
 <header class="bar"><div class="wrap">{logo}
  <button class="burger" aria-label="{t["menu"]}" aria-expanded="false">{ic("burger")}</button>
- <nav class="menu">{nav}{langs}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header>
+ <nav class="menu">{nav}{langs}{acct}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header>
 <main>
 {body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{PRIV}", href("priv")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
 </main>
@@ -359,13 +365,14 @@ C["nf"] = {"sr": ("Stranica ne postoji", "Stranica koju tražiš ne postoji.",
 os.makedirs(os.path.join(HERE, "en"), exist_ok=True)
 for key in PAGES:
     for lang in ("sr", "en"):
-        if key == "nf" and lang == "en": continue
+        if (key == "nf" and lang == "en") or key == "acct": continue
         title, desc, body = C[key][lang]
         out = os.path.join(HERE, "" if lang == "sr" else "en", PAGES[key][0 if lang == "sr" else 1])
         open(out, "w", encoding="utf-8").write(page(lang, key, title, desc, body))
 # the old download page now leads to "Pristup"
+# the account (mobaweb.net/nalog/): the gateway shows it inside this page, in place of <!--NALOG-->
 os.makedirs(os.path.join(HERE, "nalog"), exist_ok=True)
-open(os.path.join(HERE, "nalog", "index.html"), "w").write('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/_moba/nalog/"><title>Nalog</title><a href="/_moba/nalog/">Prijava na nalog</a>')
+open(os.path.join(HERE, "nalog", "index.html"), "w", encoding="utf-8").write(page("sr", "acct", "Moj nalog · Moba", "Nalog na Mobi: stanje sajta, rok i statistika.", "<!--NALOG-->"))
 os.makedirs(os.path.join(HERE, "preuzmi"), exist_ok=True)
 open(os.path.join(HERE, "preuzmi", "index.html"), "w").write('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../pristup.html"><link rel="canonical" href="../pristup.html"><title>Pristup</title><a href="../pristup.html">Pristup</a>')
 print("ok")

@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-// User accounts on the gateway's site (0.12.0): mobaweb.net/_moba/nalog/.
+// User accounts on the gateway's site (0.12.0): mobaweb.net/nalog/.
 //
 // The account is only for looking: the state of the account and the sites,
 // statistics, the gateway's notices. Every real setting stays in the Moba app,
@@ -66,7 +66,7 @@ type Users struct {
 var (
 	errUserPassword  = errors.New("pogrešan mejl ili lozinka")
 	errUserNotYet    = errors.New("mejl još nije potvrđen: otvori link iz mejla koji ti je kapija poslala (ili ga ponovo pošalji iz Mobe)")
-	errUserOtherPass = errors.New("za ovaj mejl već postoji nalog sa drugom lozinkom; upiši tu lozinku (zaboravljena lozinka: mobaweb.net/_moba/nalog/zaboravljena)")
+	errUserOtherPass = errors.New("za ovaj mejl već postoji nalog sa drugom lozinkom; upiši tu lozinku (zaboravljena lozinka: mobaweb.net/nalog/zaboravljena)")
 	errUserToken     = errors.New("link nije ispravan ili je istekao")
 	errUserNoAccount = errors.New("ovaj sajt nema nalog na sajtu kapije")
 )

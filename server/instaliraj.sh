@@ -33,7 +33,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.12.0"
+VERSION="0.12.1"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -329,11 +329,11 @@ caddyfile_dva() {
 	}
 }
 
-# Glavni domen: sajt o Mobi, upravljanje, veze programa, preuzimanje
+# Glavni domen: sajt o Mobi, upravljanje, veze programa, preuzimanje, nalozi korisnika (/nalog)
 $MAIN {
 	encode zstd gzip
 
-	@kapija path /_moba /_moba/* /s/*
+	@kapija path /_moba /_moba/* /s/* /nalog /nalog/*
 	handle @kapija {
 		reverse_proxy 127.0.0.1:8080 {
 			flush_interval -1
@@ -814,6 +814,20 @@ dodaj_hsts() {
   awk '{print} /^[[:space:]]+header -Server[[:space:]]*$/ {match($0,/^[[:space:]]+/); print substr($0,1,RLENGTH) "header Strict-Transport-Security \"max-age=31536000\""}' $CF.pre-hsts > $CF
   primeni_caddy $CF.pre-hsts
 }
+# Nalog korisnika (0.12.0): /nalog na glavnom domenu ide kapiji (stranica naloga u izgledu sajta)
+dodaj_nalog() {
+  local CF=/etc/moba/Caddyfile
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || return 0
+  grep -q "^$MAIN {" $CF || return 0
+  grep -qE '^[[:space:]]+@kapija path /_moba /_moba/\* /s/\* /nalog /nalog/\*[[:space:]]*$' $CF && return 0
+  if ! grep -qE '^[[:space:]]+@kapija path /_moba /_moba/\* /s/\*[[:space:]]*$' $CF; then
+    echo "caddy:   u Caddyfile-u nema očekivanog reda „@kapija path“; /nalog dodaj ručno"; return 0
+  fi
+  korak "Caddy: /nalog ide kapiji"
+  cp -p $CF $CF.pre-nalog
+  sed -E 's#^([[:space:]]+)@kapija path /_moba /_moba/\* /s/\*[[:space:]]*$#\1@kapija path /_moba /_moba/* /s/* /nalog /nalog/*#' $CF.pre-nalog > $CF
+  primeni_caddy $CF.pre-nalog
+}
 # Sajt u izradi: DOMEN pokazuje samo stranicu „Uskoro“, a pravi sajt vidi samo
 # pregledač koji je jednom otvorio tajni link (kolačić važi godinu dana). Kapija
 # (/_moba/…), sajtovi korisnika (ime.DOMEN, /s/…) i preuzimanje rade kao i pre.
@@ -1025,7 +1039,7 @@ if [[ "$MODE" == "samo-kljuc" ]]; then samo_kljuc; exit 0; fi
 if [[ "$MODE" == "lozinka-ponovo" ]]; then lozinka_ponovo; exit 0; fi
 if [[ "$MODE" == "u-izradi" ]]; then u_izradi; exit 0; fi
 if [[ "$MODE" == "javno" ]]; then javno; exit 0; fi
-if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; dodaj_domene; exit 0; fi
+if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; dodaj_domene; dodaj_nalog; exit 0; fi
 if [[ "$MODE" == "dva-domena" ]]; then
   [[ -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana. Pokreni:  bash instaliraj.sh"
   "$(command -v moba || echo /usr/local/bin/moba)" help 2>/dev/null | grep -q "Moba 0\.\(1[1-9]\|[2-9][0-9]\)\|Moba [1-9]" || die "prvo:  sudo moba-paket nadogradi FOLDER  (nadogradnja na 0.11.0 sama prelazi na dva domena)"
@@ -1064,6 +1078,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   [[ "$MODE" == "nadogradnja" ]] && postavi_sajt
   [[ "$MODE" == "nadogradnja" ]] && dodaj_404
   [[ "$MODE" == "nadogradnja" ]] && dodaj_hsts
+  [[ "$MODE" == "nadogradnja" ]] && dodaj_nalog
   [[ "$MODE" == "nadogradnja" ]] && dodaj_domene
   [[ "$MODE" == "nadogradnja" ]] && postavi_kopiju
   cp -p /etc/systemd/system/moba-gateway.service /etc/systemd/system/moba-gateway.service.prethodna

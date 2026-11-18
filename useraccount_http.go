@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -64,7 +65,7 @@ func (g *Gateway) userMail(to, subject, body string) error {
 func (g *Gateway) sendConfirm(email, token string) error {
 	return g.userMail(email, "Potvrdi mejl za nalog na Mobi",
 		"Zdravo,\n\nza tvoj sajt na Mobi otvoren je nalog na sajtu kapije. Potvrdi da je ovo tvoja adresa:\n\n"+
-			g.getBase()+"/_moba/nalog/potvrda?t="+token+"\n\nLink važi 48 sati. Posle toga se prijavljuješ na "+g.getBase()+"/_moba/nalog/ svojim mejlom i lozinkom koju si izabrao u Mobi.\n")
+			g.getBase()+"/nalog/potvrda?t="+token+"\n\nLink važi 48 sati. Posle toga se prijavljuješ na "+g.getBase()+"/nalog/ svojim mejlom i lozinkom koju si izabrao u Mobi.\n")
 }
 
 func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
@@ -136,7 +137,7 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, g.users.Status(site))
 }
 
-// ---------- pages: <main domain>/_moba/nalog/ ----------
+// ---------- pages: <main domain>/nalog/ ----------
 
 func (g *Gateway) userCookieName() string {
 	if strings.HasPrefix(g.getBase(), "https://") {
@@ -153,21 +154,38 @@ func (g *Gateway) userSession(r *http.Request) (*UserAccount, string) {
 	return g.users.Session(c.Value), c.Value
 }
 
-const userCSS = `*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#141d38;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{background:#fff;border-bottom:1px solid #dfe5f1;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-header b{font-size:19px}header span{color:#5b6684;flex:1}header form{margin:0}
-main{max-width:900px;margin:0 auto;padding:22px 18px 60px}.box{background:#fff;border:1px solid #dfe5f1;border-radius:16px;padding:22px;margin:0 0 18px}
-.narrow{max-width:440px;margin:40px auto}h1{font-size:24px;margin:0 0 12px}h2{font-size:20px;margin:0 0 4px;overflow-wrap:anywhere}h3{font-size:15px;margin:18px 0 8px;color:#46526f}
-label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;padding:10px 12px;font:inherit;border:1px solid #c8d1e3;border-radius:10px}
-input:focus,button:focus,a:focus{outline:3px solid #9cc0ff;outline-offset:1px}
-button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:10px;background:#1f4fd8;color:#fff;cursor:pointer}button.sec{background:#e9eef8;color:#141d38}
-.msg{padding:10px 14px;border-radius:10px;margin:0 0 14px;background:#eaf6ee;color:#185c2c}.msg.err{background:#fdecec;color:#8a1c1c}
-.muted{color:#5b6684}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
-.cell{border:1px solid #e6ebf5;border-radius:12px;padding:12px 14px}.cell b{display:block;font-size:13px;color:#5b6684;font-weight:600;margin-bottom:4px}
-.ok{color:#185c2c}.warn{color:#8a5a00}.bad{color:#8a1c1c}.bars{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid #dfe5f1}
-.bars i{flex:1;background:#7ea4ff;border-radius:3px 3px 0 0;min-height:1px}.days{display:flex;justify-content:space-between;font-size:12px;color:#5b6684}
-ul{margin:0;padding-left:20px}a{color:#1f4fd8}.notice{border-left:4px solid #e0a100;padding:8px 12px;background:#fff8e6;border-radius:6px;margin:8px 0}`
+// nalogCSS: only inside .nalog, so it sits well inside the website's own page.
+const nalogCSS = `.nalog{max-width:900px;margin:0 auto;padding:8px 0 40px;color:#141d38;font-size:16px;line-height:1.55}
+.nalog *{box-sizing:border-box}.nalog .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.nalog .top h1{flex:1;margin:0;font-size:30px}
+.nalog .top form{margin:0}.nalog .box{background:#fff;border:1px solid #dfe5f1;border-radius:16px;padding:22px;margin:0 0 18px}
+.nalog .narrow{max-width:440px;margin:10px auto 30px}.nalog h1{font-size:26px;margin:0 0 12px}.nalog h2{font-size:20px;margin:0 0 4px;overflow-wrap:anywhere}
+.nalog h3{font-size:15px;margin:18px 0 8px;color:#46526f}.nalog label{display:block;font-weight:600;margin:12px 0 4px}
+.nalog input{width:100%;padding:10px 12px;font:inherit;border:1px solid #c8d1e3;border-radius:10px;background:#fff}
+.nalog input:focus,.nalog button:focus,.nalog a:focus{outline:3px solid #9cc0ff;outline-offset:1px}
+.nalog button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:10px;background:#1f6fe5;color:#fff;cursor:pointer}.nalog button.sec{background:#e9eef8;color:#141d38}
+.nalog .msg{padding:10px 14px;border-radius:10px;margin:0 0 14px;background:#eaf6ee;color:#185c2c}.nalog .msg.err{background:#fdecec;color:#8a1c1c}
+.nalog .muted{color:#5b6684}.nalog .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.nalog .cell{border:1px solid #e6ebf5;border-radius:12px;padding:12px 14px}.nalog .cell b{display:block;font-size:13px;color:#5b6684;font-weight:600;margin-bottom:4px}
+.nalog .ok{color:#185c2c}.nalog .warn{color:#8a5a00}.nalog .bad{color:#8a1c1c}.nalog .bars{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid #dfe5f1}
+.nalog .bars i{flex:1;background:#7ea4ff;border-radius:3px 3px 0 0;min-height:1px}.nalog .days{display:flex;justify-content:space-between;font-size:12px;color:#5b6684}
+.nalog ul{margin:0;padding-left:20px}.nalog a{color:#1f6fe5}.nalog .notice{border-left:4px solid #e0a100;padding:8px 12px;background:#fff8e6;border-radius:6px;margin:8px 0}
+.nalog .note{font-size:14px;background:#f2f6fd;border-radius:10px;padding:10px 14px;margin-top:14px}
+@media (max-width:680px){.nalog .top h1{font-size:24px;flex-basis:100%}}`
 
+// siteTemplate: the website's page nalog/index.html (its header, menu and footer),
+// with <!--NALOG--> where the account goes; "" if there is none.
+func (g *Gateway) siteTemplate() string {
+	if g.siteDir == "" {
+		return ""
+	}
+	b, err := os.ReadFile(filepath.Join(g.siteDir, "nalog", "index.html"))
+	if err != nil || !strings.Contains(string(b), "<!--NALOG-->") {
+		return ""
+	}
+	return string(b)
+}
+
+// userPage: inside the website's own page when there is one, else a plain page.
 func (g *Gateway) userPage(w http.ResponseWriter, status int, title, header, body string) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
@@ -176,10 +194,19 @@ func (g *Gateway) userPage(w http.ResponseWriter, status int, title, header, bod
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "same-origin") // (no-referrer would make browsers send "Origin: null" with the forms)
 	h.Set("X-Robots-Tag", "noindex")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+	content := `<style>` + nalogCSS + `</style><section class="s"><div class="wrap"><div class="nalog">`
+	if header != "" {
+		content += `<div class="top"><h1>` + esc(title) + `</h1>` + header + `</div>`
+	}
+	content += body + `</div></div></section>`
 	w.WriteHeader(status)
-	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Moba</title><style>%s</style></head><body>
-<header><b>Moba</b><span>Nalog</span>%s</header><main>%s</main></body></html>`, html.EscapeString(title), userCSS, header, body)
+	if tpl := g.siteTemplate(); tpl != "" {
+		io.WriteString(w, strings.Replace(tpl, "<!--NALOG-->", content, 1))
+		return
+	}
+	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Moba</title>
+<style>body{margin:0;background:#f4f7fc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}</style></head><body>%s</body></html>`, esc(title), content)
 }
 
 func esc(s string) string { return html.EscapeString(s) }
@@ -190,11 +217,11 @@ func (g *Gateway) loginForm(w http.ResponseWriter, status int, msg, msgClass, em
 		m = `<p class="msg ` + msgClass + `">` + esc(msg) + `</p>`
 	}
 	g.userPage(w, status, "Prijava", "", `<div class="box narrow"><h1>Prijava na nalog</h1>`+m+`
-<form method="post" action="/_moba/nalog/prijava"><label for="e">Mejl</label><input id="e" name="email" type="email" autocomplete="username" required value="`+esc(email)+`">
+<form method="post" action="/nalog/prijava"><label for="e">Mejl</label><input id="e" name="email" type="email" autocomplete="username" required value="`+esc(email)+`">
 <label for="p">Lozinka</label><input id="p" name="lozinka" type="password" autocomplete="current-password" required>
 <p><button type="submit">Prijavi se</button></p></form>
-<p><a href="/_moba/nalog/zaboravljena">Zaboravljena lozinka?</a></p>
-<p class="muted">Nalog se otvara u programu Moba (kartica „Nalog na sajtu“). Ovde se samo gleda: sva podešavanja sajta ostaju u Mobi.</p></div>`)
+<p><a href="/nalog/zaboravljena">Zaboravljena lozinka?</a></p>
+<p class="note"><b>Nemaš nalog?</b> Nalog se otvara (registruje) samo u aplikaciji Moba: Ovaj računar → „Nalog na sajtu kapije“. Ovde se samo gleda; sva podešavanja sajta ostaju u Mobi.</p></div>`)
 }
 
 func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
@@ -205,15 +232,18 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := g.clientIP(r)
 	switch {
-	case p == "/_moba/nalog" && r.Method == http.MethodGet:
+	case p == "/nalog" && r.Method == http.MethodGet:
 		a, _ := g.userSession(r)
 		if a == nil {
+			if _, err := r.Cookie("moba_prijava"); err == nil {
+				g.hintCookie(w, false)
+			}
 			msg := map[string]string{"potvrdjen": "Mejl je potvrđen. Prijavi se.", "lozinka": "Lozinka je promenjena. Prijavi se novom lozinkom.", "odjava": "Odjavljen si.", "svuda": "Odjavljen si na svim uređajima."}[r.URL.Query().Get("p")]
 			g.loginForm(w, http.StatusOK, msg, "", "")
 			return
 		}
 		g.userDashboard(w, a)
-	case p == "/_moba/nalog/prijava" && r.Method == http.MethodPost:
+	case p == "/nalog/prijava" && r.Method == http.MethodPost:
 		r.ParseForm()
 		email := strings.ToLower(strings.TrimSpace(r.PostForm.Get("email")))
 		if !g.loginLimit.Allow("nalog-ip:"+ip) || !g.loginLimit.Allow("nalog-mejl:"+email) {
@@ -227,17 +257,18 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 		}
 		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: tok, Path: "/", MaxAge: int(userSessionTTL / time.Second),
 			HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
-		http.Redirect(w, r, "/_moba/nalog/", http.StatusSeeOther)
-	case p == "/_moba/nalog/potvrda":
+		g.hintCookie(w, true)
+		http.Redirect(w, r, "/nalog/", http.StatusSeeOther)
+	case p == "/nalog/potvrda":
 		if _, err := g.users.ConfirmEmail(r.URL.Query().Get("t")); err != nil {
 			g.userPage(w, http.StatusBadRequest, "Potvrda", "", `<div class="box narrow"><h1>Potvrda mejla</h1><p class="msg err">`+esc(err.Error())+`</p><p>U Mobi, u kartici „Nalog na sajtu“, klikni „Pošalji ponovo“.</p></div>`)
 			return
 		}
-		http.Redirect(w, r, "/_moba/nalog/?p=potvrdjen", http.StatusSeeOther)
-	case p == "/_moba/nalog/zaboravljena":
-		form := `<form method="post" action="/_moba/nalog/zaboravljena"><label for="e">Mejl naloga</label><input id="e" name="email" type="email" required><p><button type="submit">Pošalji link</button></p></form>`
+		http.Redirect(w, r, "/nalog/?p=potvrdjen", http.StatusSeeOther)
+	case p == "/nalog/zaboravljena":
+		form := `<form method="post" action="/nalog/zaboravljena"><label for="e">Mejl naloga</label><input id="e" name="email" type="email" required><p><button type="submit">Pošalji link</button></p></form>`
 		if r.Method != http.MethodPost {
-			g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Zaboravljena lozinka</h1><p class="muted">Poslaćemo ti link za novu lozinku. Lozinku možeš da promeniš i u Mobi.</p>`+form+`<p><a href="/_moba/nalog/">Nazad na prijavu</a></p></div>`)
+			g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Zaboravljena lozinka</h1><p class="muted">Poslaćemo ti link za novu lozinku. Lozinku možeš da promeniš i u Mobi.</p>`+form+`<p><a href="/nalog/">Nazad na prijavu</a></p></div>`)
 			return
 		}
 		r.ParseForm()
@@ -247,22 +278,22 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 				go func() {
 					defer guard("mejl za novu lozinku")
 					if err := g.userMail(to, "Nova lozinka za nalog na Mobi", "Zdravo,\n\nneko (verovatno ti) je zatražio novu lozinku za nalog na Mobi. Link za novu lozinku:\n\n"+
-						g.getBase()+"/_moba/nalog/nova-lozinka?t="+tok+"\n\nLink važi sat vremena i radi jednom. Ako nisi ti tražio, zanemari ovaj mejl: lozinka ostaje ista.\n"); err != nil {
+						g.getBase()+"/nalog/nova-lozinka?t="+tok+"\n\nLink važi sat vremena i radi jednom. Ako nisi ti tražio, zanemari ovaj mejl: lozinka ostaje ista.\n"); err != nil {
 						log.Printf("nalog: mejl za novu lozinku nije poslat: %v", err)
 					}
 				}()
 			}
 		}
 		// the same answer whether the account exists or not
-		g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Proveri mejl</h1><p>Ako za tu adresu postoji potvrđen nalog, poslali smo link za novu lozinku. Link važi sat vremena.</p><p><a href="/_moba/nalog/">Nazad na prijavu</a></p></div>`)
-	case p == "/_moba/nalog/nova-lozinka":
+		g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Proveri mejl</h1><p>Ako za tu adresu postoji potvrđen nalog, poslali smo link za novu lozinku. Link važi sat vremena.</p><p><a href="/nalog/">Nazad na prijavu</a></p></div>`)
+	case p == "/nalog/nova-lozinka":
 		tok := r.URL.Query().Get("t")
 		if r.Method == http.MethodPost {
 			r.ParseForm()
 			tok = r.PostForm.Get("t")
 		}
 		if !g.users.ResetValid(tok) {
-			g.userPage(w, http.StatusBadRequest, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1><p class="msg err">`+esc(errUserToken.Error())+`</p><p><a href="/_moba/nalog/zaboravljena">Zatraži novi link</a></p></div>`)
+			g.userPage(w, http.StatusBadRequest, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1><p class="msg err">`+esc(errUserToken.Error())+`</p><p><a href="/nalog/zaboravljena">Zatraži novi link</a></p></div>`)
 			return
 		}
 		msg := ""
@@ -273,7 +304,7 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 			} else if err := g.users.FinishReset(tok, pw); err != nil {
 				msg = err.Error()
 			} else {
-				http.Redirect(w, r, "/_moba/nalog/?p=lozinka", http.StatusSeeOther)
+				http.Redirect(w, r, "/nalog/?p=lozinka", http.StatusSeeOther)
 				return
 			}
 		}
@@ -281,22 +312,24 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 		if msg != "" {
 			m = `<p class="msg err">` + esc(msg) + `</p>`
 		}
-		g.userPage(w, http.StatusOK, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1>`+m+`<form method="post" action="/_moba/nalog/nova-lozinka"><input type="hidden" name="t" value="`+esc(tok)+`">
+		g.userPage(w, http.StatusOK, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1>`+m+`<form method="post" action="/nalog/nova-lozinka"><input type="hidden" name="t" value="`+esc(tok)+`">
 <label for="p">Nova lozinka (najmanje 10 znakova)</label><input id="p" name="lozinka" type="password" autocomplete="new-password" required minlength="10">
 <label for="p2">Ponovi lozinku</label><input id="p2" name="lozinka2" type="password" autocomplete="new-password" required minlength="10">
 <p><button type="submit">Sačuvaj lozinku</button></p></form><p class="muted">Posle promene odjavljuješ se na svim uređajima.</p></div>`)
-	case p == "/_moba/nalog/odjava" && r.Method == http.MethodPost:
+	case p == "/nalog/odjava" && r.Method == http.MethodPost:
 		if _, tok := g.userSession(r); tok != "" {
 			g.users.Logout(tok)
 		}
 		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
-		http.Redirect(w, r, "/_moba/nalog/?p=odjava", http.StatusSeeOther)
-	case p == "/_moba/nalog/odjava-svuda" && r.Method == http.MethodPost:
+		g.hintCookie(w, false)
+		http.Redirect(w, r, "/nalog/?p=odjava", http.StatusSeeOther)
+	case p == "/nalog/odjava-svuda" && r.Method == http.MethodPost:
 		if a, _ := g.userSession(r); a != nil {
 			g.users.LogoutAll(a.Email)
 		}
 		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
-		http.Redirect(w, r, "/_moba/nalog/?p=svuda", http.StatusSeeOther)
+		g.hintCookie(w, false)
+		http.Redirect(w, r, "/nalog/?p=svuda", http.StatusSeeOther)
 	default:
 		http.NotFound(w, r)
 	}
@@ -475,8 +508,18 @@ func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount) {
 		b.WriteString(` Moba se i sama nadograđuje kad je pokrenuta.</p>`)
 	}
 	b.WriteString(`<p class="muted">Sva podešavanja sajta, poruke i objave su u Mobi na tvom računaru. Ovaj nalog služi samo za pregled.</p></div>`)
-	b.WriteString(`<div class="box"><h2>Bezbednost naloga</h2><p>Lozinku menjaš u Mobi (kartica „Nalog na sajtu“) ili preko <a href="/_moba/nalog/zaboravljena">zaboravljene lozinke</a>. Posle promene odjavljuješ se svuda.</p>
-<form method="post" action="/_moba/nalog/odjava-svuda"><button class="sec" type="submit">Odjavi me sa svih uređaja</button></form></div>`)
-	header := `<span class="muted">` + esc(a.Email) + `</span><form method="post" action="/_moba/nalog/odjava"><button class="sec" type="submit">Odjava</button></form>`
-	g.userPage(w, http.StatusOK, "Nalog", header, b.String())
+	b.WriteString(`<div class="box"><h2>Bezbednost naloga</h2><p>Lozinku menjaš u Mobi (kartica „Nalog na sajtu“) ili preko <a href="/nalog/zaboravljena">zaboravljene lozinke</a>. Posle promene odjavljuješ se svuda.</p>
+<form method="post" action="/nalog/odjava-svuda"><button class="sec" type="submit">Odjavi me sa svih uređaja</button></form></div>`)
+	header := `<span class="muted">` + esc(a.Email) + `</span><form method="post" action="/nalog/odjava"><button class="sec" type="submit">Odjava</button></form>`
+	g.userPage(w, http.StatusOK, "Moj nalog", header, b.String())
+}
+
+// hintCookie "moba_prijava=1": no secret, only so the website's header can say
+// "Moj nalog" instead of "Prijava" (the session cookie itself is HttpOnly).
+func (g *Gateway) hintCookie(w http.ResponseWriter, on bool) {
+	c := &http.Cookie{Name: "moba_prijava", Value: "1", Path: "/", MaxAge: int(userSessionTTL / time.Second), Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode}
+	if !on {
+		c.Value, c.MaxAge = "", -1
+	}
+	http.SetCookie(w, c)
 }
