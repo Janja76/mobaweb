@@ -1085,7 +1085,7 @@ function buildHome(){const sec=$('t-home');if(HOME)return;
  grid.append(side,hero,tiles);if(first)grid.appendChild(first);
  const c=mk('div','card');const who=mk('div','who');const av=mk('span','av lg','M');const wt=mk('div','');wt.append(mk('b','',''),mk('span','',''));who.append(av,wt);
  const addr=mk('div','addr');const st=mk('div','st');const lk=mk('div','lk');
- [['up',T('Objavi sajt','Publish the site'),()=>{showTab('home');const b=$('pub');if(b){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus()}}],['box',T('Rezervna kopija','Backup'),()=>goCard('pc','bkCard')],['lock',T('Prijava na panel','Panel login'),()=>goCard('pc','authBox')],['msg',T('Poruke','Messages'),()=>showTab('msgs')],['help',T('Pomoć','Help'),()=>showTab('help')]].forEach(([ic,l,f])=>{const b=mk('button','');b.type='button';b.innerHTML=icon(ic);b.appendChild(document.createTextNode(l));b.onclick=f;lk.appendChild(b)});
+ [['up',T('Objavi sajt','Publish the site'),()=>{showTab('home');const b=$('pub');if(b){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus()}}],['box',T('Rezervna kopija','Backup'),()=>goCard('pc','bkCard')],['lock',T('Prijava na panel','Panel login'),()=>goCard('pc','authBox')],['msg',T('Poruke','Messages'),()=>showTab('msgs')],['user',T('Nalog na sajtu','Site account'),()=>goCard('pc','nalogBox')],['globe','mobaweb.net',()=>{if(GWURL)window.open(GWURL+'/','_blank','noopener')}],['help',T('Pomoć','Help'),()=>showTab('help')]].forEach(([ic,l,f])=>{const b=mk('button','');b.type='button';b.innerHTML=icon(ic);const tn=document.createTextNode(l);b.appendChild(tn);if(ic==='globe'){b.id='qlGw';b.title=T('Sajt kapije: tvoj nalog, uputstva, nova verzija','The gateway site: your account, guides, new version')}b.onclick=f;lk.appendChild(b)});
  c.append(who,addr,st,lk);side.appendChild(c);HOME={hero,tiles,av,wt,addr,st};homeTiles();setInterval(homeTiles,5*60*1000)}
 function goCard(tab,id){showTab(tab);const el=$(id);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),50)}
 function setTile(k,v){if(!HOME)return;const b=HOME.tiles.querySelector('[data-k="'+k+'"] .n');if(b)b.textContent=String(v)}
@@ -1224,6 +1224,7 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
  if(!dirTouched&&s.settings.site_dir)$('dir').value=s.settings.site_dir;
  OWN=s.site||OWN;
  if(!nameTouched&&s.settings.name)$('name').value=s.settings.name;
+ GWURL=((s.settings&&s.settings.gateway)||GWURL).replace(/\/+$/,'');{const q=$('qlGw');if(q&&GWURL){try{q.lastChild.textContent=new URL(GWURL).host}catch(e){}}}
  if(!gwTouched)$('gwIn').value=s.settings.gateway||'';
  {const a=s.account,box=$('accInfo');box.textContent='';box.className='';
   const d=u=>new Date(u*1000).toLocaleDateString('sr-Latn-RS'),left=u=>Math.max(0,Math.ceil((u-Date.now()/1000)/86400)),kon=a&&a.contact?(' Kontakt: '+a.contact):'';
@@ -1439,7 +1440,7 @@ $('pick').onclick=async()=>{const b=$('pick'),m=$('pubMsg');b.disabled=true;m.cl
  try{const r=await post('/api/pickdir',{});if(r.dir){$('dir').value=r.dir;dirTouched=true;m.className='msg'+(r.warning?' err':'');txt(m,r.warning?('Pažnja: '+r.warning):'Folder izabran. Klikni Objavi.')}else txt(m,'')}catch(e){m.className='msg err';txt(m,e.message==='Failed to fetch'?'Moba ne odgovara. Proveri crni prozor (da li je zatvoren ili ispisuje grešku).':e.message)}b.disabled=false};
 $('save').onclick=async()=>{await post('/api/settings',{replicate:$('rep').checked,replica_mb:parseInt($('mb').value,10)});mbTouched=false;refresh()};
 $('rep').onchange=()=>$('save').onclick();
-let nameTouched=false,nameTimer=null;var OWN='';
+let nameTouched=false,nameTimer=null;var OWN='',GWURL='';
 $('name').addEventListener('input',()=>{nameTouched=true;const v=$('name').value.trim().toLowerCase();const m=$('nameMsg');clearTimeout(nameTimer);
  if(!v){m.className='msg muted';txt(m,'');return}
  nameTimer=setTimeout(async()=>{try{const r=await (await fetch('/api/name?name='+encodeURIComponent(v))).json();

@@ -134,3 +134,12 @@ footer .bot{border-top:1px solid rgba(255,255,255,.1)}footer .bot .wrap{display:
 .menu .acct-pop a{padding:0;font-size:14px;font-weight:600;color:var(--blue)}
 .acct-pop p{margin:0;font-size:13px;color:var(--ink2);line-height:1.45}
 @media (max-width:980px){.acct-pop{position:static;width:auto;box-shadow:none;margin:4px 0 8px}}
+.acct{display:flex;align-items:center;gap:4px}
+.acct.in .acct-btn span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu>a,.acct-btn{white-space:nowrap}.menu .lang{flex-shrink:0}
+@media (max-width:1240px) and (min-width:981px){.acct.in .acct-btn span{max-width:90px}.menu>a{padding:8px 9px}}
+.acct-out{margin:0}
+.acct-out button{font:inherit;font-weight:600;font-size:14.5px;color:var(--ink2);background:none;border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer}
+.acct-out button:hover{color:var(--blue);border-color:var(--blue)}
+@media (max-width:980px){.acct{flex-wrap:wrap}.acct-pop{flex-basis:100%}.acct.in .acct-btn span{max-width:none}}
+.menu.signed>a.btn{display:none} /* signed in: they already have Moba, the call to action only takes room */

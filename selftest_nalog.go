@@ -137,9 +137,19 @@ func (t *selfTest) userAccounts() error {
 	if a.code != 303 || cookie == "" {
 		return fmt.Errorf("prijava: %d, kolačić %q", a.code, cookie)
 	}
+	if a, _ := t.visit("GET", "", "/nalog/ja", nil, map[string]string{"Cookie": cookie}); a.code != 200 || !strings.Contains(a.body, `"email":"vlasnik@primer.rs"`) {
+		return fmt.Errorf("/nalog/ja za prijavljenog: %d %s", a.code, short(a.body))
+	}
+	if a, _ := t.visit("GET", "", "/nalog/ja", nil, map[string]string{"Cookie": "moba_nalog=lazni; moba_prijava=1"}); a.code != 401 || !strings.Contains(strings.Join(a.hdr.Values("Set-Cookie"), ";"), "moba_prijava=;") {
+		return fmt.Errorf("/nalog/ja bez prijave: %d (treba 401 i brisanje oznake)", a.code)
+	}
 	d, _ := dash(cookie)
 	label := strings.TrimSuffix(strings.TrimPrefix(g.siteURL(t.site()), "http://"), "/")
-	for _, want := range []string{label, "Posete u poslednjih 30 dana", "Moba je povezana", "Prostor:", "Odjavi me sa svih uređaja", "vlasnik@primer.rs"} {
+	// visits of the home page, so the list of pages has something to show
+	for i := 0; i < 3; i++ {
+		t.page(t.site(), "/")
+	}
+	for _, want := range []string{label, "Posete u poslednjih 30 dana", "Moba " + version + " je povezana", "http://127.0.0.1:7777/", "Prostor:", "Odjavi me sa svih uređaja", "vlasnik@primer.rs", "<b>Proba</b>"} {
 		if !strings.Contains(d.body, want) {
 			return fmt.Errorf("stranica naloga nema %q", want)
 		}

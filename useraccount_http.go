@@ -11,7 +11,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -155,7 +157,8 @@ func (g *Gateway) userSession(r *http.Request) (*UserAccount, string) {
 }
 
 // nalogCSS: only inside .nalog, so it sits well inside the website's own page.
-const nalogCSS = `.nalog{max-width:900px;margin:0 auto;padding:8px 0 40px;color:#141d38;font-size:16px;line-height:1.55}
+const nalogCSS = `.nalog{color:#141d38;font-size:16px;line-height:1.55}.nalog-s{padding:48px 0 80px}.nalog-sub{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:18px;color:#c9d4ee}.nalog-sub b{color:#fff}.nalog-sub form{margin:0}
+.nalog-sub button{font:inherit;font-weight:600;padding:8px 14px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:transparent;color:#fff;cursor:pointer}
 .nalog *{box-sizing:border-box}.nalog .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.nalog .top h1{flex:1;margin:0;font-size:30px}
 .nalog .top form{margin:0}.nalog .box{background:#fff;border:1px solid #dfe5f1;border-radius:16px;padding:22px;margin:0 0 18px}
 .nalog .narrow{max-width:440px;margin:10px auto 30px}.nalog h1{font-size:26px;margin:0 0 12px}.nalog h2{font-size:20px;margin:0 0 4px;overflow-wrap:anywhere}
@@ -169,6 +172,7 @@ const nalogCSS = `.nalog{max-width:900px;margin:0 auto;padding:8px 0 40px;color:
 .nalog .ok{color:#185c2c}.nalog .warn{color:#8a5a00}.nalog .bad{color:#8a1c1c}.nalog .bars{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid #dfe5f1}
 .nalog .bars i{flex:1;background:#7ea4ff;border-radius:3px 3px 0 0;min-height:1px}.nalog .days{display:flex;justify-content:space-between;font-size:12px;color:#5b6684}
 .nalog ul{margin:0;padding-left:20px}.nalog a{color:#1f6fe5}.nalog .notice{border-left:4px solid #e0a100;padding:8px 12px;background:#fff8e6;border-radius:6px;margin:8px 0}
+.nalog ul.pages{list-style:none;padding:0}.nalog ul.pages li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 0;border-bottom:1px solid #eef1f7}.nalog ul.pages .n{margin-left:auto;font-weight:600}
 .nalog .note{font-size:14px;background:#f2f6fd;border-radius:10px;padding:10px 14px;margin-top:14px}
 @media (max-width:680px){.nalog .top h1{font-size:24px;flex-basis:100%}}`
 
@@ -195,13 +199,19 @@ func (g *Gateway) userPage(w http.ResponseWriter, status int, title, header, bod
 	h.Set("Referrer-Policy", "same-origin") // (no-referrer would make browsers send "Origin: null" with the forms)
 	h.Set("X-Robots-Tag", "noindex")
 	h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
-	content := `<style>` + nalogCSS + `</style><section class="s"><div class="wrap"><div class="nalog">`
-	if header != "" {
-		content += `<div class="top"><h1>` + esc(title) + `</h1>` + header + `</div>`
+	tpl := g.siteTemplate()
+	content := `<style>` + nalogCSS + `</style>`
+	if tpl != "" { // the website's own page: its page header, its width
+		sub := "Stanje sajta, rok i statistika. Sva podešavanja su u aplikaciji Moba."
+		if header != "" {
+			sub = header
+		}
+		content += `<section class="page-hero"><div class="wrap"><h1>` + esc(title) + `</h1><div class="nalog-sub">` + sub + `</div></div></section><section class="nalog-s"><div class="wrap"><div class="nalog">` + body + `</div></div></section>`
+	} else {
+		content += `<div class="nalog"><div class="top"><h1>` + esc(title) + `</h1>` + header + `</div>` + body + `</div>`
 	}
-	content += body + `</div></div></section>`
 	w.WriteHeader(status)
-	if tpl := g.siteTemplate(); tpl != "" {
+	if tpl != "" {
 		io.WriteString(w, strings.Replace(tpl, "<!--NALOG-->", content, 1))
 		return
 	}
@@ -216,7 +226,7 @@ func (g *Gateway) loginForm(w http.ResponseWriter, status int, msg, msgClass, em
 	if msg != "" {
 		m = `<p class="msg ` + msgClass + `">` + esc(msg) + `</p>`
 	}
-	g.userPage(w, status, "Prijava", "", `<div class="box narrow"><h1>Prijava na nalog</h1>`+m+`
+	g.userPage(w, status, "Prijava na nalog", "", `<div class="box narrow">`+m+`
 <form method="post" action="/nalog/prijava"><label for="e">Mejl</label><input id="e" name="email" type="email" autocomplete="username" required value="`+esc(email)+`">
 <label for="p">Lozinka</label><input id="p" name="lozinka" type="password" autocomplete="current-password" required>
 <p><button type="submit">Prijavi se</button></p></form>
@@ -243,6 +253,16 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.userDashboard(w, a)
+	case p == "/nalog/ja":
+		// for the website's header: who is signed in (the session cookie is HttpOnly)
+		w.Header().Set("Cache-Control", "no-store")
+		a, _ := g.userSession(r)
+		if a == nil {
+			g.hintCookie(w, false)
+			http.Error(w, "nisi prijavljen", http.StatusUnauthorized)
+			return
+		}
+		writeJSON(w, map[string]string{"email": a.Email})
 	case p == "/nalog/prijava" && r.Method == http.MethodPost:
 		r.ParseForm()
 		email := strings.ToLower(strings.TrimSpace(r.PostForm.Get("email")))
@@ -261,14 +281,14 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/nalog/", http.StatusSeeOther)
 	case p == "/nalog/potvrda":
 		if _, err := g.users.ConfirmEmail(r.URL.Query().Get("t")); err != nil {
-			g.userPage(w, http.StatusBadRequest, "Potvrda", "", `<div class="box narrow"><h1>Potvrda mejla</h1><p class="msg err">`+esc(err.Error())+`</p><p>U Mobi, u kartici „Nalog na sajtu“, klikni „Pošalji ponovo“.</p></div>`)
+			g.userPage(w, http.StatusBadRequest, "Potvrda mejla", "", `<div class="box narrow"><p class="msg err">`+esc(err.Error())+`</p><p>U Mobi, u kartici „Nalog na sajtu“, klikni „Pošalji ponovo“.</p></div>`)
 			return
 		}
 		http.Redirect(w, r, "/nalog/?p=potvrdjen", http.StatusSeeOther)
 	case p == "/nalog/zaboravljena":
 		form := `<form method="post" action="/nalog/zaboravljena"><label for="e">Mejl naloga</label><input id="e" name="email" type="email" required><p><button type="submit">Pošalji link</button></p></form>`
 		if r.Method != http.MethodPost {
-			g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Zaboravljena lozinka</h1><p class="muted">Poslaćemo ti link za novu lozinku. Lozinku možeš da promeniš i u Mobi.</p>`+form+`<p><a href="/nalog/">Nazad na prijavu</a></p></div>`)
+			g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><p class="muted">Poslaćemo ti link za novu lozinku. Lozinku možeš da promeniš i u Mobi.</p>`+form+`<p><a href="/nalog/">Nazad na prijavu</a></p></div>`)
 			return
 		}
 		r.ParseForm()
@@ -285,7 +305,7 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		// the same answer whether the account exists or not
-		g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Proveri mejl</h1><p>Ako za tu adresu postoji potvrđen nalog, poslali smo link za novu lozinku. Link važi sat vremena.</p><p><a href="/nalog/">Nazad na prijavu</a></p></div>`)
+		g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h2>Proveri mejl</h2><p>Ako za tu adresu postoji potvrđen nalog, poslali smo link za novu lozinku. Link važi sat vremena.</p><p><a href="/nalog/">Nazad na prijavu</a></p></div>`)
 	case p == "/nalog/nova-lozinka":
 		tok := r.URL.Query().Get("t")
 		if r.Method == http.MethodPost {
@@ -293,7 +313,7 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 			tok = r.PostForm.Get("t")
 		}
 		if !g.users.ResetValid(tok) {
-			g.userPage(w, http.StatusBadRequest, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1><p class="msg err">`+esc(errUserToken.Error())+`</p><p><a href="/nalog/zaboravljena">Zatraži novi link</a></p></div>`)
+			g.userPage(w, http.StatusBadRequest, "Nova lozinka", "", `<div class="box narrow"><p class="msg err">`+esc(errUserToken.Error())+`</p><p><a href="/nalog/zaboravljena">Zatraži novi link</a></p></div>`)
 			return
 		}
 		msg := ""
@@ -312,7 +332,7 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 		if msg != "" {
 			m = `<p class="msg err">` + esc(msg) + `</p>`
 		}
-		g.userPage(w, http.StatusOK, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1>`+m+`<form method="post" action="/nalog/nova-lozinka"><input type="hidden" name="t" value="`+esc(tok)+`">
+		g.userPage(w, http.StatusOK, "Nova lozinka", "", `<div class="box narrow">`+m+`<form method="post" action="/nalog/nova-lozinka"><input type="hidden" name="t" value="`+esc(tok)+`">
 <label for="p">Nova lozinka (najmanje 10 znakova)</label><input id="p" name="lozinka" type="password" autocomplete="new-password" required minlength="10">
 <label for="p2">Ponovi lozinku</label><input id="p2" name="lozinka2" type="password" autocomplete="new-password" required minlength="10">
 <p><button type="submit">Sačuvaj lozinku</button></p></form><p class="muted">Posle promene odjavljuješ se na svim uređajima.</p></div>`)
@@ -400,6 +420,11 @@ func (g *Gateway) userSiteView(site string) string {
 	// the site
 	g.mu.RLock()
 	online := g.owners[site] != nil
+	ver := ""
+	if o := g.owners[site]; o != nil {
+		ver = o.version
+	}
+	latest := g.latest
 	holders := 0
 	for s := range g.sessions {
 		if s.site != site && s.hasReplica(site) {
@@ -408,9 +433,16 @@ func (g *Gateway) userSiteView(site string) string {
 	}
 	g.mu.RUnlock()
 	conn := `<span class="ok">Moba je povezana</span>`
+	if online && ver != "" {
+		conn = `<span class="ok">Moba ` + esc(ver) + ` je povezana</span>`
+		if latest != "" && newerVersion(latest, ver) {
+			conn += `<br><span class="warn">Postoji novija verzija ` + esc(latest) + `; Moba je preuzima sama.</span>`
+		}
+	}
 	if !online {
 		conn = `<span class="warn">Moba trenutno nije povezana</span>`
 	}
+	conn += `<br><a href="http://127.0.0.1:7777/" rel="noopener">Otvori Mobu</a> <span class="muted">(radi na računaru gde je Moba)</span>`
 	last := "—"
 	if st != nil {
 		last = time.Unix(0, st.Manifest.Version).Format("2.1.2006. u 15:04")
@@ -472,12 +504,19 @@ func (g *Gateway) userSiteView(site string) string {
 		fmt.Fprintf(&b, `<div class="days"><span>%s</span><span>danas</span></div>`, esc(first))
 	}
 	if len(rep.Pages) > 0 {
-		b.WriteString(`<h3>Najposećenije stranice</h3><ul>`)
+		b.WriteString(`<h3>Najposećenije stranice (30 dana)</h3><ul class="pages">`)
 		for i, kv := range rep.Pages {
 			if i == 5 {
 				break
 			}
-			fmt.Fprintf(&b, `<li>%s: %d</li>`, esc(kv.K), kv.N)
+			name := pageTitle(st, kv.K)
+			if name == "" && (kv.K == "/" || kv.K == "") {
+				name = "Početna strana"
+			}
+			if name == "" {
+				name = kv.K
+			}
+			fmt.Fprintf(&b, `<li><b>%s</b> <span class="muted">%s</span> <span class="n">%d %s</span></li>`, esc(name), esc(kv.K), kv.N, plural(kv.N, "poseta", "posete", "poseta"))
 		}
 		b.WriteString(`</ul>`)
 	}
@@ -510,7 +549,7 @@ func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount) {
 	b.WriteString(`<p class="muted">Sva podešavanja sajta, poruke i objave su u Mobi na tvom računaru. Ovaj nalog služi samo za pregled.</p></div>`)
 	b.WriteString(`<div class="box"><h2>Bezbednost naloga</h2><p>Lozinku menjaš u Mobi (kartica „Nalog na sajtu“) ili preko <a href="/nalog/zaboravljena">zaboravljene lozinke</a>. Posle promene odjavljuješ se svuda.</p>
 <form method="post" action="/nalog/odjava-svuda"><button class="sec" type="submit">Odjavi me sa svih uređaja</button></form></div>`)
-	header := `<span class="muted">` + esc(a.Email) + `</span><form method="post" action="/nalog/odjava"><button class="sec" type="submit">Odjava</button></form>`
+	header := `<span>Prijavljen si kao <b>` + esc(a.Email) + `</b></span><form method="post" action="/nalog/odjava"><button class="sec" type="submit">Odjava</button></form>`
 	g.userPage(w, http.StatusOK, "Moj nalog", header, b.String())
 }
 
@@ -522,4 +561,41 @@ func (g *Gateway) hintCookie(w http.ResponseWriter, on bool) {
 		c.Value, c.MaxAge = "", -1
 	}
 	http.SetCookie(w, c)
+}
+
+var titleRe = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+
+// pageTitle: the <title> of a page of the site (from the gateway's copy), "" if unknown.
+func pageTitle(st *StoredSite, p string) string {
+	if st == nil {
+		return ""
+	}
+	rel := strings.TrimPrefix(p, "/")
+	cands := []string{rel}
+	if rel == "" || strings.HasSuffix(rel, "/") {
+		cands = []string{rel + "index.html"}
+	} else if path.Ext(rel) == "" {
+		cands = append(cands, rel+".html", rel+"/index.html")
+	}
+	for _, c := range cands {
+		if _, ok := st.Manifest.Files[c]; !ok {
+			continue
+		}
+		f, err := os.Open(filepath.Join(st.Dir, "files", filepath.FromSlash(c)))
+		if err != nil {
+			return ""
+		}
+		head := make([]byte, 32<<10)
+		n, _ := io.ReadFull(f, head)
+		f.Close()
+		if m := titleRe.FindSubmatch(head[:n]); m != nil {
+			t := strings.Join(strings.Fields(html.UnescapeString(string(m[1]))), " ")
+			if r := []rune(t); len(r) > 80 {
+				t = string(r[:80]) + "…"
+			}
+			return t
+		}
+		return ""
+	}
+	return ""
 }

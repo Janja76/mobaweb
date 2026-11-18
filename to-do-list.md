@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.12.1**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.12.2**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -33,7 +33,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.12.1 [MJ]
+## 4. Posle nadogradnje na 0.12.2 [MJ]
 
 - [ ] **Adresa pošiljaoca za mejlove korisnicima:** mejlovi za nalog (potvrda, nova lozinka) idu preko „Obaveštenja mejlom“ u upravljanju, a pošiljalac je nalog kojim se kapija prijavljuje na SMTP. Ako je to tvoj privatni mejl, korisnici bi ga videli: za to podesi posebnu adresu (npr. nov nalog samo za Mobu). Adresa na koju tebi stižu obaveštenja se ne vidi.
 - [ ] Probaj nalog: u Mobi „Ovaj računar“ → „Nalog na sajtu kapije“ → mejl i lozinka → potvrdi mejl → „Prijava“ gore desno na `https://mobaweb.net/` sa telefona.
@@ -84,6 +84,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.12.2** Zaglavlje sajta posle prijave: mejl (vodi na Moj nalog) i „Odjava“, bez poziva „Budi online“ · Moj nalog u izgledu ostalih strana (zaglavlje strane, puna širina) · verzija povezane Mobe i link „Otvori Mobu“ · najposećenije stranice sa naslovom stranice i brojem poseta · u Mobi brze veze „Nalog na sajtu“ i sajt kapije (mobaweb.net).
 - **0.12.1** Prijava na nalog u gornjem desnom uglu sajta o Mobi (iskačuća forma; posle prijave „Moj nalog“), nalog je stranica sajta `/nalog` u izgledu sajta (kapija je popunjava), napomena da se nalog otvara samo u aplikaciji Moba; stare adrese `/_moba/nalog` preusmeravaju na `/nalog`; Caddy šalje `/nalog` kapiji (nadogradnja to dopisuje sama).
 - **0.12.0** Nalog na sajtu kapije (`mobaweb.net/_moba/nalog/`, i `/nalog/` na sajtu): otvara se iz Mobe (mejl + lozinka, potpisano ključem sajta), potvrda mejla, prijava sa bilo kog uređaja, samo pregled (stanje naloga i sajta, poruke na čekanju, obaveštenja, posete i stranice, najnovija Moba), lozinka iz Mobe ili linkom na mejl, odjava sa svih uređaja · politika privatnosti dopunjena · `moba selftest` 71 korak.
 - **18. 11.** Proba opterećenja preko interneta (`moba loadtest`, sajt greendecornm.mobaweb.rs preko Cloudflare-a): 10/50/100 posetilaca, svih 13.649 zahteva uspešno, bez grešaka i bez „zauzeto“; sajt 95% za 63–116 ms, kapija u isto vreme 95% za 38–63 ms. Uz probni oporavak (isti dan) i test naglog prekida (0.11.1): **0.11.1 je spremna za kontrolisani pilot.**

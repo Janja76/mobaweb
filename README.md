@@ -1,4 +1,4 @@
-# 🤝 Moba 0.12.1
+# 🤝 Moba 0.12.2
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -312,7 +312,8 @@ moba selftest              samo funkcije (radi i na računaru, bez servera)
 Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `https://mobaweb.net/nalog/`: prijava je u gornjem desnom uglu sajta o Mobi („Prijava“, posle prijave „Moj nalog“), a nalog je stranica sajta, u njegovom izgledu, koju vide samo prijavljeni.
 
 - **Otvaranje iz Mobe:** kartica „Nalog na sajtu kapije“ (Ovaj računar). Mejl i lozinka (bar 10 znakova) idu kapiji u zahtevu potpisanom ključem sajta, pa niko ne može da otvori nalog za tuđi sajt. Kapija pošalje mejl za potvrdu (link važi 48 sati); prijava radi tek posle potvrde. Jedan mejl može imati više sajtova; za postojeći mejl treba njegova lozinka.
-- **Samo pregled:** stanje naloga (probni/odobren, rok, prostor), sajt (Moba povezana, poslednja objava, kopije kod komšija), poruke koje čekaju računar (broj; sadržaj je šifrovan), obaveštenja (rok, ugašen, čeka odobrenje, sopstveni domen), posete za 30 dana i najposećenije stranice, najnovija verzija Mobe. Sva podešavanja ostaju u Mobi; ukradena lozinka ne može ništa da promeni na sajtu.
+- **Zaglavlje sajta:** posle prijave umesto „Prijava“ stoji mejl korisnika (vodi na `/nalog`) i dugme „Odjava“; poziv „Budi online već danas!“ se tada skriva. Mejl daje `/nalog/ja` (kolačić sesije je HttpOnly).
+- **Samo pregled:** verzija povezane Mobe i link „Otvori Mobu“ (127.0.0.1:7777, radi na računaru gde je Moba), najposećenije stranice sa naslovom iz `<title>` i brojem poseta; stanje naloga (probni/odobren, rok, prostor), sajt (Moba povezana, poslednja objava, kopije kod komšija), poruke koje čekaju računar (broj; sadržaj je šifrovan), obaveštenja (rok, ugašen, čeka odobrenje, sopstveni domen), posete za 30 dana i najposećenije stranice, najnovija verzija Mobe. Sva podešavanja ostaju u Mobi; ukradena lozinka ne može ništa da promeni na sajtu.
 - **Lozinka:** promena iz Mobe ili linkom na mejl („Zaboravljena lozinka“, link važi sat vremena i radi jednom). Posle promene sve prijave prestaju. „Odjavi me sa svih uređaja“ na stranici naloga.
 - **Zaštita:** PBKDF2 otisak lozinke; kolačić `__Host-moba_nalog` (HttpOnly, SameSite=Lax, 30 dana); stranice bez skripti, sa strogim CSP-om; forme samo sa istog sajta; ograničenje pokušaja po adresi i po mejlu; isti odgovor za nepostojeći i postojeći nalog. Podaci: `nalozi.json` u folderu kapije.
 - **Mejlovi** idu preko podešavanja „Obaveštenja mejlom“ u upravljanju kapijom; bez njih nalog ne može da se otvori.
