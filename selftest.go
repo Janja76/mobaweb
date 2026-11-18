@@ -94,6 +94,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("nepostojeća stranica daje 404 sa stranicom sajta", t.notFound)
 	t.step("nepostojeći sajt daje stranicu kapije", t.noSuchSite)
 	t.step("veliki fajl (preko 1 MB) stiže ceo i ispravan", t.bigFile)
+	t.step("nalog na sajtu kapije: otvaranje iz Mobe, potvrda mejla, prijava, pregled, lozinke, odjava", t.userAccounts)
 	t.step("nagli prekid (kill -9) usred upisa: potvrđene rezervacije i poruke ostaju, ništa nedovršeno", t.crashes)
 	t.step("dva domena: kapija na svom domenu, sajtovi na drugom, stare Mobe rade i dalje", t.twoDomains)
 	t.step("opterećenje: 10/50/100 posetilaca, memorija ne raste sa veličinom fajla, zagušen sajt ne koči druge, ograničene objave i rokovi", t.loadLimits)

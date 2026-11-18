@@ -1,0 +1,482 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+)
+
+// ---------- from Moba (signed with the site key) ----------
+
+// NalogReq: what Moba asks about the site's account on the gateway's site.
+type NalogReq struct {
+	OwnerReq
+	Action   string `json:"action"` // status / link / resend / password / unlink
+	Email    string `json:"email,omitempty"`
+	Password string `json:"password,omitempty"`
+}
+
+// nalogWhat binds the e-mail and the password to the signature.
+func nalogWhat(action, email, pw string) string {
+	h := sha256.Sum256([]byte(email + "\x00" + pw))
+	return "nalog:" + action + ":" + hex.EncodeToString(h[:])
+}
+
+func signNalogReq(id *Identity, action, email, pw string) NalogReq {
+	return NalogReq{OwnerReq: signOwnerReq(id, nalogWhat(action, email, pw)), Action: action, Email: email, Password: pw}
+}
+
+var sendUserMail = func(m MailSettings, to, subject, body string) error {
+	m.From = m.User
+	if _, err := mailAddr(m.From); err != nil {
+		m.From = m.To // the operator's own address
+	}
+	m.To = to
+	return sendMail(m, subject, body, "")
+}
+
+func mailAddr(s string) (string, error) {
+	if !strings.Contains(s, "@") {
+		return "", errors.New("nije mejl")
+	}
+	return normEmail(s)
+}
+
+// userMail sends a mail to a user of the gateway's site with the operator's mail settings.
+func (g *Gateway) userMail(to, subject, body string) error {
+	c := g.notify.get()
+	if !c.Enabled || c.Host == "" || c.To == "" {
+		return errors.New("kapija trenutno ne može da šalje mejlove; javi operateru")
+	}
+	body += "\n--\nMoba, " + g.getBase() + "/\nOvaj mejl je poslat jer je neko u programu Moba upisao ovu adresu za nalog. Ako to nisi ti, zanemari ga.\n"
+	return sendUserMail(g.notify.mailSettings(c), to, subject, body)
+}
+
+func (g *Gateway) sendConfirm(email, token string) error {
+	return g.userMail(email, "Potvrdi mejl za nalog na Mobi",
+		"Zdravo,\n\nza tvoj sajt na Mobi otvoren je nalog na sajtu kapije. Potvrdi da je ovo tvoja adresa:\n\n"+
+			g.getBase()+"/_moba/nalog/potvrda?t="+token+"\n\nLink važi 48 sati. Posle toga se prijavljuješ na "+g.getBase()+"/_moba/nalog/ svojim mejlom i lozinkom koju si izabrao u Mobi.\n")
+}
+
+func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
+	var req NalogReq
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	site, err := verifyOwnerReq(req.OwnerReq, nalogWhat(req.Action, req.Email, req.Password))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+	if req.Action != "status" && !g.formLimit.Allow("nalog:"+site) {
+		http.Error(w, "previše pokušaja; sačekaj nekoliko minuta", http.StatusTooManyRequests)
+		return
+	}
+	fail := func(err error) { http.Error(w, err.Error(), http.StatusBadRequest) }
+	switch req.Action {
+	case "status":
+	case "link":
+		if _, ok := g.accounts.Get(site); !ok {
+			fail(errors.New("sajt još nije objavljen na ovoj kapiji; prvo ga objavi"))
+			return
+		}
+		c := g.notify.get()
+		if !c.Enabled || c.Host == "" {
+			fail(errors.New("kapija trenutno ne može da šalje mejlove, pa ne može ni da potvrdi nalog; javi operateru"))
+			return
+		}
+		tok, err := g.users.Link(site, req.Email, req.Password)
+		if err != nil {
+			fail(err)
+			return
+		}
+		if tok != "" {
+			if err := g.sendConfirm(g.users.Status(site).Email, tok); err != nil {
+				log.Printf("nalog: mejl za potvrdu nije poslat: %v", err)
+				http.Error(w, "nalog je zapisan, ali mejl za potvrdu nije poslat ("+err.Error()+"); pokušaj „Pošalji ponovo“", http.StatusBadGateway)
+				return
+			}
+		}
+	case "resend":
+		email, tok, err := g.users.Resend(site)
+		if err != nil {
+			fail(err)
+			return
+		}
+		if tok != "" {
+			if err := g.sendConfirm(email, tok); err != nil {
+				http.Error(w, "mejl nije poslat: "+err.Error(), http.StatusBadGateway)
+				return
+			}
+		}
+	case "password":
+		if err := g.users.SetPassword(site, req.Password); err != nil {
+			fail(err)
+			return
+		}
+	case "unlink":
+		if err := g.users.Unlink(site); err != nil {
+			fail(err)
+			return
+		}
+	default:
+		fail(errors.New("nepoznata radnja"))
+		return
+	}
+	writeJSON(w, g.users.Status(site))
+}
+
+// ---------- pages: <main domain>/_moba/nalog/ ----------
+
+func (g *Gateway) userCookieName() string {
+	if strings.HasPrefix(g.getBase(), "https://") {
+		return "__Host-moba_nalog"
+	}
+	return "moba_nalog"
+}
+
+func (g *Gateway) userSession(r *http.Request) (*UserAccount, string) {
+	c, err := r.Cookie(g.userCookieName())
+	if err != nil {
+		return nil, ""
+	}
+	return g.users.Session(c.Value), c.Value
+}
+
+const userCSS = `*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#141d38;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#fff;border-bottom:1px solid #dfe5f1;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-size:19px}header span{color:#5b6684;flex:1}header form{margin:0}
+main{max-width:900px;margin:0 auto;padding:22px 18px 60px}.box{background:#fff;border:1px solid #dfe5f1;border-radius:16px;padding:22px;margin:0 0 18px}
+.narrow{max-width:440px;margin:40px auto}h1{font-size:24px;margin:0 0 12px}h2{font-size:20px;margin:0 0 4px;overflow-wrap:anywhere}h3{font-size:15px;margin:18px 0 8px;color:#46526f}
+label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;padding:10px 12px;font:inherit;border:1px solid #c8d1e3;border-radius:10px}
+input:focus,button:focus,a:focus{outline:3px solid #9cc0ff;outline-offset:1px}
+button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:10px;background:#1f4fd8;color:#fff;cursor:pointer}button.sec{background:#e9eef8;color:#141d38}
+.msg{padding:10px 14px;border-radius:10px;margin:0 0 14px;background:#eaf6ee;color:#185c2c}.msg.err{background:#fdecec;color:#8a1c1c}
+.muted{color:#5b6684}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.cell{border:1px solid #e6ebf5;border-radius:12px;padding:12px 14px}.cell b{display:block;font-size:13px;color:#5b6684;font-weight:600;margin-bottom:4px}
+.ok{color:#185c2c}.warn{color:#8a5a00}.bad{color:#8a1c1c}.bars{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid #dfe5f1}
+.bars i{flex:1;background:#7ea4ff;border-radius:3px 3px 0 0;min-height:1px}.days{display:flex;justify-content:space-between;font-size:12px;color:#5b6684}
+ul{margin:0;padding-left:20px}a{color:#1f4fd8}.notice{border-left:4px solid #e0a100;padding:8px 12px;background:#fff8e6;border-radius:6px;margin:8px 0}`
+
+func (g *Gateway) userPage(w http.ResponseWriter, status int, title, header, body string) {
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "same-origin") // (no-referrer would make browsers send "Origin: null" with the forms)
+	h.Set("X-Robots-Tag", "noindex")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.WriteHeader(status)
+	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Moba</title><style>%s</style></head><body>
+<header><b>Moba</b><span>Nalog</span>%s</header><main>%s</main></body></html>`, html.EscapeString(title), userCSS, header, body)
+}
+
+func esc(s string) string { return html.EscapeString(s) }
+
+func (g *Gateway) loginForm(w http.ResponseWriter, status int, msg, msgClass, email string) {
+	m := ""
+	if msg != "" {
+		m = `<p class="msg ` + msgClass + `">` + esc(msg) + `</p>`
+	}
+	g.userPage(w, status, "Prijava", "", `<div class="box narrow"><h1>Prijava na nalog</h1>`+m+`
+<form method="post" action="/_moba/nalog/prijava"><label for="e">Mejl</label><input id="e" name="email" type="email" autocomplete="username" required value="`+esc(email)+`">
+<label for="p">Lozinka</label><input id="p" name="lozinka" type="password" autocomplete="current-password" required>
+<p><button type="submit">Prijavi se</button></p></form>
+<p><a href="/_moba/nalog/zaboravljena">Zaboravljena lozinka?</a></p>
+<p class="muted">Nalog se otvara u programu Moba (kartica „Nalog na sajtu“). Ovde se samo gleda: sva podešavanja sajta ostaju u Mobi.</p></div>`)
+}
+
+func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
+	p := strings.TrimSuffix(r.URL.Path, "/")
+	if r.Method == http.MethodPost && !g.sameOrigin(r) {
+		http.Error(w, "zahtev sa drugog sajta je odbijen", http.StatusForbidden)
+		return
+	}
+	ip := g.clientIP(r)
+	switch {
+	case p == "/_moba/nalog" && r.Method == http.MethodGet:
+		a, _ := g.userSession(r)
+		if a == nil {
+			msg := map[string]string{"potvrdjen": "Mejl je potvrđen. Prijavi se.", "lozinka": "Lozinka je promenjena. Prijavi se novom lozinkom.", "odjava": "Odjavljen si.", "svuda": "Odjavljen si na svim uređajima."}[r.URL.Query().Get("p")]
+			g.loginForm(w, http.StatusOK, msg, "", "")
+			return
+		}
+		g.userDashboard(w, a)
+	case p == "/_moba/nalog/prijava" && r.Method == http.MethodPost:
+		r.ParseForm()
+		email := strings.ToLower(strings.TrimSpace(r.PostForm.Get("email")))
+		if !g.loginLimit.Allow("nalog-ip:"+ip) || !g.loginLimit.Allow("nalog-mejl:"+email) {
+			g.loginForm(w, http.StatusTooManyRequests, "Previše pokušaja. Sačekaj desetak minuta.", "err", email)
+			return
+		}
+		tok, err := g.users.Login(email, r.PostForm.Get("lozinka"))
+		if err != nil {
+			g.loginForm(w, http.StatusUnauthorized, err.Error(), "err", email)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: tok, Path: "/", MaxAge: int(userSessionTTL / time.Second),
+			HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
+		http.Redirect(w, r, "/_moba/nalog/", http.StatusSeeOther)
+	case p == "/_moba/nalog/potvrda":
+		if _, err := g.users.ConfirmEmail(r.URL.Query().Get("t")); err != nil {
+			g.userPage(w, http.StatusBadRequest, "Potvrda", "", `<div class="box narrow"><h1>Potvrda mejla</h1><p class="msg err">`+esc(err.Error())+`</p><p>U Mobi, u kartici „Nalog na sajtu“, klikni „Pošalji ponovo“.</p></div>`)
+			return
+		}
+		http.Redirect(w, r, "/_moba/nalog/?p=potvrdjen", http.StatusSeeOther)
+	case p == "/_moba/nalog/zaboravljena":
+		form := `<form method="post" action="/_moba/nalog/zaboravljena"><label for="e">Mejl naloga</label><input id="e" name="email" type="email" required><p><button type="submit">Pošalji link</button></p></form>`
+		if r.Method != http.MethodPost {
+			g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Zaboravljena lozinka</h1><p class="muted">Poslaćemo ti link za novu lozinku. Lozinku možeš da promeniš i u Mobi.</p>`+form+`<p><a href="/_moba/nalog/">Nazad na prijavu</a></p></div>`)
+			return
+		}
+		r.ParseForm()
+		email := strings.ToLower(strings.TrimSpace(r.PostForm.Get("email")))
+		if g.contactLimit.Allow("reset-ip:"+ip) && g.contactLimit.Allow("reset-mejl:"+email) {
+			if to, tok := g.users.StartReset(email); tok != "" {
+				go func() {
+					defer guard("mejl za novu lozinku")
+					if err := g.userMail(to, "Nova lozinka za nalog na Mobi", "Zdravo,\n\nneko (verovatno ti) je zatražio novu lozinku za nalog na Mobi. Link za novu lozinku:\n\n"+
+						g.getBase()+"/_moba/nalog/nova-lozinka?t="+tok+"\n\nLink važi sat vremena i radi jednom. Ako nisi ti tražio, zanemari ovaj mejl: lozinka ostaje ista.\n"); err != nil {
+						log.Printf("nalog: mejl za novu lozinku nije poslat: %v", err)
+					}
+				}()
+			}
+		}
+		// the same answer whether the account exists or not
+		g.userPage(w, http.StatusOK, "Zaboravljena lozinka", "", `<div class="box narrow"><h1>Proveri mejl</h1><p>Ako za tu adresu postoji potvrđen nalog, poslali smo link za novu lozinku. Link važi sat vremena.</p><p><a href="/_moba/nalog/">Nazad na prijavu</a></p></div>`)
+	case p == "/_moba/nalog/nova-lozinka":
+		tok := r.URL.Query().Get("t")
+		if r.Method == http.MethodPost {
+			r.ParseForm()
+			tok = r.PostForm.Get("t")
+		}
+		if !g.users.ResetValid(tok) {
+			g.userPage(w, http.StatusBadRequest, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1><p class="msg err">`+esc(errUserToken.Error())+`</p><p><a href="/_moba/nalog/zaboravljena">Zatraži novi link</a></p></div>`)
+			return
+		}
+		msg := ""
+		if r.Method == http.MethodPost {
+			pw := r.PostForm.Get("lozinka")
+			if pw != r.PostForm.Get("lozinka2") {
+				msg = "Lozinke se ne slažu."
+			} else if err := g.users.FinishReset(tok, pw); err != nil {
+				msg = err.Error()
+			} else {
+				http.Redirect(w, r, "/_moba/nalog/?p=lozinka", http.StatusSeeOther)
+				return
+			}
+		}
+		m := ""
+		if msg != "" {
+			m = `<p class="msg err">` + esc(msg) + `</p>`
+		}
+		g.userPage(w, http.StatusOK, "Nova lozinka", "", `<div class="box narrow"><h1>Nova lozinka</h1>`+m+`<form method="post" action="/_moba/nalog/nova-lozinka"><input type="hidden" name="t" value="`+esc(tok)+`">
+<label for="p">Nova lozinka (najmanje 10 znakova)</label><input id="p" name="lozinka" type="password" autocomplete="new-password" required minlength="10">
+<label for="p2">Ponovi lozinku</label><input id="p2" name="lozinka2" type="password" autocomplete="new-password" required minlength="10">
+<p><button type="submit">Sačuvaj lozinku</button></p></form><p class="muted">Posle promene odjavljuješ se na svim uređajima.</p></div>`)
+	case p == "/_moba/nalog/odjava" && r.Method == http.MethodPost:
+		if _, tok := g.userSession(r); tok != "" {
+			g.users.Logout(tok)
+		}
+		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
+		http.Redirect(w, r, "/_moba/nalog/?p=odjava", http.StatusSeeOther)
+	case p == "/_moba/nalog/odjava-svuda" && r.Method == http.MethodPost:
+		if a, _ := g.userSession(r); a != nil {
+			g.users.LogoutAll(a.Email)
+		}
+		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
+		http.Redirect(w, r, "/_moba/nalog/?p=svuda", http.StatusSeeOther)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func dateSR(unix int64) string { return time.Unix(unix, 0).Format("2.1.2006.") }
+
+func plural(n int, one, few, many string) string {
+	if n%10 == 1 && n%100 != 11 {
+		return one
+	}
+	if n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14) {
+		return few
+	}
+	return many
+}
+
+// userSiteView: what the account shows about one site (read-only).
+func (g *Gateway) userSiteView(site string) string {
+	var b strings.Builder
+	addr := g.siteURL(site)
+	label := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(addr, "https://"), "http://"), "/")
+	fmt.Fprintf(&b, `<section class="box"><h2>%s</h2><p class="muted"><a href="%s" rel="noopener">Otvori sajt</a></p>`, esc(label), esc(addr))
+	info := g.accountInfo(site)
+	x, _ := g.accounts.Get(site)
+	st := g.store.Get(site)
+	now := time.Now().Unix()
+	var notices []string
+
+	// the account
+	status := map[string]string{"trial": "Probni period", "active": "Odobren", "pending": "Čeka odobrenje", "blocked": "Uklonjen"}[info.Status]
+	cls := "ok"
+	switch info.State {
+	case stPending:
+		cls = "warn"
+		notices = append(notices, "Nalog čeka odobrenje operatera; sajt se do tada ne prikazuje posetiocima.")
+	case stSuspended:
+		cls, status = "bad", status+", ugašen"
+		notices = append(notices, "Period korišćenja je istekao i sajt je ugašen. Javi se operateru da ga produži.")
+	case stBlocked:
+		cls = "bad"
+	case "grace":
+		cls, status = "warn", status+", istekao (poček)"
+		notices = append(notices, fmt.Sprintf("Period korišćenja je istekao; sajt se gasi %s ako se ne produži.", dateSR(info.OffAt)))
+	}
+	rok := "bez roka"
+	if info.Until != 0 {
+		d := int((info.Until - now) / 86400)
+		if d >= 0 {
+			rok = fmt.Sprintf("do %s (još %d %s)", dateSR(info.Until), d, plural(d, "dan", "dana", "dana"))
+			if d <= 7 && info.State == stOK {
+				notices = append(notices, fmt.Sprintf("Period korišćenja ističe za %d %s. Za produženje se javi operateru.", d, plural(d, "dan", "dana", "dana")))
+			}
+		} else {
+			rok = "isteklo " + dateSR(info.Until)
+		}
+	}
+	limit := g.store.maxBytes >> 20
+	if x.MaxMB > 0 {
+		limit = x.MaxMB
+	}
+	used := "još nije objavljen"
+	if st != nil {
+		used = fmt.Sprintf("%.1f MB od %d MB", float64(st.Manifest.TotalSize())/(1<<20), limit)
+	}
+	fmt.Fprintf(&b, `<div class="grid"><div class="cell"><b>Nalog</b><span class="%s">%s</span><br>Rok: %s<br>Prostor: %s</div>`, cls, esc(status), esc(rok), esc(used))
+
+	// the site
+	g.mu.RLock()
+	online := g.owners[site] != nil
+	holders := 0
+	for s := range g.sessions {
+		if s.site != site && s.hasReplica(site) {
+			holders++
+		}
+	}
+	g.mu.RUnlock()
+	conn := `<span class="ok">Moba je povezana</span>`
+	if !online {
+		conn = `<span class="warn">Moba trenutno nije povezana</span>`
+	}
+	last := "—"
+	if st != nil {
+		last = time.Unix(0, st.Manifest.Version).Format("2.1.2006. u 15:04")
+	}
+	copies := fmt.Sprintf("%d na mreži", holders)
+	if want := g.copyGoals.Get(site); want > 0 {
+		copies += fmt.Sprintf(" (cilj %d)", want)
+	}
+	if st != nil && isPrivate(st.Manifest) {
+		copies = "privatan sajt, bez kopija"
+	}
+	fmt.Fprintf(&b, `<div class="cell"><b>Sajt</b>%s<br>Poslednja objava: %s<br>Kopije kod komšija: %s</div>`, conn, esc(last), esc(copies))
+
+	// messages waiting for the owner's computer (the gateway cannot read them)
+	waiting := 0
+	if es, err := os.ReadDir(g.inboxDir(site)); err == nil {
+		for _, e := range es {
+			if strings.HasSuffix(e.Name(), ".msg") {
+				waiting++
+			}
+		}
+	}
+	msg := "nema poruka na čekanju"
+	if waiting > 0 {
+		msg = fmt.Sprintf("%d %s čeka da se Moba poveže", waiting, plural(waiting, "poruka", "poruke", "poruka"))
+	}
+	fmt.Fprintf(&b, `<div class="cell"><b>Poruke</b>%s<br><span class="muted">Poruke su šifrovane za tvoj računar; čitaš ih u Mobi.</span></div></div>`, esc(msg))
+
+	// custom domain
+	if e, ok := g.domains.BySite(site); ok && e.State != "ok" && e.Err != "" {
+		notices = append(notices, "Sopstveni domen "+e.Domain+": "+e.Err)
+	}
+	if len(notices) > 0 {
+		b.WriteString("<h3>Obaveštenja</h3>")
+		for _, n := range notices {
+			b.WriteString(`<div class="notice">` + esc(n) + `</div>`)
+		}
+	}
+
+	// statistics
+	rep := g.ownerStats.Report(site, 30)
+	total, max := 0, 1
+	for _, d := range rep.Days {
+		total += d.Views
+		if d.Views > max {
+			max = d.Views
+		}
+	}
+	fmt.Fprintf(&b, `<h3>Posete u poslednjih 30 dana: %d</h3><div class="bars" role="img" aria-label="Posete po danima">`, total)
+	for _, d := range rep.Days {
+		fmt.Fprintf(&b, `<i style="height:%d%%" title="%s: %d"></i>`, d.Views*100/max, esc(d.Day), d.Views)
+	}
+	b.WriteString(`</div>`)
+	if len(rep.Days) > 0 {
+		first := rep.Days[0].Day
+		if t, err := time.Parse("2006-01-02", first); err == nil {
+			first = t.Format("2.1.")
+		}
+		fmt.Fprintf(&b, `<div class="days"><span>%s</span><span>danas</span></div>`, esc(first))
+	}
+	if len(rep.Pages) > 0 {
+		b.WriteString(`<h3>Najposećenije stranice</h3><ul>`)
+		for i, kv := range rep.Pages {
+			if i == 5 {
+				break
+			}
+			fmt.Fprintf(&b, `<li>%s: %d</li>`, esc(kv.K), kv.N)
+		}
+		b.WriteString(`</ul>`)
+	}
+	b.WriteString(`</section>`)
+	return b.String()
+}
+
+func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount) {
+	var b strings.Builder
+	for _, s := range a.Sites {
+		if _, ok := g.accounts.Get(s); !ok {
+			continue // removed from the gateway
+		}
+		b.WriteString(g.userSiteView(s))
+	}
+	if b.Len() == 0 {
+		b.WriteString(`<div class="box"><p>Na ovom nalogu trenutno nema sajtova.</p></div>`)
+	}
+	g.mu.RLock()
+	latest, download := g.latest, g.download
+	g.mu.RUnlock()
+	b.WriteString(`<div class="box"><h2>Program Moba</h2>`)
+	if latest != "" {
+		fmt.Fprintf(&b, `<p>Najnovija verzija: <b>%s</b>.`, esc(latest))
+		if download != "" {
+			fmt.Fprintf(&b, ` <a href="%s">Preuzmi</a>.`, esc(download))
+		}
+		b.WriteString(` Moba se i sama nadograđuje kad je pokrenuta.</p>`)
+	}
+	b.WriteString(`<p class="muted">Sva podešavanja sajta, poruke i objave su u Mobi na tvom računaru. Ovaj nalog služi samo za pregled.</p></div>`)
+	b.WriteString(`<div class="box"><h2>Bezbednost naloga</h2><p>Lozinku menjaš u Mobi (kartica „Nalog na sajtu“) ili preko <a href="/_moba/nalog/zaboravljena">zaboravljene lozinke</a>. Posle promene odjavljuješ se svuda.</p>
+<form method="post" action="/_moba/nalog/odjava-svuda"><button class="sec" type="submit">Odjavi me sa svih uređaja</button></form></div>`)
+	header := `<span class="muted">` + esc(a.Email) + `</span><form method="post" action="/_moba/nalog/odjava"><button class="sec" type="submit">Odjava</button></form>`
+	g.userPage(w, http.StatusOK, "Nalog", header, b.String())
+}

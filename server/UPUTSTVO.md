@@ -260,6 +260,15 @@ Prijava na server ide samo SSH ključem; prijava lozinkom je isključena (`/etc/
 - **Izgubljen ključ:** prijavi se preko konzole u kontrolnom panelu provajdera i dodaj novi javni ključ u isti fajl.
 - **Firewall** (`ufw status verbose`): otvoreni su samo SSH (22), 80 i 443 (443 i preko UDP-a, za HTTP/3). Kapija na portu 8080 sluša samo lokalno. Instalacija ga uključuje sama (od 0.10.38); na serveru koji ga nema: `sudo bash instaliraj.sh firewall` (prvo doda pravilo za port na kom SSH stvarno radi, pa tek onda uključi, da veza ne pukne).
 
+## Nalozi korisnika na sajtu (od 0.12.0)
+
+Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statistiku na `https://mobaweb.net/_moba/nalog/` sa bilo kog uređaja. Nalog služi samo za pregled.
+
+- Mejlove za potvrdu i novu lozinku kapija šalje preko „Obaveštenja mejlom“ u upravljanju. Dok to nije podešeno, Moba javlja da nalog ne može da se otvori.
+- **Pošiljalac** tih mejlova je SMTP nalog iz tog podešavanja i korisnici ga vide. Za to koristi posebnu adresu, ne privatnu. Adresa na koju tebi stižu obaveštenja se ne vidi.
+- Podaci su u `/var/lib/moba/nalozi.json` (mejl, otisak lozinke, sajtovi), pa ulaze i u rezervne kopije, šifrovano.
+- Kad obrišeš sajt u upravljanju, skida se i sa naloga; nalog bez sajtova se briše.
+
 ## Prijava u dva koraka
 
 U upravljanju, pod „Bezbednost“, klikni „Uključi“, skeniraj kod aplikacijom na telefonu (Google Authenticator, Aegis, Microsoft Authenticator) i potvrdi kodom. Od tada se uz ključ traži i kod sa telefona.

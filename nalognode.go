@@ -1,0 +1,57 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+)
+
+// The site's account on the gateway's site (0.12.0), from the Moba panel:
+// open it (e-mail + password, signed with the site key), resend the
+// confirmation, change the password, take the site off the account.
+
+func (n *Node) nalogCall(action, email, pw string) (UserStatus, error) {
+	var st UserStatus
+	b, _ := json.Marshal(signNalogReq(n.id, action, email, pw))
+	resp, err := n.client.Post(n.gw()+"/_moba/api/nalog", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return st, errors.New("kapija nije dostupna")
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+	if resp.StatusCode == http.StatusNotFound {
+		return st, errors.New("kapija još nema naloge na sajtu (starija verzija kapije)")
+	}
+	if resp.StatusCode != 200 {
+		return st, errors.New(strings.TrimSpace(string(raw)))
+	}
+	err = json.Unmarshal(raw, &st)
+	return st, err
+}
+
+func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
+	action, email, pw := "status", "", ""
+	if r.Method == http.MethodPost {
+		var req struct{ Action, Email, Password string }
+		if json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&req) != nil {
+			http.Error(w, "loš zahtev", http.StatusBadRequest)
+			return
+		}
+		switch req.Action {
+		case "link", "resend", "password", "unlink":
+		default:
+			http.Error(w, "nepoznata radnja", http.StatusBadRequest)
+			return
+		}
+		action, email, pw = req.Action, strings.TrimSpace(req.Email), req.Password
+	}
+	st, err := n.nalogCall(action, email, pw)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	writeJSON(w, map[string]any{"email": st.Email, "confirmed": st.Confirmed, "sites": st.Sites, "url": n.gw() + "/_moba/nalog/"})
+}

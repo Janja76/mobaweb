@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.11.1**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.12.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -33,8 +33,10 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.11.0 [MJ]
+## 4. Posle nadogradnje na 0.12.0 [MJ]
 
+- [ ] **Adresa pošiljaoca za mejlove korisnicima:** mejlovi za nalog (potvrda, nova lozinka) idu preko „Obaveštenja mejlom“ u upravljanju, a pošiljalac je nalog kojim se kapija prijavljuje na SMTP. Ako je to tvoj privatni mejl, korisnici bi ga videli: za to podesi posebnu adresu (npr. nov nalog samo za Mobu). Adresa na koju tebi stižu obaveštenja se ne vidi.
+- [ ] Probaj nalog: u Mobi „Ovaj računar“ → „Nalog na sajtu kapije“ → mejl i lozinka → potvrdi mejl → `https://mobaweb.net/_moba/nalog/` sa telefona.
 - [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.net/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -56,7 +58,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - [ ] **Slike u WebP/AVIF formatu** i više veličina iste slike za telefone (`srcset`): nastavak optimizacije slika iz 0.10.13. Go bez dodatnih biblioteka ih ne pravi dobro. *Težina: srednja.*
 
-- [ ] **Nalog na mobaweb.rs (drugi deo prijave).** Odluka MJ (17. 11.): na sajtu su samo osnovne stvari za pregled, a **sva stvarna podešavanja ostaju isključivo u aplikaciji Moba**. Predlog sadržaja naloga: stanje naloga (probni/odobren, rok, prostor u MB), moji sajtovi sa stanjem (na mreži, poslednja objava, kopije kod komšija), statistika (posete po danima, najposećenije stranice), obaveštenja kapije (rok ističe, sertifikat domena, sajt uklonjen), PIN za podršku i kontakt, računi i plaćanje (kad bude naplate), preuzimanje najnovije Mobe, bezbednost samog naloga (lozinka, dva koraka, prijavljeni uređaji). Poruke: najviše broj novih i „otvori u Mobi“, jer su šifrovane ključem sa računara vlasnika i kapija ne može da ih pročita. Prijava na nalog bez lozinke kapiji: potvrda iz Mobe (vlasnik je već dokazao ključem sajta) ili link na mejl. Menja i server; pre početka dogovor o podacima koje nalog čuva i o politici privatnosti. **[MJ odlučuje → C]** *Težina: visoka.*
 
 ## 6. Veći poslovi, kasnije [C]
 
@@ -83,6 +84,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.12.0** Nalog na sajtu kapije (`mobaweb.net/_moba/nalog/`, i `/nalog/` na sajtu): otvara se iz Mobe (mejl + lozinka, potpisano ključem sajta), potvrda mejla, prijava sa bilo kog uređaja, samo pregled (stanje naloga i sajta, poruke na čekanju, obaveštenja, posete i stranice, najnovija Moba), lozinka iz Mobe ili linkom na mejl, odjava sa svih uređaja · politika privatnosti dopunjena · `moba selftest` 71 korak.
 - **18. 11.** Proba opterećenja preko interneta (`moba loadtest`, sajt greendecornm.mobaweb.rs preko Cloudflare-a): 10/50/100 posetilaca, svih 13.649 zahteva uspešno, bez grešaka i bez „zauzeto“; sajt 95% za 63–116 ms, kapija u isto vreme 95% za 38–63 ms. Uz probni oporavak (isti dan) i test naglog prekida (0.11.1): **0.11.1 je spremna za kontrolisani pilot.**
 - **0.11.1** Pred pilot: poruke vlasniku (i uz rezervacije) upisuju se trajno i celo, kao rezervacije (do sada su mogle da ostanu nedovršene pri naglom prekidu); kapija pri pokretanju briše nedovršene upise · test naglog prekida: proces koji rezerviše ubija se `kill -9` 12 puta, nijedna potvrđena rezervacija ni poruka se ne gubi, ništa nije oštećeno · `moba loadtest`: proba opterećenja tvog sajta preko interneta (10/50/100 posetilaca, brzina sajta i kapije u isto vreme, posete se ne broje u statistici) · `moba selftest` 70 koraka.
 - **18. 11.** Probni oporavak iz nedeljne kopije sa sajtovima (odobren nalog, VM sa Debianom 13): uspeo.
