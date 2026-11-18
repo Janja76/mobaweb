@@ -42,6 +42,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
+- [ ] Noćna kopija: kad slanje u R2 uspe tek iz ponovljenog pokušaja (R2 ponekad prvi put vrati 501), zapisati to u dnevnik (`journalctl -u moba-kopija`); sada se ponovljeni pokušaji ne vide, jer rclone poruke idu u privremeni fajl. **[C]**
 - [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
 - [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
 - [ ] Ključ za potpis serverskog paketa čuva se u okruženju u kom pravim izdanja. Ako se izgubi (novo okruženje), novi ključ se na serveru prihvata sa `sudo moba-paket novi-kljuc FOLDER`, uz otisak koji ti javim u razgovoru.
