@@ -24,6 +24,9 @@ for a in "$@"; do
 done
 [[ $EUID -eq 0 ]] || { echo "Pokreni kao root:  sudo moba-provera"; exit 1; }
 [[ -f /etc/moba/domen ]] && DOMAIN="$(cat /etc/moba/domen)"
+# dva domena (0.11.0): GLAVNI = domen kapije i sajta o Mobi, DOMAIN = sajtovi korisnika
+GLAVNI=$DOMAIN
+[[ -s /etc/moba/glavni-domen ]] && GLAVNI="$(cat /etc/moba/glavni-domen)"
 
 OK=0; LOS=0; UPOZ=0
 ok()   { echo "  ✓ $*"; OK=$((OK+1)); }
@@ -103,9 +106,9 @@ bezbednost() {
     local izm nov
     izm=$(cd "$WWW" && sha256sum -c --quiet $ETC/sajt.sha256 2>/dev/null | sed -E 's#^\./##; s#: FAILED open or read$# (nestao)#; s#: FAILED$# (izmenjen)#' | head -20)
     nov=$(cd "$WWW" && find . -type f | sort | grep -vxF -f <(awk '{print $2}' $ETC/sajt.sha256) | sed 's#^\./##' | head -20)
-    if [[ -z "$izm$nov" ]]; then ok "sajt $DOMAIN: svi fajlovi su kao pri instalaciji (fajlova: $(wc -l < $ETC/sajt.sha256))"
+    if [[ -z "$izm$nov" ]]; then ok "sajt $GLAVNI: svi fajlovi su kao pri instalaciji (fajlova: $(wc -l < $ETC/sajt.sha256))"
     else
-      los "sajt $DOMAIN SE RAZLIKUJE od instaliranog paketa — vrati ga iz paketa: sudo bash instaliraj.sh sajt"
+      los "sajt $GLAVNI SE RAZLIKUJE od instaliranog paketa — vrati ga iz paketa: sudo bash instaliraj.sh sajt"
       [[ -n "$izm" ]] && sed 's/^/      ≠ /' <<<"$izm"
       [[ -n "$nov" ]] && sed 's/^/      + /; s/$/ (dodat)/' <<<"$nov"
     fi
@@ -180,7 +183,7 @@ dana_do() { # days until a certificate expires: host, IPv4 address:port to conne
   echo $(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
 }
 
-echo "Provera Moba servera ($DOMAIN) — $(date '+%d.%m.%Y. %H:%M')"
+echo "Provera Moba servera ($GLAVNI$([[ $GLAVNI != "$DOMAIN" ]] && echo ", sajtovi *.$DOMAIN")) — $(date '+%d.%m.%Y. %H:%M')"
 
 deo "Program i servisi"
 if [[ -x $BIN ]]; then ok "program: $($BIN help 2>/dev/null | head -1)"; else los "nema $BIN"; fi
@@ -213,36 +216,43 @@ if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8080/_moba/api/public 2>
 if command -v ss >/dev/null && ss -tln | grep -qE '0\.0\.0\.0:8080\s|\*:8080\s|\[::\]:8080\s'; then los "kapija je dostupna spolja na portu 8080 (treba samo 127.0.0.1)"; else ok "port 8080 nije otvoren ka internetu"; fi
 
 deo "HTTPS i sertifikati"
-c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/")
-[[ "$c" == 200 ]] && ok "https://$DOMAIN/ radi" || los "https://$DOMAIN/ vraća $c"
-c=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "http://$DOMAIN/")
+c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$GLAVNI/")
+[[ "$c" == 200 ]] && ok "https://$GLAVNI/ radi" || los "https://$GLAVNI/ vraća $c"
+c=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "http://$GLAVNI/")
 [[ "$c" == 30[18]\ https://* ]] && ok "http:// preusmerava na https://" || los "http:// ne preusmerava na https:// ($c)"
 # the certificate Caddy itself holds (what Cloudflare or the visitor gets from this server)
-for h in "$DOMAIN" "provera-$(date +%s).$DOMAIN"; do
+for h in $(printf "%s\n" "$GLAVNI" "$DOMAIN" | sort -u) "provera-$(date +%s).$DOMAIN"; do
   read -r d zasto <<<"$(dana_do "$h" 127.0.0.1:443)"
   label="$h"; [[ "$h" == provera-* ]] && label="poddomene (*.$DOMAIN)"
   if (( d < 0 )); then los "Caddy nema sertifikat za $label${zasto:+ ($zasto)}"
   elif (( d < 14 )); then los "sertifikat za $label na serveru ističe za $d dana (Caddy treba sam da ga obnovi)"
   else ok "sertifikat za $label na serveru važi još $d dana"; fi
 done
-HD=$(curl -sI --max-time 10 "https://$DOMAIN/")
+HD=$(curl -sI --max-time 10 "https://$GLAVNI/")
 grep -qi '^strict-transport-security:' <<<"$HD" && ok "HSTS uključen" || upoz "nema zaglavlja Strict-Transport-Security"
 if grep -q 'sajt u izradi (instaliraj.sh' /etc/moba/Caddyfile 2>/dev/null; then
-  if curl -s --max-time 10 "https://$DOMAIN/" | grep -q 'Sajt je u pripremi'; then ok "sajt je u izradi: drugi vide „Uskoro“, ti pravi sajt (link: sudo bash instaliraj.sh u-izradi)"
-  else los "sajt bi trebalo da je u izradi, ali https://$DOMAIN/ ne pokazuje „Uskoro“"; fi
+  if curl -s --max-time 10 "https://$GLAVNI/" | grep -q 'Sajt je u pripremi'; then ok "sajt je u izradi: drugi vide „Uskoro“, ti pravi sajt (link: sudo bash instaliraj.sh u-izradi)"
+  else los "sajt bi trebalo da je u izradi, ali https://$GLAVNI/ ne pokazuje „Uskoro“"; fi
 else
-  ok "sajt https://$DOMAIN/ je javan"
+  ok "sajt https://$GLAVNI/ je javan"
 fi
 c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://nepostoji-provera-$RANDOM.$DOMAIN/")
 [[ "$c" == 404 ]] && ok "nepostojeći poddomen daje 404" || los "nepostojeći poddomen vraća $c (treba 404)"
-AH=$(curl -sI --max-time 10 "https://$DOMAIN/_moba/admin")
+AH=$(curl -sI --max-time 10 "https://$GLAVNI/_moba/admin")
 if grep -q ' 200' <<<"$(head -1 <<<"$AH")"; then
   grep -qi '^x-frame-options: *deny' <<<"$AH" && grep -qi '^cache-control: *no-store' <<<"$AH" \
     && ok "stranica za upravljanje radi, sa zaštitnim zaglavljima" || upoz "stranici za upravljanje nedostaju zaštitna zaglavlja"
 else los "stranica za upravljanje ne odgovara"; fi
-c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/_moba/admin/state")
+c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$GLAVNI/_moba/admin/state")
 [[ "$c" == 401 ]] && ok "podaci upravljanja traže prijavu" || los "/_moba/admin/state bez prijave vraća $c (treba 401)"
-curl -fsS --max-time 10 "https://$DOMAIN/_moba/api/public" 2>/dev/null | grep -q '{' && ok "javni API radi" || los "javni API (/_moba/api/public) ne radi"
+curl -fsS --max-time 10 "https://$GLAVNI/_moba/api/public" 2>/dev/null | grep -q '{' && ok "javni API radi" || los "javni API (/_moba/api/public) ne radi"
+if [[ $GLAVNI != "$DOMAIN" ]]; then
+  c=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "https://$DOMAIN/provera")
+  [[ "$c" == "301 https://$GLAVNI/provera" ]] && ok "$DOMAIN preusmerava na $GLAVNI (sajtovi korisnika ostaju na *.$DOMAIN)" || los "https://$DOMAIN/ treba da preusmerava na $GLAVNI, a vraća: $c"
+  curl -fsS --max-time 10 "https://$DOMAIN/_moba/api/public" 2>/dev/null | grep -q '{' && ok "starije Mobe se i dalje povezuju preko $DOMAIN" || los "https://$DOMAIN/_moba/api/public ne radi (starije Mobe ne mogu da se povežu)"
+  c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$GLAVNI/s/provera/")
+  [[ "$c" == 301 ]] && ok "sadržaj korisnika se ne prikazuje na $GLAVNI" || los "https://$GLAVNI/s/… vraća $c (treba preusmerenje na *.$DOMAIN)"
+fi
 
 DL=$(grep -oE -- '-download [^ ]+' /etc/systemd/system/moba-gateway.service 2>/dev/null | cut -d' ' -f2)
 if [[ -n "$DL" ]]; then
@@ -254,7 +264,7 @@ deo "DNS"
 MOJ=$(hostname -I 2>/dev/null)
 CFN=0
 CFIP=
-for h in "$DOMAIN" "www.$DOMAIN" "bilo-sta-$RANDOM.$DOMAIN"; do
+for h in $([[ $GLAVNI != "$DOMAIN" ]] && echo "$GLAVNI www.$GLAVNI") "$DOMAIN" "www.$DOMAIN" "bilo-sta-$RANDOM.$DOMAIN"; do
   ip=$(getent ahostsv4 "$h" | awk 'NR==1{print $1}')
   if [[ -z "$ip" ]]; then los "$h se ne razrešava"
   elif grep -qw "$ip" <<<"$MOJ"; then ok "$h → $ip (ovaj server)"

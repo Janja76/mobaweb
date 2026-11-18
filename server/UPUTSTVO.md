@@ -1,7 +1,9 @@
-# Postavljanje mobaweb.rs na VPS
+# Postavljanje Mobe (mobaweb.net i mobaweb.rs) na VPS
 
 Server: `144.91.84.65`, Debian 12, 64-bit.
-Rezultat: sajt na `https://mobaweb.rs/`, sajtovi korisnika na `https://ime.mobaweb.rs/`, stanje kapije na `https://mobaweb.rs/_moba/`.
+Rezultat: sajt o Mobi i upravljanje kapijom na `https://mobaweb.net/`, sajtovi korisnika na `https://ime.mobaweb.rs/`.
+
+Od 0.11.0 su to dva domena: `mobaweb.net` je tvoj (sajt o Mobi, upravljanje, veze programa, preuzimanje), a `mobaweb.rs` služi samo za sajtove korisnika. Ako neki sajt korisnika napravi problem (prevara, prijava, crna lista), stradaće samo `mobaweb.rs`, a kapija, programi korisnika i tvoj sajt rade dalje.
 
 Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
 
@@ -11,14 +13,14 @@ Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
 |---|---|
 | `instaliraj.sh` | skripta koja sve postavlja |
 | `bin/moba` | program kapije za server |
-| `sajt/` | sajt za mobaweb.rs (program za korisnike nije na sajtu, deliš ga lično) |
+| `sajt/` | sajt za mobaweb.net (program za korisnike nije na sajtu, deliš ga lično) |
 | `UPUTSTVO.md` | ovaj fajl |
 | `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` | otisak svakog fajla paketa i potpis izdavača (Ed25519) |
 | `paket.sh`, `paket.pub` | provera potpisa i javni ključ izdavača |
 
 ## Korak 1: Cloudflare (pre servera)
 
-1. Proveri da je `mobaweb.rs` u Cloudflare-u **Active**. Ako još piše „Pending“, sačekaj mejl o aktivaciji.
+1. Proveri da su `mobaweb.rs` i `mobaweb.net` u Cloudflare-u **Active**; `mobaweb.net` ima A zapis `@` na adresu servera, siv oblak (DNS only), i `www` (CNAME na `mobaweb.net`, siv oblak). Ako još piše „Pending“, sačekaj mejl o aktivaciji.
 2. Otvori **DNS → Records** i podesi dva zapisa tipa **A** na novu adresu:
 
    | Type | Name | IPv4 address | Proxy status |
@@ -75,23 +77,23 @@ kapija:  radi
 caddy:   radi
 HTTPS:   radi, sertifikat je izdat
 
-Gotovo. Otvori https://mobaweb.rs/ (sajt) i https://mobaweb.rs/_moba/ (stanje kapije).
+Gotovo. Otvori https://mobaweb.net/ (sajt) i https://mobaweb.net/_moba/admin (upravljanje). Sajtovi korisnika: https://ime.mobaweb.rs/
 ```
 
 Skriptu možeš da pokreneš više puta. Ništa ne kvari, a token pita samo ako ga nema ili ako tražiš novi.
 
 ## Korak 5: provera iz pretraživača
 
-- `https://mobaweb.rs/` prikazuje sajt sa selom.
-- `https://mobaweb.rs/_moba/` prikazuje „Moba kapija“, za sada bez sajtova.
-- `https://mobaweb.rs/preuzmi/` objašnjava da se program dobija od operatera. Javnog linka za preuzimanje nema; nova verzija je na tajnoj adresi koju znaju samo paneli Mobe (vidi „Nova verzija Mobe za korisnike“).
+- `https://mobaweb.net/` prikazuje sajt sa selom, a `https://mobaweb.rs/` preusmerava na njega.
+- `https://mobaweb.net/_moba/admin` prikazuje prijavu u upravljanje.
+- `https://mobaweb.net/preuzmi/` objašnjava da se program dobija od operatera. Javnog linka za preuzimanje nema; nova verzija je na tajnoj adresi koju znaju samo paneli Mobe (vidi „Nova verzija Mobe za korisnike“).
 - `https://bilo-sta.mobaweb.rs/` prikazuje „Ovaj sajt ne postoji“. To je ispravno i znači da poddomeni stižu do kapije.
 
 ## Korak 6: objavi prvi sajt
 
 1. Na svom računaru ugasi staru Mobu (desni klik na ikonicu pored sata → Izlaz).
-2. Pokreni `Moba.exe` koji si dobio posebno (izdanje za mobaweb.rs). U njemu je adresa `https://mobaweb.rs` već ugrađena.
-3. U panelu, u kartici „Kapija“, treba da piše **Povezano · https://mobaweb.rs**.
+2. Pokreni `Moba.exe` koji si dobio posebno (izdanje za mobaweb.net). U njemu je adresa `https://mobaweb.net` već ugrađena.
+3. U panelu, u kartici „Kapija“, treba da piše **Povezano · https://mobaweb.net**.
 
    Ako piše stara adresa (`http://127.0.0.1:8080` ili adresa iz kućne mreže), otvori „Napredno: druga kapija“ i klikni **Vrati podrazumevanu kapiju**.
 4. Izaberi folder, klikni **Objavi**, pa zauzmi ime. Sajt je na `https://ime.mobaweb.rs/`.
@@ -116,9 +118,28 @@ Ako izdavač promeni ključ (npr. izgubljen ključ za potpis), nadogradnja kaže
 
 Menja se program kapije, sajt i broj verzije koji se javlja korisnicima. Stari instalacioni fajl se briše sa sajta. Sertifikat, token, imena, sajtovi korisnika i poruke ostaju. Prekid traje par sekundi, a programi korisnika se sami ponovo povežu.
 
+## Prelazak na dva domena (nadogradnja na 0.11.0)
+
+Pre nadogradnje u Cloudflare-u mora postojati `mobaweb.net` sa A zapisom `@` na adresu servera (siv oblak) i `www` (CNAME na `mobaweb.net`, siv oblak). Cloudflare token se ne menja: `mobaweb.net` dobija sertifikat preko porta 80.
+
+Nadogradnja na 0.11.0 sama prelazi na dva domena, i to pre bilo kakve druge izmene:
+
+1. proveri da `mobaweb.net` pokazuje na server; ako ne pokazuje, staje i ništa ne menja;
+2. napiše novo podešavanje Caddy-ja (email i „sajt u izradi“ ostaju), proveri ga i sačeka da `https://mobaweb.net/` proradi; ako ne proradi, vraća staro i staje;
+3. kapija dobija adresu `https://mobaweb.net`, a link za novu Mobu ide na `mobaweb.net`.
+
+Posle toga:
+
+- **Upravljanje** je na `https://mobaweb.net/_moba/admin`; prijavi se ponovo (prijava sa `mobaweb.rs` ne važi na novom domenu). Prijava u dva koraka ostaje ista.
+- **„Sajt u izradi“**: otvori ponovo tajni link, sada na `https://mobaweb.net/_pregled/…` (`sudo bash instaliraj.sh u-izradi` ga ispiše).
+- **`https://mobaweb.rs/…`** preusmerava na isto mesto na `mobaweb.net`. Starije Mobe i dalje rade preko `mobaweb.rs` (povezivanje i objave), a nova Moba.exe se povezuje na `mobaweb.net`.
+- **Sajtovi korisnika** i njihovi sopstveni domeni rade kao i do sada (`ime.mobaweb.rs`, `domeni.mobaweb.rs`).
+
+Prelazak bez ostatka nadogradnje: `sudo bash instaliraj.sh dva-domena`. Staro podešavanje ostaje kao `/etc/moba/Caddyfile.pre-dva-domena`.
+
 ## Upravljanje korisnicima
 
-Otvori `https://mobaweb.rs/_moba/admin` i prijavi se ključem koji prikazuje komanda:
+Otvori `https://mobaweb.net/_moba/admin` i prijavi se ključem koji prikazuje komanda:
 
 ```
 sudo cat /var/lib/moba/admin.key
@@ -152,7 +173,7 @@ Sve komande se kucaju na serveru.
 
 **Izmena sajta.** Fajlovi su u `/var/www/mobaweb`. Izmenu vidiš odmah, bez restarta. Ceo sajt menjaš tako što prebaciš novi paket i pokreneš `bash instaliraj.sh sajt`.
 
-**Nova verzija Mobe za korisnike.** Serverski paket od 0.10.20 nosi i `preuzimanje/Moba.exe` (izdanje za mobaweb.rs). Pri nadogradnji ga instalacija stavi na `https://mobaweb.rs/preuzmi/<tajni-ključ>/<verzija>/Moba.exe` (ključ se napravi jednom i čuva u `/etc/moba/preuzimanje-kljuc`) i taj link prosledi kapiji. Korisnicima sa starijom verzijom panel javi da postoji nova, uz dugme „Preuzmi novu verziju“. Kad korisnik pokrene novi Moba.exe, stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju (i „Pokreni sa Windowsom“ pokazuje na novi program). Link nije na sajtu i ne može da se pogodi; ko ga dobije, može da ga podeli, kao i sam fajl.
+**Nova verzija Mobe za korisnike.** Serverski paket od 0.10.20 nosi i `preuzimanje/Moba.exe` (izdanje za mobaweb.net). Pri nadogradnji ga instalacija stavi na `https://mobaweb.ns/preuzmi/<tajni-ključ>/<verzija>/Moba.exe` (ključ se napravi jednom i čuva u `/etc/moba/preuzimanje-kljuc`) i taj link prosledi kapiji. Korisnicima sa starijom verzijom panel javi da postoji nova, uz dugme „Preuzmi novu verziju“. Kad korisnik pokrene novi Moba.exe, stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju (i „Pokreni sa Windowsom“ pokazuje na novi program). Link nije na sajtu i ne može da se pogodi; ko ga dobije, može da ga podeli, kao i sam fajl.
 
 **Nova verzija kapije.** Prebaci novi paket, pa `bash instaliraj.sh program`.
 
@@ -285,8 +306,8 @@ Prvo pogledaj šta kaže Caddy: `journalctl -u moba-caddy -n 60 --no-pager`
 | U logu `Invalid access token` ili `403` | Token je pogrešno nalepljen ili mu IP filter ne dozvoljava ovaj server (Korak 1, tačka 3). Ispravi, pa pokreni `bash instaliraj.sh` i izaberi upis novog tokena. |
 | U logu `expected 1 zone, got 0` ili slično o zoni | Tokenu fali dozvola **Zone → Zone → Read**. Dodaj je u Cloudflare-u (Edit token), pa `systemctl restart moba-caddy`. |
 | U logu `timed out waiting for record to fully propagate` | DNS provera kasni. Sačekaj pet minuta, pa `systemctl restart moba-caddy`. |
-| Skripta kaže „HTTPS još ne odgovara“, a u logu nema greške | Sertifikat još stiže. Sačekaj minut-dva i otvori `https://mobaweb.rs/_moba/`. |
-| Pretraživač ne nalazi `mobaweb.rs` | DNS se još nije raširio ili A zapisi nemaju novu adresu. Proveri Korak 1. |
+| Skripta kaže „HTTPS još ne odgovara“, a u logu nema greške | Sertifikat još stiže. Sačekaj minut-dva i otvori `https://mobaweb.net/_moba/admin`. |
+| Pretraživač ne nalazi `mobaweb.net` ili `mobaweb.rs` | DNS se još nije raširio ili A zapisi nemaju novu adresu. Proveri Korak 1. |
 | Sajt radi, a Moba na računaru piše „Nije povezano“ | U panelu je ostala stara adresa kapije: „Napredno“ → „Vrati podrazumevanu kapiju“. |
 | `kapija: NE RADI` | `journalctl -u moba-gateway -n 30 --no-pager` i pošalji mi ispis. |
 | Skripta stane na „portove 80 ili 443 već drži drugi program“ | Na serveru već radi neki web server (npr. `apache2` ili `nginx` iz početne slike). Pošalji mi ispis koji skripta prikaže. |
@@ -314,7 +335,8 @@ Ovo nije deo instalacije, ali uradi u prvih par dana:
 | `/usr/local/bin/caddy` | Caddy sa Cloudflare modulom |
 | `/etc/moba/Caddyfile` | podešavanje domena i HTTPS-a |
 | `/etc/moba/cloudflare.env` | Cloudflare token (čita ga samo Caddy) |
-| `/var/www/mobaweb` | sajt mobaweb.rs |
+| `/var/www/mobaweb` | sajt mobaweb.net |
+| `/etc/moba/glavni-domen` | glavni domen kapije (mobaweb.net) |
 | `/var/lib/moba` | podaci kapije |
 | `/var/lib/caddy` | sertifikati |
 | `/etc/systemd/system/moba-*.service` | servisi |
@@ -345,7 +367,7 @@ Svakog jutra (oko 6:40) tajmer `moba-nadzor.timer` pokrene `moba-provera --brzo`
 
 Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“ (uključi „Šalji mi mejl“ i upiši nalog). Ručno: `sudo moba-nadzor`. Da li je slanje podešeno: `sudo moba gateway-notify -check`. Prvo pokretanje pošalje sva trenutna upozorenja, posle samo nova.
 
-Dnevni nadzor ne može da javi kad je ceo server ugašen. Za to: besplatan spoljni nadzor (npr. UptimeRobot) koji na 5 minuta proverava `https://mobaweb.rs/_moba/api/public`.
+Dnevni nadzor ne može da javi kad je ceo server ugašen. Za to: besplatan spoljni nadzor (npr. UptimeRobot) koji na 5 minuta proverava `https://mobaweb.net/_moba/api/public`.
 
 ### Opterećenje (od 0.10.37)
 
@@ -388,13 +410,13 @@ Nadogradnja sama prihvata samo svoje izmene (cron i tajmeri `moba*`, portovi kap
 
 ## Sajt u izradi (vidiš ga samo ti)
 
-Dok projekat nije spreman, glavni sajt https://mobaweb.rs/ može da bude skriven: svi ostali vide samo stranicu „Uskoro“ (sa oznakom da je pretraživači ne indeksiraju), a ti vidiš pravi sajt.
+Dok projekat nije spreman, glavni sajt https://mobaweb.net/ može da bude skriven: svi ostali vide samo stranicu „Uskoro“ (sa oznakom da je pretraživači ne indeksiraju), a ti vidiš pravi sajt.
 
 ```
 sudo bash instaliraj.sh u-izradi
 ```
 
-Komanda ispiše tajni link oblika `https://mobaweb.rs/_pregled/…`. Otvori ga **jednom u svakom svom pregledaču** (računar, telefon): pregledač dobije kolačić i godinu dana vidi pravi sajt. Link ne šalji nikome i ne kopiraj ga u ćaskanje; ako ti zatreba ponovo, ista komanda ga ponovo ispiše. Odjava pregledača: `https://mobaweb.rs/_pregled/odjava`.
+Komanda ispiše tajni link oblika `https://mobaweb.net/_pregled/…`. Otvori ga **jednom u svakom svom pregledaču** (računar, telefon): pregledač dobije kolačić i godinu dana vidi pravi sajt. Link ne šalji nikome i ne kopiraj ga u ćaskanje; ako ti zatreba ponovo, ista komanda ga ponovo ispiše. Odjava pregledača: `https://mobaweb.rs/_pregled/odjava`.
 
 Šta i dalje radi za sve, bez promene: kapija (`/_moba/…`, Moba se povezuje i objavljuje), sajtovi korisnika (`ime.mobaweb.rs`, `/s/…`, sopstveni domeni), preuzimanje nove Mobe iz panela i stranica za upravljanje kapijom.
 

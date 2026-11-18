@@ -6,6 +6,7 @@
 #   sudo ./instaliraj.sh program    samo zameni program kapije i ponovo je pokreni
 #   sudo ./instaliraj.sh nadogradnja   nova verzija: program kapije + sajt + broj verzije za korisnike
 #   sudo ./instaliraj.sh kopija-r2     šifrovana noćna kopija na Cloudflare R2 (pita za ključ)
+#   sudo ./instaliraj.sh dva-domena    prelazak na dva domena (radi ga i nadogradnja na 0.11.0)
 #   sudo ./instaliraj.sh caddy-program zameni Caddy proverenom verzijom (sa vraćanjem ako ne radi)
 #   sudo ./instaliraj.sh firewall      uključi firewall (ufw): otvoreni samo SSH, 80 i 443
 #   sudo ./instaliraj.sh caddy         samo dopune Caddy-ja (stranica 404, HSTS, sopstveni domeni), sa vraćanjem ako ne uspe
@@ -23,9 +24,16 @@
 #   /etc/moba                  Caddyfile i token (čitljiv samo root-u i Caddy-ju)
 set -euo pipefail
 
+# Dva domena (0.11.0): MAIN je domen kapije i operatera (sajt o Mobi, upravljanje,
+# veze programa, preuzimanje), DOMAIN je domen sajtova korisnika (ime.mobaweb.rs).
+# Ako jedan sajt korisnika napravi problem (prevara, prijava), stradaće samo DOMAIN.
 DOMAIN="mobaweb.rs"
-EMAIL_DEFAULT="admin@$DOMAIN"
-VERSION="0.10.39"
+MAIN="mobaweb.net"
+EMAIL_DEFAULT="admin@$MAIN"
+# GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
+GL=$DOMAIN
+[[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
+VERSION="0.11.0"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -61,7 +69,7 @@ postavi_link_za_preuzimanje() {
   local svc=/etc/systemd/system/moba-gateway.service
   sed -i -E "s# -download [^ ]+##" "$svc"
   if [[ -f "$HERE/preuzimanje/Moba.exe" ]]; then
-    local url="https://$DOMAIN/preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe"
+    local url="https://$GL/preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe"
     sed -i -E "s#(-latest [0-9][0-9.]*)#\1 -download $url#" "$svc"
     echo "preuzimanje: Moba $VERSION za korisnike (link je u panelu starijih verzija)"
   fi
@@ -269,7 +277,7 @@ preuzmi_caddy() {
 https_radi() {
   local i
   for i in $(seq 1 15); do
-    curl -fsS --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null "https://$DOMAIN/_moba/api/public" 2>/dev/null && return 0
+    curl -fsS --max-time 5 --resolve "$GL:443:127.0.0.1" -o /dev/null "https://$GL/_moba/api/public" 2>/dev/null && return 0
     sleep 2
   done
   return 1
@@ -300,6 +308,168 @@ caddy_program() {
   fi
   rm -f /etc/moba/caddy.sha256; caddy_otisak
   printf '%s\n' "$CADDY_PIN" > /etc/moba/caddy.verzije; chmod 644 /etc/moba/caddy.verzije
+}
+
+# ---------- Caddyfile za dva domena (0.11.0) ----------
+# caddyfile_dva EMAIL: celo podešavanje. MAIN dobija sertifikat preko porta 80 (bez tokena),
+# DOMAIN i *.DOMAIN preko Cloudflare DNS-a (token), sopstveni domeni na zahtev.
+caddyfile_dva() {
+  cat <<CADDY
+{
+	email $1
+	on_demand_tls {
+		ask http://127.0.0.1:8080/_moba/api/domain-ok
+	}
+}
+
+(moba_tls) {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+		resolvers 1.1.1.1
+	}
+}
+
+# Glavni domen: sajt o Mobi, upravljanje, veze programa, preuzimanje
+$MAIN {
+	encode zstd gzip
+
+	@kapija path /_moba /_moba/* /s/*
+	handle @kapija {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1
+		}
+	}
+	handle {
+		root * /var/www/mobaweb
+		file_server
+	}
+	handle_errors {
+		@nema {
+			expression {http.error.status_code} == 404
+		}
+		handle @nema {
+			root * /var/www/mobaweb
+			rewrite * /404.html
+			file_server
+		}
+	}
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+www.$MAIN {
+	redir https://$MAIN{uri} permanent
+}
+
+# Domen sajtova bez imena: starije verzije Mobe i dalje se ovde povezuju; sve ostalo ide na $MAIN
+$DOMAIN {
+	import moba_tls
+	encode zstd gzip
+	@stare_mobe path /_moba/tunnel /_moba/api/* /_moba/domain-check/* /s/*
+	handle @stare_mobe {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1
+		}
+	}
+	handle {
+		redir https://$MAIN{uri} permanent
+	}
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+www.$DOMAIN {
+	import moba_tls
+	redir https://$MAIN{uri} permanent
+}
+
+# Sajtovi korisnika: ime.$DOMAIN
+*.$DOMAIN {
+	import moba_tls
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+# Sopstveni domeni korisnika: sertifikat na zahtev, samo za domene koje kapija odobri
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+}
+CADDY
+}
+
+# Da li MAIN pokazuje na ovaj server (pre bilo kakve izmene).
+main_dns_ok() {
+  local ip moje
+  ip=$(getent ahostsv4 "$MAIN" 2>/dev/null | awk 'NR==1{print $1}')
+  moje="$(hostname -I 2>/dev/null) $(curl -4 -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)"
+  [[ -n $ip ]] && grep -qw -- "$ip" <<<"$moje"
+}
+
+# https_main: glavni domen odgovara preko Caddy-ja (sertifikat stiže za par sekundi do minut)
+https_main() {
+  local i put=${1:-/}
+  for i in $(seq 1 30); do
+    curl -fsS --max-time 5 --resolve "$MAIN:443:127.0.0.1" -o /dev/null "https://$MAIN$put" 2>/dev/null && return 0
+    sleep 3
+  done
+  return 1
+}
+
+# dva_domena: postojeći server prelazi na MAIN + DOMAIN. Caddyfile se piše iznova (email i
+# „sajt u izradi“ ostaju), proverava i primenjuje; ako MAIN ne odgovara, vraća se staro.
+# Kapija dobija -public https://MAIN. Vraća 0 kad je sve prešlo, inače 1 (ništa nije promenjeno).
+dva_domena() {
+  local CF=/etc/moba/Caddyfile SVC=/etc/systemd/system/moba-gateway.service EMAIL
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || die "Caddy još nije postavljen. Pokreni:  bash instaliraj.sh"
+  if grep -q "^$MAIN {" $CF; then echo "domeni:  već radi na dva domena ($MAIN i *.$DOMAIN)"; GL=$MAIN; return 0; fi
+  korak "Dva domena: $MAIN za kapiju i sajt o Mobi, *.$DOMAIN za sajtove korisnika"
+  if ! main_dns_ok; then
+    echo "domeni:  $MAIN još ne pokazuje na ovaj server ($(getent ahostsv4 "$MAIN" | awk 'NR==1{print $1}' || true))."
+    echo "         U Cloudflare-u: A zapis @ za $MAIN na adresu servera, siv oblak (DNS only)."
+    return 1
+  fi
+  EMAIL=$(awk '/^[[:space:]]+email /{print $2; exit}' $CF); EMAIL=${EMAIL:-$EMAIL_DEFAULT}
+  cp -p $CF $CF.pre-dva-domena
+  caddyfile_dva "$EMAIL" > $CF.novi
+  if grep -qF -- "$UZ_POCETAK" $CF; then ubaci_uizradi $CF.novi > $CF.novi2 && mv $CF.novi2 $CF.novi; fi
+  mv $CF.novi $CF; chmod 644 $CF
+  if ! ( set -a; . /etc/moba/cloudflare.env; set +a; /usr/local/bin/caddy validate --config $CF --adapter caddyfile ) >/tmp/moba-caddy-provera.txt 2>&1; then
+    tail -5 /tmp/moba-caddy-provera.txt; cp -p $CF.pre-dva-domena $CF
+    echo "domeni:  novo podešavanje Caddy-ja nije prošlo proveru; vraćeno staro"; return 1
+  fi
+  systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy
+  if https_main /; then
+    echo "domeni:  https://$MAIN/ radi (sertifikat izdat)"
+  else
+    cp -p $CF.pre-dva-domena $CF; systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy
+    echo "domeni:  https://$MAIN/ ne odgovara (sertifikat?); vraćeno staro podešavanje."
+    journalctl -u moba-caddy -n 30 --no-pager 2>/dev/null | grep -iE 'error|fail' | grep -i "$MAIN" | tail -3 | sed 's/^/         /' || true
+    return 1
+  fi
+  cp -p $SVC $SVC.pre-dva-domena
+  sed -i -E "s#-public https://[^ ]+#-public https://$MAIN#" $SVC
+  GL=$MAIN
+  echo "$MAIN" > /etc/moba/glavni-domen; chmod 644 /etc/moba/glavni-domen
+  return 0
+}
+# vrati_jedan_domen: ako posle prelaska kapija ne radi
+vrati_jedan_domen() {
+  local CF=/etc/moba/Caddyfile SVC=/etc/systemd/system/moba-gateway.service
+  [[ -f $CF.pre-dva-domena ]] && cp -p $CF.pre-dva-domena $CF && { systemctl reload moba-caddy 2>/dev/null || systemctl restart moba-caddy; }
+  [[ -f $SVC.pre-dva-domena ]] && cp -p $SVC.pre-dva-domena $SVC
+  rm -f /etc/moba/glavni-domen; GL=$DOMAIN
 }
 
 # ---------- firewall ----------
@@ -576,7 +746,7 @@ primeni_caddy() {
   fi
   if [[ -z "$STEP" ]]; then
     sleep 2
-    curl -fsS -o /dev/null --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" >>$OUT 2>&1 || STEP="https posle izmene ne odgovara"
+    curl -fsS -o /dev/null --max-time 10 --resolve "$GL:443:127.0.0.1" "https://$GL/" >>$OUT 2>&1 || STEP="https posle izmene ne odgovara"
   fi
   if [[ -z "$STEP" ]]; then echo "caddy:   dodato"; return 0; fi
   cp -p "$BAK" $CF; chmod 644 $CF
@@ -672,17 +842,9 @@ pregled_kljuc() {
   fi
   echo "$K"
 }
-u_izradi() {
-  local CF=/etc/moba/Caddyfile K
-  [[ -f $CF && -x /usr/local/bin/caddy ]] || die "Caddy još nije postavljen. Pokreni:  bash instaliraj.sh"
-  grep -qE '^[[:space:]]+@kapija path ' $CF || die "u Caddyfile-u nema reda „@kapija path“; dodaj ručno (vidi UPUTSTVO.md)"
-  korak "Sajt u izradi"
-  postavi_uskoro
-  K="$(pregled_kljuc)"
-  cp -p $CF $CF.pre-uizradi
-  awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" '$0==p{s=1;next} $0==k{s=0;next} !s{print}' $CF.pre-uizradi > $CF.bez-uizradi
-  if true; then
-    awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" 'BEGIN{d=0} !d && /^[[:space:]]+@kapija path / {
+# ubaci_uizradi FAJL: Caddyfile sa blokom „sajt u izradi“ u prvom bloku sa „@kapija path“ (glavni domen)
+ubaci_uizradi() {
+  awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" 'BEGIN{d=0} !d && /^[[:space:]]+@kapija path / {
       print p
       print "\t@pregled_ulaz path /_pregled/{$MOBA_PREGLED}"
       print "\thandle @pregled_ulaz {"
@@ -709,7 +871,19 @@ u_izradi() {
       print "\theader Vary \"Cookie\""
       print k
       d=1 }
-      {print}' $CF.bez-uizradi > $CF.novi
+      {print}' "$1"
+}
+u_izradi() {
+  local CF=/etc/moba/Caddyfile K
+  [[ -f $CF && -x /usr/local/bin/caddy ]] || die "Caddy još nije postavljen. Pokreni:  bash instaliraj.sh"
+  grep -qE '^[[:space:]]+@kapija path ' $CF || die "u Caddyfile-u nema reda „@kapija path“; dodaj ručno (vidi UPUTSTVO.md)"
+  korak "Sajt u izradi"
+  postavi_uskoro
+  K="$(pregled_kljuc)"
+  cp -p $CF $CF.pre-uizradi
+  awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" '$0==p{s=1;next} $0==k{s=0;next} !s{print}' $CF.pre-uizradi > $CF.bez-uizradi
+  if true; then
+    ubaci_uizradi $CF.bez-uizradi > $CF.novi
     rm -f $CF.bez-uizradi
     if cmp -s $CF.novi $CF.pre-uizradi; then
       rm -f $CF.novi
@@ -722,12 +896,12 @@ u_izradi() {
     fi
   fi
   echo
-  echo "Sajt https://$DOMAIN/ sada svi vide kao „Uskoro“."
+  echo "Sajt https://$GL/ sada svi vide kao „Uskoro“."
   echo "Pravi sajt vidiš kad u svakom svom pregledaču JEDNOM otvoriš ovaj link (ne šalji ga nikome):"
   echo
-  echo "    https://$DOMAIN/_pregled/$K"
+  echo "    https://$GL/_pregled/$K"
   echo
-  echo "Pregledač zatim pamti pristup godinu dana. Odjava: https://$DOMAIN/_pregled/odjava"
+  echo "Pregledač zatim pamti pristup godinu dana. Odjava: https://$GL/_pregled/odjava"
   echo "Kad sajt bude spreman za sve:  sudo bash instaliraj.sh javno"
 }
 javno() {
@@ -739,7 +913,7 @@ javno() {
   awk -v p="$UZ_POCETAK" -v k="$UZ_KRAJ" '$0==p{s=1;next} $0==k{s=0;next} !s{print}' $CF.pre-javno > $CF
   primeni_caddy $CF.pre-javno
   grep -qF -- "$UZ_POCETAK" $CF && die "sajt nije vraćen na javni (vidi razlog iznad)"
-  echo "Sajt https://$DOMAIN/ ponovo vide svi."
+  echo "Sajt https://$GL/ ponovo vide svi."
 }
 # SSH samo ključem. Pre isključivanja lozinke: root mora imati ključ, a ova
 # prijava (ili bar jedna skorašnja) mora biti ključem, da se niko ne zaključa.
@@ -852,6 +1026,17 @@ if [[ "$MODE" == "lozinka-ponovo" ]]; then lozinka_ponovo; exit 0; fi
 if [[ "$MODE" == "u-izradi" ]]; then u_izradi; exit 0; fi
 if [[ "$MODE" == "javno" ]]; then javno; exit 0; fi
 if [[ "$MODE" == "caddy" ]]; then dodaj_404; dodaj_hsts; dodaj_domene; exit 0; fi
+if [[ "$MODE" == "dva-domena" ]]; then
+  [[ -f /etc/systemd/system/moba-gateway.service ]] || die "kapija još nije instalirana. Pokreni:  bash instaliraj.sh"
+  "$(command -v moba || echo /usr/local/bin/moba)" help 2>/dev/null | grep -q "Moba 0\.\(1[1-9]\|[2-9][0-9]\)\|Moba [1-9]" || die "prvo:  sudo moba-paket nadogradi FOLDER  (nadogradnja na 0.11.0 sama prelazi na dva domena)"
+  dva_domena || die "prelazak na $MAIN nije uspeo (razlog je iznad); ništa nije promenjeno"
+  postavi_link_za_preuzimanje
+  systemctl daemon-reload; systemctl restart moba-gateway
+  if kapija_radi && https_main /_moba/api/public; then echo "domeni:  gotovo"; kljuc_info
+  else vrati_jedan_domen; postavi_link_za_preuzimanje; systemctl daemon-reload; systemctl restart moba-gateway; die "kapija ne odgovara na $MAIN; vraćeno na jedan domen"; fi
+  /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true
+  exit 0
+fi
 if [[ "$MODE" == "caddy-program" ]]; then caddy_program; /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true; exit 0; fi
 if [[ "$MODE" == "firewall" ]]; then postavi_firewall; /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true; exit 0; fi
 if [[ "$MODE" == "kopija-r2" ]]; then
@@ -863,7 +1048,7 @@ if [[ "$MODE" == "kopija-r2" ]]; then
 fi
 kljuc_info() {
   echo
-  echo "Upravljanje kapijom:  https://$DOMAIN/_moba/admin"
+  echo "Upravljanje kapijom:  https://$GL/_moba/admin"
   echo "Ključ za prijavu:     sudo cat /var/lib/moba/admin.key"
 }
 if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
@@ -871,6 +1056,11 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   korak "Provera paketa"
   proveri_paket   # ceo paket pre bilo kakve izmene
   [[ -x "$HERE/bin/moba" ]] && "$HERE/bin/moba" help >/dev/null 2>&1 || die "novi program ne može da se pokrene na ovom serveru; ništa nije promenjeno"
+  NOVI_DVA=""
+  if [[ "$MODE" == "nadogradnja" && "$GL" != "$MAIN" ]]; then
+    dva_domena || die "prelazak na $MAIN nije uspeo (razlog je iznad); ništa nije promenjeno. Kad to središ, ponovi nadogradnju."
+    NOVI_DVA=1
+  fi
   [[ "$MODE" == "nadogradnja" ]] && postavi_sajt
   [[ "$MODE" == "nadogradnja" ]] && dodaj_404
   [[ "$MODE" == "nadogradnja" ]] && dodaj_hsts
@@ -890,6 +1080,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
     cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
     sha256sum /usr/local/bin/moba | cut -d' ' -f1 > /etc/moba/program.sha256
     cp -p /etc/systemd/system/moba-gateway.service.prethodna /etc/systemd/system/moba-gateway.service
+    [[ -n $NOVI_DVA ]] && vrati_jedan_domen
     vrati_sajt
     systemctl daemon-reload; systemctl restart moba-gateway
     if kapija_radi; then echo "kapija:  prethodna verzija je vraćena i radi. Pošalji poruke iznad da vidimo šta nije u redu."
@@ -899,6 +1090,10 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
     echo "kapija:  NE RADI   (journalctl -u moba-gateway -n 30 --no-pager)"; exit 1
   fi
   zaboravi_prethodni_sajt
+  if [[ "$GL" == "$MAIN" ]]; then
+    https_main /_moba/api/public && echo "domeni:  kapija odgovara na https://$MAIN/ ; sajtovi korisnika ostaju na *.$DOMAIN" \
+      || echo "domeni:  PAŽNJA: https://$MAIN/_moba/api/public ne odgovara (journalctl -u moba-caddy -n 30)"
+  fi
   caddy_otisak
   [[ -x /usr/local/bin/caddy ]] && ! proveri_caddy /usr/local/bin/caddy >/dev/null && echo "caddy:   nije proverena verzija; zameni je (sa vraćanjem ako ne radi):  sudo bash instaliraj.sh caddy-program"
   command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active" || echo "ufw:     firewall nije uključen; uključi ga:  sudo bash instaliraj.sh firewall"
@@ -926,6 +1121,9 @@ WILDIP="$(getent ahostsv4 "provera-dns.$DOMAIN" 2>/dev/null | awk 'NR==1{print $
 echo "Adresa servera:        ${MYIP:-nepoznata}"
 echo "$DOMAIN pokazuje na:   ${DNSIP:-(nema zapisa)}"
 echo "*.$DOMAIN pokazuje na: ${WILDIP:-(nema zapisa)}"
+MAINIP="$(getent ahostsv4 "$MAIN" 2>/dev/null | awk 'NR==1{print $1}')"
+echo "$MAIN pokazuje na:  ${MAINIP:-(nema zapisa)}"
+[[ -n "$MYIP" && "$MAINIP" != "$MYIP" ]] && die "$MAIN mora pokazivati direktno na $MYIP (A zapis @, siv oblak). Sredi DNS, pa ponovi."
 if [[ -n "$MYIP" && ( "$DNSIP" != "$MYIP" || "$WILDIP" != "$MYIP" ) ]]; then
   echo
   echo "PAŽNJA: DNS ne pokazuje direktno na ovaj server. U Cloudflare-u oba A zapisa (@ i *)"
@@ -982,79 +1180,8 @@ zaboravi_prethodni_sajt
 
 korak "Caddyfile"
 [[ -f /etc/moba/Caddyfile ]] && cp -p /etc/moba/Caddyfile "/etc/moba/Caddyfile.staro-$(date +%Y%m%d-%H%M%S)"
-cat > /etc/moba/Caddyfile <<CADDY
-{
-	email $EMAIL
-	on_demand_tls {
-		ask http://127.0.0.1:8080/_moba/api/domain-ok
-	}
-}
-
-(moba_tls) {
-	tls {
-		dns cloudflare {env.CF_API_TOKEN}
-		resolvers 1.1.1.1
-	}
-}
-
-# Glavni domen: sajt o Mobi + tehničke adrese kapije
-$DOMAIN {
-	import moba_tls
-	encode zstd gzip
-
-	@kapija path /_moba /_moba/* /s/*
-	handle @kapija {
-		reverse_proxy 127.0.0.1:8080 {
-			flush_interval -1
-		}
-	}
-	handle {
-		root * /var/www/mobaweb
-		file_server
-	}
-	handle_errors {
-		@nema {
-			expression {http.error.status_code} == 404
-		}
-		handle @nema {
-			root * /var/www/mobaweb
-			rewrite * /404.html
-			file_server
-		}
-	}
-	header -Server
-	header Strict-Transport-Security "max-age=31536000"
-}
-
-www.$DOMAIN {
-	import moba_tls
-	redir https://$DOMAIN{uri} permanent
-}
-
-# Sajtovi korisnika: ime.$DOMAIN
-*.$DOMAIN {
-	import moba_tls
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:8080 {
-		flush_interval -1
-	}
-	header -Server
-	header Strict-Transport-Security "max-age=31536000"
-}
-
-# Sopstveni domeni korisnika: sertifikat na zahtev, samo za domene koje kapija odobri
-https:// {
-	tls {
-		on_demand
-	}
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:8080 {
-		flush_interval -1
-	}
-	header -Server
-	header Strict-Transport-Security "max-age=31536000"
-}
-CADDY
+caddyfile_dva "$EMAIL" > /etc/moba/Caddyfile
+GL=$MAIN; echo "$MAIN" > /etc/moba/glavni-domen; chmod 644 /etc/moba/glavni-domen
 set -a; . "$TOKEN_FILE"; set +a
 /usr/local/bin/caddy validate --config /etc/moba/Caddyfile --adapter caddyfile >/dev/null 2>/tmp/moba-caddy-provera.txt \
   || { cat /tmp/moba-caddy-provera.txt; die "Caddyfile nije prošao proveru"; }
@@ -1070,7 +1197,7 @@ Wants=network-online.target
 [Service]
 User=moba
 Group=moba
-ExecStart=/usr/local/bin/moba gateway -listen 127.0.0.1:8080 -data /var/lib/moba -domain $DOMAIN -public https://$DOMAIN -trust-proxy -latest $VERSION
+ExecStart=/usr/local/bin/moba gateway -listen 127.0.0.1:8080 -data /var/lib/moba -domain $DOMAIN -public https://$MAIN -trust-proxy -latest $VERSION
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
@@ -1119,7 +1246,7 @@ korak "Čekam sertifikat (do 2 minuta)"
 OK=""
 for i in $(seq 1 24); do
   sleep 5
-  if curl -fsS --max-time 6 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/_moba/api/catalog" >/dev/null 2>&1; then OK=1; break; fi
+  if curl -fsS --max-time 6 --resolve "$MAIN:443:127.0.0.1" "https://$MAIN/_moba/api/catalog" >/dev/null 2>&1; then OK=1; break; fi
   printf "."
 done
 echo
@@ -1128,7 +1255,7 @@ systemctl is-active --quiet moba-caddy   && echo "caddy:   radi" || echo "caddy:
 if [[ -n "$OK" ]]; then
   echo "HTTPS:   radi, sertifikat je izdat"
   echo
-  echo "Gotovo. Otvori https://$DOMAIN/ (sajt) i https://$DOMAIN/_moba/ (stanje kapije)."
+  echo "Gotovo. Otvori https://$MAIN/ (sajt) i https://$MAIN/_moba/admin (upravljanje). Sajtovi korisnika: https://ime.$DOMAIN/"
   /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true
   kljuc_info
 else

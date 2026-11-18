@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.10.39**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.11.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -13,8 +13,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, proverene kopije, ograničenja resursa. Redosled:
 
 - [ ] **Sajtovi u nedeljnoj kopiji** **[MJ]**: probni oporavak (17. 11, VM sa Debianom 13) je uspeo, ali nedeljna kopija nema nijedan sajt, jer u nju idu samo sajtovi odobrenih naloga. Odobri nalog svog sajta u upravljanju, pošalji novu nedeljnu kopiju i ponovi probu (treba „Sajtovi: 1 od 1“). Odluka: da li i sajtovi probnih naloga idu u nedeljnu kopiju.
-- [ ] **Poseban domen za korisničke sajtove** (npr. `moba.site`) ili Public Suffix List, pre javnog otvaranja. **[MJ odlučuje]**
-- [ ] **0.11.0** Stabilno izdanje za kontrolisani pilot: prošli testovi opterećenja i oporavka sa novog servera, prekid diska ili procesa tokom upisa rezervacije.
+- [ ] **Pilot izdanje** (posle 0.11.0) za kontrolisani pilot: prošli testovi opterećenja i oporavka sa novog servera, prekid diska ili procesa tokom upisa rezervacije.
 
 ## 1. Bezbednost servera
 
@@ -43,9 +42,12 @@ Pre novih velikih funkcija: pouzdan upis, nadogradnja koja se cela vraća, prove
 - [ ] Nov snimak panela na sajtu mobaweb.rs (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.10.39 [MJ]
+## 4. Posle nadogradnje na 0.11.0 [MJ]
 
-- [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.rs/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
+- [ ] **Nadogradnja na 0.11.0** (`sudo moba-paket nadogradi /root/mobaweb-server`) sama prelazi na dva domena: `mobaweb.net` za kapiju, sajt i upravljanje, `*.mobaweb.rs` za sajtove korisnika. Prvo server, tek onda nova Moba.exe (ona se povezuje na `mobaweb.net`).
+- [ ] Posle nje: upravljanje na `https://mobaweb.net/_moba/admin` (prijavi se ponovo), tajni link za pregled sajta ponovo (`sudo bash instaliraj.sh u-izradi` ga ispiše, sada na `mobaweb.net`), `sudo moba-provera --brzo`, pa nova Moba.exe na svom računaru: u kartici „Kapija“ treba da piše `https://mobaweb.net`.
+- [ ] Spoljni nadzor (ako ga postaviš) neka proverava `https://mobaweb.net/_moba/api/public`.
+- [ ] **Spoljni nadzor** (preporuka): besplatan UptimeRobot ili sličan, provera na 5 minuta adrese `https://mobaweb.net/_moba/api/public`. Dnevni nadzor na serveru ne može da javi kad je ceo server ugašen; spoljni može, za par minuta.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
@@ -91,6 +93,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.11.0** Dva domena: `mobaweb.net` za kapiju, sajt o Mobi, upravljanje, veze programa i preuzimanje; `*.mobaweb.rs` samo za sajtove korisnika. Sadržaj korisnika se ne prikazuje na glavnom domenu, `mobaweb.rs` preusmerava na `mobaweb.net`, a starije Mobe se i dalje povezuju preko `mobaweb.rs`. Glavni domen ne može da se poveže kao sopstveni domen korisnika. Nadogradnja sama prelazi (proveri DNS i HTTPS pre izmene, vraća staro ako ne radi), `instaliraj.sh dva-domena` za ručni prelazak. Moba.exe za mobaweb: ugrađena adresa `https://mobaweb.net`. Sajt o Mobi: kanonske adrese i politika privatnosti na `mobaweb.net`. `moba-provera` proverava oba domena. `moba selftest` 68 koraka.
 - **0.10.39** Ispravka za Caddy: caddyserver.com ne nudi preuzimanje zadate verzije (zahtev sa verzijom vraćao je grešku 400), pa se preuzme ono što daje i proveri da je od proverenih verzija; spisak proverenih može imati više verzija; provereno: Caddy v2.11.9, Cloudflare modul v0.2.4 · jasnija poruka kad se otisak ne slaže.
 - **0.10.38** Stabilizacija, četvrti deo: serverski paket je potpisan (Ed25519); `SHA256SUMS.txt` pokriva svaki fajl, a `moba-paket` na serveru odbija paket koji nije potpisao izdavač, u kom je fajl izmenjen, dodat ili nedostaje (`moba-paket nadogradi`, `proveri`, `novi-kljuc`) · Caddy tačno zadatih verzija (v2.10.2, Cloudflare modul v0.2.4), proveren iz samog programa (`caddy build-info`, otisci izvornog koda kao u go.sum) pre postavljanja; `instaliraj.sh caddy-program` menja postojeći sa vraćanjem ako HTTPS ne radi · firewall (ufw) se uključuje pri prvoj instalaciji (SSH na stvarnom portu, 80, 443, 443/udp), `instaliraj.sh firewall` za postojeći server · `moba-provera` pokazuje proverenu verziju Caddy-ja i ključ za pakete.
 - **0.10.37** Stabilizacija, treći deo: kapija fajlove sajta šalje direktno sa diska (memorija ne raste sa veličinom fajla ni brojem posetilaca) · najviše 3 objave odjednom, najviše 2 sa jedne adrese, ostale dobiju „pokušaj za minut“ (503) · svaki sajt najviše 48 istovremenih zahteva: zagušen sajt ne koči druge · rokovi: telo zahteva za minut (objava za 10 minuta), neaktivne veze se zatvaraju posle 2 minuta, tuneli računara bez roka · test opterećenja u `moba selftest` (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, objave) · dnevni nadzor na serveru: `moba-nadzor` svakog jutra pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem ili novo upozorenje, i kad se popravi (`moba gateway-notify`, mejl iz Upravljanja kapijom) · `moba selftest` 67 koraka.

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-# Builds the mobaweb.rs website in Serbian (root) and English (/en/).
+# Builds the mobaweb.net website in Serbian (root) and English (/en/).
 # Run:  python3 build.py   → writes the .html files next to this script.
 import os, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
-DOMAIN = "mobaweb.rs"
+DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
+MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
 VER = "1004"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
@@ -65,8 +66,8 @@ def page(lang, key, title, desc, body, hero_canvas=False):
     nav = "".join(f'<a href="{href(k)}"{" aria-current=\"page\"" if k == key else ""}>{t["nav"][k]}</a>' for k in NAV)
     langs = f'<div class="lang" role="group" aria-label="Jezik / Language"><a href="{href(key, "sr")}" lang="sr" hreflang="sr"{" aria-current=\"true\"" if lang == "sr" else ""}>SR</a><a href="{href(key, "en")}" lang="en" hreflang="en"{" aria-current=\"true\"" if lang == "en" else ""}>EN</a></div>'
     logo = f'<a class="logo" href="{href("home")}">{MARK}moba</a>'
-    url = f"https://{DOMAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1]
-    alt = f"https://{DOMAIN}/" + ("" if other == "sr" else "en/") + PAGES[key][0 if other == "sr" else 1]
+    url = f"https://{MAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1]
+    alt = f"https://{MAIN}/" + ("" if other == "sr" else "en/") + PAGES[key][0 if other == "sr" else 1]
     return f'''<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title>{"<meta name=\"robots\" content=\"noindex\">" if key == "nf" else ""}<meta name="description" content="{html.escape(desc)}">
@@ -84,7 +85,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 <footer><div class="wrap top"><div>{logo}<p>{t["foot"]}</p>{social(t)}</div>
  <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat"])}</ul></div>
  <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li><li><a href="{href("priv")}">{t["nav"]["priv"]}</a></li><li><a href="{href("access")}?k=abuse#forma">{t["abuse"]}</a></li></ul></div></div>
- <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {DOMAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a> · <a href="{href("priv")}">{t["nav"]["priv"]}</a></span></div></div></footer>
+ <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {MAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a> · <a href="{href("priv")}">{t["nav"]["priv"]}</a></span></div></div></footer>
 <button id="up" aria-label="{t["top"]}" title="{t["top"]}">{ic("up")}</button>
 <script src="{root}moba.js?v={VER}" defer></script></body></html>
 '''
@@ -154,7 +155,7 @@ def faq(items): return "".join(f"<details><summary>{q}</summary><p>{a}</p></deta
 C["how"] = {
  "sr": ("Kako radi Moba", "Kako sajt sa tvog računara stiže do posetilaca i zašto radi i kad je računar ugašen.",
   phero("Kako radi", "Tvoj računar objavljuje sajt, kapija ga prikazuje posetiocima, a drugi računari u mreži čuvaju kopiju.") +
-  f'''<section class="s"><div class="wrap">{flow(("Tvoj računar", "Moba spakuje i potpiše sajt"), ("Kapija " + DOMAIN, "daje adresu i HTTPS"), ("Posetioci", "otvaraju običan sajt"), "<b>Komšije.</b> Drugi računari sa Mobom čuvaju kopiju tvog sajta, pa stranice stižu do posetilaca i kad je tvoj računar ugašen.")}</div></section>
+  f'''<section class="s"><div class="wrap">{flow(("Tvoj računar", "Moba spakuje i potpiše sajt"), ("Kapija " + MAIN, "daje adresu i HTTPS"), ("Posetioci", "otvaraju običan sajt"), "<b>Komšije.</b> Drugi računari sa Mobom čuvaju kopiju tvog sajta, pa stranice stižu do posetilaca i kad je tvoj računar ugašen.")}</div></section>
 <section class="s alt"><div class="wrap"><div class="g3">{card("gate", "Veza ide od tebe ka kapiji", "Moba sama otvara vezu ka kapiji. Zato ne podešavaš ruter i ne treba ti stalna IP adresa.")}{card("lock", "Svaka verzija je potpisana", "Ključ postoji samo na tvom računaru. Kapija odbacuje svaku stranicu koja se ne poklapa sa potpisom.")}{card("pc", "Komšije čuvaju kopiju", "Tvoj računar čuva tuđe sajtove, a tuđi čuvaju tvoj. Koliko prostora daješ, biraš sam.")}</div></div></section>
 <section class="s"><div class="wrap">{hd("Zašto „moba“", "Stari običaj, nova mreža", "Kad neko zida kuću ili kosi livadu, komšije dođu da pomognu. Sutra on pomaže njima. Tako radi i ova mreža.")}</div></section>
 <section class="s alt"><div class="wrap">{hd("Pitanja", "Šta ljudi najčešće pitaju")}{faq([
@@ -167,7 +168,7 @@ C["how"] = {
 {band("Budi online već danas!", "Probni period traje 30 dana, za sajt do 10 MB.", "Zatraži pristup")}'''),
  "en": ("How Moba works", "How a site on your own computer reaches visitors, and why it stays up when the computer is off.",
   phero("How it works", "Your computer publishes the site, the gateway shows it to visitors, and other computers in the network keep a copy.") +
-  f'''<section class="s"><div class="wrap">{flow(("Your computer", "Moba packs and signs the site"), ("The " + DOMAIN + " gateway", "provides the address and HTTPS"), ("Visitors", "open an ordinary website"), "<b>Neighbours.</b> Other computers running Moba keep a copy of your site, so pages reach visitors even when your computer is off.")}</div></section>
+  f'''<section class="s"><div class="wrap">{flow(("Your computer", "Moba packs and signs the site"), ("The " + MAIN + " gateway", "provides the address and HTTPS"), ("Visitors", "open an ordinary website"), "<b>Neighbours.</b> Other computers running Moba keep a copy of your site, so pages reach visitors even when your computer is off.")}</div></section>
 <section class="s alt"><div class="wrap"><div class="g3">{card("gate", "The connection goes from you to the gateway", "Moba opens the connection to the gateway by itself. You do not configure your router and you do not need a fixed IP address.")}{card("lock", "Every version is signed", "The key exists only on your computer. The gateway rejects any page that does not match the signature.")}{card("pc", "Neighbours keep a copy", "Your computer keeps other people's sites and theirs keep yours. You decide how much space you give.")}</div></div></section>
 <section class="s"><div class="wrap">{hd("Why “moba”", "An old custom, a new network", "In Serbian villages, a moba is when neighbours come to help someone build a house or mow a meadow. The next day he helps them. This network works the same way.")}</div></section>
 <section class="s alt"><div class="wrap">{hd("Questions", "What people ask most often")}{faq([
@@ -287,25 +288,25 @@ C["access"] = {
 <p>More detail, with forms and data: the <a href="{{GUIDE}}">guide</a>.</p></div>{form("en")}</div></div></section>'''),
 }
 C["terms"] = {
- "sr": ("Uslovi korišćenja", "Uslovi korišćenja servisa mobaweb.rs su u pripremi.",
+ "sr": ("Uslovi korišćenja", "Uslovi korišćenja servisa Moba (mobaweb.net) su u pripremi.",
   '<section class="soon"><div class="wrap"><span class="tag">U pripremi</span><h1>Uslovi korišćenja</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">Uslovi korišćenja su u pripremi i biće objavljeni na ovoj stranici. <a href="{PRIV}">Politika privatnosti</a> je već objavljena.</p><a class="btn" href="{ACCESS}?k=q#forma">Imaš pitanje? Piši nam</a></div></section>'),
- "en": ("Terms of use", "The terms of use of the mobaweb.rs service are being prepared.",
+ "en": ("Terms of use", "The terms of use of the Moba service (mobaweb.net) are being prepared.",
   '<section class="soon"><div class="wrap"><span class="tag">Coming soon</span><h1>Terms of use</h1><p style="color:var(--ink2);font-size:19px;max-width:560px;margin:16px auto 28px">The terms of use are being prepared and will be published on this page. The <a href="{PRIV}">privacy policy</a> is already published.</p><a class="btn" href="{ACCESS}?k=q#forma">Have a question? Write to us</a></div></section>'),
 }
 
 
 # ------------------------------------------------------------------ PRIVACY
 # Who runs the service. Fill in before relying on this page: name (or company), address, contact.
-OPERATOR_SR = ""   # e.g. "Petar Petrović PR, Ulica 1, 31210 Požega, podrska@mobaweb.rs"
+OPERATOR_SR = ""   # e.g. "Petar Petrović PR, Ulica 1, 31210 Požega, podrska@mobaweb.net"
 OPERATOR_EN = ""
 UPDATED_SR, UPDATED_EN = "16. novembar 2026.", "16 November 2026"
 C["priv"] = {
- "sr": ("Politika privatnosti", "Koje podatke mobaweb.rs prikuplja, zašto, koliko ih čuva i koja su tvoja prava.",
+ "sr": ("Politika privatnosti", "Koje podatke Moba (mobaweb.net) prikuplja, zašto, koliko ih čuva i koja su tvoja prava.",
   phero("Politika privatnosti", "Koje podatke prikupljamo, zašto, koliko ih čuvamo i koja su tvoja prava. Poslednja izmena: " + UPDATED_SR) + f'''<section class="s"><div class="wrap doc"><div class="prose">
-<h2>Ko je odgovoran za podatke</h2><p>{("Servisom mobaweb.rs upravlja: " + OPERATOR_SR + ".") if OPERATOR_SR else "Servisom mobaweb.rs upravlja njegov operater."} Za sva pitanja o podacima piši nam preko <a href="{{ACCESS}}?k=q#forma">forme na stranici Pristup</a>.</p>
-<p>Ova politika važi za sajt mobaweb.rs, za program Moba i za kapiju preko koje se sajtovi korisnika prikazuju na adresama oblika ime.mobaweb.rs.</p>
+<h2>Ko je odgovoran za podatke</h2><p>{("Servisom Moba (mobaweb.net) upravlja: " + OPERATOR_SR + ".") if OPERATOR_SR else "Servisom Moba (mobaweb.net) upravlja njegov operater."} Za sva pitanja o podacima piši nam preko <a href="{{ACCESS}}?k=q#forma">forme na stranici Pristup</a>.</p>
+<p>Ova politika važi za sajt mobaweb.net, za program Moba i za kapiju preko koje se sajtovi korisnika prikazuju na adresama oblika ime.mobaweb.rs.</p>
 <h2>Ukratko</h2><ul><li>Sajt ne koristi kolačiće za praćenje, alate za praćenje ni oglase. Jedini kolačić postoji na privatnim sajtovima, posle unete lozinke (vidi niže).</li><li>Ne prodajemo i ne ustupamo podatke drugima.</li><li>Brojimo posete, ali ne beležimo ko je posetilac.</li><li>Poruke sa formi na sajtovima korisnika su šifrovane i mi ne možemo da ih pročitamo.</li></ul>
-<h2>Ako samo posećuješ sajt</h2><p>Kad otvoriš mobaweb.rs ili sajt nekog korisnika, server vidi tvoju IP adresu, jer bez nje stranica ne može da ti se pošalje. Adresu ne upisujemo u evidenciju poseta. Privremeno je koristimo u radnoj memoriji servera da ograničimo broj poruka sa jedne adrese i tako zaustavimo zloupotrebu.</p>
+<h2>Ako samo posećuješ sajt</h2><p>Kad otvoriš mobaweb.net ili sajt nekog korisnika, server vidi tvoju IP adresu, jer bez nje stranica ne može da ti se pošalje. Adresu ne upisujemo u evidenciju poseta. Privremeno je koristimo u radnoj memoriji servera da ograničimo broj poruka sa jedne adrese i tako zaustavimo zloupotrebu.</p>
 <p><b>Privatni sajtovi.</b> Vlasnik može da zaštiti sajt lozinkom. Kapija čuva samo otisak lozinke, ne i lozinku. Posle tačne lozinke pregledač dobija kolačić „moba_pristup“ koji važi 30 dana i služi samo da se lozinka ne traži ponovo; u njemu nema podataka o posetiocu. Isti kolačić dobija i ko otvori link za ulaz koji je vlasnik poslao; tada važi najviše do isteka linka. Privatni sajtovi se ne kopiraju kod komšija. Lozinka određuje ko od posetilaca vidi sajt; to nije šifrovanje sadržaja: kapija čuva kopiju fajlova sajta da bi ga prikazivala, pa ih operater kapije tehnički može pročitati. Poruke sa formi i rezervacije su drugačije: šifrovane su tako da ih čita samo vlasnik.</p>
 <p><b>Slike.</b> Ako vlasnik uključi optimizaciju slika, Moba na njegovom računaru pre objave uklanja iz fotografija EXIF podatke (među njima i GPS lokaciju i model aparata). Originalne fotografije na računaru vlasnika se ne menjaju.</p>
 <p>Za svaki sajt brojimo koliko je stranica prikazano po danu, koje su stranice otvarane, koje tražene adrese ne postoje i koliko je podataka preneto. Ako je posetilac došao preko linka sa drugog sajta, pamti se samo domen tog sajta (npr. google.com), ne cela adresa. Uz brojeve se ne čuva nikakav podatak o posetiocu: ni IP adresa, ni kolačić, ni oznaka uređaja. Ove brojeve vidi samo vlasnik sajta, u svom programu. Dnevne brojeve čuvamo 90 dana, a ukupan zbir trajno.</p>
@@ -325,12 +326,12 @@ C["priv"] = {
 <h2>Tvoja prava</h2><p>Po Zakonu o zaštiti podataka o ličnosti imaš pravo da tražiš uvid u podatke, ispravku, brisanje, ograničenje obrade i prenos podataka, kao i da podneseš prigovor na obradu. Zahtev pošalji preko forme i odgovorićemo u roku od 30 dana.</p><p>Ako smatraš da obrada nije u skladu sa zakonom, možeš da se obratiš Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti.</p>
 <h2>Izmene</h2><p>Kad izmenimo ovu politiku, objavićemo novu verziju na ovoj stranici sa datumom izmene.</p>
 </div></div></section>'''),
- "en": ("Privacy policy", "What data mobaweb.rs collects, why, how long it is kept and what your rights are.",
+ "en": ("Privacy policy", "What data Moba (mobaweb.net) collects, why, how long it is kept and what your rights are.",
   phero("Privacy policy", "What data we collect, why, how long we keep it and what your rights are. Last updated: " + UPDATED_EN) + f'''<section class="s"><div class="wrap doc"><div class="prose">
-<h2>Who is responsible for the data</h2><p>{("The mobaweb.rs service is run by: " + OPERATOR_EN + ".") if OPERATOR_EN else "The mobaweb.rs service is run by its operator."} For any question about data, write to us through the <a href="{{ACCESS}}?k=q#forma">form on the Get access page</a>.</p>
-<p>This policy covers the mobaweb.rs website, the Moba program and the gateway that shows users' sites at addresses of the form name.mobaweb.rs.</p>
+<h2>Who is responsible for the data</h2><p>{("The Moba service (mobaweb.net) is run by: " + OPERATOR_EN + ".") if OPERATOR_EN else "The Moba service (mobaweb.net) is run by its operator."} For any question about data, write to us through the <a href="{{ACCESS}}?k=q#forma">form on the Get access page</a>.</p>
+<p>This policy covers the mobaweb.net website, the Moba program and the gateway that shows users' sites at addresses of the form name.mobaweb.rs.</p>
 <h2>In short</h2><ul><li>The site uses no tracking cookies, tracking tools or ads. The only cookie exists on private sites, after the password is entered (see below).</li><li>We do not sell or hand over data to others.</li><li>We count visits but do not record who the visitor is.</li><li>Messages from forms on users' sites are encrypted and we cannot read them.</li></ul>
-<h2>If you only visit a site</h2><p>When you open mobaweb.rs or a user's site, the server sees your IP address, because a page cannot be sent to you without it. We do not write the address into any record of visits. We use it briefly in the server's working memory to limit the number of messages from one address and so stop abuse.</p>
+<h2>If you only visit a site</h2><p>When you open mobaweb.net or a user's site, the server sees your IP address, because a page cannot be sent to you without it. We do not write the address into any record of visits. We use it briefly in the server's working memory to limit the number of messages from one address and so stop abuse.</p>
 <p><b>Private sites.</b> An owner can protect a site with a password. The gateway keeps only a fingerprint of the password, not the password. After the right password the browser gets the cookie “moba_pristup”, valid for 30 days, used only so the password is not asked again; it holds no information about the visitor. Whoever opens an entry link sent by the owner gets the same cookie, valid at most until the link expires. Private sites are not copied to neighbours. The password decides which visitors see the site; it is not encryption of the content: the gateway keeps a copy of the site files in order to show them, so the gateway operator can technically read them. Form messages and bookings are different: they are encrypted so that only the owner can read them.</p>
 <p><b>Images.</b> If the owner turns on image optimization, Moba removes EXIF data (including GPS location and camera model) from photos on the owner's computer before publishing. The original photos on the owner's computer are not changed.</p>
 <p>For each site we count how many pages were shown per day, which pages were opened, which requested addresses do not exist and how much data was transferred. If the visitor came through a link on another site, only that site's domain is kept (e.g. google.com), never the full address. Nothing about the visitor is stored with the numbers: no IP address, no cookie, no device identifier. Only the site's owner sees these numbers, in their own program. Daily numbers are kept for 90 days and the overall total permanently.</p>
