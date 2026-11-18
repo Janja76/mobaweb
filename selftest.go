@@ -2129,6 +2129,24 @@ func (t *selfTest) panelTabs() error {
 	if !strings.Contains(loginHTML, `id="pwShow"`) || !strings.Contains(loginHTML, "i.type=v?'text':'password'") {
 		return errors.New("na prijavi u Mobu lozinka ne može da se prikaže")
 	}
+	if !strings.Contains(loginHTML, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7`) || !strings.Contains(loginHTML, ".pwwrap .pwshow{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:36px") {
+		return errors.New("prikaz lozinke na prijavi nije ikonica oka u polju")
+	}
+	// most visited pages in the panel: the page's title, read from the site folder
+	dir, _ := t.owner.sourceDir()
+	idx, _ := os.ReadFile(filepath.Join(dir, "index.html"))
+	m := titleRe.FindSubmatch(idx)
+	if m == nil {
+		return errors.New("probni sajt nema naslov na index.html")
+	}
+	outside := filepath.Join(filepath.Dir(dir), "van-sajta.html") // a page next to the site folder must not be read
+	os.WriteFile(outside, []byte("<title>VAN-SAJTA</title>"), 0o644)
+	defer os.Remove(outside)
+	out := string(t.owner.withPageTitles([]byte(`{"days":[],"pages":[{"k":"/","n":3},{"k":"/index","n":2},{"k":"/nema.html","n":1},{"k":"/../van-sajta.html","n":1},{"k":"…","n":1}]}`)))
+	want := `{"k":"/","n":3,"t":` + strconv.Quote(strings.TrimSpace(string(m[1])))
+	if !strings.Contains(out, want) || !strings.Contains(out, `{"k":"/index","n":2,"t":`) || strings.Count(out, `"t":`) != 2 || !strings.Contains(out, `"days":[]`) {
+		return fmt.Errorf("najposećenije stranice u Mobi nemaju naslove: %s", out)
+	}
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -2150,6 +2168,32 @@ func (t *selfTest) panelTabs() error {
 		return r.StatusCode == 200
 	}); err != nil {
 		return err
+	}
+	// "Otvori Mobu" on the gateway's site: a link from another site opens the page,
+	// but another site still cannot read the panel's data or open it in a frame.
+	for _, c := range []struct {
+		path, mode, dest string
+		want             int
+	}{
+		{"/", "navigate", "document", 200},
+		{"/api/status", "navigate", "document", 403},
+		{"/", "navigate", "iframe", 403},
+		{"/", "cors", "empty", 403},
+		{"/", "cors", "document", 403},
+		{"/", "no-cors", "script", 403},
+	} {
+		req, _ := http.NewRequest("GET", base+c.path, nil)
+		req.Header.Set("Sec-Fetch-Site", "cross-site")
+		req.Header.Set("Sec-Fetch-Mode", c.mode)
+		req.Header.Set("Sec-Fetch-Dest", c.dest)
+		r, err := stClient.Do(req)
+		if err != nil {
+			return err
+		}
+		r.Body.Close()
+		if r.StatusCode != c.want {
+			return fmt.Errorf("zahtev sa drugog sajta %s (%s/%s): %d, a treba %d", c.path, c.mode, c.dest, r.StatusCode, c.want)
+		}
 	}
 	tabs := []string{"home", "domain", "stats", "msgs", "forms", "book", "data", "pc", "help"}
 	for _, id := range tabs {

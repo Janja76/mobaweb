@@ -570,7 +570,22 @@ func pageTitle(st *StoredSite, p string) string {
 	if st == nil {
 		return ""
 	}
+	return titleOfPage(p, func(rel string) (io.ReadCloser, bool) {
+		if _, ok := st.Manifest.Files[rel]; !ok {
+			return nil, false
+		}
+		f, err := os.Open(filepath.Join(st.Dir, "files", filepath.FromSlash(rel)))
+		return f, err == nil
+	})
+}
+
+// titleOfPage: the <title> of the page an address shows ("" if none); open
+// gives the site file (false when there is no such file).
+func titleOfPage(p string, open func(rel string) (io.ReadCloser, bool)) string {
 	rel := strings.TrimPrefix(p, "/")
+	if !validPath(strings.TrimSuffix(rel, "/")) && rel != "" {
+		return ""
+	}
 	cands := []string{rel}
 	if rel == "" || strings.HasSuffix(rel, "/") {
 		cands = []string{rel + "index.html"}
@@ -578,12 +593,9 @@ func pageTitle(st *StoredSite, p string) string {
 		cands = append(cands, rel+".html", rel+"/index.html")
 	}
 	for _, c := range cands {
-		if _, ok := st.Manifest.Files[c]; !ok {
+		f, ok := open(c)
+		if !ok {
 			continue
-		}
-		f, err := os.Open(filepath.Join(st.Dir, "files", filepath.FromSlash(c)))
-		if err != nil {
-			return ""
 		}
 		head := make([]byte, 32<<10)
 		n, _ := io.ReadFull(f, head)
