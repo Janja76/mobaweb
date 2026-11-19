@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC1111,SC1090  # „…“ su srpski navodnici u porukama; $TOKEN_FILE se pravi na serveru
 # Moba kapija + sajt na praznom VPS-u (Debian 12 / Ubuntu 22.04+).
 #
 #   sudo ./instaliraj.sh            puna instalacija (pita za Cloudflare token)
@@ -33,7 +34,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.3"
+VERSION="0.13.4"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -69,7 +70,8 @@ postavi_link_za_preuzimanje() {
   local svc=/etc/systemd/system/moba-gateway.service
   sed -i -E "s# -download [^ ]+##" "$svc"
   if [[ -f "$HERE/preuzimanje/Moba.exe" ]]; then
-    local url="https://$GL/preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe"
+    local url k
+    k=$(kljuc_preuzimanja); url="https://$GL/preuzmi/$k/$VERSION/Moba.exe"
     sed -i -E "s#(-latest [0-9][0-9.]*)#\1 -download $url#" "$svc"
     echo "preuzimanje: Moba $VERSION za korisnike (link je u panelu starijih verzija)"
   fi
@@ -88,7 +90,8 @@ postavi_sajt() {
   # Moba.exe for users: on an address only Moba panels know (sent with -download)
   rm -f /etc/moba/preuzimanje.sha256.novo
   if [[ -f "$HERE/preuzimanje/Moba.exe" ]]; then
-    local d="/var/www/mobaweb.novi/preuzmi/$(kljuc_preuzimanja)/$VERSION"
+    local d k
+    k=$(kljuc_preuzimanja); d="/var/www/mobaweb.novi/preuzmi/$k/$VERSION"
     install -d -m 0755 "$d"
     install -m 0644 "$HERE/preuzimanje/Moba.exe" "$d/Moba.exe"
     install -d -m 0755 /etc/moba
@@ -225,8 +228,7 @@ UNIT
 }
 # Da li kapija stvarno odgovara (ne samo da li je servis pokrenut).
 kapija_radi() {
-  local i
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
     if systemctl is-active --quiet moba-gateway && curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/_moba/api/public 2>/dev/null; then return 0; fi
     sleep 1
   done
@@ -251,7 +253,7 @@ caddy_otisak() {
 # ---------- Caddy proverene verzije ----------
 # proveri_caddy FAJL: program je napravljen tačno od verzija iz CADDY_PIN (bez zamena) i ima Cloudflare modul
 proveri_caddy() {
-  local f=$1 bi m v h
+  local f=$1 bi m
   bi=$("$f" build-info 2>/dev/null) || { echo "caddy:   program ne može da se pokrene"; return 1; }
   if grep -q '^=>' <<<"$bi"; then echo "caddy:   program je napravljen sa zamenjenim modulima"; return 1; fi
   for m in $(awk 'NF{print $1}' <<<"$CADDY_PIN" | sort -u); do
@@ -275,8 +277,7 @@ preuzmi_caddy() {
   echo "caddy:   preuzet i proveren: $("$out" version 2>/dev/null | cut -d" " -f1), sa Cloudflare modulom"
 }
 https_radi() {
-  local i
-  for i in $(seq 1 15); do
+  for _ in $(seq 1 15); do
     curl -fsS --max-time 5 --resolve "$GL:443:127.0.0.1" -o /dev/null "https://$GL/_moba/api/public" 2>/dev/null && return 0
     sleep 2
   done
@@ -419,8 +420,8 @@ main_dns_ok() {
 
 # https_main: glavni domen odgovara preko Caddy-ja (sertifikat stiže za par sekundi do minut)
 https_main() {
-  local i put=${1:-/}
-  for i in $(seq 1 30); do
+  local put=${1:-/}
+  for _ in $(seq 1 30); do
     curl -fsS --max-time 5 --resolve "$MAIN:443:127.0.0.1" -o /dev/null "https://$MAIN$put" 2>/dev/null && return 0
     sleep 3
   done
@@ -1259,7 +1260,7 @@ postavi_kopiju
 
 korak "Čekam sertifikat (do 2 minuta)"
 OK=""
-for i in $(seq 1 24); do
+for _ in $(seq 1 24); do
   sleep 5
   if curl -fsS --max-time 6 --resolve "$MAIN:443:127.0.0.1" "https://$MAIN/_moba/api/catalog" >/dev/null 2>&1; then OK=1; break; fi
   printf "."

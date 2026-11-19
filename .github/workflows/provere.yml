@@ -1,0 +1,38 @@
+# Provere pre izdanja (security gates) na svaki push: iste kao provere.sh u
+# izdanje.sh, plus alati kojima treba internet. Neuspeh znači da ta verzija
+# ne ide na server dok se ne popravi.
+name: Provere
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1" # ponedeljkom: nove poznate ranjivosti (govulncheck) i bez novog koda
+permissions:
+  contents: read
+jobs:
+  provere:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks pregleda i istoriju
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Alati
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install github.com/securego/gosec/v2/cmd/gosec@latest
+          go install github.com/zricethezav/gitleaks/v8@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Provere
+        run: bash provere.sh . server
+      - name: Selftest
+        run: |
+          CGO_ENABLED=0 go build -trimpath -o /tmp/moba .
+          cd /tmp && ./moba selftest
