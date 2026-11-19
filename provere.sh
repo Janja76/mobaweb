@@ -11,7 +11,7 @@ SRV=${2:-$SRC/server}
 [[ -d $SRV ]] && SRV=$(cd "$SRV" && pwd)
 nok=0
 ok()   { printf '  ✓ %s\n' "$1"; }
-pada() { printf '  ✗ %s\n' "$1"; [[ -n ${2:-} ]] && printf '%s\n' "$2" | sed 's/^/      /' | head -40; nok=$((nok + 1)); }
+pada() { printf '  ✗ %s\n' "$1"; [[ -n ${2:-} ]] && printf '%s\n' "$2" | sed 's/^/      /' | head -${PROVERE_REDOVA:-60}; nok=$((nok + 1)); }
 cd "$SRC" || exit 2
 echo "provere: $SRC"
 
@@ -44,8 +44,8 @@ for t in staticcheck govulncheck gosec gitleaks; do
     staticcheck) out=$(staticcheck ./... 2>&1) ;;
     govulncheck) out=$(govulncheck ./... 2>&1) ;;
     gosec)       out=$(gosec -quiet -severity medium -confidence medium -exclude=G104 ./... 2>&1) ;;
-    gitleaks)    out=$(gitleaks detect --no-banner --source "$SRC" 2>&1) ;;
-  esac && ok $t || pada $t "$(tail -30 <<<"$out")"
+    gitleaks)    out=$(gitleaks detect --no-banner --redact -v --source "$SRC" 2>&1) ;; # --redact: ni nađena tajna se ne ispisuje
+  esac && ok $t || pada $t "$out"
 done
 
 if (( nok )); then echo "provere: NE PROLAZI ($nok)"; exit 1; fi
