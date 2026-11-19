@@ -2,7 +2,7 @@
 
 Za svaki otkaz: šta se dešava, šta vide korisnici, šta radiš ti, koliko traje dok ne proradi (RTO) i koliko podataka može da se izgubi (RPO).
 
-Važi od Mobe 0.13.7. Vremena su procena za jednog operatera i server kakav je sada (jedan VPS, Cloudflare, R2).
+Važi od Mobe 0.13.8. Vremena su procena za jednog operatera i server kakav je sada (jedan VPS, Cloudflare, R2).
 
 ## Ukratko
 
@@ -11,7 +11,8 @@ Važi od Mobe 0.13.7. Vremena su procena za jednog operatera i server kakav je s
 | Ugašen računar vlasnika sajta | ništa, sajt radi iz kopije na kapiji | ništa | 0 | 0 |
 | Pao program kapije ili Caddy | par sekundi greške | ništa (systemd ga podiže) | sekunde | 0 |
 | Loša nadogradnja | ništa ili kratak prekid | ništa (vraća se sama) | 1 min | 0 |
-| Pun disk | objave i poruke ne prolaze | očisti ili povećaj disk | do 1 h | poruke u tom periodu |
+| Nagli saobraćaj ili napad na jedan sajt | posetioci tog sajta ponekad „pokušaj ponovo“ | ništa (kapija ograničava sama) | – | 0 |
+| Pun disk | nove objave se odbijaju, sajtovi rade | očisti ili povećaj disk | do 1 h | 0 |
 | R2 ne radi | ništa | ništa, prati nadzor | – | 0 (lokalne kopije rade) |
 | Cloudflare ne radi | ništa ne radi | čekaš | koliko traje kod njih | 0 |
 | **Server ne odgovara ili je izgubljen** | ništa ne radi | **prelazak na novi server** | **≈ 1 h** | **do 24 h podataka** |
@@ -38,13 +39,19 @@ Važi od Mobe 0.13.7. Vremena su procena za jednog operatera i server kakav je s
 
 `moba-paket nadogradi` posle nadogradnje proveri da li kapija radi. Ako ne radi, sama vraća prethodni program, sajt i podešavanja, i ispiše zašto. Ručno vraćanje je opisano u UPUTSTVO.md, odeljak „Nadogradnja i vraćanje“.
 
+## Nagli saobraćaj ili napad
+
+- **Šta se dešava:** kapija ograničava posete po adresi posetioca, po sajtu i ukupno (UPUTSTVO.md, „Ograničenja opterećenja“). Višak dobija 429 ili 503 sa „pokušaj ponovo“, a ostali sajtovi, Moba vlasnika, objave i upravljanje rade. Ako postoji pravilo u Cloudflare-u, poplava se zaustavlja pre servera.
+- **Ti:** u upravljanju, na kartici „Bezbednost“, vidiš broj odbijenih poseta. Ako napad traje i usporava server, u Cloudflare-u za `mobaweb.rs` uključi „Under Attack Mode“ dok ne prođe.
+
 ## Pun disk
 
-- **Znak:** dnevni nadzor upozorava kad je disk skoro pun. Kad je pun, objave i poruke ne prolaze, a sajtovi se i dalje prikazuju iz postojećih kopija.
+- **Šta se dešava:** kad ostane manje od 512 MB ili 2 % diska, kapija odbija nove objave (507), tebi šalje mejl (najviše jednom dnevno), a vlasnik u Mobi vidi „kapija trenutno nema mesta“. Sajtovi, poruke i upravljanje rade, pa se disk ne napuni do kraja. Dnevni nadzor upozorava ranije, kad je disk 85 % pun.
 - **Ti:**
   - `sudo du -sh /var/lib/moba/* /var/backups/moba | sort -h`;
   - stare lokalne kopije se brišu same posle 14 dana; ako treba odmah, obriši najstarije u `/var/backups/moba`;
   - trajno rešenje je veći disk kod Contaba.
+- Kad se mesto oslobodi, objave prolaze same (proverava se svakih 10 sekundi); vlasnici samo ponovo kliknu „Objavi“.
 
 ## R2 (kopije u oblaku) ne radi
 

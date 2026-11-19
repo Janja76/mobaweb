@@ -70,6 +70,8 @@ type Gateway struct {
 	limits        *loadLimits
 	users         *Users
 	recovery      *RecoveryVault
+	visits        *visitLimits
+	disk          *diskGuard
 	recoveryLimit *rateLimiter
 	siteDir       string
 	base          string // public base URL, e.g. https://gw.example.com
@@ -160,6 +162,8 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.limits = newLoadLimits()
 	g.users = openUsers(cfg.dataDir)
 	g.recovery = openRecoveryVault(cfg.dataDir)
+	g.visits = newVisitLimits()
+	g.disk = &diskGuard{dir: cfg.dataDir, space: diskSpace}
 	g.recoveryLimit = newRateLimiter(30, time.Hour)
 	g.siteDir = cfg.siteDir
 	if n := cleanInterruptedWrites(cfg.dataDir); n > 0 {
@@ -608,6 +612,11 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 		writeUnpublished(w)
 		return
 	}
+	vrelease, ok := g.visit(w, r, site)
+	if !ok {
+		return
+	}
+	defer vrelease()
 	release, ok := g.limits.siteSlot(w, site)
 	if !ok {
 		return
@@ -784,7 +793,7 @@ func shuffle(in []*session) []*session {
 // ---------- API ----------
 
 func (g *Gateway) handlePublish(w http.ResponseWriter, r *http.Request) {
-	release, ok := g.limits.publishSlot(w, g.clientIP(r))
+	release, ok := g.publishSlot(w, r)
 	if !ok {
 		return
 	}

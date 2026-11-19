@@ -27,7 +27,7 @@ func (g *Gateway) adminSecurity(w http.ResponseWriter, r *http.Request) {
 		"two_factor": g.sec.twoFactorOn(), "backup_codes": g.sec.backupLeft(),
 		"sessions": g.sec.list(g.adminToken(r)), "log": g.sec.lastAudit(100),
 		"session_hours": int(sessionMax / time.Hour), "idle_minutes": int(sessionIdle / time.Minute),
-		"started": g.started.Unix(), "backup": bk, "disk_free": free, "disk_total": total, "go": goVersion(),
+		"started": g.started.Unix(), "backup": bk, "disk_free": free, "disk_total": total, "disk_critical": g.disk.critical(), "visits_shed": g.visits.shed.Load(), "go": goVersion(),
 	})
 }
 

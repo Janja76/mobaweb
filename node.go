@@ -361,7 +361,8 @@ func (n *Node) uploadOwn() error {
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 500))
 	msg := string(bytes.TrimSpace(b))
 	switch resp.StatusCode {
-	case http.StatusForbidden, http.StatusPaymentRequired, http.StatusRequestEntityTooLarge, http.StatusGone:
+	case http.StatusForbidden, http.StatusPaymentRequired, http.StatusRequestEntityTooLarge, http.StatusGone,
+		http.StatusInsufficientStorage, http.StatusServiceUnavailable: // pun disk ili zauzeta kapija: vlasnik to vidi i objavi ponovo kasnije
 		n.mu.Lock()
 		n.publishWarn = msg
 		n.mu.Unlock()

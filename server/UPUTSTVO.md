@@ -253,6 +253,24 @@ Ključ za upravljanje namerno nije u kopijama iz oblaka: pri pravom oporavku na 
 
 Ako kopija nema sajtove, oni se vrate sami kad se vlasnici sledeći put povežu. Do tada ti sajtovi nisu dostupni.
 
+## Ograničenja opterećenja (od 0.13.8)
+
+Kapija sama ograničava posete, da jedan sajt ili jedna adresa ne mogu da uspore ostale:
+
+- **Po adresi posetioca** (svi sajtovi zajedno): 20 strana u sekundi, odjednom do 200. Slika, stil, skripta ili font broje se kao desetina strane, pa i ceo razred ili kancelarija iza jedne adrese (30 ljudi, strana sa 40 slika) prolazi. Višak dobija 429 („Previše zahteva sa tvoje adrese“).
+- **Po sajtu:** 300 zahteva u sekundi, odjednom do 3000, i najviše 48 zahteva koji se istovremeno obrađuju. Višak dobija 503, a ostali sajtovi rade normalno.
+- **Cela kapija:** najviše 600 poseta istovremeno. Višak odmah dobija 503, a tuneli, Moba vlasnika, objave, forme i upravljanje i dalje rade, jer ne idu kroz ova ograničenja.
+- **Disk:** kad ostane manje od 512 MB ili 2 % diska, nove objave se odbijaju (507), a vlasnik u Mobi vidi „Kapija nije prihvatila objavu: kapija trenutno nema mesta…“. Sajtovi, poruke i upravljanje rade. Tebi stiže mejl (najviše jednom dnevno).
+
+Broj odbijenih poseta i stanje diska su u upravljanju, na kartici „Bezbednost“.
+
+**Cloudflare, spoljni sloj (preporuka):** jedno pravilo za ograničenje ispred `*.mobaweb.rs` zaustavlja poplavu zahteva pre nego što stigne do servera. Na besplatnom planu je dozvoljeno jedno pravilo: brojanje po IP adresi, period 10 sekundi, akcija Block na 10 sekundi.
+
+1. Cloudflare → domen `mobaweb.rs` → Security → WAF → **Rate limiting rules** → Create rule.
+2. Ime: `Moba posete`. Uslov: URI Path → starts with → `/` (svi zahtevi).
+3. Prag: **1500 zahteva u 10 sekundi** po IP adresi, akcija Block. Prag je namerno visok: Cloudflare broji i slike, pa niži prag može da blokira školu ili firmu iza jedne adrese. Fino ograničavanje radi kapija.
+4. Sačuvaj (Deploy).
+
 ## Prelazak na novi server (kad ovaj otkaže)
 
 Jedna komanda na novom, praznom serveru (Debian 12):

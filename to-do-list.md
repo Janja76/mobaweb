@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 19. 11. 2026, uz verziju **0.13.7**
+Poslednja izmena: 19. 11. 2026, uz verziju **0.13.8**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -31,7 +31,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.13.7 [MJ]
+## 4. Posle nadogradnje na 0.13.8 [MJ]
 
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -42,6 +42,8 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] **Za prelazak na novi server drži van servera** (menadžer lozinki): Cloudflare API token, R2 podatke (Account ID, bucket, Access Key ID, Secret Access Key) i lozinku kopija (`sudo cat /etc/moba/kopija.lozinka`). Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
 - [ ] Proba prelaska (preporuka, jednom u 3 do 6 meseci): privremeni server (naplata po satu), `bash instaliraj.sh prelazak`, na pitanje o DNS-u „N“, proveri da kapija radi (`curl -sk --resolve mobaweb.net:443:127.0.0.1 https://mobaweb.net/_moba/api/public`), pa obriši server. Uputstvo: `STA-KAD.md`.
 - [ ] Domeni `mobaweb.rs` i `mobaweb.net`: uključi automatsko produženje kod registra i podsetnik mesec dana pre isteka.
+
+- [ ] Cloudflare, pravilo za ograničenje ispred `*.mobaweb.rs` (preporuka, 5 minuta): UPUTSTVO.md, „Ograničenja opterećenja“. Prag 1500 zahteva u 10 sekundi po IP adresi, akcija Block.
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
@@ -63,7 +65,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih plaćenih servisa, srazmerno jednom serveru i jednom programeru.
 
-- [ ] **Ograničenje opterećenja i postepeno slabljenje (throttling, graceful degradation).** Ograničenje poseta po sajtu, da jedan sajt sa naglim saobraćajem ili napadom ne uspori sve ostale; kad je kapija preopterećena, višak dobija `503` sa `Retry-After`, a tunel i API vlasnika imaju prednost pred posetama; jasno ponašanje kad se disk napuni (upozorenje unapred, čitanje radi i dalje); jedno pravilo za ograničavanje u Cloudflare-u ispred `*.mobaweb.rs`. *Težina: srednja.*
 - [ ] **Upravljanje tajnama.** Prvo popis svih tajni i gde žive (ključ za upravljanje i 2FA, SMTP lozinka, R2 ključevi, lozinka noćne kopije, ključ za potpis paketa, Cloudflare token, tajna putanja za Moba.exe). Napomena: privatni ključ za potpis paketa sada postoji samo u mom radnom prostoru (`~/.moba-potpis`); ako se on izgubi, pravi se novi ključ, a server ga prihvata komandom `moba-paket novi-kljuc` uz proveru otiska. Zatim: na serveru `systemd-creds` (šifrovano na disku, servis ih dobija pri pokretanju), u repou SOPS + age, a tajne koje drži čovek u menadžeru lozinki (Bitwarden ili KeePassXC); ključ za potpis paketa van mreže. OpenBao (otvorena zamena za Vault) i AWS Secrets Manager su preveliki za jedan server. *Težina: popis mala, prelazak srednja.*
 - [ ] **Arhitektura po C4 modelu i izveštaj projekta.** `docs/arhitektura/` u repou, dijagrami u Mermaid-u (GitHub ih prikazuje): kontekst (vlasnik, posetilac, operater, Cloudflare, R2, SMTP), kontejneri (Moba na računaru, kapija, Caddy, sajt mobaweb.net, noćna kopija i nadzor), komponente kapije. Izveštaj: stanje, brojke, rizici, plan. Najlakše uz dokument „Šta kad…“. *Težina: srednja.*
 - [ ] **Infrastruktura kao kod: OpenTofu za Cloudflare.** DNS zapisi (i narandžasti ili sivi oblak), R2 bucket i pravila zapisani u kodu, umesto ručnih izmena u Cloudflare-u. OpenTofu je otvorena zamena za Terraform (Terraform je od 2023. pod BSL licencom). Server ostaje na `instaliraj.sh`; Contabo provider postoji, ali za jedan VPS ne vredi. Stanje (state) se čuva šifrovano, ne u repou. *Težina: srednja.*
@@ -94,6 +95,7 @@ Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih
 
 ## Urađeno po verzijama
 
+- **0.13.8** Ograničenje opterećenja i postepeno slabljenje. Kapija ograničava posete: po adresi posetioca 20 strana u sekundi, odjednom do 200; slika, stil i font se broje kao desetina, pa razred ili kancelarija iza jedne adrese prolazi. Po sajtu 300 zahteva u sekundi, odjednom do 3000. Ukupno najviše 600 poseta istovremeno; višak odmah dobija 503. Tuneli, Moba vlasnika, objave, forme i upravljanje ne idu kroz ova ograničenja, pa imaju prednost. Kad je disk skoro pun (manje od 512 MB ili 2 %), nove objave se odbijaju (507), operater dobija mejl, a sajtovi rade. Vlasnik u Mobi sada vidi i kad kapija odbije objavu zbog punog diska ili gužve (ranije se to videlo samo u dnevniku). U upravljanju se vide odbijene posete i pun disk. Uputstvo za jedno pravilo u Cloudflare-u.
 - **0.13.7** Putanje otkaza i hladna rezerva (odluka MJ): `STA-KAD.md` opisuje svaki otkaz (šta vide korisnici, šta radiš, RTO, RPO). Prelazak na novi server jednom komandom, `bash instaliraj.sh prelazak [DATUM]`: kopije iz R2 (dnevna za podatke, nedeljna za sajtove odobrenih naloga, bez sajtova uklonjenih u međuvremenu), obična instalacija, pa uz potvrdu prebacivanje A zapisa u Cloudflare-u (oblak ostaje kakav je bio). Dok DNS nije prebačen, novi server ne šalje kopije u oblak, pa je ista komanda i proba. Kopije u oblak šalje samo glavni server (oznaka u R2), pa stari, ako se ponovo upali, ne meša svoje kopije; nadzor to javlja. Tajni link za preuzimanje Mobe ostaje isti posle prelaska.
 - **0.13.6** Bezbednosne provere pre izdanja završene: na GitHub-u sve prolazi (staticcheck, govulncheck, gosec, gitleaks, shellcheck, testovi i selftest na čistoj mašini). Popravljeno uz to: povratna adresa forme (`_next`) više ne može da odvede posetioca na drugi sajt pomoću taba ili novog reda u adresi (selftest to proverava); panel i lokalni pregled imaju vremenska ograničenja za zaglavlja zahteva; kolačići za odjavu iz panela imaju HttpOnly i SameSite. Svaki preostali nalaz gosec-a nosi objašnjenje u kodu, a `provere.sh` proverava da te oznake ne uđu u tekst stranica.
 - **0.13.5** Nalazi prvih provera na GitHub-u rešeni: govulncheck bez ranjivosti; staticcheck: uklonjen neiskorišćen kod i dve nekorišćene vrednosti (pravilo o velikom slovu u porukama grešaka isključeno, jer su to srpske rečenice za korisnika); gosec: svih 49 nalaza pregledano, nijedan nije stvarna rupa, svaki red nosi objašnjenje (`#nosec … -- razlog`), a istorija verzija dodatno proverava ime fajla; gitleaks: nađene su samo izmišljene lozinke iz testova, pa su testovi izuzeti uz obrazloženje.
