@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 19. 11. 2026, uz verziju **0.13.5**
+Poslednja izmena: 19. 11. 2026, uz verziju **0.13.6**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -31,7 +31,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.13.5 [MJ]
+## 4. Posle nadogradnje na 0.13.6 [MJ]
 
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -59,11 +59,10 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih plaćenih servisa, srazmerno jednom serveru i jednom programeru.
 
-- [ ] **Bezbednosne provere pre izdanja (security gates).** `izdanje.sh` i GitHub Actions zaustavljaju izdanje ako ne prođe: `go vet`, `staticcheck`, `govulncheck` (poznate ranjivosti, i u verziji Go-a), `gosec`, `shellcheck` za skripte, `gitleaks` (tajne u kodu; ugrađeno skeniranje tajni na GitHub-u za privatni repo nije besplatno) i selftest. *Težina: mala.*
 - [ ] **Putanje otkaza: dokument „Šta kad…“.** Za svaki otkaz šta se dešava, šta korisnik vidi, šta radiš ti, vreme oporavka (RTO) i koliko podataka može da se izgubi (RPO): ugašen računar vlasnika, pala kapija, nestao VPS (vraćanje iz R2), Cloudflare ne radi, istekao sertifikat, pun disk, R2 ne radi. Uz to selftest koraci za otkaze koji još nisu pokriveni. *Težina: mala do srednja.*
   - [ ] **Kapija je jedina tačka otkaza** (kad VPS padne, ne radi nijedan sajt). Odluka o rezervnom VPS-u: hladna rezerva (jeftina, vraćanje iz R2 za oko sat) ili topla (stalno spremna, više posla i troška). **[MJ odlučuje]**
 - [ ] **Ograničenje opterećenja i postepeno slabljenje (throttling, graceful degradation).** Ograničenje poseta po sajtu, da jedan sajt sa naglim saobraćajem ili napadom ne uspori sve ostale; kad je kapija preopterećena, višak dobija `503` sa `Retry-After`, a tunel i API vlasnika imaju prednost pred posetama; jasno ponašanje kad se disk napuni (upozorenje unapred, čitanje radi i dalje); jedno pravilo za ograničavanje u Cloudflare-u ispred `*.mobaweb.rs`. *Težina: srednja.*
-- [ ] **Upravljanje tajnama.** Prvo popis svih tajni i gde žive (ključ za upravljanje i 2FA, SMTP lozinka, R2 ključevi, lozinka noćne kopije, ključ za potpis paketa, Cloudflare token, tajna putanja za Moba.exe). Zatim: na serveru `systemd-creds` (šifrovano na disku, servis ih dobija pri pokretanju), u repou SOPS + age, a tajne koje drži čovek u menadžeru lozinki (Bitwarden ili KeePassXC); ključ za potpis paketa van mreže. OpenBao (otvorena zamena za Vault) i AWS Secrets Manager su preveliki za jedan server. *Težina: popis mala, prelazak srednja.*
+- [ ] **Upravljanje tajnama.** Prvo popis svih tajni i gde žive (ključ za upravljanje i 2FA, SMTP lozinka, R2 ključevi, lozinka noćne kopije, ključ za potpis paketa, Cloudflare token, tajna putanja za Moba.exe). Napomena: privatni ključ za potpis paketa sada postoji samo u mom radnom prostoru (`~/.moba-potpis`); ako se on izgubi, pravi se novi ključ, a server ga prihvata komandom `moba-paket novi-kljuc` uz proveru otiska. Zatim: na serveru `systemd-creds` (šifrovano na disku, servis ih dobija pri pokretanju), u repou SOPS + age, a tajne koje drži čovek u menadžeru lozinki (Bitwarden ili KeePassXC); ključ za potpis paketa van mreže. OpenBao (otvorena zamena za Vault) i AWS Secrets Manager su preveliki za jedan server. *Težina: popis mala, prelazak srednja.*
 - [ ] **Arhitektura po C4 modelu i izveštaj projekta.** `docs/arhitektura/` u repou, dijagrami u Mermaid-u (GitHub ih prikazuje): kontekst (vlasnik, posetilac, operater, Cloudflare, R2, SMTP), kontejneri (Moba na računaru, kapija, Caddy, sajt mobaweb.net, noćna kopija i nadzor), komponente kapije. Izveštaj: stanje, brojke, rizici, plan. Najlakše uz dokument „Šta kad…“. *Težina: srednja.*
 - [ ] **Infrastruktura kao kod: OpenTofu za Cloudflare.** DNS zapisi (i narandžasti ili sivi oblak), R2 bucket i pravila zapisani u kodu, umesto ručnih izmena u Cloudflare-u. OpenTofu je otvorena zamena za Terraform (Terraform je od 2023. pod BSL licencom). Server ostaje na `instaliraj.sh`; Contabo provider postoji, ali za jedan VPS ne vredi. Stanje (state) se čuva šifrovano, ne u repou. *Težina: srednja.*
 
@@ -93,6 +92,7 @@ Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih
 
 ## Urađeno po verzijama
 
+- **0.13.6** Bezbednosne provere pre izdanja završene: na GitHub-u sve prolazi (staticcheck, govulncheck, gosec, gitleaks, shellcheck, testovi i selftest na čistoj mašini). Popravljeno uz to: povratna adresa forme (`_next`) više ne može da odvede posetioca na drugi sajt pomoću taba ili novog reda u adresi (selftest to proverava); panel i lokalni pregled imaju vremenska ograničenja za zaglavlja zahteva; kolačići za odjavu iz panela imaju HttpOnly i SameSite. Svaki preostali nalaz gosec-a nosi objašnjenje u kodu, a `provere.sh` proverava da te oznake ne uđu u tekst stranica.
 - **0.13.5** Nalazi prvih provera na GitHub-u rešeni: govulncheck bez ranjivosti; staticcheck: uklonjen neiskorišćen kod i dve nekorišćene vrednosti (pravilo o velikom slovu u porukama grešaka isključeno, jer su to srpske rečenice za korisnika); gosec: svih 49 nalaza pregledano, nijedan nije stvarna rupa, svaki red nosi objašnjenje (`#nosec … -- razlog`), a istorija verzija dodatno proverava ime fajla; gitleaks: nađene su samo izmišljene lozinke iz testova, pa su testovi izuzeti uz obrazloženje.
 - **0.13.4** Bezbednosne provere pre izdanja: `provere.sh` (gofmt, go vet, testovi, shellcheck za skripte servera, tajne u kodu i fajlovi sa ključevima) zaustavlja `izdanje.sh`; GitHub Actions na svaki push i ponedeljkom radi iste provere uz staticcheck, govulncheck, gosec, gitleaks i selftest. Skripte servera očišćene po shellcheck-u. Repo sada nosi i skripte servera, sajt i fontove pri svakom izdanju.
 - **0.13.3** Nadogradnja servera: uputstvo briše stari folder pre raspakivanja (`unzip -o` preko starog foldera ostavljao je fontove iz 0.13.1, pa je provera potpisa odbila paket). Provera paketa sada odvojeno kaže koji fajlovi su višak, a koji nedostaju, i za višak daje komandu za ponovno raspakivanje.
