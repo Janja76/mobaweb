@@ -165,7 +165,7 @@ func (t *selfTest) crashes() error {
 	confirmed := map[int]bool{}
 	next := 0
 	for round := 0; round < 12; round++ {
-		cmd := exec.Command(exe)
+		cmd := exec.Command(exe) // #nosec G204 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima
 		cmd.Env = append(os.Environ(), "MOBA_CRASH_CHILD="+dir+"|"+strconv.Itoa(next))
 		stdout, _ := cmd.StdoutPipe()
 		cmd.Stderr = nil

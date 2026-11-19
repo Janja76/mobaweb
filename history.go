@@ -80,7 +80,7 @@ func (h *History) Record(src string, version int64, restoredFrom int64) error {
 		if !validPath(rel) || strings.HasPrefix(rel, "_data/") {
 			return nil
 		}
-		b, err := os.ReadFile(p)
+		b, err := os.ReadFile(p) // #nosec G122 -- lokalni folder vlasnika na njegovom računaru; nema drugog korisnika koji bi menjao fajlove
 		if err != nil {
 			return err
 		}

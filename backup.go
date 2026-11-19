@@ -260,7 +260,7 @@ func restartSelf() {
 	if err != nil {
 		return
 	}
-	cmd := exec.Command(exe, os.Args[1:]...)
+	cmd := exec.Command(exe, os.Args[1:]...) // #nosec G204 G702 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima; pokreće se sama Moba (os.Executable) radi ponovnog pokretanja
 	cmd.Env = append(os.Environ(), "MOBA_RESTART=1")
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	hideChildWindow(cmd)

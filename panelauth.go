@@ -139,7 +139,7 @@ func (a *authState) newSession(w http.ResponseWriter, remember bool) {
 	a.sessions[tokenKey(tok)] = &authSession{Expires: exp.Unix(), Last: now.Unix(), Remember: remember}
 	a.saveLocked()
 	a.mu.Unlock()
-	c := &http.Cookie{Name: sessionCookie, Value: tok, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode}
+	c := &http.Cookie{Name: sessionCookie, Value: tok, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode} // #nosec G124 -- Secure je uključen kad kapija radi preko https; HttpOnly i SameSite su postavljeni
 	if remember {
 		c.MaxAge = 30 * 24 * 3600
 	}
@@ -465,10 +465,10 @@ func (n *Node) apiAuth(w http.ResponseWriter, r *http.Request) {
 		n.updateAuth(func(x *PanelAuth) { x.LockMin = req.Minutes })
 	case "logout":
 		n.auth.drop(r)
-		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1})
+		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 	case "logout_all":
 		n.auth.dropAll()
-		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1})
+		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 	case "ping": // the owner is active on the page
 	default:
 		fail(http.StatusBadRequest, "nepoznata radnja", "unknown action")

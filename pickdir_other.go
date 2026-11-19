@@ -20,12 +20,12 @@ func pickDir(start string) (string, error) {
 		if start != "" {
 			args = append(args, "--filename="+strings.TrimRight(start, "/")+"/")
 		}
-		cmd = exec.Command(p, args...)
+		cmd = exec.Command(p, args...) // #nosec G204 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima
 	} else if p, err := exec.LookPath("kdialog"); err == nil {
 		if start == "" {
 			start = "."
 		}
-		cmd = exec.Command(p, "--getexistingdirectory", start)
+		cmd = exec.Command(p, "--getexistingdirectory", start) // #nosec G204 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima
 	} else {
 		return "", errors.New("nema programa za izbor foldera (instaliraj zenity) — upiši putanju ručno")
 	}

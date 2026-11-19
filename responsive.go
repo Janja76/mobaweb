@@ -110,7 +110,7 @@ func responsiveImages(contents map[string][]byte, cache string, budget int64) {
 func variantCached(cache, rel string, b []byte, w int) []byte {
 	sum := sha256.Sum256(append([]byte(fmt.Sprintf("resp%s:%d:%s", respVersion, w, strings.ToLower(path.Ext(rel)))), b...))
 	key := filepath.Join(cache, hex.EncodeToString(sum[:]))
-	if c, err := os.ReadFile(key); err == nil {
+	if c, err := os.ReadFile(key); err == nil { // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 		if len(c) == 0 {
 			return nil
 		}

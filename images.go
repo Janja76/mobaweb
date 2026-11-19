@@ -67,7 +67,7 @@ func optimizeImageCached(cache, rel string, b []byte) []byte {
 	}
 	sum := sha256.Sum256(append([]byte(imgVersion+ext), b...))
 	key := filepath.Join(cache, hex.EncodeToString(sum[:]))
-	if c, err := os.ReadFile(key); err == nil {
+	if c, err := os.ReadFile(key); err == nil { // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 		if len(c) == 0 { // known: optimizing does not help
 			return b
 		}

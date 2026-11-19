@@ -171,7 +171,7 @@ func (t *selfTest) responsiveImg() error {
 	if _, err := os.Stat(filepath.Join(dir, "slike", "foto.moba-480w.jpg")); err == nil {
 		return errors.New("manja kopija je upisana u folder vlasnika")
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "galerija.html")); !bytes.Equal(b, files["galerija.html"]) {
+	if b, _ := os.ReadFile(filepath.Join(dir, "galerija.html")); !bytes.Equal(b, files["galerija.html"]) { // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 		return errors.New("strana u folderu vlasnika je izmenjena")
 	}
 	// Turned off: no srcset, no copies.

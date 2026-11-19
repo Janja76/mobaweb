@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 // The panel listens only on localhost. POSTs require a custom header, which a
@@ -127,7 +128,8 @@ func (n *Node) servePanel(addr string) error {
 	log.Printf("panel: http://%s/", addr)
 	writePanelFile(n.dataDir, addr)
 	waitForPort(addr)
-	return http.ListenAndServe(addr, h)
+	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 20 * time.Second, IdleTimeout: 2 * time.Minute}
+	return srv.ListenAndServe()
 }
 
 // linkToPanel: the browser opens the panel page itself by a link from another

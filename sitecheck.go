@@ -264,7 +264,7 @@ func checkSite(dir string) (*CheckReport, error) {
 		if !isText || size > 5<<20 {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(abs, filepath.FromSlash(rel)))
+		b, err := os.ReadFile(filepath.Join(abs, filepath.FromSlash(rel))) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 		if err != nil {
 			continue
 		}
