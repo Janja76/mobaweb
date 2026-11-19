@@ -289,7 +289,7 @@ func (n *Node) MakeFormPage(f FormDef, file string) (string, error) {
 	if _, err := os.Stat(p); err == nil {
 		return "", fmt.Errorf(tr("u folderu sajta već postoji %s.html; izaberi drugo ime ili kopiraj HTML u nju", "the site folder already has %s.html; choose another name or copy the HTML into it"), file)
 	}
-	if err := os.WriteFile(p, []byte(f.PageHTML()), 0o644); err != nil {
+	if err := os.WriteFile(p, []byte(f.PageHTML()), 0o644); err != nil { // #nosec G306 -- stranica sa formom ide u folder sajta vlasnika; ostali programi (editor) treba da je čitaju
 		return "", err
 	}
 	n.logf("napravljena je stranica %s.html sa formom „%s“", file, f.Name)

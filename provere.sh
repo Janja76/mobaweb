@@ -37,6 +37,10 @@ out=$(grep -rIEn --exclude-dir=.git --exclude=provere.sh -e "$pat" "$SRC" "$SRV"
 out=$(find "$SRC" "$SRV" -path '*/.git' -prune -o -type f \( -name '*.key' -o -name '*.pem' -o -name '*.p12' -o -name '.env' -o -name 'rclone.conf' -o -name 'admin-2fa.json' -o -name 'notify.json' \) -print 2>/dev/null | sort -u)
 [[ -z $out ]] && ok "tajne: nema fajlova sa ključevima" || pada "tajne: fajlovi koji ne smeju u paket ili repo" "$out"
 
+# 4a. oznake za gosec (#nosec) moraju biti komentari, a ne deo teksta (npr. HTML-a u `…` stringu)
+out=$(for f in "$SRC"/*.go; do awk -v F="$(basename "$f")" '/#nosec/ { n=gsub(/`/,"`"); if (n%2==1) print F":"NR }' "$f"; done)
+[[ -z $out ]] && ok "#nosec oznake su komentari" || pada "#nosec oznaka je unutar teksta (ušla bi u stranicu)" "$out"
+
 # 5. alati kojima treba internet: ovde ako su instalirani, inače ih radi GitHub Actions
 for t in staticcheck govulncheck gosec gitleaks; do
   command -v $t >/dev/null || { printf '  · %s nije instaliran ovde (radi ga GitHub Actions)\n' $t; continue; }

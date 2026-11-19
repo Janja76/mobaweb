@@ -215,7 +215,8 @@ func (g *Gateway) userPage(w http.ResponseWriter, status int, title, header, bod
 		io.WriteString(w, strings.Replace(tpl, "<!--NALOG-->", content, 1)) // #nosec G705 -- izlaz je čist tekst ili su podaci posetioca escape-ovani (esc/htmlEscape)
 		return
 	}
-	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Moba</title> // #nosec G705 -- izlaz je čist tekst ili su podaci posetioca escape-ovani (esc/htmlEscape)
+	// #nosec G705 -- naslov je escape-ovan (esc), a sadržaj pravi kapija i escape-uje podatke posetioca
+	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Moba</title>
 <style>body{margin:0;background:#f4f7fc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}</style></head><body>%s</body></html>`, esc(title), content)
 }
 

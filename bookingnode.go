@@ -266,7 +266,7 @@ func (n *Node) MakeBookingPage(cal string) (string, error) {
 		title = "Zakaži termin"
 	}
 	page := "<!doctype html>\n<html lang=\"sr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + html.EscapeString(title) + "</title>\n<meta name=\"description\" content=\"" + html.EscapeString(title) + ": izaberi slobodan termin.\">\n<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.5}</style>\n</head>\n<body>\n<p><a href=\"./\">← Početna</a></p>\n<h1>" + html.EscapeString(title) + "</h1>\n<div data-moba-termini=\"" + cal + "\"></div>\n<script src=\"_book.js\" defer></script>\n</body>\n</html>\n"
-	if err := os.WriteFile(p, []byte(page), 0o644); err != nil {
+	if err := os.WriteFile(p, []byte(page), 0o644); err != nil { // #nosec G306 -- stranica za rezervacije ide u folder sajta vlasnika; ostali programi (editor) treba da je čitaju
 		return "", err
 	}
 	n.logf("napravljena je stranica zakazi.html u folderu sajta")

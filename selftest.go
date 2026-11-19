@@ -284,7 +284,7 @@ func writeFiles(dir string, files map[string]string) error {
 		if err := os.MkdirAll(filepath.Dir(fp), 0o755); err != nil { // #nosec G301 -- privremeni folder selftesta
 			return err
 		}
-		if err := os.WriteFile(fp, []byte(c), 0o644); err != nil {
+		if err := os.WriteFile(fp, []byte(c), 0o644); err != nil { // #nosec G306 -- privremeni fajl selftesta
 			return err
 		}
 	}
@@ -355,7 +355,7 @@ func (t *selfTest) publishFirst() error {
 	}
 	big := make([]byte, 1400000) // ~1.4 MB that does not compress, like photos
 	rand.Read(big)
-	if err := os.WriteFile(filepath.Join(t.siteDir(), "veliki.bin"), big, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(t.siteDir(), "veliki.bin"), big, 0o644); err != nil { // #nosec G306 -- privremeni fajl selftesta
 		return err
 	}
 	// collections first, so the published version already accepts them
@@ -435,8 +435,8 @@ func (t *selfTest) ownerTamper() error {
 	if err != nil {
 		return fmt.Errorf("ne nalazim fajl u kopiji vlasnika: %v", err)
 	}
-	defer os.WriteFile(p, orig, 0o644)
-	if err := os.WriteFile(p, []byte("<p>PODMETNUTO</p>"), 0o644); err != nil {
+	defer os.WriteFile(p, orig, 0o644)                                          // #nosec G306 -- privremeni fajl selftesta
+	if err := os.WriteFile(p, []byte("<p>PODMETNUTO</p>"), 0o644); err != nil { // #nosec G306 -- privremeni fajl selftesta
 		return err
 	}
 	a, err := t.page(t.site(), "/onama.html")
@@ -628,7 +628,7 @@ func (t *selfTest) neighbourTamper() error {
 	if err != nil {
 		return fmt.Errorf("ne nalazim kopiju kod komšije: %v", err)
 	}
-	defer os.WriteFile(p, orig, 0o644)
+	defer os.WriteFile(p, orig, 0o644)                    // #nosec G306 -- privremeni fajl selftesta
 	os.WriteFile(p, []byte("<h1>PODMETNUTO</h1>"), 0o644) // #nosec G306 -- privremeni fajl selftesta
 	a, err := t.page(t.site(), "/")
 	if err != nil {

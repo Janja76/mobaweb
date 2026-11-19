@@ -3,7 +3,7 @@ package main
 import (
 	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha1"
+	"crypto/sha1" // #nosec G505 -- TOTP (RFC 6238) koristi HMAC-SHA1; tako rade aplikacije za kodove
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base32"

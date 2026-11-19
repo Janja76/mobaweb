@@ -216,8 +216,8 @@ func buildSyso(imgs [][]byte) []byte {
 // makeIcons: `moba make-icon -out dir` (used when building a release).
 func makeIcons(dir string) error {
 	imgs := icoImages()
-	if err := os.WriteFile(filepath.Join(dir, "moba.ico"), buildICO(imgs), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "moba.ico"), buildICO(imgs), 0o644); err != nil { // #nosec G306 -- ikonica programa pri pravljenju (go generate), nije tajna
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "rsrc_windows_amd64.syso"), buildSyso(imgs), 0o644)
+	return os.WriteFile(filepath.Join(dir, "rsrc_windows_amd64.syso"), buildSyso(imgs), 0o644) // #nosec G306 -- ikonica programa pri pravljenju (go generate), nije tajna
 }
