@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # gitleaks pregleda i istoriju
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: false
@@ -31,7 +31,7 @@ jobs:
           go install github.com/zricethezav/gitleaks/v8@latest
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Provere
-        run: bash provere.sh . server
+        run: PROVERE_REDOVA=400 bash provere.sh . server
       - name: Selftest
         run: |
           CGO_ENABLED=0 go build -trimpath -o /tmp/moba .
