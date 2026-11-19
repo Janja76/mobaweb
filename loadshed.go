@@ -83,12 +83,6 @@ func (b *tokenBuckets) sweep(rate, burst float64, now time.Time) {
 	}
 }
 
-func (b *tokenBuckets) size() int {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return len(b.m)
-}
-
 type visitLimits struct {
 	byIP   *tokenBuckets
 	bySite *tokenBuckets
