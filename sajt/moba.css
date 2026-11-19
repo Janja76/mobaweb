@@ -150,3 +150,4 @@ html.signed .acct:not(.in)::after{content:"";display:inline-block;width:76px} /*
 
 /* signed in (html.signed, set before the page is drawn): no calls to get access, "My account" instead */
 .signed-only{display:none!important}html.signed .anon-only{display:none!important}html.signed .btn.signed-only{display:inline-flex!important}
+.list-cards{display:grid;gap:16px}.list-cards .card{margin:0}
