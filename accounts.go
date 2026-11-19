@@ -612,6 +612,7 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		g.stats.Forget(req.Site)
 		g.ownerStats.Forget(req.Site)
 		g.users.RemoveSite(req.Site)
+		g.recovery.Remove(req.Site)
 		g.names.Release(req.Site)
 		err = g.accounts.Delete(req.Site)
 		g.mu.RLock()

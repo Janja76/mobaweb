@@ -30,48 +30,50 @@ import (
 //   the signed manifest);  else its own cache.
 
 type Gateway struct {
-	store        *Store
-	names        *NameRegistry
-	baseMu       sync.RWMutex
-	block        *Blocklist
-	formLimit    *rateLimiter
-	statusLimit  *rateLimiter // visitors checking an order code
-	dataDir      string
-	trustProxy   bool
-	minProto     int
-	latest       string
-	download     string
-	accounts     *Accounts
-	tombs        *Tombstones
-	sec          *AdminSec
-	started      time.Time
-	stats        *Stats
-	ownerStats   *OwnerStats
-	previews     *Previews
-	schedules    *Schedules
-	domains      *Domains
-	expiries     *Expiries
-	copyGoals    *CopyGoals
-	bookings     *Bookings
-	lookupTXT    func(string) ([]string, error)
-	httpCheck    func(host, path string) (string, error)
-	lookupCNAME  func(string) (string, error)
-	lookupIPs    func(string) ([]string, error)
-	lookupNS     func(string) ([]string, error)
-	certCheck    func(string) (int64, string, error)
-	lookupMX     func(string) ([]string, error)
-	private      *privateGate
-	totals       *Totals
-	contacts     *Contacts
-	contactLimit *rateLimiter
-	notify       *notifier
-	adminKey     string
-	loginLimit   *rateLimiter
-	limits       *loadLimits
-	users        *Users
-	siteDir      string
-	base         string // public base URL, e.g. https://gw.example.com
-	domain       string // optional: sites served as <site>.<domain>
+	store         *Store
+	names         *NameRegistry
+	baseMu        sync.RWMutex
+	block         *Blocklist
+	formLimit     *rateLimiter
+	statusLimit   *rateLimiter // visitors checking an order code
+	dataDir       string
+	trustProxy    bool
+	minProto      int
+	latest        string
+	download      string
+	accounts      *Accounts
+	tombs         *Tombstones
+	sec           *AdminSec
+	started       time.Time
+	stats         *Stats
+	ownerStats    *OwnerStats
+	previews      *Previews
+	schedules     *Schedules
+	domains       *Domains
+	expiries      *Expiries
+	copyGoals     *CopyGoals
+	bookings      *Bookings
+	lookupTXT     func(string) ([]string, error)
+	httpCheck     func(host, path string) (string, error)
+	lookupCNAME   func(string) (string, error)
+	lookupIPs     func(string) ([]string, error)
+	lookupNS      func(string) ([]string, error)
+	certCheck     func(string) (int64, string, error)
+	lookupMX      func(string) ([]string, error)
+	private       *privateGate
+	totals        *Totals
+	contacts      *Contacts
+	contactLimit  *rateLimiter
+	notify        *notifier
+	adminKey      string
+	loginLimit    *rateLimiter
+	limits        *loadLimits
+	users         *Users
+	recovery      *RecoveryVault
+	recoveryLimit *rateLimiter
+	siteDir       string
+	base          string // public base URL, e.g. https://gw.example.com
+	domain        string // optional: sites served as <site>.<domain>
 
 	mu       sync.RWMutex
 	owners   map[string]*session   // site → owner's session
@@ -157,6 +159,8 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.loginLimit = newRateLimiter(8, 10*time.Minute)
 	g.limits = newLoadLimits()
 	g.users = openUsers(cfg.dataDir)
+	g.recovery = openRecoveryVault(cfg.dataDir)
+	g.recoveryLimit = newRateLimiter(30, time.Hour)
 	g.siteDir = cfg.siteDir
 	if n := cleanInterruptedWrites(cfg.dataDir); n > 0 {
 		log.Printf("kapija: obrisano %d nedovršenih upisa (prekid pre pokretanja)", n)
@@ -217,7 +221,7 @@ func (g *Gateway) siteURL(site string) string {
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/_moba/tunnel": // a computer's long-lived connection: no deadline
-	case "/_moba/api/publish", "/_moba/api/preview", "/_moba/api/schedule":
+	case "/_moba/api/publish", "/_moba/api/preview", "/_moba/api/schedule", "/_moba/api/oporavak":
 		limitBody(w, r, publishReadLimit)
 	default:
 		limitBody(w, r, bodyReadLimit)
@@ -301,6 +305,14 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		g.handlePreview(w, r)
 	case p == "/_moba/api/preview/stop" && r.Method == http.MethodPost:
 		g.handlePreviewStop(w, r)
+	case p == "/_moba/api/oporavak" && r.Method == http.MethodPost:
+		g.handleRecoveryPut(w, r)
+	case p == "/_moba/api/oporavak/off" && r.Method == http.MethodPost:
+		g.handleRecoveryOff(w, r)
+	case p == "/_moba/api/oporavak/sajt" && r.Method == http.MethodPost:
+		g.handleRecoverySite(w, r)
+	case strings.HasPrefix(p, "/_moba/api/oporavak/") && r.Method == http.MethodGet:
+		g.handleRecoveryGet(w, r, strings.TrimPrefix(p, "/_moba/api/oporavak/"))
 	case p == "/_moba/api/owner/stats" && r.Method == http.MethodPost:
 		g.handleOwnerStats(w, r)
 	case p == "/_moba/api/unpublish" && r.Method == http.MethodPost:

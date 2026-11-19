@@ -1,4 +1,4 @@
-# 🤝 Moba 0.12.6
+# 🤝 Moba 0.13.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -296,7 +296,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 72 koraka: nalog na sajtu kapije, nagli prekid usred upisa, proba opterećenja, dva domena, objava, poddomeni, 404, veliki fajlovi, opterećenje (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, ograničene objave), odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, prijava na panel (lozinka, dva koraka, zaključavanje, oporavak), trajni upis rezervacija i porudžbina kad disk ne radi, optimizacija slika i manje kopije za telefone (srcset), cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 74 koraka: nalog na sajtu kapije, nagli prekid usred upisa, proba opterećenja, dva domena, objava, poddomeni, 404, veliki fajlovi, opterećenje (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, ograničene objave), odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, prijava na panel (lozinka, dva koraka, zaključavanje, oporavak), trajni upis rezervacija i porudžbina kad disk ne radi, optimizacija slika i manje kopije za telefone (srcset), cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 
@@ -344,6 +344,17 @@ Na Početnoj je kartica **Rezervna kopija**: upišeš lozinku (bar 8 znakova) i 
 Fajl je šifrovan (PBKDF2-SHA256, 600.000 rundi + AES-256-GCM). Bez lozinke je neupotrebljiv, a zaboravljena lozinka se ne može vratiti. Čuvaj ga van računara (USB, oblak, mejl sebi). Dok kopija ne postoji, panel upozorava.
 
 **Vraćanje** (npr. na novom računaru): „Vrati iz rezervne kopije“, pa izabereš fajl i upišeš lozinku. Postojeći podaci se ne brišu, nego ostaju u folderu `node-pre-restore-<datum>`. Moba se sama ponovo pokrene sa vraćenim identitetom, podacima i porukama. Ako originalni folder sajta ne postoji na novom računaru, sajt i dalje radi, a izmene podataka se objavljuju iz sačuvane verzije. Za izmenu samog sajta ponovo izabereš folder.
+
+### Ključ za oporavak (kopija na kapiji, od 0.13.0)
+
+Kartica **Ključ za oporavak** (Ovaj računar) uključuje šifrovanu kopiju na kapiji, za slučaj da računar propadne, a fajla rezervne kopije nema.
+- **Ključ:** „Napravi ključ za oporavak“ pokaže ključ od 9 grupa po 4 znaka (npr. `6JC7-HE78-…-3Z80`) i QR kod. „Odštampaj ključ“ štampa list sa ključem i uputstvom. Ključ se prikazuje samo tada: Moba ga ne čuva, a kapija ga nikad ne vidi. Uključuje se tek kad upišeš poslednja 4 znaka (potvrda da je sačuvan). Ključ ima proveru, pa se pogrešno prepisan znak primeti; crtice, mala slova, O umesto 0 i I/L umesto 1 nisu bitni.
+- **Šta je u kopiji:** ključ sajta, ključ za poruke, podešavanja, podaci i poruke (kao u fajlu rezervne kopije, bez fajlova sajta: objavljenu verziju kapija već ima). Najviše 20 MB.
+- **Šifrovanje:** iz ključa nastaju X25519 par ključeva i adresa kopije na kapiji (128 bita). Moba čuva samo javni deo i adresu (`recovery.json`), pa ni ovaj računar ni kapija ne mogu da otvore kopiju (X25519 + HKDF-SHA256 + AES-256-GCM, nov privremeni ključ za svako slanje).
+- **Slanje:** odmah po uključivanju, posle svake objave i na 10 minuta ako se nešto promenilo (bar jednom nedeljno i bez promena). Kapija prima kopiju samo uz potpis ključem sajta i samo za sajt koji ima nalog; čuva jednu, najnoviju (`oporavak/<sajt>.moba`). U kopiji kapije u oblaku su samo kopije odobrenih naloga, kao i fajlovi sajtova.
+- **Vraćanje:** na novom računaru, „Rezervna kopija“ → „Vrati iz rezervne kopije“ → „Vrati sa kapije ključem za oporavak“. Moba ključem nađe i otvori kopiju, ponovo se pokrene sa identitetom sajta, a objavljenu verziju sajta preuzme sa kapije (potpisanim zahtevom, i za privatan ili ugašen sajt). Postojeći podaci ostaju u `node-pre-restore-<datum>`.
+- **Novi ključ** zamenjuje kopiju na kapiji, pa stari odštampani ključ više ništa ne otvara. **Isključi** briše kopiju sa kapije. Brisanje naloga u upravljanju briše i kopiju.
+- Ko ima odštampani ključ, može da preuzme sajt: čuva se kao ključ od kuće.
 
 ## Verzije i ažuriranje
 

@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -96,7 +97,7 @@ func decryptBackup(password string, blob []byte) ([]byte, error) {
 
 // backupFiles: paths inside the data folder that go into a backup.
 func (n *Node) backupFiles() []string {
-	files := []string{"identity.key", "inbox.key", "settings.json", "messages.json", "data/collections.json"}
+	files := []string{"identity.key", "inbox.key", "settings.json", "messages.json", recoveryFile, "data/collections.json"}
 	for _, c := range n.data.Collections() {
 		files = append(files, "data/"+c.Name+".json")
 	}
@@ -104,16 +105,33 @@ func (n *Node) backupFiles() []string {
 }
 
 func (n *Node) MakeBackup(password string) ([]byte, BackupMeta, error) {
+	plain, meta, _, err := n.backupZip(true)
+	if err != nil {
+		return nil, meta, err
+	}
+	out, err := encryptBackup(password, plain)
+	return out, meta, err
+}
+
+// backupZip: the contents of a backup (withSite: also the last published
+// version; the recovery copy on the gateway goes without it, the gateway has
+// the site anyway). sum changes only when something in the copy changes.
+func (n *Node) backupZip(withSite bool) (plain []byte, meta BackupMeta, sum string, err error) {
 	n.mu.Lock()
-	meta := BackupMeta{App: "moba", Version: version, Site: n.id.SiteID(), Name: n.settings.Name, Created: time.Now().Unix()}
+	meta = BackupMeta{App: "moba", Version: version, Site: n.id.SiteID(), Name: n.settings.Name, Created: time.Now().Unix()}
 	n.saveSettings() // make sure the file on disk is current
 	n.mu.Unlock()
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
+	h := sha256.New()
 	add := func(name string, b []byte) error {
 		w, err := zw.Create(name)
 		if err != nil {
 			return err
+		}
+		if name != "meta.json" {
+			fmt.Fprintf(h, "%s\n%d\n", name, len(b))
+			h.Write(b)
 		}
 		_, err = w.Write(b)
 		return err
@@ -126,25 +144,26 @@ func (n *Node) MakeBackup(password string) ([]byte, BackupMeta, error) {
 			if os.IsNotExist(err) {
 				continue
 			}
-			return nil, meta, err
+			return nil, meta, "", err
 		}
 		if err := add(f, b); err != nil {
-			return nil, meta, err
+			return nil, meta, "", err
 		}
 	}
-	if raw, err := n.store.Bundle(n.id.SiteID()); err == nil {
-		add(ownSiteFile, raw)
+	if withSite {
+		if raw, err := n.store.Bundle(n.id.SiteID()); err == nil {
+			add(ownSiteFile, raw)
+		}
 	}
 	if err := zw.Close(); err != nil {
-		return nil, meta, err
+		return nil, meta, "", err
 	}
-	out, err := encryptBackup(password, buf.Bytes())
-	return out, meta, err
+	return buf.Bytes(), meta, hex.EncodeToString(h.Sum(nil)), nil
 }
 
 var restoreNameRe = func(name string) bool {
 	switch name {
-	case "meta.json", "identity.key", "inbox.key", "settings.json", "messages.json", ownSiteFile, "data/collections.json":
+	case "meta.json", "identity.key", "inbox.key", "settings.json", "messages.json", recoveryFile, ownSiteFile, "data/collections.json":
 		return true
 	}
 	if rest, ok := strings.CutPrefix(name, "data/"); ok {
@@ -157,11 +176,16 @@ var restoreNameRe = func(name string) bool {
 // StageRestore checks a backup and unpacks it next to the data folder; it is
 // swapped in on the next start (nothing is overwritten while Moba runs).
 func StageRestore(dataDir, password string, blob []byte) (BackupMeta, error) {
-	var meta BackupMeta
 	plain, err := decryptBackup(password, blob)
 	if err != nil {
-		return meta, err
+		return BackupMeta{}, err
 	}
+	return stageRestorePlain(dataDir, plain)
+}
+
+// stageRestorePlain: the same for an already opened copy (also a recovery copy).
+func stageRestorePlain(dataDir string, plain []byte) (BackupMeta, error) {
+	var meta BackupMeta
 	zr, err := zip.NewReader(bytes.NewReader(plain), int64(len(plain)))
 	if err != nil {
 		return meta, errors.New("sadržaj kopije je oštećen")

@@ -73,6 +73,11 @@ type Node struct {
 	store    *Store
 	hist     *History
 	preview  *previewServer
+	// recovery copy on the gateway (recovery_node.go)
+	recMu        sync.Mutex
+	recPending   []byte
+	recPendingAt time.Time
+	noRestart    bool // selftest: a restore does not restart the program
 	// OnMessage is called for every new form submission (tray notification).
 	OnMessage func(Submission)
 	// OnAlert is called for problems the owner should know about (tray notification).
@@ -198,6 +203,7 @@ func (n *Node) Run(panel string) error {
 	go n.replicationLoop()
 	go n.autoPublishLoop()
 	go n.scheduleLoop()
+	go n.recoveryLoop()
 	return n.servePanel(panel)
 }
 
@@ -309,6 +315,8 @@ func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Mani
 	n.mu.Unlock()
 	if err != nil {
 		n.logf("kapija nije primila verziju: %v", err)
+	} else {
+		go n.recoverySync(false) // the first publish makes the account; settings may have changed
 	}
 	go n.refreshAccount()
 	return m, nil

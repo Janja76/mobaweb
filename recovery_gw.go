@@ -1,0 +1,189 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+)
+
+// RecoveryVault: the gateway's shelf for recovery copies. It keeps one copy
+// per site (the newest), under oporavak/<site>.moba, and an index from the
+// copy's address (which only the recovery key gives) to the site. The gateway
+// cannot open the copies: they are encrypted to a key it never sees.
+type RecoveryVault struct {
+	mu    sync.Mutex
+	dir   string
+	bySit map[string]RecoveryEntry
+}
+
+type RecoveryEntry struct {
+	Lookup string `json:"lookup"`
+	Size   int64  `json:"size"`
+	Time   int64  `json:"time"`
+}
+
+const recoveryDirName = "oporavak"
+
+func openRecoveryVault(dataDir string) *RecoveryVault {
+	v := &RecoveryVault{dir: filepath.Join(dataDir, recoveryDirName), bySit: map[string]RecoveryEntry{}}
+	if b, err := os.ReadFile(filepath.Join(v.dir, "index.json")); err == nil {
+		json.Unmarshal(b, &v.bySit)
+	}
+	for site := range v.bySit { // e.g. after the gateway came back from a backup without this copy
+		if _, err := os.Stat(v.file(site)); err != nil {
+			delete(v.bySit, site)
+		}
+	}
+	return v
+}
+
+func (v *RecoveryVault) file(site string) string { return filepath.Join(v.dir, site+".moba") }
+
+func (v *RecoveryVault) saveIndex() error {
+	b, _ := json.MarshalIndent(v.bySit, "", "  ")
+	return writeDurable(filepath.Join(v.dir, "index.json"), b)
+}
+
+func (v *RecoveryVault) Put(site, lookup string, blob []byte) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if err := os.MkdirAll(v.dir, 0o700); err != nil {
+		return err
+	}
+	if err := writeDurable(v.file(site), blob); err != nil {
+		return err
+	}
+	v.bySit[site] = RecoveryEntry{Lookup: lookup, Size: int64(len(blob)), Time: time.Now().Unix()}
+	return v.saveIndex()
+}
+
+func (v *RecoveryVault) Remove(site string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if _, ok := v.bySit[site]; !ok {
+		return
+	}
+	delete(v.bySit, site)
+	v.saveIndex()
+	os.Remove(v.file(site))
+}
+
+func (v *RecoveryVault) Get(site string) (RecoveryEntry, bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	e, ok := v.bySit[site]
+	return e, ok
+}
+
+// Find: the copy at an address (only the holder of the recovery key knows it).
+func (v *RecoveryVault) Find(lookup string) ([]byte, bool) {
+	v.mu.Lock()
+	site := ""
+	for s, e := range v.bySit {
+		if e.Lookup == lookup {
+			site = s
+			break
+		}
+	}
+	v.mu.Unlock()
+	if site == "" {
+		return nil, false
+	}
+	b, err := os.ReadFile(v.file(site))
+	return b, err == nil
+}
+
+type RecoveryPut struct {
+	Owner  OwnerReq `json:"owner"`
+	Lookup string   `json:"lookup"`
+	Blob   string   `json:"blob"`
+}
+
+func recoveryWhat(lookup string, blob []byte) string {
+	h := sha256.Sum256(blob)
+	return "oporavak:" + lookup + ":" + hex.EncodeToString(h[:])
+}
+
+// POST /_moba/api/oporavak — the owner's Moba leaves (or replaces) its copy.
+func (g *Gateway) handleRecoveryPut(w http.ResponseWriter, r *http.Request) {
+	var req RecoveryPut
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, recoveryMaxBlob*4/3+64<<10)).Decode(&req); err != nil {
+		http.Error(w, "kopija je prevelika ili neispravna", http.StatusBadRequest)
+		return
+	}
+	blob, err := base64.StdEncoding.DecodeString(req.Blob)
+	if err != nil || len(blob) > recoveryMaxBlob || len(blob) < len(recoveryMagic)+60 || string(blob[:len(recoveryMagic)]) != recoveryMagic || !lookupRe(req.Lookup) {
+		http.Error(w, "kopija nije ispravna", http.StatusBadRequest)
+		return
+	}
+	site, err := verifyOwnerReq(req.Owner, recoveryWhat(req.Lookup, blob))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+	if a, ok := g.accounts.Get(site); !ok || a.Status == accBlocked {
+		http.Error(w, "sajt još nema nalog na ovoj kapiji (nalog nastaje prvom objavom); kopija se šalje posle objave", http.StatusForbidden)
+		return
+	}
+	if err := g.recovery.Put(site, req.Lookup, blob); err != nil {
+		log.Printf("oporavak %s: %v", site, err)
+		http.Error(w, "kapija nije mogla da sačuva kopiju", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "size": len(blob)})
+}
+
+// POST /_moba/api/oporavak/off — the owner turned it off: the copy is deleted.
+func (g *Gateway) handleRecoveryOff(w http.ResponseWriter, r *http.Request) {
+	site, ok := verifyOwner(w, r, "oporavak-off")
+	if !ok {
+		return
+	}
+	g.recovery.Remove(site)
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+// POST /_moba/api/oporavak/sajt — a recovered Moba takes back the published
+// version of its site (also a private or switched-off one), signed by its key.
+func (g *Gateway) handleRecoverySite(w http.ResponseWriter, r *http.Request) {
+	site, ok := verifyOwner(w, r, "oporavak-sajt")
+	if !ok {
+		return
+	}
+	b, err := g.store.Bundle(site)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	w.Write(b)
+}
+
+// GET /_moba/api/oporavak/<address> — a new computer fetches the copy. The
+// address is 128 random bits that only the recovery key gives; the limit per
+// address of the visitor is only there against noise.
+func (g *Gateway) handleRecoveryGet(w http.ResponseWriter, r *http.Request, lookup string) {
+	if !g.recoveryLimit.Allow(g.clientIP(r)) {
+		http.Error(w, "previše pokušaja, probaj za sat vremena", http.StatusTooManyRequests)
+		return
+	}
+	if !lookupRe(lookup) {
+		http.NotFound(w, r)
+		return
+	}
+	b, ok := g.recovery.Find(lookup)
+	if !ok {
+		http.Error(w, "na kapiji nema kopije za ovaj ključ", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write(b)
+}
