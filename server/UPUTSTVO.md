@@ -16,6 +16,7 @@ Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
 | `sajt/` | sajt za mobaweb.net (program za korisnike nije na sajtu, deliš ga lično) |
 | `UPUTSTVO.md` | ovaj fajl |
 | `STA-KAD.md` | šta raditi kad nešto otkaže, i prelazak na novi server |
+| `TAJNE.md` | spisak tajni servera, šta čuvati u menadžeru lozinki, kako se menjaju |
 | `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` | otisak svakog fajla paketa i potpis izdavača (Ed25519) |
 | `paket.sh`, `paket.pub` | provera potpisa i javni ključ izdavača |
 
@@ -270,6 +271,19 @@ Broj odbijenih poseta i stanje diska su u upravljanju, na kartici „Bezbednost�
 2. Ime: `Moba posete`. Uslov: URI Path → starts with → `/` (svi zahtevi).
 3. Prag: **1500 zahteva u 10 sekundi** po IP adresi, akcija Block. Prag je namerno visok: Cloudflare broji i slike, pa niži prag može da blokira školu ili firmu iza jedne adrese. Fino ograničavanje radi kapija.
 4. Sačuvaj (Deploy).
+
+## Tajne servera (od 0.13.9)
+
+Spisak, prava i starost svih tajni (vrednosti se ne ispisuju): `sudo bash instaliraj.sh tajne`. Promena jednom komandom, uz proveru i vraćanje stare ako nova ne radi:
+
+| | |
+|---|---|
+| `sudo bash instaliraj.sh nov-cloudflare-token` | nov Cloudflare token (pa obriši stari u Cloudflare-u) |
+| `sudo bash instaliraj.sh nova-lozinka-kopija` | nova lozinka kopija; stara se čuva 35 dana |
+| `sudo bash instaliraj.sh nov-kljuc-upravljanja` | nov ključ za stranicu za upravljanje |
+| `sudo bash instaliraj.sh kopija-r2` | nov R2 ključ |
+
+Šta mora da bude u menadžeru lozinki, koja prava da imaju ključevi i šta raditi kad tajna procuri ili se izgubi: `TAJNE.md`.
 
 ## Prelazak na novi server (kad ovaj otkaže)
 
