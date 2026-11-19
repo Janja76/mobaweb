@@ -98,11 +98,11 @@ func (s *Store) Put(raw []byte) (*Manifest, error) {
 		}
 	}
 	mb, _ := json.MarshalIndent(m, "", "  ")
-	if err := os.WriteFile(filepath.Join(tmp, "manifest.json"), mb, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "manifest.json"), mb, 0o600); err != nil { // #nosec G703 -- rel je proveren sa validPath pri čitanju paketa
 		cleanup()
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(tmp, "bundle.tar.gz"), raw, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "bundle.tar.gz"), raw, 0o600); err != nil { // #nosec G703 -- rel je proveren sa validPath pri čitanju paketa
 		cleanup()
 		return nil, err
 	}

@@ -1763,7 +1763,7 @@ func testPhoto() []byte {
 	for y := 0; y < 1500; y++ {
 		for x := 0; x < 3000; x++ {
 			o := (y*3000 + x) * 4
-			img.Pix[o], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = uint8(x/12), uint8(y/6), uint8((x*y)>>9), 255
+			img.Pix[o], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = uint8(x/12), uint8(y/6), uint8((x*y)>>9), 255 // #nosec G115 -- probna slika, vrednosti su namerno odsečene na bajt
 		}
 	}
 	for y := 0; y < 90; y++ { // top-left corner red: after turning it is top-right
@@ -1777,7 +1777,7 @@ func testPhoto() []byte {
 	b := buf.Bytes()
 	tiff := []byte("MM\x00\x2a\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00")
 	seg := append([]byte("Exif\x00\x00"), tiff...)
-	app1 := []byte{0xFF, 0xE1, byte((len(seg) + 2) >> 8), byte(len(seg) + 2)}
+	app1 := []byte{0xFF, 0xE1, byte((len(seg) + 2) >> 8), byte(len(seg) + 2)} // #nosec G115 -- probna slika, vrednosti su namerno odsečene na bajt
 	out := append([]byte{}, b[:2]...)
 	out = append(out, app1...)
 	out = append(out, seg...)
@@ -2683,7 +2683,7 @@ func (t *selfTest) bookings() error {
 		b, _ := json.Marshal(v)
 		return t.visit("POST", t.site(), "/_book/termini", bytes.NewReader(b), map[string]string{"Content-Type": "application/json"})
 	}
-	m, order, err := free()
+	_, order, err := free()
 	if err != nil {
 		return err
 	}
@@ -2704,7 +2704,7 @@ func (t *selfTest) bookings() error {
 	if a, err := book(map[string]any{"t": t0, "ime": "Drugi", "email": "drugi@proba.test"}); expect(a, err, 409, "zauzet") != nil {
 		return fmt.Errorf("isti termin je rezervisan dvaput: %d %s", a.code, a.body)
 	}
-	if m, _, _ = free(); m[t0] != 0 {
+	if m, _, _ := free(); m[t0] != 0 {
 		return errors.New("zauzet termin se i dalje nudi kao slobodan")
 	}
 	for what, v := range map[string]map[string]any{
@@ -2720,7 +2720,7 @@ func (t *selfTest) bookings() error {
 	if a, err := book(map[string]any{"t": t1, "ime": "Robot", "telefon": "1", "_gotcha": "x"}); err != nil || a.code != 200 {
 		return errors.New("robot (skriveno polje) nije dobio lažnu potvrdu")
 	}
-	if m, _, _ = free(); m[t1] != 1 {
+	if m, _, _ := free(); m[t1] != 1 {
 		return errors.New("robot je zauzeo termin")
 	}
 	// the gateway keeps no name, only the taken slot and a hash of the code
@@ -2751,7 +2751,7 @@ func (t *selfTest) bookings() error {
 	if err := expect(a, err, 200, `"ok":true`); err != nil {
 		return fmt.Errorf("otkazivanje kodom: %v", err)
 	}
-	if m, _, _ = free(); m[t0] != 1 {
+	if m, _, _ := free(); m[t0] != 1 {
 		return errors.New("otkazan termin se nije oslobodio")
 	}
 	if err := until(10*time.Second, "vlasnik vidi da je kupac otkazao", func() bool {
@@ -2783,7 +2783,7 @@ func (t *selfTest) bookings() error {
 	if err := t.owner.CancelBooking(ana.ID); err == nil {
 		return errors.New("ista rezervacija je otkazana dvaput")
 	}
-	if m, _, _ = free(); m[t0] != 1 {
+	if m, _, _ := free(); m[t0] != 1 {
 		return errors.New("termin koji je vlasnik otkazao se nije oslobodio")
 	}
 	// two places per slot: two bookings, the third is refused

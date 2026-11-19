@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.13.4"
+const version = "0.13.5"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -119,7 +119,7 @@ func main() {
 		if err != nil {
 			fatal(err.Error())
 		}
-		if err := os.WriteFile(*out+".tmp", blob, 0o600); err != nil {
+		if err := os.WriteFile(*out+".tmp", blob, 0o600); err != nil { // #nosec G703 -- putanju daje operater u komandnoj liniji
 			fatal(err.Error())
 		}
 		if err := os.Rename(*out+".tmp", *out); err != nil {
@@ -153,7 +153,7 @@ func main() {
 		rep.print(os.Stdout)
 		if *jsonOut != "" {
 			raw, _ := json.MarshalIndent(rep, "", "  ")
-			os.WriteFile(*jsonOut, raw, 0o600)
+			os.WriteFile(*jsonOut, raw, 0o600) // #nosec G703 -- putanju daje operater u komandnoj liniji
 		}
 		if err != nil || len(rep.Problems) > 0 {
 			os.Exit(1)

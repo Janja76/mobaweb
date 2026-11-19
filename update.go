@@ -52,11 +52,11 @@ func olderRunning(panelURL string) (older, agreed bool) {
 	// the running Moba's local key: with a panel password (0.10.29+) its status
 	// needs it, otherwise it answers "log in" and looks like no Moba at all
 	tok, _ := os.ReadFile(panelTokenPath())
-	sreq, _ := http.NewRequest("GET", panelURL+"api/status", nil)
+	sreq, _ := http.NewRequest("GET", panelURL+"api/status", nil) // #nosec G704 -- adresa je lokalni panel 127.0.0.1
 	if t := strings.TrimSpace(string(tok)); t != "" {
 		sreq.Header.Set("X-Moba-Panel", t)
 	}
-	resp, err := c.Do(sreq)
+	resp, err := c.Do(sreq) // #nosec G704 -- adresa je lokalni panel 127.0.0.1
 	if err != nil {
 		return false, false
 	}
@@ -71,10 +71,10 @@ func olderRunning(panelURL string) (older, agreed bool) {
 	if len(tok) == 0 {
 		return true, false
 	}
-	req, _ := http.NewRequest("POST", panelURL+"api/quit", strings.NewReader(`{"version":"`+myVersion+`"}`))
+	req, _ := http.NewRequest("POST", panelURL+"api/quit", strings.NewReader(`{"version":"`+myVersion+`"}`)) // #nosec G704 -- adresa je lokalni panel 127.0.0.1
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Moba-Panel", strings.TrimSpace(string(tok)))
-	resp, err = c.Do(req)
+	resp, err = c.Do(req) // #nosec G704 -- adresa je lokalni panel 127.0.0.1
 	if err != nil {
 		return true, false
 	}

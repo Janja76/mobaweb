@@ -95,7 +95,7 @@ func (f *frameConn) write(t byte, id uint32, p []byte) error {
 	var h [9]byte
 	h[0] = t
 	binary.BigEndian.PutUint32(h[1:5], id)
-	binary.BigEndian.PutUint32(h[5:9], uint32(len(p)))
+	binary.BigEndian.PutUint32(h[5:9], uint32(len(p))) // #nosec G115 -- len(p) <= maxFrame, provereno gore
 	f.wmu.Lock()
 	defer f.wmu.Unlock()
 	f.c.SetWriteDeadline(time.Now().Add(60 * time.Second))

@@ -545,7 +545,7 @@ func (s *session) roundTrip(r *http.Request, body []byte, site, urlPath string, 
 	if r.URL.RawQuery != "" {
 		u += "?" + r.URL.RawQuery
 	}
-	out, err := http.NewRequest(r.Method, u, bytes.NewReader(body))
+	out, err := http.NewRequest(r.Method, u, bytes.NewReader(body)) // #nosec G704 -- zahtev ide kroz tunel do vlasnikovog računara, ne na mrežu
 	if err != nil {
 		return nil, err
 	}
@@ -759,14 +759,6 @@ func (g *Gateway) handleCheckName(w http.ResponseWriter, r *http.Request, name s
 		res["available"] = true
 	}
 	writeJSON(w, res)
-}
-
-func writeResp(w http.ResponseWriter, resp *http.Response, by string) {
-	defer resp.Body.Close()
-	copyHeaders(w.Header(), resp.Header)
-	w.Header().Set("X-Moba-Served-By", by)
-	w.WriteHeader(resp.StatusCode)
-	io.Copy(w, resp.Body)
 }
 
 func copyHeaders(dst, src http.Header) {

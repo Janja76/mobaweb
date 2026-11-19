@@ -32,7 +32,7 @@ fi
 
 # 4. tajne u kodu: privatni ključevi, poznati oblici tokena, fajlovi koji su tajne po imenu
 pat='-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}'
-out=$(grep -rIEn --exclude-dir=.git --exclude=provere.sh --exclude="*_test.go" -e "$pat" "$SRC" "$SRV" 2>/dev/null | sort -u | cut -c1-160)
+out=$(grep -rIEn --exclude-dir=.git --exclude=provere.sh -e "$pat" "$SRC" "$SRV" 2>/dev/null | sort -u | cut -c1-160)
 [[ -z $out ]] && ok "tajne: nema ključeva ni tokena u kodu" || pada "tajne: pronađeno nešto što liči na ključ ili token" "$out"
 out=$(find "$SRC" "$SRV" -path '*/.git' -prune -o -type f \( -name '*.key' -o -name '*.pem' -o -name '*.p12' -o -name '.env' -o -name 'rclone.conf' -o -name 'admin-2fa.json' -o -name 'notify.json' \) -print 2>/dev/null | sort -u)
 [[ -z $out ]] && ok "tajne: nema fajlova sa ključevima" || pada "tajne: fajlovi koji ne smeju u paket ili repo" "$out"
@@ -44,7 +44,7 @@ for t in staticcheck govulncheck gosec gitleaks; do
     staticcheck) out=$(staticcheck ./... 2>&1) ;;
     govulncheck) out=$(govulncheck ./... 2>&1) ;;
     gosec)       out=$(gosec -quiet -severity medium -confidence medium -exclude=G104 ./... 2>&1) ;;
-    gitleaks)    out=$(gitleaks detect --no-banner --redact -v --source "$SRC" 2>&1) ;; # --redact: ni nađena tajna se ne ispisuje
+    gitleaks)    out=$(gitleaks detect --no-banner --redact -v --config "$SRC/.gitleaks.toml" --source "$SRC" 2>&1) ;; # --redact: ni nađena tajna se ne ispisuje
   esac && ok $t || pada $t "$out"
 done
 

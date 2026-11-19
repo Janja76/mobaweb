@@ -41,7 +41,7 @@ func folderSig(dir string) ([32]byte, bool) {
 		}
 		rel, _ := filepath.Rel(dir, p)
 		h.Write([]byte(filepath.ToSlash(rel)))
-		binary.LittleEndian.PutUint64(buf[:8], uint64(info.Size()))
+		binary.LittleEndian.PutUint64(buf[:8], uint64(info.Size())) // #nosec G115 -- samo za otisak promena (heš), ne za računanje
 		binary.LittleEndian.PutUint64(buf[8:], uint64(info.ModTime().UnixNano()))
 		h.Write(buf[:])
 		n++

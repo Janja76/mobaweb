@@ -76,10 +76,10 @@ func optimizeImageCached(cache, rel string, b []byte) []byte {
 	out := optimizeImage(ext, b)
 	os.MkdirAll(cache, 0o700)
 	if out == nil {
-		os.WriteFile(key, nil, 0o600)
+		os.WriteFile(key, nil, 0o600) // #nosec G703 -- ime fajla u kešu je SHA-256 heš
 		return b
 	}
-	os.WriteFile(key, out, 0o600)
+	os.WriteFile(key, out, 0o600) // #nosec G703 -- ime fajla u kešu je SHA-256 heš
 	return out
 }
 
@@ -265,7 +265,7 @@ func shrink(img image.Image, max int) image.Image {
 				}
 			}
 			d := dy*dst.Stride + dx*4
-			dst.Pix[d], dst.Pix[d+1], dst.Pix[d+2], dst.Pix[d+3] = uint8(r/n), uint8(g/n), uint8(b/n), uint8(a/n)
+			dst.Pix[d], dst.Pix[d+1], dst.Pix[d+2], dst.Pix[d+3] = uint8(r/n), uint8(g/n), uint8(b/n), uint8(a/n) // #nosec G115 -- prosek piksela je uvek 0-255
 		}
 	}
 	return dst

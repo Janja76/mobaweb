@@ -50,7 +50,6 @@ var (
 	formsURLRe = regexp.MustCompile(`_forms/([A-Za-z0-9_-]{1,40})`)
 	skipRe     = regexp.MustCompile(`(?is)<!--.*?-->|<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>`)
 	scriptRe   = regexp.MustCompile(`(?is)<script\b[^>]*>(.*?)</script>`)
-	voidTags   = map[string]bool{"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true, "img": true, "input": true, "link": true, "meta": true, "source": true, "track": true, "wbr": true}
 	// JS item access: forEach(p => …), map(function (p) …), for (const p of …)
 	iterRe     = regexp.MustCompile(`(?:forEach|map|filter|find|some|every|sort)\s*\(\s*(?:\(\s*)?(?:function\s*\(\s*)?([A-Za-z_$][\w$]*)|for\s*\(\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s+of\b`)
 	jsonKeysRe = regexp.MustCompile(`JSON\.stringify\s*\(\s*\{([^}]*)\}`)

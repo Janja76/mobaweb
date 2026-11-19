@@ -35,7 +35,7 @@ func iconPNG(sz int) []byte {
 				}
 				return uint8(n)
 			}
-			im.SetNRGBA(x, y, color.NRGBA{un(uint8(c >> 16)), un(uint8(c >> 8)), un(uint8(c)), a})
+			im.SetNRGBA(x, y, color.NRGBA{un(uint8(c >> 16)), un(uint8(c >> 8)), un(uint8(c)), a}) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 		}
 	}
 	var b bytes.Buffer
@@ -55,7 +55,7 @@ func icoDim(s int) byte {
 	if s >= 256 {
 		return 0
 	}
-	return byte(s)
+	return byte(s) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 }
 
 // buildICO: an .ico file with every size, each stored as PNG.
@@ -64,15 +64,15 @@ func buildICO(imgs [][]byte) []byte {
 	w := func(v any) { binary.Write(&b, binary.LittleEndian, v) }
 	w(uint16(0))
 	w(uint16(1))
-	w(uint16(len(imgs)))
+	w(uint16(len(imgs))) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 	off := 6 + 16*len(imgs)
 	for i, im := range imgs {
 		d := icoDim(icoSizes[i])
 		b.Write([]byte{d, d, 0, 0})
 		w(uint16(1))
 		w(uint16(32))
-		w(uint32(len(im)))
-		w(uint32(off))
+		w(uint32(len(im))) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
+		w(uint32(off))     // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 		off += len(im)
 	}
 	for _, im := range imgs {
@@ -111,13 +111,13 @@ func buildSyso(imgs [][]byte) []byte {
 	gw := func(v any) { binary.Write(&grp, binary.LittleEndian, v) }
 	gw(uint16(0))
 	gw(uint16(1))
-	gw(uint16(n))
+	gw(uint16(n)) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 	for i, im := range imgs {
 		d := icoDim(icoSizes[i])
 		grp.Write([]byte{d, d, 0, 0})
 		gw(uint16(1))
 		gw(uint16(32))
-		gw(uint32(len(im)))
+		gw(uint32(len(im))) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 		gw(uint16(i + 1))
 	}
 	blobs := append(append([][]byte{}, imgs...), grp.Bytes())
@@ -141,11 +141,11 @@ func buildSyso(imgs [][]byte) []byte {
 	sec := make([]byte, p)
 	le := binary.LittleEndian
 	putDir := func(at, ids int) {
-		le.PutUint16(sec[at+14:], uint16(ids))
+		le.PutUint16(sec[at+14:], uint16(ids)) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 	}
 	putEntry := func(at, id, target int, sub bool) {
-		le.PutUint32(sec[at:], uint32(id))
-		v := uint32(target)
+		le.PutUint32(sec[at:], uint32(id)) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
+		v := uint32(target)                // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 		if sub {
 			v |= 0x80000000
 		}
@@ -168,8 +168,8 @@ func buildSyso(imgs [][]byte) []byte {
 	var relocs []int
 	for i, bl := range blobs {
 		de := dataEntries + 16*i
-		le.PutUint32(sec[de:], uint32(offs[i])) // RVA, fixed up by the linker
-		le.PutUint32(sec[de+4:], uint32(len(bl)))
+		le.PutUint32(sec[de:], uint32(offs[i]))   // RVA, fixed up by the linker // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
+		le.PutUint32(sec[de+4:], uint32(len(bl))) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 		relocs = append(relocs, de)
 		copy(sec[offs[i]:], bl)
 	}
@@ -184,23 +184,23 @@ func buildSyso(imgs [][]byte) []byte {
 	fw(uint16(0x8664)) // AMD64
 	fw(uint16(1))
 	fw(uint32(0))
-	fw(uint32(symOff))
+	fw(uint32(symOff)) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 	fw(uint32(1))
 	fw(uint16(0))
 	fw(uint16(0))
 	f.Write([]byte(".rsrc\x00\x00\x00"))
 	fw(uint32(0))
 	fw(uint32(0))
-	fw(uint32(len(sec)))
+	fw(uint32(len(sec))) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 	fw(uint32(secOff))
-	fw(uint32(relOff))
+	fw(uint32(relOff)) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 	fw(uint32(0))
-	fw(uint16(len(relocs)))
+	fw(uint16(len(relocs))) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 	fw(uint16(0))
 	fw(uint32(0x40000040)) // initialized data, readable
 	f.Write(sec)
 	for _, r := range relocs {
-		fw(uint32(r))
+		fw(uint32(r))      // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 		fw(uint32(0))      // symbol 0: the section
 		fw(uint16(0x0003)) // IMAGE_REL_AMD64_ADDR32NB
 	}

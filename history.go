@@ -87,11 +87,11 @@ func (h *History) Record(src string, version int64, restoredFrom int64) error {
 		sum := sha256.Sum256(b)
 		hs := hex.EncodeToString(sum[:])
 		bp := filepath.Join(blobs, hs)
-		if _, err := os.Stat(bp); err != nil {
-			if err := os.WriteFile(bp+".tmp", b, 0o600); err != nil {
+		if _, err := os.Stat(bp); err != nil { // #nosec G703 -- rel je proveren sa validPath, ime fajla je SHA-256 heš
+			if err := os.WriteFile(bp+".tmp", b, 0o600); err != nil { // #nosec G703 -- rel je proveren sa validPath, ime fajla je SHA-256 heš
 				return err
 			}
-			if err := os.Rename(bp+".tmp", bp); err != nil {
+			if err := os.Rename(bp+".tmp", bp); err != nil { // #nosec G703 -- rel je proveren sa validPath, ime fajla je SHA-256 heš
 				return err
 			}
 		}
@@ -201,7 +201,7 @@ func (h *History) Extract(version int64, dst string) error {
 		return errors.New("ta verzija više nije sačuvana")
 	}
 	for rel, hs := range v.Files {
-		if !validPath(rel) {
+		if _, err := hex.DecodeString(hs); !validPath(rel) || len(hs) != 64 || err != nil {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(h.dir, "blobs", hs))
@@ -212,7 +212,7 @@ func (h *History) Extract(version int64, dst string) error {
 		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 			return err
 		}
-		if err := os.WriteFile(p, b, 0o600); err != nil {
+		if err := os.WriteFile(p, b, 0o600); err != nil { // #nosec G703 -- rel je proveren sa validPath, ime fajla je SHA-256 heš
 			return err
 		}
 	}
