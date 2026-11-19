@@ -147,3 +147,6 @@ html.signed .acct:not(.in) .acct-btn span{font-size:0}
 html.signed .acct:not(.in) .acct-btn span::after{content:var(--acct-email,"");font-size:15.5px;display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 html.signed .acct:not(.in)::after{content:"";display:inline-block;width:76px} /* room for "Odjava" until it is added */
 @media (max-width:1240px) and (min-width:981px){html.signed .acct:not(.in) .acct-btn span::after{max-width:90px}}
+
+/* signed in (html.signed, set before the page is drawn): no calls to get access, "My account" instead */
+.signed-only{display:none!important}html.signed .anon-only{display:none!important}html.signed .btn.signed-only{display:inline-flex!important}
