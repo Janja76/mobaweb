@@ -2197,6 +2197,21 @@ func (t *selfTest) panelTabs() error {
 			return fmt.Errorf("zahtev sa drugog sajta %s (%s/%s): %d, a treba %d", c.path, c.mode, c.dest, r.StatusCode, c.want)
 		}
 	}
+	// Inter: the panel and the management page serve it themselves (no outside fonts)
+	for _, u := range []string{base + "/fonts/inter-latin-wght-normal.woff2", base + "/fonts/inter-latin-wght-italic.woff2", t.gwURL + "/_moba/fonts/inter-latin-ext-wght-normal.woff2", t.gwURL + "/_moba/fonts/inter-latin-wght-italic.woff2"} {
+		r, err := stClient.Get(u)
+		if err != nil {
+			return err
+		}
+		b, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		if r.StatusCode != 200 || !bytes.HasPrefix(b, []byte("wOF2")) || !strings.Contains(r.Header.Get("Cache-Control"), "immutable") {
+			return fmt.Errorf("font %s: %d", u, r.StatusCode)
+		}
+	}
+	if !strings.Contains(adminHTML, `font-family:"Inter";src:url(/_moba/fonts/inter-latin-wght-italic.woff2)`) || !strings.Contains(loginHTML, `font-family:"Inter"`) {
+		return errors.New("stranica za upravljanje ili prijava u Mobu ne koristi Inter")
+	}
 	tabs := []string{"home", "domain", "stats", "msgs", "forms", "book", "data", "pc", "help"}
 	for _, id := range tabs {
 		if !strings.Contains(page, `data-t="`+id+`"`) || !strings.Contains(page, `<section id="t-`+id+`"`) {

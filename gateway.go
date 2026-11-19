@@ -351,6 +351,11 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	case p == "/_moba/favicon.ico":
 		serveFavicon(w, r)
+	case strings.HasPrefix(p, "/_moba/fonts/") && r.Method == http.MethodGet: // Inter for the management page
+		r2 := r.Clone(r.Context())
+		r2.URL.Path = strings.TrimPrefix(p, "/_moba")
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		http.FileServer(http.FS(fontFS)).ServeHTTP(w, r2)
 	case p == "/_moba/api/map":
 		g.handleMap(w)
 	case p == "/_moba/api/public":

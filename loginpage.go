@@ -3,13 +3,13 @@ package main
 // loginHTML: the panel's login page (when the panel has a password).
 const loginHTML = `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moba: prijava</title>
 <style>
-@font-face{font-family:"Bricolage Grotesque";src:url(/fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans-latin-ext-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02FF}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#eef2f8;color:#141d38;font:15.5px/1.55 "Instrument Sans",system-ui,sans-serif}
+@font-face{font-family:"Inter";src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Inter";src:url(/fonts/inter-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:"Inter";src:url(/fonts/inter-latin-wght-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#eef2f8;color:#141d38;font:15.5px/1.55 "Inter",system-ui,sans-serif}
 .top{background:#0f1a3c;height:40px}.wrap{flex:1;display:grid;place-items:center;padding:32px 16px}
 .box{width:min(400px,100%);background:#fff;border:1px solid #dfe5f1;border-radius:14px;box-shadow:0 8px 30px rgba(15,26,60,.08);overflow:hidden}
-.hd{background:#0f1a3c;color:#fff;padding:22px 26px;display:flex;gap:12px;align-items:center}.hd h1{font:700 22px/1.1 "Bricolage Grotesque",system-ui;margin:0;letter-spacing:-.02em}.hd p{margin:2px 0 0;color:#aebce0;font-size:14px}
+.hd{background:#0f1a3c;color:#fff;padding:22px 26px;display:flex;gap:12px;align-items:center}.hd h1{font:italic 800 22px/1.1 "Inter",system-ui;margin:0;letter-spacing:-.02em}.hd p{margin:2px 0 0;color:#aebce0;font-size:14px}
 .bd{padding:22px 26px 24px}label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
 input[type=password],input[type=text]{width:100%;padding:11px 12px;border:1px solid #cfd7e6;border-radius:8px;font:inherit;margin-bottom:14px}
 .pwwrap{position:relative;margin-bottom:14px}.pwwrap input{padding-right:46px;margin-bottom:0;display:block}.pwwrap .pwshow{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#5a6785;cursor:pointer}.pwwrap .pwshow:hover{background:#eef2fa;color:#1a2a5e}.pwwrap .pwshow:focus-visible{outline:2px solid #1f6fe5;outline-offset:1px}.pwshow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pwshow .x{display:none}.pwshow[aria-pressed="true"] .x{display:inline}
