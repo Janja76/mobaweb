@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1013"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1014"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -80,7 +80,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 <link rel="canonical" href="{url}"><link rel="alternate" hreflang="{lang}" href="{url}"><link rel="alternate" hreflang="{other}" href="{alt}">
 <meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:type" content="website">
 <link rel="icon" href="{FAV}">
-<link rel="preload" href="{root}fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/instrument-sans-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/bricolage-grotesque-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{root}moba.css?v={VER}"><script src="{root}moba-rano.js?v={VER}"></script></head><body>
+<link rel="preload" href="{root}fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/inter-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/inter-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{root}moba.css?v={VER}"><script src="{root}moba-rano.js?v={VER}"></script></head><body>
 <div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span>{social(t)}</div></div>
 <header class="bar"><div class="wrap">{logo}
  <button class="burger" aria-label="{t["menu"]}" aria-expanded="false">{ic("burger")}</button>
