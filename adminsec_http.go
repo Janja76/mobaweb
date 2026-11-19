@@ -236,7 +236,7 @@ func extractGatewayArchive(plain []byte, dataDir string) (int, error) {
 		if err != nil {
 			return n, err
 		}
-		_, err = io.Copy(f, tr)
+		_, err = io.Copy(f, tr) // #nosec G110 -- arhivu vraća operater iz svoje kopije kapije, komandom na serveru
 		f.Close()
 		if err != nil {
 			return n, err

@@ -578,7 +578,7 @@ func (g *Gateway) serveCustomHost(w http.ResponseWriter, r *http.Request, host s
 			if x.State != "ok" {
 				ok = false
 			} else {
-				http.Redirect(w, r, "https://"+e.Domain+r.URL.RequestURI(), http.StatusMovedPermanently)
+				http.Redirect(w, r, "https://"+e.Domain+r.URL.RequestURI(), http.StatusMovedPermanently) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 				return
 			}
 		}
@@ -589,7 +589,7 @@ func (g *Gateway) serveCustomHost(w http.ResponseWriter, r *http.Request, host s
 		return
 	}
 	if host == e.Alt || (g.trustProxy && r.Header.Get("X-Forwarded-Proto") == "http") {
-		http.Redirect(w, r, "https://"+e.Domain+r.URL.RequestURI(), http.StatusMovedPermanently)
+		http.Redirect(w, r, "https://"+e.Domain+r.URL.RequestURI(), http.StatusMovedPermanently) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 		return
 	}
 	g.serveSiteHost(w, r, e.Site, "", r.URL.Path)
@@ -601,7 +601,7 @@ func (g *Gateway) canonicalRedirect(w http.ResponseWriter, r *http.Request, site
 	if !ok || e.State != "ok" || !e.Redirect || strings.HasPrefix(r.URL.Path, "/_moba/") {
 		return false
 	}
-	http.Redirect(w, r, "https://"+e.Domain+r.URL.RequestURI(), http.StatusMovedPermanently)
+	http.Redirect(w, r, "https://"+e.Domain+r.URL.RequestURI(), http.StatusMovedPermanently) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 	return true
 }
 

@@ -165,8 +165,8 @@ func (t *selfTest) userAccounts() error {
 	}
 	// inside the website's own page: its header and footer, the account in the middle
 	tdir := filepath.Join(t.root, "sajt-o-mobi")
-	os.MkdirAll(filepath.Join(tdir, "nalog"), 0o755)
-	os.WriteFile(filepath.Join(tdir, "nalog", "index.html"), []byte(`<html><body><header>ZAGLAVLJE-SAJTA</header><main><!--NALOG--></main><footer>PODNOZJE</footer></body></html>`), 0o644)
+	os.MkdirAll(filepath.Join(tdir, "nalog"), 0o755)                                                                                                                                        // #nosec G301 -- privremeni folder selftesta
+	os.WriteFile(filepath.Join(tdir, "nalog", "index.html"), []byte(`<html><body><header>ZAGLAVLJE-SAJTA</header><main><!--NALOG--></main><footer>PODNOZJE</footer></body></html>`), 0o644) // #nosec G306 -- privremeni fajl selftesta
 	g.siteDir = tdir
 	d2, _ := dash(cookie)
 	g.siteDir = ""

@@ -211,7 +211,7 @@ func isPrivate(m *Manifest) bool { return m != nil && m.Access != nil }
 func (g *Gateway) handlePrivateLogin(w http.ResponseWriter, r *http.Request, site, base string) {
 	st := g.store.Get(site)
 	if st == nil || st.Manifest.Access == nil {
-		http.Redirect(w, r, base+"/", http.StatusSeeOther)
+		http.Redirect(w, r, base+"/", http.StatusSeeOther) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -222,7 +222,7 @@ func (g *Gateway) handlePrivateLogin(w http.ResponseWriter, r *http.Request, sit
 				return
 			}
 			g.setPrivateCookie(w, site, st.Manifest.Access, l.Until, k, base)
-			http.Redirect(w, r, base+"/", http.StatusSeeOther)
+			http.Redirect(w, r, base+"/", http.StatusSeeOther) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 			return
 		}
 		privatePage(w, http.StatusOK, base, "")
@@ -240,7 +240,7 @@ func (g *Gateway) handlePrivateLogin(w http.ResponseWriter, r *http.Request, sit
 		return
 	}
 	g.setPrivateCookie(w, site, st.Manifest.Access, time.Now().Add(privateDays*24*time.Hour).Unix(), "", base)
-	http.Redirect(w, r, base+"/", http.StatusSeeOther)
+	http.Redirect(w, r, base+"/", http.StatusSeeOther) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 }
 
 func (g *Gateway) setPrivateCookie(w http.ResponseWriter, site string, a *Access, until int64, token, base string) {

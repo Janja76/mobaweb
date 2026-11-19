@@ -383,8 +383,8 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 
 func (g *Gateway) formDone(w http.ResponseWriter, r *http.Request, base, next, back string) {
 	// _next must be a path inside the site, e.g. "/hvala.html".
-	if next != "" && strings.HasPrefix(next, "/") && !strings.HasPrefix(next, "//") && !strings.Contains(next, "\\") {
-		http.Redirect(w, r, base+next, http.StatusSeeOther)
+	if localPath(next) {
+		http.Redirect(w, r, base+next, http.StatusSeeOther) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 		return
 	}
 	formPage(w, http.StatusOK, "Hvala!", "Poruka je poslata.", back)
@@ -467,4 +467,21 @@ func (g *Gateway) ack(s *session, id string) {
 func (g *Gateway) queuedCount(site string) int {
 	es, _ := os.ReadDir(g.inboxDir(site))
 	return len(es)
+}
+
+// localPath: a path inside the same site ("/hvala.html"), safe as a redirect
+// target. Not: another site ("//x", "/\\x", "https://x"), and no control
+// characters: browsers drop tabs and line breaks from an address, so
+// "/<tab>/x" would become "//x".
+func localPath(p string) bool {
+	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.Contains(p, "\\") {
+		return false
+	}
+	for _, c := range p {
+		if c < 0x20 || c == 0x7f {
+			return false
+		}
+	}
+	u, err := url.Parse(p)
+	return err == nil && u.Scheme == "" && u.Host == "" && !strings.HasPrefix(u.Path, "//")
 }
