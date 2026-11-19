@@ -106,11 +106,11 @@ Imena koja si zauzimao tokom proba kod kuće važila su na probnoj kapiji. Na `m
 Prebaci novi `mobaweb-server.zip` na server (Korak 2), pa:
 
 ```
-cd /root && unzip -o mobaweb-server.zip
+cd /root && rm -rf mobaweb-server && unzip -q mobaweb-server.zip
 sudo moba-paket nadogradi /root/mobaweb-server
 ```
 
-`moba-paket` je već na serveru (od 0.10.38): prvo proveri potpis paketa ključem koji server već ima (`/etc/moba/paket.pub`) i otisak svakog fajla, pa tek onda pokrene nadogradnju. Paket koji nije potpisao izdavač, ili u kom je neki fajl izmenjen, dodat ili nedostaje, ne prolazi i ništa se ne menja. Sama provera bez nadogradnje: `sudo moba-paket proveri /root/mobaweb-server`.
+`moba-paket` je već na serveru (od 0.10.38): prvo proveri potpis paketa ključem koji server već ima (`/etc/moba/paket.pub`) i otisak svakog fajla, pa tek onda pokrene nadogradnju. Paket koji nije potpisao izdavač, ili u kom je neki fajl izmenjen, dodat ili nedostaje, ne prolazi i ništa se ne menja. Zato se stari folder briše pre raspakivanja: `unzip -o` preko starog foldera ostavlja fajlove kojih u novoj verziji više nema, i provera ih odbija. Sama provera bez nadogradnje: `sudo moba-paket proveri /root/mobaweb-server`.
 
 Prvi put (nadogradnja na 0.10.38, dok `moba-paket` još nema na serveru) i dalje: `cd mobaweb-server && bash instaliraj.sh nadogradnja`. Tada se ključ uzima iz paketa i ispiše se njegov otisak: uporedi ga sa otiskom koji si dobio uz paket. Od tada server prima samo pakete potpisane tim ključem.
 
