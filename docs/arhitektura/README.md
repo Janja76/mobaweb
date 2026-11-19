@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.10, 19. 11. 2026.
+Stanje: Moba 0.13.11, 19. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -293,12 +293,13 @@ flowchart LR
   t1 --> d1
 ```
 
-DNS (Cloudflare, sivi oblak):
+DNS (Cloudflare, sivi oblak), zapisan kao kod u `server/infra/cloudflare` (OpenTofu, `instaliraj.sh dns`):
 
 | Zapis | Vodi na | Zašto ne narandžast oblak |
 |---|---|---|
 | `mobaweb.net`, `www.mobaweb.net` | VPS | moguće kasnije; sada isti put kao ostalo |
-| `mobaweb.rs`, `*.mobaweb.rs` | VPS | tunel Mobe nije WebSocket, pa ne bi prošao kroz proxy |
+| `mobaweb.rs` | VPS | stare Mobe tu otvaraju tunel, a tunel nije WebSocket |
+| `*.mobaweb.rs` | VPS | samo sajtovi; za vreme napada može kroz proxy (`dns zastita`), kapija tada čita pravu adresu iz CF-Connecting-IP |
 | sopstveni domeni | VPS (vlasnik ih podesi) | sertifikat na zahtev, samo za domene koje kapija odobri |
 
 ## Ključne odluke
@@ -312,4 +313,5 @@ DNS (Cloudflare, sivi oblak):
 | JSON fajlovi umesto baze na kapiji | Jednostavno, lako za kopiju i vraćanje | Za mnogo korisnika: SQLite (plan) |
 | Jedan server + hladna rezerva (prelazak jednom komandom) | Srazmerno broju korisnika i ceni | RTO oko sat vremena, RPO do jednog dana |
 | Potpisan paket za server, ključ samo kod izdavača | Ni napadač sa pristupom GitHub-u ne može da podmetne nadogradnju | Izgubljen ključ traži ručnu zamenu otiska |
+| DNS kao kod (OpenTofu) na samom serveru, stanje lokalno, uvoz kad se izgubi | Isti token koji server već ima, nijedna tajna u repou; nov server sam vrati stanje | R2 i podešavanja zone ostaju ručna (traže šira prava tokena) |
 | Tajne u fajlovima `600 root`, bez sefa | Bez TPM-a sef ne štiti od roota na istom disku | Disciplina: menadžer lozinki, provera curenja (`TAJNE.md`) |

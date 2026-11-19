@@ -1,6 +1,6 @@
 # Izveštaj o projektu Moba
 
-Stanje: 19. 11. 2026, verzija 0.13.10. Arhitektura: [`README.md`](README.md).
+Stanje: 19. 11. 2026, verzija 0.13.11. Arhitektura: [`README.md`](README.md).
 
 ## Ukratko
 
@@ -14,12 +14,12 @@ Najveći rizici nisu tehnički nego organizacioni: jedan operater i jedan izdava
 |---|---|
 | Kod programa | 105 Go fajlova, oko 30.800 redova, od toga oko 6.350 redova provera |
 | Spoljne Go biblioteke | 0 (samo standardna biblioteka, Go 1.27) |
-| Skripte servera | 4 skripte, oko 2.050 redova (instalacija, provera, paket, nadzor) |
+| Skripte servera | 4 skripte, oko 2.200 redova (instalacija, provera, paket, nadzor) i OpenTofu kod za Cloudflare |
 | Program | jedan izvršni fajl oko 20 MB; Windows, Linux (amd64, arm64), macOS (arm64) |
 | Selftest | 76 koraka (oko 50 s), uključuje nagli prekid (kill -9), opterećenje, dva domena, oporavak |
 | Go testovi | 27 |
 | Provere pre izdanja | gofmt, go vet, testovi, shellcheck, traženje tajni u kodu; na GitHub-u još staticcheck, govulncheck, gosec, gitleaks i selftest |
-| Izdanja | od 0.10.0 do 0.13.10; svako je u repou (`Janja76/mobaweb`) |
+| Izdanja | od 0.10.0 do 0.13.11; svako je u repou (`Janja76/mobaweb`) |
 | Panel | 9 kartica, srpski i engleski |
 
 Brojke o korisnicima (broj naloga, sajtova, poseta, zauzeće diska) su na stranici za upravljanje i u `sudo moba-provera`. Ovde se ne prepisuju, jer zastarevaju za jedan dan.
@@ -36,7 +36,8 @@ Brojke o korisnicima (broj naloga, sajtova, poseta, zauzeće diska) su na strani
 | Server | instalacija i nadogradnja jednom komandom, potpisan paket, proverena verzija Caddy-ja, firewall, SSH samo ključem, prijava u dva koraka za upravljanje |
 | Kopije i oporavak | noćna šifrovana kopija u R2, nedeljna sa sajtovima, mesečna proba vraćanja, rezervna kopija kod vlasnika, ključ za oporavak |
 | Otkazi | `STA-KAD.md` sa RTO i RPO za svaki otkaz, prelazak na novi server jednom komandom, zaštita od dva glavna servera |
-| Opterećenje | ograničenja po adresi, sajtu i ukupno; čuvar diska; Cloudflare pravilo kao dodatni sloj |
+| Opterećenje | ograničenja po adresi, sajtu i ukupno; čuvar diska; za vreme napada sajtovi kroz Cloudflare (`dns zastita`) |
+| Infrastruktura kao kod | DNS zapisi u OpenTofu-u (`instaliraj.sh dns`), uvoz postojećih, CAA po izboru, proba protiv lažnog Cloudflare-a na GitHub-u |
 | Bezbednost razvoja | provere pre izdanja lokalno i na GitHub-u; nijedan nalaz bez obrazloženja |
 | Tajne | spisak, minimalna prava, promena jednom komandom, provera curenja (`TAJNE.md`) |
 
@@ -51,7 +52,7 @@ Ocena: verovatnoća i posledica, od 1 (mala) do 3 (velika).
 | Izgubljena lozinka kopija ili R2 podaci | 1 | 3 | spisak u `TAJNE.md`, provera u `moba-provera` | upis u menadžer lozinki (MJ) |
 | Jedan operater i jedan izdavač (ako MJ nije dostupan, niko ne održava) | 2 | 2 | dokumentacija (`UPUTSTVO`, `STA-KAD`, `TAJNE`, ova arhitektura), sve u repou | drugi čovek sa pristupom menadžeru lozinki i uputstvima |
 | Ključ za potpis paketa izgubljen | 2 | 1 | postupak `moba-paket novi-kljuc` sa proverom otiska | kopija ključa van radnog okruženja |
-| Napad preopterećenjem na `*.mobaweb.rs` | 1 | 2 | ograničenja u kapiji, pravilo u Cloudflare-u | narandžast oblak za `mobaweb.net` kad bude više korisnika |
+| Napad preopterećenjem na `*.mobaweb.rs` | 1 | 2 | ograničenja u kapiji; `dns zastita` pušta sajtove kroz Cloudflare | narandžast oblak za `mobaweb.net` kad bude više korisnika |
 | Vlasnik izgubi računar bez kopije | 2 | 2 | rezervna kopija, ključ za oporavak, keš kapije čuva poslednju verziju | „dva od tri dela ključa“ (tačka 5) |
 | Zloupotreba (sajt sa nedozvoljenim sadržajem) | 2 | 2 | odobravanje naloga, blokiranje, 410 | uslovi korišćenja (pravnik) |
 | Pravni i poslovni deo nije gotov (uslovi, privatnost, cene, fakture) | 3 | 2 | nacrti postoje | tačka 2 u to-do (MJ) |
@@ -62,8 +63,8 @@ Ocena: verovatnoća i posledica, od 1 (mala) do 3 (velika).
 
 Redosled je predlog. Pojedinosti su u `to-do-list.md`.
 
-1. **Odmah (MJ):** tajne u menadžer lozinki, automatsko produženje domena, proba ključa za oporavak, proba prelaska na privremenom serveru, Cloudflare pravilo.
-2. **Sledeće u razvoju:** OpenTofu za Cloudflare (DNS i R2 kao kod, tajne za to u SOPS + age).
+1. **Odmah (MJ):** tajne u menadžer lozinki, automatsko produženje domena, proba ključa za oporavak, proba prelaska na privremenom serveru, `instaliraj.sh dns` pa `dns primeni` (i CAA).
+2. **Sledeće u razvoju:** ono što MJ izabere iz tačaka 4a i 5 (5a je završena).
 3. **Pre prvih plaćenih korisnika:** uslovi korišćenja i politika privatnosti, cene, način naplate i fakture (tačka 2).
 4. **Napredne opcije (tačka 5):** po potrebi korisnika, uvek dobrovoljne.
 5. **Kad bude više korisnika (tačka 6):** narandžast oblak za `mobaweb.net`, Public Suffix List, SQLite, češći nadzor, druga kapija.

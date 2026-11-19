@@ -41,8 +41,8 @@ Važi od Mobe 0.13.8. Vremena su procena za jednog operatera i server kakav je s
 
 ## Nagli saobraćaj ili napad
 
-- **Šta se dešava:** kapija ograničava posete po adresi posetioca, po sajtu i ukupno (UPUTSTVO.md, „Ograničenja opterećenja“). Višak dobija 429 ili 503 sa „pokušaj ponovo“, a ostali sajtovi, Moba vlasnika, objave i upravljanje rade. Ako postoji pravilo u Cloudflare-u, poplava se zaustavlja pre servera.
-- **Ti:** u upravljanju, na kartici „Bezbednost“, vidiš broj odbijenih poseta. Ako napad traje i usporava server, u Cloudflare-u za `mobaweb.rs` uključi „Under Attack Mode“ dok ne prođe.
+- **Šta se dešava:** kapija ograničava posete po adresi posetioca, po sajtu i ukupno (UPUTSTVO.md, „Ograničenja opterećenja“). Višak dobija 429 ili 503 sa „pokušaj ponovo“, a ostali sajtovi, Moba vlasnika, objave i upravljanje rade.
+- **Ti:** u upravljanju, na kartici „Bezbednost“, vidiš broj odbijenih poseta. Ako napad traje i usporava server: `sudo bash instaliraj.sh dns zastita`, pa `dns primeni`. Sajtovi tada idu kroz Cloudflare, pa po potrebi u Cloudflare-u za `mobaweb.rs` uključi „Under Attack Mode“. Kad prođe: `dns bez-zastite`, pa `dns primeni`. Bez toga Cloudflare pravila ne deluju, jer su zapisi siv oblak.
 
 ## Pun disk
 

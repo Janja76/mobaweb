@@ -36,3 +36,23 @@ jobs:
         run: |
           CGO_ENABLED=0 go build -trimpath -o /tmp/moba .
           cd /tmp && ./moba selftest
+  infra:
+    # Cloudflare kao kod (server/infra/cloudflare): pravi OpenTofu i pravi Cloudflare
+    # provider protiv lažnog Cloudflare-a; uvoz, primena, gubitak stanja, CAA, prelazak.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Proba
+        run: sudo -E bash infra-proba/proba.sh server
+      - name: Format i provera koda
+        run: |
+          cd server/infra/cloudflare && /tmp/proba-tofu init -backend=false -input=false >/dev/null && /tmp/proba-tofu validate
+          /tmp/proba-tofu providers lock -platform=linux_amd64 -platform=linux_arm64 >/dev/null
+          git diff --exit-code .terraform.lock.hcl && echo "lock fajl u repou je ispravan"
+          echo "--- .terraform.lock.hcl ---"; cat .terraform.lock.hcl
+          V=$(sed -n 's/^TOFU_V=//p' ../../instaliraj.sh)
+          for a in amd64 arm64; do
+            echo "otisak tofu_${V}_linux_$a.zip: $(curl -fsSL https://github.com/opentofu/opentofu/releases/download/v$V/tofu_${V}_linux_$a.zip | sha256sum)"
+          done
+          /tmp/proba-tofu fmt -check -diff .
