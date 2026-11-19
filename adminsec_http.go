@@ -229,10 +229,10 @@ func extractGatewayArchive(plain []byte, dataDir string) (int, error) {
 			return n, fmt.Errorf("neispravna putanja u kopiji: %s", h.Name)
 		}
 		dst := filepath.Join(dataDir, rel)
-		if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil { // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 			return n, err
 		}
-		f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+		f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600) // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 		if err != nil {
 			return n, err
 		}

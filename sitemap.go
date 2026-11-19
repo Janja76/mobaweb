@@ -37,7 +37,7 @@ func (g *Gateway) autoSEO(w http.ResponseWriter, r *http.Request, site, base, p 
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	if p == "/robots.txt" {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		fmt.Fprintf(w, "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n", root)
+		fmt.Fprintf(w, "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n", root) // #nosec G705 -- izlaz je čist tekst ili su podaci posetioca escape-ovani (esc/htmlEscape)
 		return true
 	}
 	type u struct {

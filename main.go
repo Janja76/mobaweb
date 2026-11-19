@@ -426,11 +426,11 @@ func openBrowser(u string) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", u) // #nosec G204 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima
 	case "darwin":
-		cmd = exec.Command("open", u)
+		cmd = exec.Command("open", u) // #nosec G204 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima
 	default:
-		cmd = exec.Command("xdg-open", u)
+		cmd = exec.Command("xdg-open", u) // #nosec G204 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima
 	}
 	cmd.Start()
 }

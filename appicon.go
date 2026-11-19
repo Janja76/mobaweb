@@ -168,7 +168,7 @@ func buildSyso(imgs [][]byte) []byte {
 	var relocs []int
 	for i, bl := range blobs {
 		de := dataEntries + 16*i
-		le.PutUint32(sec[de:], uint32(offs[i]))   // RVA, fixed up by the linker // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
+		le.PutUint32(sec[de:], uint32(offs[i]))   // #nosec G115 -- RVA (popravlja ga linker), pomeraj unutar male sekcije resursa
 		le.PutUint32(sec[de+4:], uint32(len(bl))) // #nosec G115 -- ICO/BMP zaglavlje: veličine ikonice su male i poznate (do 256 px)
 		relocs = append(relocs, de)
 		copy(sec[offs[i]:], bl)

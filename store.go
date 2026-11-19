@@ -47,7 +47,7 @@ func openStore(dir string, maxSiteBytes int64) (*Store, error) {
 			continue
 		}
 		sd := filepath.Join(dir, e.Name())
-		b, err := os.ReadFile(filepath.Join(sd, "manifest.json"))
+		b, err := os.ReadFile(filepath.Join(sd, "manifest.json")) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 		if err != nil {
 			continue
 		}

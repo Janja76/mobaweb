@@ -157,7 +157,7 @@ type Bookings struct {
 
 func openBookings(dataDir string) *Bookings {
 	b := &Bookings{dir: filepath.Join(dataDir, "bookings"), sites: map[string]*siteBookings{}}
-	os.MkdirAll(b.dir, 0o700)
+	os.MkdirAll(b.dir, 0o700) // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 	return b
 }
 
@@ -166,7 +166,7 @@ func (b *Bookings) siteLocked(site string) *siteBookings {
 		return s
 	}
 	s := &siteBookings{}
-	if raw, err := os.ReadFile(filepath.Join(b.dir, site+".json")); err == nil {
+	if raw, err := os.ReadFile(filepath.Join(b.dir, site+".json")); err == nil { // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 		json.Unmarshal(raw, s)
 	}
 	if s.Cals == nil {
@@ -233,13 +233,13 @@ func writeDurable(p string, raw []byte) error {
 			return err
 		}
 	}
-	f, err := os.OpenFile(p+".tmp", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	f, err := os.OpenFile(p+".tmp", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600) // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 	if err != nil {
 		return err
 	}
 	if _, err := f.Write(raw); err != nil {
 		f.Close()
-		os.Remove(p + ".tmp")
+		os.Remove(p + ".tmp") // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 		return err
 	}
 	if durableCrash != nil {
@@ -247,7 +247,7 @@ func writeDurable(p string, raw []byte) error {
 	}
 	if err := f.Sync(); err != nil {
 		f.Close()
-		os.Remove(p + ".tmp")
+		os.Remove(p + ".tmp") // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 		return err
 	}
 	if err := f.Close(); err != nil {
@@ -261,7 +261,7 @@ func writeDurable(p string, raw []byte) error {
 		os.Remove(p + ".tmp") // #nosec G703 -- p je putanja koju pravi sama Moba u svom folderu, ne korisnik
 		return err
 	}
-	if d, err := os.Open(filepath.Dir(p)); err == nil {
+	if d, err := os.Open(filepath.Dir(p)); err == nil { // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 		d.Sync()
 		d.Close()
 	}

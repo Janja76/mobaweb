@@ -323,6 +323,6 @@ func mustJSON(v any) string {
 }
 
 func readFileString(dir, name string) string {
-	b, _ := os.ReadFile(filepath.Join(dir, name))
+	b, _ := os.ReadFile(filepath.Join(dir, name)) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	return string(b)
 }

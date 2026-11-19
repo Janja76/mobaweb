@@ -224,7 +224,7 @@ func (g *Gateway) handleDomainCode(w http.ResponseWriter, code string) {
 	}
 	w.Header().Set("Content-Type", "text/plain")
 	w.Header().Set("Cache-Control", "no-store")
-	io.WriteString(w, code)
+	io.WriteString(w, code) // #nosec G705 -- izlaz je čist tekst ili su podaci posetioca escape-ovani (esc/htmlEscape)
 }
 
 func (g *Gateway) reaches(host string) bool {

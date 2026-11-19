@@ -348,7 +348,7 @@ func ScanSite(dir string, links map[string]string) ScanResult {
 		if info, err := d.Info(); err != nil || info.Size() > 2<<20 {
 			return nil
 		}
-		b, err := os.ReadFile(p)
+		b, err := os.ReadFile(p) // #nosec G122 G304 -- lokalni folder vlasnika na njegovom računaru; nema drugog korisnika koji bi menjao fajlove; putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 		if err != nil {
 			return nil
 		}

@@ -350,6 +350,6 @@ func (g *Gateway) adminToken(r *http.Request) string {
 
 func (g *Gateway) setAdminCookie(w http.ResponseWriter, value string, maxAge int) {
 	secure := strings.HasPrefix(g.getBase(), "https://")
-	http.SetCookie(w, &http.Cookie{Name: g.adminCookieName(), Value: value, Path: "/", HttpOnly: true,
+	http.SetCookie(w, &http.Cookie{Name: g.adminCookieName(), Value: value, Path: "/", HttpOnly: true, // #nosec G124 -- Secure je uključen kad kapija radi preko https; HttpOnly i SameSite su postavljeni
 		Secure: secure, SameSite: http.SameSiteStrictMode, MaxAge: maxAge})
 }

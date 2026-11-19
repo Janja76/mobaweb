@@ -122,7 +122,7 @@ func (pg *privateGate) revoke(site string) {
 
 func openPrivateGate(dataDir string) *privateGate {
 	p := filepath.Join(dataDir, "private.key")
-	key, err := os.ReadFile(p)
+	key, err := os.ReadFile(p) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	if err != nil || len(key) != 32 {
 		key = make([]byte, 32)
 		rand.Read(key)
@@ -244,7 +244,7 @@ func (g *Gateway) handlePrivateLogin(w http.ResponseWriter, r *http.Request, sit
 }
 
 func (g *Gateway) setPrivateCookie(w http.ResponseWriter, site string, a *Access, until int64, token, base string) {
-	http.SetCookie(w, &http.Cookie{Name: privateCookie, Value: g.private.cookieValue(site, a, until, token), Path: base + "/",
+	http.SetCookie(w, &http.Cookie{Name: privateCookie, Value: g.private.cookieValue(site, a, until, token), Path: base + "/", // #nosec G124 -- Secure je uključen kad kapija radi preko https; HttpOnly i SameSite su postavljeni
 		Expires: time.Unix(until, 0), HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
 }
 

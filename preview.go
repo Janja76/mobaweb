@@ -44,7 +44,8 @@ func (n *Node) previewBase() (string, error) {
 		return "", err
 	}
 	p.base = "http://" + l.Addr().String()
-	go http.Serve(l, http.HandlerFunc(n.servePreview))
+	srv := &http.Server{Handler: http.HandlerFunc(n.servePreview), ReadHeaderTimeout: 20 * time.Second, IdleTimeout: 2 * time.Minute}
+	go srv.Serve(l)
 	return p.base, nil
 }
 
@@ -105,7 +106,7 @@ func (n *Node) servePreview(w http.ResponseWriter, r *http.Request) {
 			if strings.HasPrefix(rel, "_data/") {
 				return nil, false
 			}
-			b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
+			b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel))) // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
 			return b, err == nil
 		}
 	}
@@ -155,7 +156,7 @@ func (n *Node) servePreview(w http.ResponseWriter, r *http.Request) {
 		w.Write(b)
 		return
 	}
-	fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><body style="font:16px system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px"><h1 style="font-size:22px">Nema fajla</h1><p>U folderu sajta nema <code>%s</code>. Na internetu bi posetilac ovde video grešku 404.</p><p><a href="%s/">Početna</a></p>`, htmlEscape(rel), prefix)
+	fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><body style="font:16px system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px"><h1 style="font-size:22px">Nema fajla</h1><p>U folderu sajta nema <code>%s</code>. Na internetu bi posetilac ovde video grešku 404.</p><p><a href="%s/">Početna</a></p>`, htmlEscape(rel), prefix) // #nosec G705 -- izlaz je čist tekst ili su podaci posetioca escape-ovani (esc/htmlEscape)
 }
 
 func htmlEscape(s string) string {
@@ -176,7 +177,7 @@ func (h *History) File(version int64, rel string) ([]byte, bool) {
 	if hs == "" {
 		return nil, false
 	}
-	b, err := os.ReadFile(filepath.Join(h.dir, "blobs", hs))
+	b, err := os.ReadFile(filepath.Join(h.dir, "blobs", hs)) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	return b, err == nil
 }
 

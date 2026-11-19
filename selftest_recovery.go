@@ -210,8 +210,8 @@ func (t *selfTest) recoveryCopy() error {
 		return fmt.Errorf("vraćanje na novom računaru: %d %s", code, body)
 	}
 	stage := newDir + restoreDir
-	gotID, _ := os.ReadFile(filepath.Join(stage, "identity.key"))
-	gotConf, _ := os.ReadFile(filepath.Join(stage, recoveryFile))
+	gotID, _ := os.ReadFile(filepath.Join(stage, "identity.key")) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
+	gotConf, _ := os.ReadFile(filepath.Join(stage, recoveryFile)) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	if !bytes.Equal(gotID, idKey) || !bytes.Equal(gotConf, raw) {
 		return errors.New("vraćena kopija nema ključ sajta ili podešavanje oporavka")
 	}

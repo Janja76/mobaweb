@@ -333,7 +333,7 @@ func (t *selfTest) startGateway() error {
 		return err
 	}
 	t.g = g
-	go http.Serve(l, g)
+	go http.Serve(l, g) // #nosec G114 -- probni server u selftestu, samo 127.0.0.1
 	if _, err := os.Stat(filepath.Join(t.root, "kapija", "admin.key")); err != nil {
 		return errors.New("kapija nije napravila ključ za upravljanje")
 	}
@@ -431,7 +431,7 @@ func (t *selfTest) bigFile() error {
 // the owner's computer serves a changed file: the gateway must not pass it on
 func (t *selfTest) ownerTamper() error {
 	p := filepath.Join(t.owner.dataDir, "store", t.site(), "files", "onama.html")
-	orig, err := os.ReadFile(p)
+	orig, err := os.ReadFile(p) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	if err != nil {
 		return fmt.Errorf("ne nalazim fajl u kopiji vlasnika: %v", err)
 	}
@@ -515,7 +515,7 @@ func grepDir(dir, s string) string {
 		if err != nil || fi.IsDir() || fi.Size() > 20<<20 || found != "" {
 			return nil
 		}
-		if b, err := os.ReadFile(p); err == nil && bytes.Contains(b, []byte(s)) {
+		if b, err := os.ReadFile(p); err == nil && bytes.Contains(b, []byte(s)) { // #nosec G122 G304 -- lokalni folder vlasnika na njegovom računaru; nema drugog korisnika koji bi menjao fajlove; putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 			found = p
 		}
 		return nil
@@ -624,7 +624,7 @@ func (t *selfTest) servedByNeighbour() error {
 
 func (t *selfTest) neighbourTamper() error {
 	p := filepath.Join(t.neigh.dataDir, "store", t.site(), "files", "index.html")
-	orig, err := os.ReadFile(p)
+	orig, err := os.ReadFile(p) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	if err != nil {
 		return fmt.Errorf("ne nalazim kopiju kod komšije: %v", err)
 	}
@@ -950,7 +950,7 @@ func (t *selfTest) gatewayBackup() error {
 		if strings.HasSuffix(p, ".json") {
 			return nil, fs.ErrPermission
 		}
-		return os.ReadFile(p)
+		return os.ReadFile(p) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	}
 	_, err = archiveDataDir(filepath.Join(t.root, "kapija"), true)
 	archiveReadFile = os.ReadFile
@@ -1817,7 +1817,7 @@ func (t *selfTest) imageOpt() error {
 	if jpegOrientation([]byte(a.body)) != 1 {
 		return errors.New("u objavljenoj slici je ostao EXIF zapis")
 	}
-	if b, _ := os.ReadFile(p); !bytes.Equal(b, photo) {
+	if b, _ := os.ReadFile(p); !bytes.Equal(b, photo) { // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 		return errors.New("original u folderu je izmenjen")
 	}
 	// Turned off by the owner: the original goes out unchanged.
@@ -2136,7 +2136,7 @@ func (t *selfTest) panelTabs() error {
 	}
 	// most visited pages in the panel: the page's title, read from the site folder
 	dir, _ := t.owner.sourceDir()
-	idx, _ := os.ReadFile(filepath.Join(dir, "index.html"))
+	idx, _ := os.ReadFile(filepath.Join(dir, "index.html")) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	m := titleRe.FindSubmatch(idx)
 	if m == nil {
 		return errors.New("probni sajt nema naslov na index.html")
@@ -3007,7 +3007,7 @@ func (t *selfTest) bookingsMore() error {
 	if _, err := t.owner.MakeBookingPage("pauza"); err != nil {
 		return fmt.Errorf("stranica zakazi.html: %v", err)
 	}
-	raw, _ := os.ReadFile(p)
+	raw, _ := os.ReadFile(p) // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 	if !strings.Contains(string(raw), `data-moba-termini="pauza"`) || !strings.Contains(string(raw), `src="_book.js"`) || !strings.Contains(string(raw), "Šišanje") {
 		return errors.New("stranica zakazi.html nema blok za termine")
 	}
@@ -3015,7 +3015,7 @@ func (t *selfTest) bookingsMore() error {
 	if _, err := t.owner.MakeBookingPage("pauza"); err == nil {
 		return errors.New("postojeća zakazi.html je pregažena")
 	}
-	if raw, _ := os.ReadFile(p); string(raw) != "moja stranica" {
+	if raw, _ := os.ReadFile(p); string(raw) != "moja stranica" { // #nosec G304 -- putanja je u folderu podataka ili sajta i proverena je (validPath, heš, ID sajta)
 		return errors.New("postojeća zakazi.html je promenjena")
 	}
 	return nil

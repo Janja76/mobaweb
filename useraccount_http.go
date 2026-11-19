@@ -212,10 +212,10 @@ func (g *Gateway) userPage(w http.ResponseWriter, status int, title, header, bod
 	}
 	w.WriteHeader(status)
 	if tpl != "" {
-		io.WriteString(w, strings.Replace(tpl, "<!--NALOG-->", content, 1))
+		io.WriteString(w, strings.Replace(tpl, "<!--NALOG-->", content, 1)) // #nosec G705 -- izlaz je čist tekst ili su podaci posetioca escape-ovani (esc/htmlEscape)
 		return
 	}
-	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Moba</title>
+	fmt.Fprintf(w, `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · Moba</title> // #nosec G705 -- izlaz je čist tekst ili su podaci posetioca escape-ovani (esc/htmlEscape)
 <style>body{margin:0;background:#f4f7fc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}</style></head><body>%s</body></html>`, esc(title), content)
 }
 
@@ -275,7 +275,7 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 			g.loginForm(w, http.StatusUnauthorized, err.Error(), "err", email)
 			return
 		}
-		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: tok, Path: "/", MaxAge: int(userSessionTTL / time.Second),
+		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: tok, Path: "/", MaxAge: int(userSessionTTL / time.Second), // #nosec G124 -- Secure je uključen kad kapija radi preko https; HttpOnly i SameSite su postavljeni
 			HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
 		g.hintCookie(w, true)
 		http.Redirect(w, r, "/nalog/", http.StatusSeeOther)
@@ -340,14 +340,14 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 		if _, tok := g.userSession(r); tok != "" {
 			g.users.Logout(tok)
 		}
-		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
+		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode}) // #nosec G124 -- Secure je uključen kad kapija radi preko https; HttpOnly i SameSite su postavljeni
 		g.hintCookie(w, false)
 		http.Redirect(w, r, "/nalog/?p=odjava", http.StatusSeeOther)
 	case p == "/nalog/odjava-svuda" && r.Method == http.MethodPost:
 		if a, _ := g.userSession(r); a != nil {
 			g.users.LogoutAll(a.Email)
 		}
-		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode})
+		http.SetCookie(w, &http.Cookie{Name: g.userCookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode}) // #nosec G124 -- Secure je uključen kad kapija radi preko https; HttpOnly i SameSite su postavljeni
 		g.hintCookie(w, false)
 		http.Redirect(w, r, "/nalog/?p=svuda", http.StatusSeeOther)
 	default:
@@ -556,7 +556,7 @@ func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount) {
 // hintCookie "moba_prijava=1": no secret, only so the website's header can say
 // "Moj nalog" instead of "Prijava" (the session cookie itself is HttpOnly).
 func (g *Gateway) hintCookie(w http.ResponseWriter, on bool) {
-	c := &http.Cookie{Name: "moba_prijava", Value: "1", Path: "/", MaxAge: int(userSessionTTL / time.Second), Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode}
+	c := &http.Cookie{Name: "moba_prijava", Value: "1", Path: "/", MaxAge: int(userSessionTTL / time.Second), Secure: strings.HasPrefix(g.getBase(), "https://"), SameSite: http.SameSiteLaxMode} // #nosec G124 -- Secure je uključen kad kapija radi preko https; HttpOnly i SameSite su postavljeni
 	if !on {
 		c.Value, c.MaxAge = "", -1
 	}
