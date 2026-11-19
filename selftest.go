@@ -2214,6 +2214,12 @@ func (t *selfTest) panelTabs() error {
 	if !strings.Contains(adminHTML, `font-family:"Inter";src:url(/_moba/fonts/inter-latin-wght-italic.woff2)`) || !strings.Contains(loginHTML, `font-family:"Inter"`) {
 		return errors.New("stranica za upravljanje ili prijava u Mobu ne koristi Inter")
 	}
+	// zvaničan znak je „moba“ malim slovima (kao na sajtu); drugačije ime proizvoda ostaje kako je upisano
+	if !strings.Contains(page, `<h1 id="prod" data-product="Moba">moba</h1>`) || !strings.Contains(page, "function wordmark(p){return p==='Moba'?'moba':p}") ||
+		!strings.Contains(page, "txt($('prod'),wordmark(b.product))") || !strings.Contains(page, "header h1{font:italic 800 25px/1 var(--head);letter-spacing:-.03em") ||
+		!strings.Contains(loginHTML, "<div><h1>moba</h1>") {
+		return errors.New("znak u panelu ili na prijavi nije „moba“ malim slovima")
+	}
 	tabs := []string{"home", "domain", "stats", "msgs", "forms", "book", "data", "pc", "help"}
 	for _, id := range tabs {
 		if !strings.Contains(page, `data-t="`+id+`"`) || !strings.Contains(page, `<section id="t-`+id+`"`) {

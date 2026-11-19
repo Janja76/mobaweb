@@ -574,7 +574,7 @@ body{overflow-x:hidden}.topbar{position:relative;z-index:30;display:flex;align-i
 #lang{margin:0;border:1px solid rgba(255,255,255,.25);border-radius:8px}#lang button{padding:3px 9px;font-size:12px}
 header{display:flex;align-items:center;gap:12px;margin:0 0 24px;padding:14px 0;background:#fff;color:var(--ink);box-shadow:0 0 0 100vmax #fff,0 1px 0 100vmax var(--line);clip-path:inset(0 -100vmax -1px)}
 header{position:sticky;top:0;z-index:25}html{scrollbar-gutter:stable}
-header h1{font:italic 800 25px/1 var(--head);color:var(--ink);margin:0 8px 0 0}.mark{width:40px;height:40px}
+header h1{font:italic 800 25px/1 var(--head);letter-spacing:-.03em;color:var(--ink);margin:0 8px 0 0}.mark{width:40px;height:40px}
 header .nav{margin:0 0 0 auto;border:0;gap:2px;flex-wrap:wrap;justify-content:flex-end}
 .nav button{color:var(--ink);font-weight:500;padding:8px 11px;border-bottom:0;border-radius:8px}.nav button:hover{background:var(--soft);color:var(--fire)}
 .nav button.on{color:var(--fire);background:var(--soft)}
@@ -606,7 +606,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:8px;b
 .qr{width:180px;height:180px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}.qr svg{width:100%;height:100%}
 </style></head><body><div id="tour" hidden><div id="tourHole"></div><div id="tourBox" role="dialog" aria-live="polite"><div id="tourStep" class="muted"></div><p id="tourTxt"></p><div class="mdl-row"><button id="tourSkip" class="x"></button><button id="tourBack" class="ghost sm" hidden></button><button id="tourNext" class="sm"></button></div></div></div><main>
 <div class="topbar"><span class="tb-st"><span class="tb-dot" id="tbDot" aria-hidden="true"></span><span id="sub">…</span></span><span class="tb-r"><a id="support" hidden target="_blank" rel="noopener" style="font-size:14px">Podrška</a><div id="lang" role="group" aria-label="Jezik / Language"><button data-l="sr">SR</button><button data-l="en">EN</button></div><div class="acct" id="acct"></div></span></div>
-<header><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#1a2a5e"/><path d="M16,16L16.00,5.80M16,16L25.70,12.85M16,16L22.00,24.25M16,16L10.00,24.25M16,16L6.30,12.85M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4" stroke-linejoin="round"/><path class="mk-run" d="M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 53" pathLength="60"/><circle class="mk-n" style="animation-delay:0.0s" cx="16.00" cy="5.80" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:0.5s" cx="25.70" cy="12.85" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.0s" cx="22.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.5s" cx="10.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:2.0s" cx="6.30" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg><h1 id="prod">Moba</h1><nav class="nav" id="nav">
+<header><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#1a2a5e"/><path d="M16,16L16.00,5.80M16,16L25.70,12.85M16,16L22.00,24.25M16,16L10.00,24.25M16,16L6.30,12.85M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4" stroke-linejoin="round"/><path class="mk-run" d="M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 53" pathLength="60"/><circle class="mk-n" style="animation-delay:0.0s" cx="16.00" cy="5.80" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:0.5s" cx="25.70" cy="12.85" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.0s" cx="22.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.5s" cx="10.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:2.0s" cx="6.30" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg><h1 id="prod" data-product="Moba">moba</h1><nav class="nav" id="nav">
 <button data-t="home" class="on">Sajt</button>
 <button data-t="domain">Sopstveni domen</button>
 <button data-t="stats">Statistika</button>
@@ -990,7 +990,7 @@ function markState(st){if(st===MARK_ST)return;MARK_ST=st;const m=document.queryS
  m.classList.toggle('down',!!st);{const d=$('tbDot');if(d)d.classList.toggle('down',!!st)}
  const tip=st==='off'?T('Moba ne odgovara','Moba is not responding'):st==='nogw'?T('Moba nije povezana sa kapijom','Moba is not connected to the gateway'):T('Moba radi','Moba is running');
  m.setAttribute('aria-label',tip);let t=m.querySelector('title');if(!t){t=document.createElementNS('http://www.w3.org/2000/svg','title');m.prepend(t)}t.textContent=tip;
- const base=(document.querySelector('#prod')||{}).textContent||'Moba';document.title=st==='off'?base+' '+T('(ne radi)','(not running)'):base;
+ const base=((document.querySelector('#prod')||{}).dataset||{}).product||'Moba';document.title=st==='off'?base+' '+T('(ne radi)','(not running)'):base;
  const ic=document.querySelector('link[rel=icon]');if(ic){let x=m.outerHTML.replace(/<title>.*?<\/title>/,'').replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"').replace(/class="[^"]*"/g,'').replace(/ aria-[a-z]+="[^"]*"/g,'');
   if(st)[['#1a2a5e','#7b808a'],['#6fa0f0','#b9bdc5'],['#9fc6ff','#d3d6db'],['#1f6fe5','#7b808a']].forEach(p=>{x=x.split(p[0]).join(p[1])});
   // a new <link> element: browsers do not always repaint the tab when only href changes back
@@ -1226,6 +1226,8 @@ let dirTouched=false,gwTouched=false,mailTouched=false;
 document.addEventListener('input',e=>{if(e.target.id==='gwIn')gwTouched=true;if(['mOn','mHost','mPort','mUser','mPass','mTo'].includes(e.target.id))mailTouched=true});$('dir').addEventListener('input',()=>dirTouched=true);
 let mbTouched=false;$('mb').addEventListener('input',()=>mbTouched=true);
 function txt(el,s){el.textContent=s}
+// the official Moba wordmark is lowercase; another product name (branded build) is shown as written
+function wordmark(p){return p==='Moba'?'moba':p}
 let CITIES=[],cityLoaded=false;
 async function loadCities(){try{CITIES=await (await fetch('/api/cities')).json();const sel=$('city');const nm=c=>(LANG==='en'&&c.en)||c.name;CITIES.slice().sort((a,b)=>nm(a).localeCompare(nm(b),LANG==='en'?'en':'sr')).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=nm(c);sel.appendChild(o)})}catch(e){}}
 async function saveCity(v){const m=$('cityMsg');try{await post('/api/settings',{city:v});txt(m,v?'Sačuvano. Tvoj grad je na mapi mreže.':'Sačuvano. Nisi na mapi.')}catch(e){txt(m,e.message)}}
@@ -1269,7 +1271,7 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
    else if(!a.exists)t='Na ovoj kapiji sajt mora da odobri operater.'+kon;
   }
   if(t){box.hidden=false;box.className=cls==='warn'?'warn':'muted';if(cls==='warn')box.style.marginTop='10px';txt(box,t)}else box.hidden=true}
- {const b=s.brand||{};if(b.product){txt($('prod'),b.product);document.title=b.product}
+ {const b=s.brand||{};if(b.product){$('prod').dataset.product=b.product;txt($('prod'),wordmark(b.product));document.title=b.product}
   if(!b.managed){$('gwAdv').open=true;$('gwAdvSum').hidden=true}
   $('gwAdvHint').hidden=!b.managed;$('gwReset').hidden=!(b.managed&&s.settings.gateway!==b.gateway);
   const sp=$('support');if(b.support){sp.hidden=false;sp.href=b.support}else sp.hidden=true}

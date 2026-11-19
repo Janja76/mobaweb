@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.11
+# 🤝 Moba 0.13.12
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -361,6 +361,8 @@ Kartica **Ključ za oporavak** (Ovaj računar) uključuje šifrovanu kopiju na k
 ## Provere pre izdanja
 
 `provere.sh` pokreće `izdanje.sh` pre pravljenja paketa: gofmt, go vet, testovi, shellcheck za skripte servera, potraga za tajnama (privatni ključevi, poznati tokeni, fajlovi sa ključevima) i provera da oznake `#nosec` budu komentari. Ako bilo šta ne prođe, izdanja nema. Na GitHub-u (`.github/workflows/provere.yml`) iste provere rade na svaki push i ponedeljkom, uz staticcheck, govulncheck (poznate ranjivosti u kodu i verziji Go-a), gosec, gitleaks (i u istoriji) i ceo selftest na čistoj mašini. Izuzeci su zapisani uz razlog: `staticcheck.conf` (poruke grešaka su srpske rečenice), `.gitleaks.toml` (izmišljene lozinke u testovima), a za gosec pravila o putanjama fajlova u `provere.sh` i `// #nosec … -- razlog` u kodu.
+
+Dokumentacija prati kod (od 0.13.12): `provere.sh` ne pušta izdanje ako neki Go fajl, mod `instaliraj.sh` ili systemd jedinica servera nije opisan u `docs/arhitektura/README.md` (modovi mogu i u UPUTSTVU), ili ako arhitektura pominje fajl kog više nema. Izuzeci se navode u `DOK_IZUZECI` u `provere.sh`. Verziju i datum u arhitekturi i izveštaju upisuje `izdanje.sh`.
 
 ## Ograničenja opterećenja
 

@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.11, 19. 11. 2026.
+Stanje: Moba 0.13.12, 19. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -116,7 +116,7 @@ flowchart TB
     tunel["<b>Tunel</b><br/>tunnel.go: okviri tip|id|dužina"]
     objava["<b>Objava i zakazivanje</b><br/>bundle.go, scheduled.go"]
     imena["<b>Imena</b><br/>names.go"]
-    domeni["<b>Sopstveni domeni</b><br/>domains.go, domaincheck.go"]
+    domeni["<b>Sopstveni domeni</b><br/>domains.go, domaincheck.go,<br/>domainextra.go"]
     mreza["<b>Mreža kopija</b><br/>mesh.go, ownerstats.go"]
     oporavak["<b>Sef za oporavak</b><br/>recovery_gw.go"]
   end
@@ -146,16 +146,17 @@ flowchart TB
 
 | Komponenta | Fajlovi | Šta radi |
 |---|---|---|
-| Usmeravanje | `gateway.go`, `maindomain.go`, `cloudflare.go` | Razlikuje glavni domen, `ime.mobaweb.rs` i sopstvene domene; ograničava veličinu tela zahteva; tunel nema rok. |
+| Usmeravanje | `gateway.go`, `maindomain.go`, `cloudflare.go`, `guard.go` (greška u pozadinskom poslu ne gasi program) | Razlikuje glavni domen, `ime.mobaweb.rs` i sopstvene domene; ograničava veličinu tela zahteva; tunel nema rok. |
 | Služenje sajta | `gateway.go` (`serveSite`), `store.go` | Izvori redom: vlasnikov računar, nasumična komšija (ne za privatne sajtove), keš kapije. Fajlovi preko 1 MB idu direktno iz keša. Ako sajt postoji, a niko ne može da ga da: 503 + Retry-After. |
 | Tunel | `tunnel.go` | Jedna TCP veza koju otvara Moba (radi iza NAT-a i CGNAT-a). Kapija kroz nju šalje HTTP zahteve, Moba odgovara. Nije WebSocket. |
 | Objava | `bundle.go`, `scheduled.go`, `previewlink.go` | Prima `tar.gz` sa `manifest.json` i potpisom, proverava potpis, svaki hash, nalog, prostor i disk; tek tada menja verziju. |
 | Forme i red poruka | `inbox.go`, `gateway_extra.go`, `formeditor.go` | Šifruje poruku ključem vlasnika, upisuje je trajno (fsync), isporučuje kroz tunel; zaštita od botova i do 1000 poruka u redu po sajtu. |
-| Rezervacije, porudžbine | `booking.go`, `business.go` | Bez dvostrukog zauzimanja termina; potvrda i otkazivanje kodom; status porudžbine kodom. |
+| Rezervacije, porudžbine | `booking.go`, `bookwidget.go` (`/_book.js`), `business.go` | Bez dvostrukog zauzimanja termina; potvrda i otkazivanje kodom; status porudžbine kodom. |
 | Nalozi i rokovi | `accounts.go`, `expiry.go` | Ko sme da objavljuje, do kada i koliko prostora. |
 | Nalozi na mobaweb.net | `useraccount.go`, `useraccount_http.go` | Prijava mejlom i lozinkom, potvrda mejlom, veza naloga i sajta (potpisano ključem sajta). |
-| Upravljanje | `admin_html.go`, `adminsec.go`, `adminsec_http.go` | Stranica operatera: ključ + prijava u dva koraka, provera porekla zahteva, odobravanje, rokovi, blokiranje, kopija i vraćanje kapije. |
+| Upravljanje | `admin_html.go`, `adminsec.go`, `adminsec_http.go`, `backupcheck.go` i `backupsel.go` (provera i sadržaj kopije kapije) | Stranica operatera: ključ + prijava u dva koraka, provera porekla zahteva, odobravanje, rokovi, blokiranje, kopija i vraćanje kapije. |
 | Mreža kopija | `mesh.go`, `ownerstats.go` | Koje Mobe čuvaju čije kopije; cilj za broj kopija. |
+| Privatni sajtovi | `private.go` | Lozinka (u manifestu samo PBKDF2 otisak), kolačić posle tačne lozinke, linkovi za ulaz koji ističu. |
 | Sef za oporavak | `recovery_gw.go` | Čuva jednu šifrovanu kopiju po sajtu; otvara se samo ključem za oporavak, koji kapija nema. |
 | Opterećenje | `loadshed.go`, `limits.go` | Token-kofe po adresi i sajtu, gornja granica istovremenih poseta, ograničene objave; pun disk odbija objave (507), a sajtovi rade. |
 
@@ -185,6 +186,17 @@ flowchart TB
   kopijak --> identitet
   trakak --> panelk
 ```
+
+| Komponenta | Fajlovi | Šta radi |
+|---|---|---|
+| Panel | `panel.go`, `panel_publishing.go`, `panelauth.go`, `loginpage.go`, `pwtoggle.go`, `qr.go`, `i18n_panel.go`, `uilang.go` | Stranica na `127.0.0.1`, prijava lozinkom i kodom iz aplikacije (QR za povezivanje), fontovi u programu, jezik panela. |
+| Provera i paket | `sitecheck.go`, `scan.go`, `bundle.go`, `images.go`, `responsive.go`, `sitemap.go` | Greške pre objave, forme i podaci koje sajt koristi, smanjene slike i `srcset`, sitemap. |
+| Objava | `node.go`, `autopublish.go`, `scheduled.go`, `history.go`, `preview.go` | Objava, automatska i zakazana objava, istorija i vraćanje, pregled sajta pre objave na računaru. |
+| Nalog i domen | `nalognode.go`, `domainextra.go` | Veza sa nalogom na mobaweb.net, sopstveni domeni iz panela. |
+| Poruke, kolekcije, rezervacije | `inbox.go`, `mail.go`, `biznode.go`, `data.go`, `import.go`, `bookingnode.go` | Dešifrovanje poruka, mejl vlasnika, status porudžbina, podaci sajta, uvoz iz Excel/CSV/JSON. |
+| Kopija i oporavak | `backup.go`, `recovery.go`, `recovery_node.go` | Rezervna kopija pod lozinkom, ključ za oporavak i kopija u sefu kapije. |
+| Pokretanje | `main.go`, `cli.go`, `localgw.go`, `brand.go`, `tray_*.go`, `splash*.go`, `update*.go`, `pickdir_*.go`, `sysinfo_*.go`, `appicon.go`, `icon.go` | Dupli klik (sa lokalnom kapijom za probu), komandna linija, ime proizvoda i kapija za distribuciju, ikonica pored sata, izbor foldera, slobodan prostor na disku, znak Mobe. |
+| Probe | `selftest*.go`, `crashtest.go`, `loadtest.go`, `loadcmd.go` | `moba selftest`, nagli prekid (kill -9), proba opterećenja. |
 
 ## Tokovi
 
@@ -292,6 +304,14 @@ flowchart LR
   s1 --> d3 & d4
   t1 --> d1
 ```
+
+| systemd jedinica | Šta pokreće |
+|---|---|
+| `moba-caddy.service` | Caddy (HTTPS, statički sajt, prosleđivanje kapiji) |
+| `moba-gateway.service` | kapija, korisnik `moba`, `127.0.0.1:8080` |
+| `moba-kopija.timer` → `moba-kopija.service` | noćna šifrovana kopija u R2 |
+| `moba-nadzor.timer` → `moba-nadzor.service` | dnevna provera (`moba-provera`) i mejl operateru |
+| `moba-proba-kopije.timer` → `moba-proba-kopije.service` | mesečna proba vraćanja kopije |
 
 DNS (Cloudflare, sivi oblak), zapisan kao kod u `server/infra/cloudflare` (OpenTofu, `instaliraj.sh dns`):
 

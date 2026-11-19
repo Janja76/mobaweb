@@ -54,5 +54,35 @@ for t in staticcheck govulncheck gosec gitleaks; do
   esac && ok $t || pada $t "$out"
 done
 
+# 6. dokumentacija prati kod: svaki Go fajl, mod instaliraj.sh i systemd jedinica servera mora biti
+#    opisan u arhitekturi (ili u UPUTSTVU), a arhitektura ne sme da pominje fajlove kojih više nema.
+#    Fajl se računa kao opisan ako je naveden tačno ili ga pokriva oznaka tipa `tray_*.go`.
+ARH=$SRC/docs/arhitektura/README.md
+DOK_IZUZECI=""   # imena Go fajlova koja namerno nisu u arhitekturi, odvojena razmakom
+if [[ -f $ARH ]]; then
+  mapfile -t glob < <(grep -oE '[a-z0-9_]*\*[a-z0-9_]*\.go' "$ARH" | sort -u)
+  fali=()
+  for f in "$SRC"/*.go; do
+    f=$(basename "$f"); [[ $f == *_test.go ]] && continue
+    [[ " $DOK_IZUZECI " == *" $f "* ]] && continue
+    grep -qF -- "$f" "$ARH" && continue
+    pokriven=0
+    # shellcheck disable=SC2053  # $g je namerno obrazac (tray_*.go)
+    for g in "${glob[@]}"; do [[ $f == $g ]] && { pokriven=1; break; }; done
+    (( pokriven )) || fali+=("$f")
+  done
+  [[ ${#fali[@]} == 0 ]] && ok "arhitektura opisuje sve Go fajlove" || pada "arhitektura (docs/arhitektura/README.md) ne pominje ove fajlove; dodaj ih u tabelu komponenti" "${fali[*]}"
+  out=$(grep -oE '[a-z0-9_]+\.go' "$ARH" | sort -u | while read -r g; do [[ -f $SRC/$g ]] || echo "$g"; done)
+  [[ -z $out ]] && ok "arhitektura ne pominje obrisane fajlove" || pada "arhitektura pominje fajlove kojih nema" "$out"
+  if [[ -f $SRV/instaliraj.sh ]]; then
+    out=$(grep -oE '"\$MODE" == "[a-z0-9-]+"' "$SRV/instaliraj.sh" | cut -d'"' -f4 | sort -u | while read -r m; do
+      grep -qF -- "$m" "$ARH" "$SRV/UPUTSTVO.md" 2>/dev/null || echo "instaliraj.sh $m"; done
+      grep -oE 'moba-[a-z-]+\.(service|timer)' "$SRV/instaliraj.sh" | sort -u | while read -r u; do grep -qF -- "$u" "$ARH" || echo "$u"; done)
+    [[ -z $out ]] && ok "modovi instaliraj.sh i servisi su opisani" || pada "nisu opisani u arhitekturi ili UPUTSTVU" "$out"
+  fi
+else
+  pada "nema docs/arhitektura/README.md"
+fi
+
 if (( nok )); then echo "provere: NE PROLAZI ($nok)"; exit 1; fi
 echo "provere: sve prolazi"
