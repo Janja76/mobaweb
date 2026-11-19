@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.5
+# 🤝 Moba 0.13.6
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -355,6 +355,10 @@ Kartica **Ključ za oporavak** (Ovaj računar) uključuje šifrovanu kopiju na k
 - **Vraćanje:** na novom računaru, „Rezervna kopija“ → „Vrati iz rezervne kopije“ → „Vrati sa kapije ključem za oporavak“. Moba ključem nađe i otvori kopiju, ponovo se pokrene sa identitetom sajta, a objavljenu verziju sajta preuzme sa kapije (potpisanim zahtevom, i za privatan ili ugašen sajt). Postojeći podaci ostaju u `node-pre-restore-<datum>`.
 - **Novi ključ** zamenjuje kopiju na kapiji, pa stari odštampani ključ više ništa ne otvara. **Isključi** briše kopiju sa kapije. Brisanje naloga u upravljanju briše i kopiju.
 - Ko ima odštampani ključ, može da preuzme sajt: čuva se kao ključ od kuće.
+
+## Provere pre izdanja
+
+`provere.sh` pokreće `izdanje.sh` pre pravljenja paketa: gofmt, go vet, testovi, shellcheck za skripte servera, potraga za tajnama (privatni ključevi, poznati tokeni, fajlovi sa ključevima) i provera da oznake `#nosec` budu komentari. Ako bilo šta ne prođe, izdanja nema. Na GitHub-u (`.github/workflows/provere.yml`) iste provere rade na svaki push i ponedeljkom, uz staticcheck, govulncheck (poznate ranjivosti u kodu i verziji Go-a), gosec, gitleaks (i u istoriji) i ceo selftest na čistoj mašini. Izuzeci su zapisani uz razlog: `staticcheck.conf` (poruke grešaka su srpske rečenice), `.gitleaks.toml` (izmišljene lozinke u testovima), a za gosec pravila o putanjama fajlova u `provere.sh` i `// #nosec … -- razlog` u kodu.
 
 ## Verzije i ažuriranje
 
