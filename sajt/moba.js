@@ -16,9 +16,9 @@ if(ac){var ab=ac.querySelector('.acct-btn'),pop=ac.querySelector('.acct-pop'),H=
  ab.addEventListener('click',function(e){if(ac.classList.contains('in'))return;e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input').focus()});
  document.addEventListener('click',function(e){if(!ac.contains(e.target))closePop()});
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){closePop();ab.focus()}});
- var N=window.MobaNalog;
- if(N&&H.classList.contains('signed')){
-  fetch('/nalog/ja',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!d.email)throw 0;N.signedIn(d.email);try{localStorage.setItem('moba_email',d.email)}catch(x){}}).catch(N.signedOut)}}
+ var NAL=window.MobaNalog;
+ if(NAL&&H.classList.contains('signed')){
+  fetch('/nalog/ja',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!d.email)throw 0;NAL.signedIn(d.email);try{localStorage.setItem('moba_email',d.email)}catch(x){}}).catch(function(){NAL.signedOut()})}}
 var y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear();
 
 /* guide: contents built from the headings */
