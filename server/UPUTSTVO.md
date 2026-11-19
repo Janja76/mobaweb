@@ -15,6 +15,7 @@ Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
 | `bin/moba` | program kapije za server |
 | `sajt/` | sajt za mobaweb.net (program za korisnike nije na sajtu, deliš ga lično) |
 | `UPUTSTVO.md` | ovaj fajl |
+| `STA-KAD.md` | šta raditi kad nešto otkaže, i prelazak na novi server |
 | `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` | otisak svakog fajla paketa i potpis izdavača (Ed25519) |
 | `paket.sh`, `paket.pub` | provera potpisa i javni ključ izdavača |
 
@@ -251,6 +252,20 @@ Prava proba da se kapija može vratiti i ako ovaj server nestane. Ne treba ni st
 Ključ za upravljanje namerno nije u kopijama iz oblaka: pri pravom oporavku na novom serveru instalacija napravi nov. Sajtovi probnih i ugašenih naloga nisu u nedeljnoj kopiji; vrate se kad se vlasnici povežu. Posle probe obriši fajl kopije sa VM-a.
 
 Ako kopija nema sajtove, oni se vrate sami kad se vlasnici sledeći put povežu. Do tada ti sajtovi nisu dostupni.
+
+## Prelazak na novi server (kad ovaj otkaže)
+
+Jedna komanda na novom, praznom serveru (Debian 12):
+
+```
+apt-get update && apt-get install -y unzip
+cd /root && rm -rf mobaweb-server && unzip -q mobaweb-server.zip
+cd mobaweb-server && bash instaliraj.sh prelazak
+```
+
+Pita za R2 i lozinku kopija, preuzme poslednju dnevnu i nedeljnu kopiju i proveri ih, instalira sve kao obično, a podatke kapije vrati iz kopija. Na kraju, uz tvoju potvrdu, prebaci A zapise u Cloudflare-u sa starog servera na novi. Dok to ne potvrdiš, korisnici ništa ne primete, pa je ista komanda i proba (odgovori „N“ na pitanje o DNS-u, pa obriši privremeni server). Detalji, šta se gubi i koliko traje: `STA-KAD.md`.
+
+**Drži van servera (menadžer lozinki):** Cloudflare token, R2 podatke (Account ID, bucket, Access Key ID, Secret Access Key) i lozinku kopija. Bez njih prelazak nije moguć.
 
 ## Pristup serveru
 
