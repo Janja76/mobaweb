@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.13.0**
+Poslednja izmena: 19. 11. 2026, uz verziju **0.13.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -57,6 +57,18 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] **Oporavak identiteta, drugi deo: „dva od tri dela ključa“** (računar, telefon, odštampani ključ; bilo koja dva vraćaju sajt). Prvi deo (ključ za oporavak i kopija na kapiji) je u 0.13.0. *Težina: visoka.*
 
 
+
+## 5a. Arhitektura, pouzdanost i bezbednost (predlog od 19. 11. 2026) [C]
+
+Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih plaćenih servisa, srazmerno jednom serveru i jednom programeru.
+
+- [ ] **Bezbednosne provere pre izdanja (security gates).** `izdanje.sh` i GitHub Actions zaustavljaju izdanje ako ne prođe: `go vet`, `staticcheck`, `govulncheck` (poznate ranjivosti, i u verziji Go-a), `gosec`, `shellcheck` za skripte, `gitleaks` (tajne u kodu; ugrađeno skeniranje tajni na GitHub-u za privatni repo nije besplatno) i selftest. *Težina: mala.*
+- [ ] **Putanje otkaza: dokument „Šta kad…“.** Za svaki otkaz šta se dešava, šta korisnik vidi, šta radiš ti, vreme oporavka (RTO) i koliko podataka može da se izgubi (RPO): ugašen računar vlasnika, pala kapija, nestao VPS (vraćanje iz R2), Cloudflare ne radi, istekao sertifikat, pun disk, R2 ne radi. Uz to selftest koraci za otkaze koji još nisu pokriveni. *Težina: mala do srednja.*
+  - [ ] **Kapija je jedina tačka otkaza** (kad VPS padne, ne radi nijedan sajt). Odluka o rezervnom VPS-u: hladna rezerva (jeftina, vraćanje iz R2 za oko sat) ili topla (stalno spremna, više posla i troška). **[MJ odlučuje]**
+- [ ] **Ograničenje opterećenja i postepeno slabljenje (throttling, graceful degradation).** Ograničenje poseta po sajtu, da jedan sajt sa naglim saobraćajem ili napadom ne uspori sve ostale; kad je kapija preopterećena, višak dobija `503` sa `Retry-After`, a tunel i API vlasnika imaju prednost pred posetama; jasno ponašanje kad se disk napuni (upozorenje unapred, čitanje radi i dalje); jedno pravilo za ograničavanje u Cloudflare-u ispred `*.mobaweb.rs`. *Težina: srednja.*
+- [ ] **Upravljanje tajnama.** Prvo popis svih tajni i gde žive (ključ za upravljanje i 2FA, SMTP lozinka, R2 ključevi, lozinka noćne kopije, ključ za potpis paketa, Cloudflare token, tajna putanja za Moba.exe). Zatim: na serveru `systemd-creds` (šifrovano na disku, servis ih dobija pri pokretanju), u repou SOPS + age, a tajne koje drži čovek u menadžeru lozinki (Bitwarden ili KeePassXC); ključ za potpis paketa van mreže. OpenBao (otvorena zamena za Vault) i AWS Secrets Manager su preveliki za jedan server. *Težina: popis mala, prelazak srednja.*
+- [ ] **Arhitektura po C4 modelu i izveštaj projekta.** `docs/arhitektura/` u repou, dijagrami u Mermaid-u (GitHub ih prikazuje): kontekst (vlasnik, posetilac, operater, Cloudflare, R2, SMTP), kontejneri (Moba na računaru, kapija, Caddy, sajt mobaweb.net, noćna kopija i nadzor), komponente kapije. Izveštaj: stanje, brojke, rizici, plan. Najlakše uz dokument „Šta kad…“. *Težina: srednja.*
+- [ ] **Infrastruktura kao kod: OpenTofu za Cloudflare.** DNS zapisi (i narandžasti ili sivi oblak), R2 bucket i pravila zapisani u kodu, umesto ručnih izmena u Cloudflare-u. OpenTofu je otvorena zamena za Terraform (Terraform je od 2023. pod BSL licencom). Server ostaje na `instaliraj.sh`; Contabo provider postoji, ali za jedan VPS ne vredi. Stanje (state) se čuva šifrovano, ne u repou. *Težina: srednja.*
 
 ## 6. Veći poslovi, kasnije [C]
 
