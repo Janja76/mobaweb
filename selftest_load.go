@@ -151,7 +151,7 @@ func (t *selfTest) visitsUnderLoad() error {
 	g.disk.space = func(string) (int64, int64) { return 100 << 20, 100 << 30 }
 	g.disk.reset()
 	extra := filepath.Join(t.siteDir(), "disk-proba.html")
-	os.WriteFile(extra, []byte("<!doctype html><title>Proba diska</title><p>nova strana"), 0o644)
+	os.WriteFile(extra, []byte("<!doctype html><title>Proba diska</title><p>nova strana"), 0o644) // #nosec G306 -- privremeni fajl selftesta
 	defer func() { os.Remove(extra); t.owner.Publish(t.siteDir()) }()
 	if _, err := t.owner.Publish(t.siteDir()); err != nil {
 		return err
