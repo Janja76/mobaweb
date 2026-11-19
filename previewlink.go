@@ -150,7 +150,7 @@ func (g *Gateway) previewURL(token string) string {
 
 // POST /_moba/api/preview?days=7  body: a signed bundle
 func (g *Gateway) handlePreview(w http.ResponseWriter, r *http.Request) {
-	release, ok := g.limits.publishSlot(w, g.clientIP(r))
+	release, ok := g.publishSlot(w, r)
 	if !ok {
 		return
 	}

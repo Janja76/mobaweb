@@ -23,7 +23,7 @@ const loadUA = "Moba-proba-opterecenja/1 (bot)" // "bot": not counted in the sit
 
 type loadLevel struct {
 	Clients            int
-	Requests, OK, Busy int // Busy = 503 (the site's limit of requests at once)
+	Requests, OK, Busy int // Busy = 503 or 429 (the gateway's limits for visits)
 	Errors             int
 	FirstError         string
 	Bytes              int64
@@ -104,7 +104,7 @@ func runLoadLevel(o loadOptions, n int) loadLevel {
 					mu.Lock()
 					lat = append(lat, d)
 					mu.Unlock()
-				case resp.StatusCode == 503:
+				case resp.StatusCode == 503 || resp.StatusCode == 429:
 					busy.Add(1)
 					time.Sleep(200 * time.Millisecond)
 				default:
@@ -182,7 +182,7 @@ func runLoadTest(o loadOptions, out io.Writer) ([]loadLevel, bool) {
 		lv := runLoadLevel(o, n)
 		res = append(res, lv)
 		mb := float64(lv.Bytes) / (1 << 20) / lv.Elapsed.Seconds()
-		fmt.Fprintf(out, "\n%d posetilaca odjednom: %d zahteva, uspešno %d, zauzeto (503) %d, greške %d, %.1f MB/s\n", n, lv.Requests, lv.OK, lv.Busy, lv.Errors, mb)
+		fmt.Fprintf(out, "\n%d posetilaca odjednom: %d zahteva, uspešno %d, ograničeno (503/429) %d, greške %d, %.1f MB/s\n", n, lv.Requests, lv.OK, lv.Busy, lv.Errors, mb)
 		fmt.Fprintf(out, "  odgovor sajta: polovina za %s, 95%% za %s, najduže %s\n", ms(lv.P50), ms(lv.P95), ms(lv.Max))
 		fmt.Fprintf(out, "  kapija u isto vreme: 95%% za %s, najduže %s (%d provera, neuspelih %d)\n", ms(lv.GwP95), ms(lv.GwMax), lv.GwProbes, lv.GwFail)
 		if p := loadVerdict(lv); len(p) > 0 {
@@ -198,7 +198,7 @@ func runLoadTest(o loadOptions, out io.Writer) ([]loadLevel, bool) {
 	} else {
 		fmt.Fprintln(out, "\nRezultat: ima problema (vidi ✗ iznad).")
 	}
-	fmt.Fprintln(out, "„Zauzeto (503)“ nije greška: sajt prima najviše 48 zahteva odjednom, ostali posle kratkog čekanja dobiju „pokušaj ponovo“.")
+	fmt.Fprintln(out, "„Ograničeno (503/429)“ nije greška: kapija ograničava posete (sa jedne adrese do 25 zahteva u sekundi, po sajtu 150 u sekundi i 48 odjednom), a višak dobija „pokušaj ponovo“. Proba sa jednog računara zato brzo stigne do ograničenja po adresi; važno je da adresa kapije i dalje brzo odgovara.")
 	return res, good
 }
 

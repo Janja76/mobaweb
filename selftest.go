@@ -139,6 +139,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("ključ za oporavak se čita i kad je nemarno prepisan, a greška u prepisu se primećuje", t.recoveryKey)
 	t.step("kopija za oporavak: kapija je čuva, a ne može da je pročita; novi računar je vraća samo ključem", t.recoveryCopy)
 	t.step("prelazak na novi server: dnevna kopija, pa sajtovi odobrenih naloga iz nedeljne, bez uklonjenih", t.serverMove)
+	t.step("posete pod opterećenjem: ograničenje po adresi i po sajtu, kapija i API rade; pun disk odbija objave", t.visitsUnderLoad)
 	t.step("stranica sa rokom važenja nestaje u zadato vreme", t.pageExpiry)
 	t.step("privatan sajt: link za ulaz bez lozinke, poništavanje ga gasi", t.accessLinks)
 	t.step("rezervacije: bez duplih termina, i kad je vlasnik ugašen; ime i kontakt samo vlasniku", t.bookings)

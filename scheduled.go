@@ -149,7 +149,7 @@ func (g *Gateway) handleSchedule(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("vreme objave mora biti bar minut od sada, a najviše %d dana unapred", scheduleMaxDays), http.StatusBadRequest)
 		return
 	}
-	release, ok := g.limits.publishSlot(w, g.clientIP(r))
+	release, ok := g.publishSlot(w, r)
 	if !ok {
 		return
 	}

@@ -113,6 +113,10 @@ func recoveryWhat(lookup string, blob []byte) string {
 
 // POST /_moba/api/oporavak — the owner's Moba leaves (or replaces) its copy.
 func (g *Gateway) handleRecoveryPut(w http.ResponseWriter, r *http.Request) {
+	if g.diskFullNow() {
+		diskFullError(w)
+		return
+	}
 	var req RecoveryPut
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, recoveryMaxBlob*4/3+64<<10)).Decode(&req); err != nil {
 		http.Error(w, "kopija je prevelika ili neispravna", http.StatusBadRequest)
