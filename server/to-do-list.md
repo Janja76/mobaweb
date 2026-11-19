@@ -31,7 +31,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.13.10 [MJ]
+## 4. Posle nadogradnje na 0.13.11 [MJ]
 
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -44,7 +44,8 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Proba prelaska (preporuka, jednom u 3 do 6 meseci): privremeni server (naplata po satu), `bash instaliraj.sh prelazak`, na pitanje o DNS-u „N“, proveri da kapija radi (`curl -sk --resolve mobaweb.net:443:127.0.0.1 https://mobaweb.net/_moba/api/public`), pa obriši server. Uputstvo: `STA-KAD.md`.
 - [ ] Domeni `mobaweb.rs` i `mobaweb.net`: uključi automatsko produženje kod registra i podsetnik mesec dana pre isteka.
 
-- [ ] Cloudflare, pravilo za ograničenje ispred `*.mobaweb.rs` (preporuka, 5 minuta): UPUTSTVO.md, „Ograničenja opterećenja“. Prag 1500 zahteva u 10 sekundi po IP adresi, akcija Block.
+- [ ] **Cloudflare kao kod** (UPUTSTVO.md, „Cloudflare kao kod“): `sudo bash instaliraj.sh dns` (plan: treba da kaže da se 4 zapisa uvoze i dobijaju komentar, ništa se ne briše), pa `sudo bash instaliraj.sh dns primeni`. Ako plan pokaže nešto drugo, ne primenjuj, pošalji mi ispis. Posle toga po želji CAA: `dns caa`, pa `dns primeni`.
+- [ ] Cloudflare → `mobaweb.rs` → SSL/TLS → Overview: proveri da je **Full (strict)** (treba samo ako ikad uključiš `dns zastita` za vreme napada).
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
@@ -62,12 +63,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 
 
-## 5a. Arhitektura, pouzdanost i bezbednost (predlog od 19. 11. 2026) [C]
-
-Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih plaćenih servisa, srazmerno jednom serveru i jednom programeru.
-
-- [ ] **Infrastruktura kao kod: OpenTofu za Cloudflare.** DNS zapisi (i narandžasti ili sivi oblak), R2 bucket i pravila zapisani u kodu, umesto ručnih izmena u Cloudflare-u. OpenTofu je otvorena zamena za Terraform (Terraform je od 2023. pod BSL licencom). Server ostaje na `instaliraj.sh`; Contabo provider postoji, ali za jedan VPS ne vredi. Stanje (state) se čuva šifrovano, ne u repou. *Težina: srednja.*
-
 ## 6. Veći poslovi, kasnije [C]
 
 - [ ] **mobaweb.net preko Cloudflare-a (narandžast oblak)**, kad Moba bude imala mnogo korisnika: zaštita glavnog sajta i upravljanja od velikih napada. Uz to sertifikat za `mobaweb.net` preko Cloudflare tokena (kao `mobaweb.rs`), jer obnavljanje preko porta 80 iza Cloudflare-a nije pouzdano; token tada dobija i zonu `mobaweb.net`. Adresa servera se time ne krije (vidi se preko `domeni.mobaweb.rs`). **[MJ odlučuje kada]**
@@ -83,7 +78,7 @@ Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih
 
 ## 7. Odlučeno da se ne radi sada
 
-- Cloudflare proxy (narandžasti oblak): Mobin tunel nije WebSocket, pa bi prestao da radi. Vredi tek ako počnu napadi.
+- Cloudflare proxy (narandžasti oblak) stalno: Mobin tunel nije WebSocket, pa bi prestao da radi. Za vreme napada samo sajtovi mogu kroz proxy: `instaliraj.sh dns zastita` (0.13.11).
 - Upravljanje na drugom domenu: ostaje na mobaweb.rs, zaštićeno prijavom u dva koraka i proverom porekla zahteva.
 - Uvredljive reči na spisku rezervisanih imena: takvi sajtovi se rešavaju dugmetom „Blokiraj".
 - Trenutni automatski odgovor mejlom posetiocu dok je vlasnik ugašen: kapija ne može da pročita šifrovanu poruku, pa ne zna kome da odgovori. Umesto toga: stranica zahvalnice posle slanja (`_next`, već postoji) i odgovor kad se Moba poveže.
@@ -94,6 +89,7 @@ Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih
 
 ## Urađeno po verzijama
 
+- **0.13.11** Cloudflare kao kod (OpenTofu), poslednja stavka iz 5a. DNS zapisi oba domena su u `infra/cloudflare`; `instaliraj.sh dns` pokazuje razliku između koda i Cloudflare-a, `dns primeni` je ispravlja posle potvrde. Postojeći zapisi se uvoze, ne prave se ponovo; zapisi van koda (mejl) se ne diraju; izgubljeno stanje se samo vrati; server koji nije glavni ne menja DNS. Opcija CAA (sertifikate izdaju samo Let's Encrypt i ZeroSSL) i zaštita za vreme napada (`dns zastita`: samo sajtovi kroz Cloudflare proxy, tuneli i upravljanje direktno). OpenTofu i Cloudflare provider su zaključani otiscima, a GitHub Actions ih proverava protiv lažnog Cloudflare-a (22 provere: uvoz, primena, gubitak stanja, ručna izmena, CAA, zaštita, odustajanje, tuđi server, prelazak, dupli zapis). Ispravka: pravilo u Cloudflare-u iz 0.13.8 ne deluje dok su zapisi siv oblak; uklonjeno iz uputstva, a umesto njega je `dns zastita`. SOPS + age nije uveden, jer kod nema tajni.
 - **0.13.10** Arhitektura po C4 modelu i izveštaj projekta, u repou u `docs/arhitektura/`: kontekst, kontejneri, komponente kapije i Mobe, tokovi (objava, poseta, poruka sa forme), kopije i oporavak, raspored na serveru i ključne odluke sa cenom svake; izveštaj sa brojkama, urađenim, tabelom rizika i planom. Dijagrami su u Mermaid-u (GitHub ih crta); svi su provereni da se ispravno crtaju. Program i server se nisu menjali.
 - **0.13.9** Upravljanje tajnama. `TAJNE.md` u paketu: spisak svih tajni servera bez vrednosti (gde su, ko ih čita, da li su u kopiji), šta mora u menadžer lozinki, minimalna prava za Cloudflare token i R2 ključ, promena i šta raditi kad tajna procuri ili se izgubi. Nove komande: `instaliraj.sh tajne` (prava i starost), `nov-cloudflare-token`, `nova-lozinka-kopija` (odmah nova kopija novom lozinkom; stara se čuva 35 dana pa briše) i `nov-kljuc-upravljanja`; svaka proveri novu vrednost i vrati staru ako ne radi. `moba-provera` sada proverava prava tajni, starost ključeva, ostatke prekinute zamene i da li se neka tajna pojavila u dnevniku sistema. systemd-creds i Vault namerno nisu uvedeni (bez TPM čipa ključ bi bio na istom disku); SOPS + age ide uz OpenTofu. Uz to: proba naglog prekida u selftest-u više ne pada povremeno na brzom disku (GitHub), kad se red poruka napuni pre prekida.
 - **0.13.8** Ograničenje opterećenja i postepeno slabljenje. Kapija ograničava posete: po adresi posetioca 20 strana u sekundi, odjednom do 200; slika, stil i font se broje kao desetina, pa razred ili kancelarija iza jedne adrese prolazi. Po sajtu 300 zahteva u sekundi, odjednom do 3000. Ukupno najviše 600 poseta istovremeno; višak odmah dobija 503. Tuneli, Moba vlasnika, objave, forme i upravljanje ne idu kroz ova ograničenja, pa imaju prednost. Kad je disk skoro pun (manje od 512 MB ili 2 %), nove objave se odbijaju (507), operater dobija mejl, a sajtovi rade. Vlasnik u Mobi sada vidi i kad kapija odbije objavu zbog punog diska ili gužve (ranije se to videlo samo u dnevniku). U upravljanju se vide odbijene posete i pun disk. Uputstvo za jedno pravilo u Cloudflare-u.

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.10
+# 🤝 Moba 0.13.11
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -287,6 +287,8 @@ Sva polja za lozinke (Moba, upravljanje kapijom, stranica privatnog sajta) imaju
 ## Cloudflare (narandžasti oblak)
 
 Kapija radi i kad domen ide preko Cloudflare proxy-ja. Kapija adresu posetioca uzima iz `CF-Connecting-IP`, ali samo kad je zahtev zaista stigao sa Cloudflare adrese (spisak sa cloudflare.com/ips). Inače bi sva ograničenja po adresi (probni nalozi, forme, prijava u upravljanje) važila za Cloudflare servere umesto za posetioce. Fajlovi sajtova idu sa `Cache-Control: no-cache` i ETag-om, pa ni Cloudflare ni pregledač ne prikazuju staru verziju posle objave (ponovna provera je kratak odgovor 304). Ograničenje Cloudflare-a na besplatnom planu: jedan zahtev najviše 100 MB, pa objava sajta preko 100 MB ne prolazi.
+
+DNS zapisi oba domena su kod (OpenTofu, `server/infra/cloudflare`): `sudo bash instaliraj.sh dns` pokazuje razliku između koda i Cloudflare-a, `dns primeni` je ispravlja uz potvrdu. Postojeći zapisi se uvoze, zapisi van koda se ne diraju, a menja ih samo server na koji `mobaweb.net` pokazuje. `dns caa` dodaje CAA zapise, a `dns zastita` za vreme napada pušta samo `*.mobaweb.rs` kroz Cloudflare proxy (tuneli i upravljanje ostaju direktno). GitHub Actions to proverava pravim OpenTofu-om i Cloudflare providerom protiv lažnog Cloudflare-a (`infra-proba/`).
 
 ## Provera servera i funkcija
 

@@ -24,6 +24,9 @@
 #   sudo ./instaliraj.sh nov-cloudflare-token   zameni Cloudflare token (proveri ga pre zamene, vrati stari ako ne radi)
 #   sudo ./instaliraj.sh nova-lozinka-kopija    nova lozinka rezervnih kopija (stara ostaje za starije kopije 35 dana)
 #   sudo ./instaliraj.sh nov-kljuc-upravljanja  nov ključ za upravljanje; sve prijave u upravljanje se odjavljuju
+#   sudo ./instaliraj.sh dns [primeni]  DNS zapisi u Cloudflare-u kao kod (OpenTofu, infra/cloudflare): plan, pa primena uz potvrdu
+#   sudo ./instaliraj.sh dns caa|bez-caa  uključi ili isključi CAA zapise (ko sme da izda sertifikat), pa plan
+#   sudo ./instaliraj.sh dns zastita|bez-zastite  sajtovi kroz Cloudflare proxy za vreme napada (i nazad), pa plan
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -42,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.10"
+VERSION="0.13.11"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -1399,6 +1402,123 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true   # Mobine izmene (cron, tajmeri, portovi) nisu „nepoznate promene“
   kljuc_info; exit 0
 fi
+# ======================= Cloudflare kao kod (OpenTofu) =======================
+# sudo bash instaliraj.sh dns [primeni|caa|bez-caa]. Kod je u infra/cloudflare, stanje u $INFRA.
+# Token je onaj koji Caddy već ima (Zone: Read + DNS: Edit), pa ovo ne traži nova prava.
+INFRA=${MOBA_INFRA:-/var/lib/moba-infra}
+TOFU=${MOBA_TOFU:-/usr/local/bin/tofu}
+TOFU_V=1.13.9
+# otisci zvaničnih zip fajlova (tofu_<verzija>_linux_<arh>.zip), zapisani posle provere u GitHub Actions;
+# preuzeti fajl mora da se slaže i sa SHA256SUMS izdanja i sa ovim
+tofu_otisak() { case $1 in amd64) echo bc44eb6b06446ba83bd4072114891987f590f66cca712737a7f1147c50c539ce ;; arm64) echo 04f7c93828b859d420269ed30f923ffebf09157b5d7fb95bf8d88a4d208b7fa3 ;; esac; }
+
+tofu_instaliraj() {
+  if [[ -x $TOFU ]] && "$TOFU" version 2>/dev/null | head -1 | grep -qF "v$TOFU_V"; then return 0; fi
+  local arh t url pin
+  case $(uname -m) in x86_64) arh=amd64 ;; aarch64|arm64) arh=arm64 ;; *) die "OpenTofu: nepoznata arhitektura $(uname -m)" ;; esac
+  command -v unzip >/dev/null || apt-get install -y -qq unzip >/dev/null || die "nema unzip"
+  korak "OpenTofu $TOFU_V"
+  t=$(mktemp -d); url="https://github.com/opentofu/opentofu/releases/download/v$TOFU_V"
+  curl -fsSL --max-time 120 -o "$t/tofu.zip" "$url/tofu_${TOFU_V}_linux_${arh}.zip" \
+    && curl -fsSL --max-time 30 -o "$t/SUMS" "$url/tofu_${TOFU_V}_SHA256SUMS" || { rm -rf "$t"; die "OpenTofu nije preuzet"; }
+  local ima treba; ima=$(sha256sum "$t/tofu.zip" | cut -d' ' -f1)
+  treba=$(awk -v f="tofu_${TOFU_V}_linux_${arh}.zip" '$2==f {print $1}' "$t/SUMS")
+  pin=$(tofu_otisak "$arh")
+  [[ -n $treba && $ima == "$treba" ]] || { rm -rf "$t"; die "OpenTofu: otisak preuzetog fajla se ne slaže sa izdanjem"; }
+  [[ -z $pin || $ima == "$pin" ]] || { rm -rf "$t"; die "OpenTofu: otisak se ne slaže sa onim zapisanim u skripti"; }
+  unzip -q -o "$t/tofu.zip" tofu -d "$t" && install -m 0755 "$t/tofu" "$TOFU"
+  rm -rf "$t"
+  echo "tofu:    $("$TOFU" version | head -1)"
+}
+
+# dns_uvoz: zapisi koje plan hoće da napravi, a već postoje u Cloudflare-u (napravljeni ručno,
+# ili je stanje izgubljeno), uvoze se umesto da se prave dvaput. Ispis: broj uvezenih.
+dns_uvoz() {
+  local W=$1 n=0 adr zid tip ime tag val lista id broj
+  : > "$W/imports.tf"
+  while IFS=$'\t' read -r adr zid tip ime tag val; do
+    lista=$(cf GET "/zones/$zid/dns_records?type=$tip&name=$ime&per_page=100") || die "dns: zapisi zone nisu pročitani"
+    if [[ $tip == CAA ]]; then
+      id=$(jq -r --arg t "$tag" --arg v "$val" '[.result[] | select(.data.tag==$t and .data.value==$v)][0].id // empty' <<<"$lista")
+    else
+      broj=$(jq '.result | length' <<<"$lista")
+      (( broj <= 1 )) || die "dns: $ime ($tip) ima $broj zapisa u Cloudflare-u; ostavi jedan (obriši višak ručno), pa ponovi"
+      id=$(jq -r '.result[0].id // empty' <<<"$lista")
+    fi
+    [[ -n $id ]] || continue
+    printf 'import {\n  to = %s\n  id = "%s/%s"\n}\n' "$adr" "$zid" "$id" >> "$W/imports.tf"
+    n=$((n + 1))
+  done < <("$TOFU" -chdir="$W" show -json plan.bin | jq -r '.resource_changes[]?
+      | select(.change.actions == ["create"] and .type == "cloudflare_dns_record")
+      | [.address, .change.after.zone_id, .change.after.type, .change.after.name,
+         (.change.after.data.tag // "-"), (.change.after.data.value // "-")] | @tsv')
+  [[ $n -gt 0 ]] || rm -f "$W/imports.tf"
+  echo "$n"
+}
+
+dns_kod() {
+  local sta=${1:-plan} W=$INFRA/cloudflare ip trenutno caa=false zastita=false a izm
+  [[ -s /etc/moba/cloudflare.env ]] || die "nema Cloudflare tokena (/etc/moba/cloudflare.env)"
+  [[ -d $HERE/infra/cloudflare ]] || die "nema foldera infra/cloudflare u paketu"
+  command -v jq >/dev/null || apt-get install -y -qq jq >/dev/null || die "nema jq"
+  install -d -m 0700 "$INFRA"
+  case $sta in
+    caa) touch "$INFRA/caa"; sta=plan ;;
+    bez-caa) rm -f "$INFRA/caa"; sta=plan ;;
+    zastita) touch "$INFRA/zastita"; sta=plan ;;
+    bez-zastite) rm -f "$INFRA/zastita"; sta=plan ;;
+    plan|primeni) ;;
+    *) die "upotreba: instaliraj.sh dns [primeni|caa|bez-caa|zastita|bez-zastite]" ;;
+  esac
+  [[ -f $INFRA/caa ]] && caa=true
+  [[ -f $INFRA/zastita ]] && zastita=true
+  tofu_instaliraj
+  ip=${MOBA_NOVA_IP:-$(curl -4 -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)}
+  [[ $ip =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "ne mogu da saznam adresu ovog servera"
+  # kod upisuje adresu OVOG servera; na drugom serveru (proba prelaska) to bi prebacilo sajt
+  trenutno=${MOBA_DNS_SADA:-$(getent ahostsv4 "$MAIN" 2>/dev/null | awk 'NR==1{print $1}')}
+  if [[ -n $trenutno && $trenutno != "$ip" && ${MOBA_DNS_PREBACI:-} != 1 ]]; then
+    die "$MAIN sada pokazuje na $trenutno, a ovaj server je $ip. Ovo nije glavni server, pa se DNS odavde ne menja. Prelazak ide sa:  bash instaliraj.sh prelazak-zavrsi"
+  fi
+  korak "Cloudflare kao kod: $([[ $sta == primeni ]] && echo primena || echo plan)"
+  install -d -m 0700 "$W"
+  rm -f "$W"/*.tf "$W/plan.bin"
+  cp "$HERE"/infra/cloudflare/*.tf "$W/"
+  [[ -f $HERE/infra/cloudflare/.terraform.lock.hcl ]] && cp "$HERE/infra/cloudflare/.terraform.lock.hcl" "$W/"
+  printf 'server_ip       = "%s"\nglavni_domen    = "%s"\ndomen_sajtova   = "%s"\ncaa             = %s\nzastita_sajtova = %s\n' \
+    "$ip" "$MAIN" "$DOMAIN" "$caa" "$zastita" > "$W/terraform.tfvars"
+  [[ $zastita == true ]] && echo "dns:     ZAŠTITA UKLJUČENA: *.$DOMAIN ide kroz Cloudflare (isključi sa:  dns bez-zastite, pa dns primeni)"
+  CLOUDFLARE_API_TOKEN=$(sed -n 's/^CF_API_TOKEN=//p' /etc/moba/cloudflare.env); export CLOUDFLARE_API_TOKEN
+  export TF_IN_AUTOMATION=1 TF_INPUT=0
+  "$TOFU" -chdir="$W" init -input=false -no-color > "$W/init.log" 2>&1 || { cat "$W/init.log"; die "tofu init nije uspeo"; }
+  "$TOFU" -chdir="$W" plan -input=false -no-color -out=plan.bin > "$W/plan.log" 2>&1 || { cat "$W/plan.log"; die "plan nije uspeo (poruka iznad)"; }
+  local n; n=$(dns_uvoz "$W") || exit 1
+  if [[ $n -gt 0 ]]; then
+    "$TOFU" -chdir="$W" plan -input=false -no-color -out=plan.bin > "$W/plan.log" 2>&1 || { cat "$W/plan.log"; die "plan sa uvozom nije uspeo"; }
+  fi
+  izm=$("$TOFU" -chdir="$W" show -json plan.bin | jq -r '[.resource_changes[]? | .change.actions | join("+")] | map(select(. != "no-op")) | group_by(.) | map("\(.[0])=\(length)") | join(" ")')
+  local uvoz; uvoz=$("$TOFU" -chdir="$W" show -json plan.bin | jq '[.resource_changes[]? | select(.change.importing != null)] | length')
+  if [[ -z $izm && $uvoz == 0 ]]; then
+    echo "dns:     Cloudflare je isti kao kod; ništa za promenu"
+    "$TOFU" -chdir="$W" output -no-color zapisi 2>/dev/null | sed 's/^/         /' || true
+    return 0
+  fi
+  sed -n '/will perform the following actions/,$p' "$W/plan.log" | grep -v '^Saved the plan\|tofu apply "plan.bin"\|^$' || true
+  [[ $uvoz -gt 0 ]] && echo "dns:     $uvoz postojećih zapisa se samo uvozi (ne menjaju se)"
+  [[ $izm == *delete* ]] && echo "PAŽNJA: plan briše ili zamenjuje zapise ($izm). Pročitaj plan pre primene."
+  if [[ $sta != primeni ]]; then
+    echo "Ništa nije promenjeno. Primena:  sudo bash instaliraj.sh dns primeni"
+    return 0
+  fi
+  read -r -p "Primeniti ovo u Cloudflare-u? [d/N] " a
+  [[ $a == [dD] ]] || { echo "dns:     odustao, ništa nije promenjeno"; return 0; }
+  "$TOFU" -chdir="$W" apply -input=false -no-color plan.bin > "$W/apply.log" 2>&1 || { cat "$W/apply.log"; die "primena nije uspela (poruka iznad); stanje je u $W"; }
+  rm -f "$W/imports.tf"
+  echo "dns:     primenjeno"
+  "$TOFU" -chdir="$W" output -no-color zapisi | sed 's/^/         /'
+}
+
+if [[ "$MODE" == "dns" ]]; then dns_kod "${2:-plan}"; exit 0; fi
 if [[ "$MODE" == "tajne" ]]; then tajne_pregled; exit 0; fi
 if [[ "$MODE" == "nov-cloudflare-token" ]]; then nov_cloudflare_token; exit 0; fi
 if [[ "$MODE" == "nova-lozinka-kopija" ]]; then nova_lozinka_kopija; exit 0; fi

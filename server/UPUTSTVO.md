@@ -17,6 +17,7 @@ Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
 | `UPUTSTVO.md` | ovaj fajl |
 | `STA-KAD.md` | šta raditi kad nešto otkaže, i prelazak na novi server |
 | `TAJNE.md` | spisak tajni servera, šta čuvati u menadžeru lozinki, kako se menjaju |
+| `infra/cloudflare/` | DNS zapisi u Cloudflare-u kao kod (OpenTofu), za `instaliraj.sh dns` |
 | `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` | otisak svakog fajla paketa i potpis izdavača (Ed25519) |
 | `paket.sh`, `paket.pub` | provera potpisa i javni ključ izdavača |
 
@@ -265,12 +266,7 @@ Kapija sama ograničava posete, da jedan sajt ili jedna adresa ne mogu da uspore
 
 Broj odbijenih poseta i stanje diska su u upravljanju, na kartici „Bezbednost“.
 
-**Cloudflare, spoljni sloj (preporuka):** jedno pravilo za ograničenje ispred `*.mobaweb.rs` zaustavlja poplavu zahteva pre nego što stigne do servera. Na besplatnom planu je dozvoljeno jedno pravilo: brojanje po IP adresi, period 10 sekundi, akcija Block na 10 sekundi.
-
-1. Cloudflare → domen `mobaweb.rs` → Security → WAF → **Rate limiting rules** → Create rule.
-2. Ime: `Moba posete`. Uslov: URI Path → starts with → `/` (svi zahtevi).
-3. Prag: **1500 zahteva u 10 sekundi** po IP adresi, akcija Block. Prag je namerno visok: Cloudflare broji i slike, pa niži prag može da blokira školu ili firmu iza jedne adrese. Fino ograničavanje radi kapija.
-4. Sačuvaj (Deploy).
+**Cloudflare za vreme napada:** zapisi su sivi oblak (DNS only), pa saobraćaj ne prolazi kroz Cloudflare i njegova pravila (Rate limiting, Under Attack Mode) **ne deluju** (preporuka iz 0.13.8 da se doda pravilo bila je pogrešna i uklonjena je). Ako napad nadjača ograničenja kapije, sajtove privremeno pusti kroz Cloudflare: `sudo bash instaliraj.sh dns zastita`, pa `sudo bash instaliraj.sh dns primeni` (odeljak „Cloudflare kao kod“). Tada kroz Cloudflare idu samo `*.mobaweb.rs`; tuneli, Moba vlasnika i upravljanje ostaju direktno, a kapija i dalje vidi pravu adresu posetioca. Tek tada deluju i pravila u Cloudflare-u. Kad prođe: `dns bez-zastite`, pa `dns primeni`.
 
 ## Tajne servera (od 0.13.9)
 
@@ -284,6 +280,33 @@ Spisak, prava i starost svih tajni (vrednosti se ne ispisuju): `sudo bash instal
 | `sudo bash instaliraj.sh kopija-r2` | nov R2 ključ |
 
 Šta mora da bude u menadžeru lozinki, koja prava da imaju ključevi i šta raditi kad tajna procuri ili se izgubi: `TAJNE.md`.
+
+## Cloudflare kao kod (OpenTofu, od 0.13.11)
+
+DNS zapisi oba domena su zapisani u kodu (`infra/cloudflare`), a ne samo ručno u Cloudflare-u. Jedna komanda pokaže razliku između koda i Cloudflare-a, druga je ispravi:
+
+```
+sudo bash instaliraj.sh dns            # plan: šta bi se promenilo (ništa ne menja)
+sudo bash instaliraj.sh dns primeni    # isti plan, pa primena posle „d“
+```
+
+| Zapis | Vrednost | Oblak |
+|---|---|---|
+| `mobaweb.net` | A, adresa ovog servera | siv |
+| `www.mobaweb.net` | CNAME na `mobaweb.net` | siv |
+| `mobaweb.rs` | A, adresa ovog servera | siv |
+| `*.mobaweb.rs` | A, adresa ovog servera | siv (narandžast samo uz `dns zastita`) |
+
+- **Prvi put** skripta instalira OpenTofu (proverena verzija, otisak se proverava), pronađe postojeće zapise i **uveze** ih, umesto da ih pravi ponovo. Plan tada kaže „4 postojećih zapisa se samo uvozi“ i, ako zapisi nemaju oznaku, dodaje im komentar „Moba (OpenTofu)“. Ništa se ne briše.
+- **Ostali zapisi** (npr. MX ili TXT za mejl) nisu u kodu i OpenTofu ih ne dira.
+- **Ako neko ručno promeni zapis** (adresu ili oblak), `dns` to pokaže, a `dns primeni` vrati kako piše u kodu.
+- **Token** je isti koji Caddy već ima (Zone: Read, DNS: Edit); nova prava ne trebaju i nijedna tajna nije u kodu.
+- **Stanje** (koji zapis u Cloudflare-u odgovara kom delu koda) je u `/var/lib/moba-infra`. Ako se izgubi (npr. nov server), sledeći `dns` ga sam vrati uvozom.
+- **Samo glavni server** menja DNS: ako `mobaweb.net` pokazuje na drugu adresu, komanda odbija rad (zaštita za probu prelaska). Pri prelasku DNS prebacuje `prelazak-zavrsi`, a posle toga `dns` na novom serveru više nema razlike.
+- **CAA** (preporuka): `sudo bash instaliraj.sh dns caa`, pa `dns primeni`. Tada sertifikate za `mobaweb.net` i `mobaweb.rs` smeju da izdaju samo Let's Encrypt i ZeroSSL (koje Caddy koristi), a ne bilo koji izdavač. Sopstveni domeni korisnika nisu pogođeni. Isključenje: `dns bez-caa`.
+- **Zaštita za vreme napada:** `dns zastita` / `dns bez-zastite` (odeljak „Ograničenja opterećenja“). Pre prve upotrebe proveri u Cloudflare-u za `mobaweb.rs`: SSL/TLS → Overview → **Full (strict)**. Sa „Flexible“ sajtovi bi upali u petlju preusmeravanja.
+
+Šta nije u kodu i zašto: R2 bucket (pravi se jednom, a upravljanje njime traži širi token na serveru; brisanje starih kopija radi noćna kopija) i podešavanja zone (traže dodatna prava tokena). Kad zatreba, dodaju se u isti folder.
 
 ## Prelazak na novi server (kad ovaj otkaže)
 
