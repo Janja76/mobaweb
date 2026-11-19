@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 19. 11. 2026, uz verziju **0.13.2**
+Poslednja izmena: 19. 11. 2026, uz verziju **0.13.3**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -31,7 +31,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.13.2 [MJ]
+## 4. Posle nadogradnje na 0.13.3 [MJ]
 
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -93,6 +93,7 @@ Redosled je predlog prioriteta. Osnovno načelo: alati otvorenog koda, bez novih
 
 ## Urađeno po verzijama
 
+- **0.13.3** Nadogradnja servera: uputstvo briše stari folder pre raspakivanja (`unzip -o` preko starog foldera ostavljao je fontove iz 0.13.1, pa je provera potpisa odbila paket). Provera paketa sada odvojeno kaže koji fajlovi su višak, a koji nedostaju, i za višak daje komandu za ponovno raspakivanje.
 - **0.13.2** Font Inter svuda: sajt, Moba (panel i prijava) i stranica za upravljanje kapijom (kapija sama daje font, bez spoljnih servisa). Reč „moba“ u logou je Inter ExtraBold 800 Italic. Kad animacija znaka stoji (Moba nije povezana ili sistem traži manje pokreta), nema bele crtice na prstenu. Novi paket logoa: statične verzije bez bele crtice, animirane sa njom.
 - **0.13.1** Sajt: prijavljen korisnik i na početnoj strani vidi svoj mejl i „Moj nalog“ umesto „Budi online već danas!“ (animacija mreže na početnoj je kvarila zaglavlje), a pozivi „Zatraži pristup“ na dnu strana se prijavljenom ne prikazuju · MJ: posebna adresa pošiljaoca za mejlove naloga je podešena, stari javni repozitorijumi obrisani, oznake verzija na GitHub-u nisu potrebne.
 - **0.13.0** Ključ za oporavak, prvi deo: šifrovana kopija ključa sajta, podataka, poruka i podešavanja čuva se i na kapiji, a otvara je samo odštampani ključ (9 grupa po 4 znaka, sa proverom i QR kodom). Kapija i računar čuvaju samo javni ključ, pa ne mogu da je otvore. Na novom računaru ključ sam nalazi kopiju, Moba se vraća i preuzima objavljeni sajt sa kapije. Novi ključ poništava stari, Isključi briše kopiju; u kopiji kapije u oblaku samo za odobrene naloge.

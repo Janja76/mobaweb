@@ -36,9 +36,20 @@ proveri() {
     return 1
   fi
   (cd "$D" && sha256sum --quiet --strict -c SHA256SUMS.txt) || { echo "paket:   neki fajl je izmenjen (otisci se ne slažu sa SHA256SUMS.txt)"; return 1; }
-  s=$(cd "$D" && comm -3 <(find . -type f ! -name SHA256SUMS.txt ! -name SHA256SUMS.txt.sig | sed 's#^\./##' | LC_ALL=C sort) \
-                       <(sed -E 's/^[0-9a-f]{64} [ *]//' SHA256SUMS.txt | LC_ALL=C sort) | sed 's/^\t*/         /')
-  [[ -z $s ]] || { echo "paket:   fajlovi koji nisu potpisani ili nedostaju:"; echo "$s"; return 1; }
+  local have want extra missing
+  have=$(cd "$D" && find . -type f ! -name SHA256SUMS.txt ! -name SHA256SUMS.txt.sig | sed 's#^\./##' | LC_ALL=C sort)
+  want=$(sed -E 's/^[0-9a-f]{64} [ *]//' "$D/SHA256SUMS.txt" | LC_ALL=C sort)
+  extra=$(comm -23 <(echo "$have") <(echo "$want") | sed '/^$/d; s/^/         /')
+  missing=$(comm -13 <(echo "$have") <(echo "$want") | sed '/^$/d; s/^/         /')
+  if [[ -n $extra ]]; then
+    echo "paket:   u folderu su fajlovi koji nisu deo potpisanog paketa:"; echo "$extra"
+    echo "         Najčešće su ostali iz starije verzije, jer je novi paket raspakovan preko starog foldera."
+    echo "         Obriši folder i raspakuj paket ponovo:"
+    echo "           cd $(dirname "$D") && rm -rf $(basename "$D") && unzip -q mobaweb-server.zip"
+    echo "         Ako ih nisi ti ostavio, ne nastavljaj i javi."
+  fi
+  [[ -z $missing ]] || { echo "paket:   nedostaju fajlovi iz potpisanog paketa:"; echo "$missing"; }
+  [[ -z $extra && -z $missing ]] || return 1
   echo "paket:   potpis važi (ključ $(otisak "$K")), svi fajlovi su kao kad je paket napravljen"
 }
 
