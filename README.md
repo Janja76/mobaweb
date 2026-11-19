@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.9
+# 🤝 Moba 0.13.10
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -478,6 +478,8 @@ Kapija i dva čvora (vlasnik i komšija), lokalno:
 ## Kod
 
 Čist Go bez spoljnih zavisnosti (`go build` je dovoljan).
+
+Arhitektura po C4 modelu (kontekst, kontejneri, komponente kapije i Mobe, tokovi, raspored na serveru, ključne odluke): [`docs/arhitektura/README.md`](docs/arhitektura/README.md). Stanje, brojke, rizici i plan: [`docs/arhitektura/izvestaj.md`](docs/arhitektura/izvestaj.md). Dijagrami su u Mermaid-u.
 
 | fajl | sadržaj |
 |---|---|
