@@ -55,6 +55,12 @@ func crashChild(dir string, first int) {
 		if err == nil {
 			err = g.enqueue(crashSite, fmt.Sprintf("%09d", i), crashMsg(i))
 		}
+		if err != nil && strings.Contains(err.Error(), "red je pun") {
+			// a fast disk filled the owner's queue before the kill; the booking
+			// was not confirmed, so wait to be killed instead of failing
+			out.Flush()
+			select {}
+		}
 		if err != nil {
 			fmt.Fprintln(out, "GRESKA", err)
 			out.Flush()
