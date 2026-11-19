@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC1111  # „…“ su srpski navodnici u porukama, ne navodnici ljuske
 # Moba — provera servera jednom komandom:   sudo moba-provera
 #
 # 1) instalacija: servisi, HTTPS i sertifikati, DNS, firewall, SSH, rezervne

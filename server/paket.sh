@@ -15,7 +15,7 @@ otisak() { openssl pkey -pubin -in "$1" -outform DER 2>/dev/null | tail -c 32 | 
 # Svaki fajl u paketu mora biti u SHA256SUMS.txt (i obrnuto), sa tačnim otiskom,
 # a SHA256SUMS.txt mora biti potpisan ključem kom server veruje.
 proveri() {
-  local D=$1 K s
+  local D=$1 K
   [[ -f "$D/SHA256SUMS.txt" ]] || { echo "paket:   nema SHA256SUMS.txt"; return 1; }
   [[ -f "$D/SHA256SUMS.txt.sig" ]] || { echo "paket:   nije potpisan (nema SHA256SUMS.txt.sig)"; return 1; }
   if [[ -f $KEY ]]; then K=$KEY
