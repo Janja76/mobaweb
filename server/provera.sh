@@ -307,6 +307,38 @@ U=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst .*security' || true)
 
 bezbednost
 
+deo "Tajne"
+for f in /etc/moba/cloudflare.env /etc/moba/rclone.conf /etc/moba/kopija.lozinka /etc/moba/preuzimanje-kljuc; do
+  [[ -f $f ]] || continue
+  p=$(stat -c %a "$f"); o=$(stat -c %U "$f")
+  [[ $p == 600 && $o == root ]] && ok "$(basename "$f"): samo root (600)" || los "$f ima prava $p, vlasnik $o (treba 600, root)"
+done
+for f in /etc/moba/cloudflare.env /etc/moba/rclone.conf; do
+  [[ -f $f ]] || continue
+  d=$(( ($(date +%s) - $(stat -c %Y "$f")) / 86400 ))
+  (( d > 365 )) && upoz "$(basename "$f") je star $d dana: razmisli o novom ključu (TAJNE.md)"
+done
+for f in /etc/moba/cloudflare.env.staro /var/lib/moba/admin.key.staro; do
+  [[ -e $f ]] && upoz "ostao je $f od prekinute zamene tajne; proveri da nova radi, pa ga obriši"
+done
+# tajna u dnevniku sistema (poslednjih 30 dana): traži se sama vrednost, a ne ispisuje
+tajne_vrednosti() {
+  sed -n 's/^CF_API_TOKEN=//p' /etc/moba/cloudflare.env 2>/dev/null | sed 's/^/Cloudflare token|/'
+  sed -n 's/^secret_access_key = //p' /etc/moba/rclone.conf 2>/dev/null | sed 's/^/R2 ključ|/'
+  sed 's/^/lozinka kopija|/' /etc/moba/kopija.lozinka 2>/dev/null
+  sed 's/^/ključ za upravljanje|/' "$DATA/admin.key" 2>/dev/null
+  grep -o '"pass": *"[^"]*"' "$DATA/notify.json" 2>/dev/null | cut -d'"' -f4 | sed 's/^/SMTP lozinka|/'
+}
+J=$(mktemp); chmod 600 "$J"
+journalctl --since "-30d" -o cat 2>/dev/null > "$J" || true
+nasao=""
+while IFS='|' read -r ime v; do
+  [[ ${#v} -ge 12 ]] || continue
+  grep -qF -- "$v" "$J" && nasao="${nasao:+$nasao, }$ime"
+done < <(tajne_vrednosti)
+rm -f "$J"
+[[ -z $nasao ]] && ok "nijedna tajna se ne pojavljuje u dnevniku sistema (30 dana)" || los "u dnevniku sistema se pojavljuje: $nasao. Promeni tu tajnu (TAJNE.md)"
+
 deo "Podaci i rezervne kopije"
 [[ -d $DATA ]] && [[ "$(stat -c %U $DATA)" == moba ]] && ok "$DATA pripada korisniku moba" || los "$DATA ne postoji ili ne pripada korisniku moba"
 for f in admin.key admin-2fa.json notify.json; do

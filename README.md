@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.8
+# 🤝 Moba 0.13.9
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -367,6 +367,8 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 ## Kad server otkaže
 
 `STA-KAD.md` (u paketu za server) opisuje svaki otkaz: šta vide korisnici, šta radi operater, koliko traje (RTO) i koliko podataka može da se izgubi (RPO). Za gubitak servera postoji `bash instaliraj.sh prelazak [DATUM]` na novom serveru: poslednja dnevna kopija iz R2 za podatke, a iz nedeljne samo fajlovi sajtova odobrenih naloga (`moba gateway-restore -sites-only`, bez sajtova uklonjenih posle te kopije). Zatim ide obična instalacija, a uz potvrdu prebacivanje A zapisa u Cloudflare-u API-jem. Kopije u oblak šalje samo server čija je oznaka u `r2:BUCKET/glavni-server`.
+
+`TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
 
 ## Verzije i ažuriranje
 

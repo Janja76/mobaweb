@@ -20,6 +20,10 @@
 #                                       (najnovije, ili najnovije do DATUMA, npr. 2026-11-15, ako su novije sumnjive),
 #                                       pa (uz potvrdu) DNS u Cloudflare-u na novu adresu. Na starom serveru se ništa ne radi.
 #   sudo ./instaliraj.sh prelazak-zavrsi  samo poslednji korak prelaska: DNS na ovaj server i kopije u oblak odavde
+#   sudo ./instaliraj.sh tajne         spisak tajni na serveru: gde su, prava, starost, kako se menjaju (bez vrednosti)
+#   sudo ./instaliraj.sh nov-cloudflare-token   zameni Cloudflare token (proveri ga pre zamene, vrati stari ako ne radi)
+#   sudo ./instaliraj.sh nova-lozinka-kopija    nova lozinka rezervnih kopija (stara ostaje za starije kopije 35 dana)
+#   sudo ./instaliraj.sh nov-kljuc-upravljanja  nov ključ za upravljanje; sve prijave u upravljanje se odjavljuju
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -38,7 +42,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.8"
+VERSION="0.13.9"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -577,7 +581,7 @@ if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
     remote_ok=true; remote_size=$(du -h "$T/d.mobakapija" | cut -f1)
     echo "oblak:   dnevno/moba-kapija-$KAD.mobakapija ($remote_size)"
     # nedeljna: nedeljom, ili ako u oblaku nema nijedne mlađe od 7 dana
-    if [[ $(date +%u) == 7 ]] || ! rclone --config "$RC" lsf --max-age 7d "r2:$BUCKET/nedeljno/" 2>/dev/null | grep -q .; then
+    if [[ $(date +%u) == 7 || ${MOBA_KOPIJA_NEDELJNA:-} == 1 ]] || ! rclone --config "$RC" lsf --max-age 7d "r2:$BUCKET/nedeljno/" 2>/dev/null | grep -q .; then
       if /usr/local/bin/moba gateway-backup -full -data "$DATA" -password-file "$PW" -out "$T/w.mobakapija" >/dev/null 2>>"$T/err" \
          && rcl copyto "$T/w.mobakapija" "r2:$BUCKET/nedeljno/moba-kapija-$KAD-sa-sajtovima.mobakapija"; then
         echo "oblak:   nedeljno/moba-kapija-$KAD-sa-sajtovima.mobakapija ($(du -h "$T/w.mobakapija" | cut -f1))"
@@ -594,6 +598,9 @@ if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
     echo "oblak:   GREŠKA: ${remote_err:-nepoznata}"
   fi
 fi
+
+# stara lozinka (posle nova-lozinka-kopija) se briše kad u oblaku više nema kopija šifrovanih njom (30 dana)
+find /etc/moba -maxdepth 1 -name 'kopija.lozinka.stara-*' -mtime +35 -delete 2>/dev/null || true
 
 printf '{"time":%s,"local_ok":%s,"remote":"%s","remote_ok":%s,"remote_size":"%s","remote_error":"%s"}\n' \
   "$NOW" "$local_ok" "$remote" "$remote_ok" "$remote_size" "$remote_err" > "$STATUS.tmp"
@@ -1191,6 +1198,125 @@ prelazak_zavrsi() {
   echo "     sudo systemctl disable --now moba-gateway moba-caddy moba-kopija.timer moba-proba-kopije.timer"
   echo " - Spoljni nadzor (UptimeRobot) i link za preuzimanje Mobe ostaju isti."
 }
+# ---------- tajne (TAJNE.md) ----------
+# tajne_spisak: putanja|vlasnik|opis|u oblaku|kako se menja
+tajne_spisak() {
+  cat <<'SPISAK'
+/etc/moba/cloudflare.env|root|Cloudflare token (DNS za sertifikate i prelazak) i tajni ključ „u izradi“|ne|sudo bash instaliraj.sh nov-cloudflare-token
+/etc/moba/rclone.conf|root|R2 ključ (kopije u oblaku)|ne|sudo bash instaliraj.sh kopija-r2  (nov ključ u Cloudflare-u, pa ovo)
+/etc/moba/kopija.lozinka|root|lozinka rezervnih kopija|ne|sudo bash instaliraj.sh nova-lozinka-kopija
+/etc/moba/preuzimanje-kljuc|root|tajni deo linka za preuzimanje Mobe|da, šifrovano|obriši fajl i u data folderu, pa nadogradnja (nov link)
+/var/lib/moba/admin.key|moba|ključ za upravljanje kapijom|ne|sudo bash instaliraj.sh nov-kljuc-upravljanja
+/var/lib/moba/admin-2fa.json|moba|tajna za prijavu u dva koraka|ne|upravljanje → Bezbednost (isključi pa uključi)
+/var/lib/moba/notify.json|moba|SMTP lozinka za obaveštenja|ne|upravljanje → Obaveštenja mejlom
+/var/lib/moba/private.key|moba|ključ kapije (potpisuje odgovore kapije)|da, šifrovano|ne menja se (Mobe korisnika ga poznaju)
+SPISAK
+}
+
+tajne_pregled() {
+  korak "Tajne na ovom serveru (vrednosti se ne prikazuju)"
+  local path own opis oblak kako p o d now; now=$(date +%s)
+  while IFS='|' read -r path own opis oblak kako; do
+    if [[ ! -e $path ]]; then printf '  ·  %-30s %s: nema\n' "$path" "$opis"; continue; fi
+    p=$(stat -c %a "$path"); o=$(stat -c %U "$path"); d=$(( (now - $(stat -c %Y "$path")) / 86400 ))
+    if [[ $p == 600 && $o == "$own" ]]; then printf '  ✓  %-30s %s\n' "$path" "$opis"
+    else printf '  ✗  %-30s %s: prava %s, vlasnik %s (treba 600, %s)\n' "$path" "$opis" "$p" "$o" "$own"; fi
+    printf '       starost %s dana · u kopiji u oblaku: %s · menja se: %s\n' "$d" "$oblak" "$kako"
+  done < <(tajne_spisak)
+  echo
+  echo "Van servera (menadžer lozinki): Cloudflare token, R2 podaci, lozinka kopija, ključ za upravljanje."
+  echo "Ključ za potpis paketa nije na serveru (na serveru je samo javni: /etc/moba/paket.pub)."
+  echo "Spisak, šta raditi kad tajna procuri i šta ako se izgubi: TAJNE.md"
+}
+
+# cf_token_proveri TOKEN: token je aktivan i vidi obe zone (0) ili ispiše šta ne valja (1)
+cf_token_proveri() {
+  local t=$1 z zid st
+  command -v jq >/dev/null || apt-get install -y -qq jq >/dev/null || return 1
+  st=$(curl -fsS --max-time 20 -H "Authorization: Bearer $t" "$CF_API/user/tokens/verify" 2>/dev/null | jq -r '.result.status // empty')
+  [[ $st == active ]] || { echo "token:   Cloudflare ga ne prihvata (${st:-nema odgovora})"; return 1; }
+  for z in "$MAIN" "$DOMAIN"; do
+    zid=$(curl -fsS --max-time 20 -H "Authorization: Bearer $t" "$CF_API/zones?name=$z" 2>/dev/null | jq -r '.result[0].id // empty')
+    [[ -n $zid ]] || { echo "token:   ne vidi zonu $z (treba mu Zone: Read i DNS: Edit za oba domena)"; return 1; }
+  done
+  echo "token:   aktivan, vidi $MAIN i $DOMAIN"
+}
+
+# zameni_token FAJL TOKEN: novi CF_API_TOKEN, ostale linije (MOBA_PREGLED) ostaju
+zameni_token() {
+  local f=$1 t=$2 n; n=$(mktemp "$f.XXXXXX")
+  { grep -v '^CF_API_TOKEN=' "$f" 2>/dev/null || true; printf 'CF_API_TOKEN=%s\n' "$t"; } > "$n"
+  chmod 600 "$n"; mv "$n" "$f"
+}
+
+nov_cloudflare_token() {
+  korak "Nov Cloudflare token"
+  local f=/etc/moba/cloudflare.env t ok=""
+  [[ -s $f ]] || die "nema $f (kapija nije instalirana)"
+  echo "Napravi nov token u Cloudflare-u (My Profile → API Tokens → Create Token → „Edit zone DNS“),"
+  echo "dozvole Zone: Read i DNS: Edit, samo za zone $MAIN i $DOMAIN."
+  read -r -s -p "Nov token (ne vidi se dok kucaš): " t; echo
+  t=$(echo "$t" | tr -d '[:space:]')
+  [[ -n $t ]] || die "token je prazan"
+  cf_token_proveri "$t" || die "token nije zamenjen (stari i dalje radi)"
+  cp -p "$f" "$f.staro"
+  zameni_token "$f" "$t"; unset t
+  if ( set -a; . "$f"; set +a; /usr/local/bin/caddy validate --config /etc/moba/Caddyfile --adapter caddyfile ) >/tmp/moba-caddy-provera.txt 2>&1 \
+     && systemctl restart moba-caddy; then
+    for _ in $(seq 1 20); do
+      if curl -fsS -o /dev/null --max-time 5 --resolve "$MAIN:443:127.0.0.1" "https://$MAIN/_moba/api/public"; then ok=1; break; fi
+      sleep 1
+    done
+  fi
+  if [[ -z $ok ]]; then
+    mv "$f.staro" "$f"; systemctl restart moba-caddy
+    tail -5 /tmp/moba-caddy-provera.txt 2>/dev/null
+    die "sa novim tokenom HTTPS ne radi; vraćen je stari token"
+  fi
+  rm -f "$f.staro" /tmp/moba-caddy-provera.txt
+  echo "Nov token radi. U Cloudflare-u sada obriši stari (My Profile → API Tokens) i upiši novi u menadžer lozinki."
+}
+
+nova_lozinka_kopija() {
+  korak "Nova lozinka rezervnih kopija"
+  local f=/etc/moba/kopija.lozinka st L
+  [[ -s $f ]] || die "nema $f (noćna kopija nije podešena)"
+  st="$f.stara-$(date +%Y%m%d-%H%M%S)"
+  cp "$f" "$st"; chmod 600 "$st"   # bez -p: 35 dana se broji od danas
+  L="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
+  ( umask 077; printf '%s\n' "${L:0:28}" > "$f.novo" ); mv "$f.novo" "$f"; chmod 600 "$f"
+  echo "Pravim novu kopiju (i nedeljnu sa sajtovima) novom lozinkom…"
+  if ! MOBA_KOPIJA_NEDELJNA=1 /usr/local/bin/moba-kopija; then
+    mv "$st" "$f"; die "kopija sa novom lozinkom nije uspela; vraćena je stara lozinka"
+  fi
+  echo
+  echo "======================================================================"
+  echo " NOVA LOZINKA ZA REZERVNE KOPIJE:  $(cat "$f")"
+  echo " Upiši je u menadžer lozinki umesto stare. Ponovo je vidiš sa:  sudo cat $f"
+  echo "======================================================================"
+  echo "Stara lozinka ostaje u $st, jer su starije kopije šifrovane njom."
+  echo "Briše se sama posle 35 dana, kad u oblaku više nema kopija sa njom. Do tada je čuvaj i u menadžeru lozinki."
+}
+
+nov_kljuc_upravljanja() {
+  korak "Nov ključ za upravljanje kapijom"
+  local f=/var/lib/moba/admin.key a k
+  [[ -f /etc/systemd/system/moba-gateway.service ]] || die "kapija nije instalirana"
+  read -r -p "Kapija se ponovo pokreće (par sekundi), a sve prijave u upravljanje se odjavljuju. Nastaviti? [d/N] " a
+  [[ $a == [dD] ]] || exit 1
+  k=$(head -c 18 /dev/urandom | base32 | tr -d '=\n')
+  ( umask 077; printf '%s\n' "$k" > "$f.novo" ); chown moba:moba "$f.novo"; chmod 600 "$f.novo"; unset k
+  cp -p "$f" "$f.staro" 2>/dev/null || true
+  mv "$f.novo" "$f"
+  systemctl restart moba-gateway
+  sleep 2
+  if ! curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:8080/_moba/api/public; then
+    [[ -f $f.staro ]] && mv "$f.staro" "$f"; systemctl restart moba-gateway
+    die "kapija se nije podigla sa novim ključem; vraćen je stari"
+  fi
+  rm -f "$f.staro"
+  echo "Nov ključ:  sudo cat $f   (upiši ga u menadžer lozinki; stari više ne važi)"
+}
 if [[ "$MODE" == "sajt" ]]; then postavi_sajt; zaboravi_prethodni_sajt; echo "Sajt je osvežen."; exit 0; fi
 if [[ "$MODE" == "proba-oporavka" ]]; then rc=0; proba_oporavka "${2:-}" || rc=$?; exit $rc; fi
 if [[ "$MODE" == "samo-kljuc" ]]; then samo_kljuc; exit 0; fi
@@ -1273,6 +1399,10 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true   # Mobine izmene (cron, tajmeri, portovi) nisu „nepoznate promene“
   kljuc_info; exit 0
 fi
+if [[ "$MODE" == "tajne" ]]; then tajne_pregled; exit 0; fi
+if [[ "$MODE" == "nov-cloudflare-token" ]]; then nov_cloudflare_token; exit 0; fi
+if [[ "$MODE" == "nova-lozinka-kopija" ]]; then nova_lozinka_kopija; exit 0; fi
+if [[ "$MODE" == "nov-kljuc-upravljanja" ]]; then nov_kljuc_upravljanja; exit 0; fi
 if [[ "$MODE" == "prelazak-zavrsi" ]]; then prelazak_zavrsi; exit 0; fi
 PRELAZAK=""
 if [[ "$MODE" == "prelazak" ]]; then PRELAZAK_DO=${2:-}; [[ -n $PRELAZAK_DO ]] || PRELAZAK_DO=9999; prelazak_priprema; PRELAZAK=1; MODE=sve; fi

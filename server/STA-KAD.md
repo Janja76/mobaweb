@@ -111,11 +111,13 @@ Kapija je jedina tačka otkaza: kad ona ne radi, ne radi nijedan sajt. Zato je p
    - lozinka kopija (nove kopije sa novom lozinkom; stare ostaju sa starom);
    - SMTP lozinka za obaveštenja;
    - SSH ključ.
+
+   Komande i redosled su u `TAJNE.md`.
 3. Ako postoji sumnja da je menjan i ključ za potpis paketa, javi: pravi se nov ključ, a server ga prihvata sa `moba-paket novi-kljuc` uz proveru otiska.
 
 ## Izgubljena lozinka kopija ili ključ za potpis
 
-- **Lozinka kopija:** postojeće kopije ne mogu da se otvore. Dok server radi, vidi je sa `sudo cat /etc/moba/kopija.lozinka`. Zato mora da bude i u menadžeru lozinki.
+- **Lozinka kopija:** postojeće kopije ne mogu da se otvore (spisak svega što mora u menadžer lozinki: `TAJNE.md`). Dok server radi, vidi je sa `sudo cat /etc/moba/kopija.lozinka`. Zato mora da bude i u menadžeru lozinki.
 - **Ključ za potpis paketa:** pravi se nov, a server ga prihvata sa `sudo moba-paket novi-kljuc FOLDER` uz poređenje otiska.
 
 ## Domeni
