@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 18. 11. 2026, uz verziju **0.12.6**
+Poslednja izmena: 18. 11. 2026, uz verziju **0.13.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -33,12 +33,14 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.12.6 [MJ]
+## 4. Posle nadogradnje na 0.13.0 [MJ]
 
 - [ ] **Adresa pošiljaoca za mejlove korisnicima:** mejlovi za nalog (potvrda, nova lozinka) idu preko „Obaveštenja mejlom“ u upravljanju, a pošiljalac je nalog kojim se kapija prijavljuje na SMTP. Ako je to tvoj privatni mejl, korisnici bi ga videli: za to podesi posebnu adresu (npr. nov nalog samo za Mobu). Adresa na koju tebi stižu obaveštenja se ne vidi.
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
+
+- [ ] Probaj ključ za oporavak (0.13.0, posle nadogradnje servera): Ovaj računar → „Ključ za oporavak“ → „Napravi ključ za oporavak“ → „Odštampaj ključ“ → upiši poslednja 4 znaka → „Uključi čuvanje na kapiji“. Proba vraćanja na drugom računaru (ili drugom Windows nalogu): instaliraj Mobu → Rezervna kopija → „Vrati iz rezervne kopije“ → „Vrati sa kapije ključem za oporavak“. Na kraju na drugom računaru isključi Mobu, da sajt ne bi bio povezan sa dva mesta.
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
@@ -52,7 +54,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
-- [ ] **Oporavak identiteta (Recovery), prvi deo.** Šifrovana rezervna kopija sajta se po izboru čuva i na kapiji, a otvara se ključem za oporavak koji vlasnik odštampa. Kapija sama ne može da je otvori. Drugi deo, „dva od tri dela ključa" (računar, telefon, odštampani ključ): tek posle prvog dela. *Težina: srednja, drugi deo visoka.*
+- [ ] **Oporavak identiteta, drugi deo: „dva od tri dela ključa“** (računar, telefon, odštampani ključ; bilo koja dva vraćaju sajt). Prvi deo (ključ za oporavak i kopija na kapiji) je u 0.13.0. *Težina: visoka.*
 
 
 
@@ -82,6 +84,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.0** Ključ za oporavak, prvi deo: šifrovana kopija ključa sajta, podataka, poruka i podešavanja čuva se i na kapiji, a otvara je samo odštampani ključ (9 grupa po 4 znaka, sa proverom i QR kodom). Kapija i računar čuvaju samo javni ključ, pa ne mogu da je otvore. Na novom računaru ključ sam nalazi kopiju, Moba se vraća i preuzima objavljeni sajt sa kapije. Novi ključ poništava stari, Isključi briše kopiju; u kopiji kapije u oblaku samo za odobrene naloge.
 - **0.12.6** Moj nalog: „Otvori sajt“ i „Otvori Mobu“ u novoj kartici · zaglavlje sajta prijavljenog korisnika se crta u konačnom obliku odmah ispod menija (`moba-glava.js`), pa se meni više ne pomera pri prelasku sa strane na stranu · MJ proverio nalog sa telefona i uključio spoljni nadzor (UptimeRobot).
 - **0.12.5** „Otvori Mobu“ sa stranice Moj nalog otvara panel (link sa drugog sajta sme da otvori samo stranicu panela, u svojoj kartici; podaci i okviri i dalje zabranjeni) · sajt: fontovi se učitavaju unapred i ne menjaju se usred prikaza, pa nema treptanja pri prelasku sa strane na stranu · najposećenije stranice u Mobi sa naslovom stranice (kao na nalogu) · na prijavi u Mobu ikonica oka u polju za lozinku.
 - **0.12.4** Manje kopije slika za telefone: velika slika iz oznake `<img>` dobija u objavljenoj kopiji verzije širine 480, 960 i 1440 px i `srcset`, pa telefon preuzme sliku svoje veličine (originali u folderu se ne menjaju; isključuje se zajedno sa optimizacijom slika, a za jednu sliku sa `data-moba="bez-srcset"`). WebP/AVIF se ne prave (obrazloženje u 4a).

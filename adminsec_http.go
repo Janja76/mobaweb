@@ -101,8 +101,8 @@ func archiveDataDir(root string, full bool) ([]byte, error) {
 func archiveDataDirMode(root string, mode int) ([]byte, error) {
 	full := mode >= archiveSites
 	var keep map[string]bool
-	if full {
-		keep = keptSites(root)
+	if mode != archiveAll {
+		keep = keptSites(root) // site files (weekly) and recovery copies: approved accounts only
 	}
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
@@ -126,6 +126,10 @@ func archiveDataDirMode(root string, mode int) ([]byte, error) {
 			if dir, site := filepath.Split(rel); mode == archiveSites && filepath.Clean(dir) == "cache" && !keep[site] {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		// oporavak/<site>.moba: like the sites' files, only for approved, working accounts
+		if dir, f := filepath.Split(rel); mode != archiveAll && filepath.Clean(dir) == recoveryDirName && filepath.Ext(f) == ".moba" && !keep[strings.TrimSuffix(f, ".moba")] {
 			return nil
 		}
 		secret := rel == "admin.key" || rel == "admin-2fa.json" || rel == "notify.json"
