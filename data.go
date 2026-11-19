@@ -79,10 +79,10 @@ func openData(dataDir string) *DataStore {
 func writeJSONFile(p string, v any) error {
 	b, _ := json.MarshalIndent(v, "", " ")
 	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+	if err := os.WriteFile(tmp, b, 0o600); err != nil { // #nosec G703 -- ime kolekcije je provereno sa collNameRe
 		return err
 	}
-	return os.Rename(tmp, p)
+	return os.Rename(tmp, p) // #nosec G703 -- ime kolekcije je provereno sa collNameRe
 }
 
 func (d *DataStore) saveCollsLocked() error {

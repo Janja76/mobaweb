@@ -169,7 +169,7 @@ func (a *AdminSec) failed() {
 
 func totpCode(secret []byte, step int64) string {
 	var msg [8]byte
-	binary.BigEndian.PutUint64(msg[:], uint64(step))
+	binary.BigEndian.PutUint64(msg[:], uint64(step)) // #nosec G115 -- TOTP korak je pozitivan (vreme od 1970)
 	m := hmac.New(sha1.New, secret)
 	m.Write(msg[:])
 	h := m.Sum(nil)

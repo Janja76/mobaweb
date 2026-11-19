@@ -88,7 +88,7 @@ func parseRecoveryKey(s string) ([]byte, error) {
 		if i < 0 {
 			return nil, errRecoveryKey
 		}
-		vals = append(vals, uint32(i))
+		vals = append(vals, uint32(i)) // #nosec G115 -- Crockford base32: vrednosti su 0-31 i 0-255 po konstrukciji
 	}
 	if len(vals) != 36 {
 		return nil, errRecoveryKey
@@ -100,7 +100,7 @@ func parseRecoveryKey(s string) ([]byte, error) {
 		acc = acc<<5 | v
 		bits += 5
 		if bits >= 8 {
-			raw = append(raw, byte(acc>>(bits-8)))
+			raw = append(raw, byte(acc>>(bits-8))) // #nosec G115 -- Crockford base32: vrednosti su 0-31 i 0-255 po konstrukciji
 			bits -= 8
 		}
 	}

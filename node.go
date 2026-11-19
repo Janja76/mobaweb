@@ -429,7 +429,7 @@ func (n *Node) ClaimName(name string) (string, error) {
 
 // CheckName asks the gateway whether a name is free.
 func (n *Node) CheckName(name string) (map[string]any, error) {
-	resp, err := n.client.Get(n.gw() + "/_moba/api/name/" + url.PathEscape(strings.ToLower(strings.TrimSpace(name))))
+	resp, err := n.client.Get(n.gw() + "/_moba/api/name/" + url.PathEscape(strings.ToLower(strings.TrimSpace(name)))) // #nosec G704 -- adresa je kapija koju je vlasnik podesio
 	if err != nil {
 		return nil, err
 	}

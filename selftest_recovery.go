@@ -89,7 +89,7 @@ func (t *selfTest) recoveryKey() error {
 func (t *selfTest) recoveryCopy() error {
 	n := t.owner
 	site := n.id.SiteID()
-	code, _, body := t.recCall(n, n.apiRecovery, "POST", `{"action":"confirm","last":"AAAA"}`)
+	code, _, _ := t.recCall(n, n.apiRecovery, "POST", `{"action":"confirm","last":"AAAA"}`)
 	if code == 200 {
 		return errors.New("potvrda bez napravljenog ključa je prihvaćena")
 	}

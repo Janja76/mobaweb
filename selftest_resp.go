@@ -17,7 +17,7 @@ func testPNG(w, h int) []byte {
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			o := (y*w + x) * 4
-			img.Pix[o], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = uint8(x/7), uint8(y/2), uint8(x^y), 255
+			img.Pix[o], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = uint8(x/7), uint8(y/2), uint8(x^y), 255 // #nosec G115 -- probna slika, vrednosti su namerno odsečene na bajt
 		}
 	}
 	var buf bytes.Buffer
@@ -54,7 +54,7 @@ func smallTurned() []byte {
 	tiff := []byte("MM\x00\x2a\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00")
 	seg := append([]byte("Exif\x00\x00"), tiff...)
 	out := append([]byte{}, b[:2]...)
-	out = append(out, 0xFF, 0xE1, byte((len(seg)+2)>>8), byte(len(seg)+2))
+	out = append(out, 0xFF, 0xE1, byte((len(seg)+2)>>8), byte(len(seg)+2)) // #nosec G115 -- probna slika, vrednosti su namerno odsečene na bajt
 	out = append(out, seg...)
 	return append(out, b[2:]...)
 }

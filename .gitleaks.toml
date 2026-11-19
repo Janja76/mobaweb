@@ -1,0 +1,13 @@
+# gitleaks za Mobu: podrazumevana pravila, uz izuzetak za testove.
+# U testovima su namerno izmišljene lozinke i ključevi (npr. „dobra-lozinka-1“,
+# lažni Supabase JWT kojim se proverava da provera sajta hvata procurele ključeve).
+# Tajne u ostalom kodu i dalje zaustavljaju izdanje; provere.sh posebno traži
+# privatne ključeve i poznate tokene i u testovima.
+title = "Moba"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "probne vrednosti u testovima"
+paths = ['''(^|/)selftest[a-z_]*\.go$''', '''_test\.go$''']

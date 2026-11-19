@@ -251,14 +251,14 @@ func writeDurable(p string, raw []byte) error {
 		return err
 	}
 	if err := f.Close(); err != nil {
-		os.Remove(p + ".tmp")
+		os.Remove(p + ".tmp") // #nosec G703 -- p je putanja koju pravi sama Moba u svom folderu, ne korisnik
 		return err
 	}
 	if durableCrash != nil {
 		durableCrash("pre-zamene")
 	}
-	if err := os.Rename(p+".tmp", p); err != nil {
-		os.Remove(p + ".tmp")
+	if err := os.Rename(p+".tmp", p); err != nil { // #nosec G703 -- p je putanja koju pravi sama Moba u svom folderu, ne korisnik
+		os.Remove(p + ".tmp") // #nosec G703 -- p je putanja koju pravi sama Moba u svom folderu, ne korisnik
 		return err
 	}
 	if d, err := os.Open(filepath.Dir(p)); err == nil {
@@ -278,13 +278,6 @@ func (b *Bookings) takeLocked(s *siteBookings, hash string, bc bookingCode) {
 }
 
 const diskFailSR = "kapija trenutno ne može da sačuva izmenu; ništa nije promenjeno, pokušaj ponovo za nekoliko minuta"
-
-func (b *Bookings) removeSite(site string) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	delete(b.sites, site)
-	os.Remove(filepath.Join(b.dir, site+".json"))
-}
 
 func codeHash(code string) string {
 	sum := sha256.Sum256([]byte(strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(code), "-", ""))))
