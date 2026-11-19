@@ -84,8 +84,8 @@ func (t *selfTest) responsiveImg() error {
 	}
 	for rel, b := range files {
 		p := filepath.Join(dir, filepath.FromSlash(rel))
-		os.MkdirAll(filepath.Dir(p), 0o755)
-		if err := os.WriteFile(p, b, 0o644); err != nil {
+		os.MkdirAll(filepath.Dir(p), 0o755)               // #nosec G301 -- privremeni folder selftesta
+		if err := os.WriteFile(p, b, 0o644); err != nil { // #nosec G306 -- privremeni fajl selftesta
 			return err
 		}
 	}

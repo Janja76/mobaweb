@@ -280,7 +280,7 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		if r.URL.RawQuery != "" {
 			to += "?" + r.URL.RawQuery
 		}
-		http.Redirect(w, r, to, http.StatusMovedPermanently)
+		http.Redirect(w, r, to, http.StatusMovedPermanently) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 	case p == "/_moba/api/booking" && r.Method == http.MethodPost:
 		g.handleBookingAdmin(w, r)
 	case p == "/_moba/api/business" && r.Method == http.MethodPost:
@@ -370,7 +370,7 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		rest := strings.TrimPrefix(p, "/s/")
 		site, sub, found := strings.Cut(rest, "/")
 		if !found {
-			http.Redirect(w, r, "/s/"+site+"/", http.StatusMovedPermanently)
+			http.Redirect(w, r, "/s/"+site+"/", http.StatusMovedPermanently) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 			return
 		}
 		if token, ok := strings.CutPrefix(site, previewPrefix); ok {

@@ -465,10 +465,10 @@ func (n *Node) apiAuth(w http.ResponseWriter, r *http.Request) {
 		n.updateAuth(func(x *PanelAuth) { x.LockMin = req.Minutes })
 	case "logout":
 		n.auth.drop(r)
-		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode}) // #nosec G124 -- brisanje kolačića panela na 127.0.0.1 (http), HttpOnly i SameSite su postavljeni
 	case "logout_all":
 		n.auth.dropAll()
-		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode}) // #nosec G124 -- brisanje kolačića panela na 127.0.0.1 (http), HttpOnly i SameSite su postavljeni
 	case "ping": // the owner is active on the page
 	default:
 		fail(http.StatusBadRequest, "nepoznata radnja", "unknown action")

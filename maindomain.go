@@ -73,13 +73,13 @@ func (g *Gateway) splitDomains(w http.ResponseWriter, r *http.Request, host stri
 			if r.URL.RawQuery != "" {
 				to += "?" + r.URL.RawQuery
 			}
-			http.Redirect(w, r, to, http.StatusMovedPermanently)
+			http.Redirect(w, r, to, http.StatusMovedPermanently) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 			return true
 		}
 		g.serveMain(w, r)
 		return true
 	case host == g.domain && !legacyApexPath(p):
-		http.Redirect(w, r, g.getBase()+r.URL.RequestURI(), http.StatusMovedPermanently)
+		http.Redirect(w, r, g.getBase()+r.URL.RequestURI(), http.StatusMovedPermanently) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 		return true
 	}
 	return false

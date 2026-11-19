@@ -281,7 +281,7 @@ func (t *selfTest) site() string { return t.owner.id.SiteID() }
 func writeFiles(dir string, files map[string]string) error {
 	for p, c := range files {
 		fp := filepath.Join(dir, filepath.FromSlash(p))
-		if err := os.MkdirAll(filepath.Dir(fp), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(fp), 0o755); err != nil { // #nosec G301 -- privremeni folder selftesta
 			return err
 		}
 		if err := os.WriteFile(fp, []byte(c), 0o644); err != nil {
@@ -629,7 +629,7 @@ func (t *selfTest) neighbourTamper() error {
 		return fmt.Errorf("ne nalazim kopiju kod komšije: %v", err)
 	}
 	defer os.WriteFile(p, orig, 0o644)
-	os.WriteFile(p, []byte("<h1>PODMETNUTO</h1>"), 0o644)
+	os.WriteFile(p, []byte("<h1>PODMETNUTO</h1>"), 0o644) // #nosec G306 -- privremeni fajl selftesta
 	a, err := t.page(t.site(), "/")
 	if err != nil {
 		return err
@@ -1134,7 +1134,7 @@ func (t *selfTest) deltaPublish() error {
 	if err != nil {
 		return err
 	}
-	os.WriteFile(filepath.Join(t.siteDir(), "onama.html"), []byte(`<!doctype html><title>O nama</title><meta name="description" content="o nama"><p>O nama IZMENA-DELTA</p>`), 0o644)
+	os.WriteFile(filepath.Join(t.siteDir(), "onama.html"), []byte(`<!doctype html><title>O nama</title><meta name="description" content="o nama"><p>O nama IZMENA-DELTA</p>`), 0o644) // #nosec G306 -- privremeni fajl selftesta
 	if _, err := t.owner.Publish(t.siteDir()); err != nil {
 		return err
 	}
@@ -1787,8 +1787,8 @@ func testPhoto() []byte {
 func (t *selfTest) imageOpt() error {
 	photo := testPhoto()
 	p := filepath.Join(t.siteDir(), "slike", "foto.jpg")
-	os.MkdirAll(filepath.Dir(p), 0o755)
-	if err := os.WriteFile(p, photo, 0o644); err != nil {
+	os.MkdirAll(filepath.Dir(p), 0o755)                   // #nosec G301 -- privremeni folder selftesta
+	if err := os.WriteFile(p, photo, 0o644); err != nil { // #nosec G306 -- privremeni fajl selftesta
 		return err
 	}
 	defer os.RemoveAll(filepath.Dir(p))
@@ -2141,8 +2141,8 @@ func (t *selfTest) panelTabs() error {
 	if m == nil {
 		return errors.New("probni sajt nema naslov na index.html")
 	}
-	outside := filepath.Join(filepath.Dir(dir), "van-sajta.html") // a page next to the site folder must not be read
-	os.WriteFile(outside, []byte("<title>VAN-SAJTA</title>"), 0o644)
+	outside := filepath.Join(filepath.Dir(dir), "van-sajta.html")    // a page next to the site folder must not be read
+	os.WriteFile(outside, []byte("<title>VAN-SAJTA</title>"), 0o644) // #nosec G306 -- privremeni fajl selftesta
 	defer os.Remove(outside)
 	out := string(t.owner.withPageTitles([]byte(`{"days":[],"pages":[{"k":"/","n":3},{"k":"/index","n":2},{"k":"/nema.html","n":1},{"k":"/../van-sajta.html","n":1},{"k":"…","n":1}]}`)))
 	want := `{"k":"/","n":3,"t":` + strconv.Quote(strings.TrimSpace(string(m[1])))
@@ -3011,7 +3011,7 @@ func (t *selfTest) bookingsMore() error {
 	if !strings.Contains(string(raw), `data-moba-termini="pauza"`) || !strings.Contains(string(raw), `src="_book.js"`) || !strings.Contains(string(raw), "Šišanje") {
 		return errors.New("stranica zakazi.html nema blok za termine")
 	}
-	os.WriteFile(p, []byte("moja stranica"), 0o644)
+	os.WriteFile(p, []byte("moja stranica"), 0o644) // #nosec G306 -- privremeni fajl selftesta
 	if _, err := t.owner.MakeBookingPage("pauza"); err == nil {
 		return errors.New("postojeća zakazi.html je pregažena")
 	}
@@ -3153,6 +3153,16 @@ func (t *selfTest) business() error {
 	a, _ = form("porudzbina", url.Values{"ime": {"Drugi"}, "telefon": {"1"}, "_next": {"/hvala.html"}}, false)
 	if loc := a.hdr.Get("Location"); a.code != 303 || !strings.Contains(loc, "/hvala.html?moba-kod=") {
 		return fmt.Errorf("posle porudžbine nema koda u adresi: %d %s", a.code, loc)
+	}
+	// _next that leads to another site is ignored (also with a tab that browsers drop)
+	for _, bad := range []string{"//zli.example/x", "/\t/zli.example", "/\n/zli.example", "/\\zli.example", "https://zli.example/"} {
+		a, _ = form("porudzbina", url.Values{"ime": {"Zli"}, "telefon": {"1"}, "_next": {bad}}, false)
+		if loc := a.hdr.Get("Location"); a.code == 303 || strings.Contains(loc, "zli.example") {
+			return fmt.Errorf("_next %q je odveo na drugi sajt: %d %s", bad, a.code, loc)
+		}
+	}
+	if !localPath("/hvala.html") || !localPath("/a/b?x=1") || localPath("/\t/x") || localPath("//x") || localPath("/\\x") || localPath("x") {
+		return errors.New("provera putanje unutar sajta (localPath) ne radi")
 	}
 	a, _ = form("porudzbina", url.Values{"ime": {"Treći"}, "telefon": {"1"}}, false)
 	if a.code != 200 || !strings.Contains(a.body, "/_status?k=") {

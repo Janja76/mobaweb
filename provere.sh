@@ -43,7 +43,9 @@ for t in staticcheck govulncheck gosec gitleaks; do
   case $t in
     staticcheck) out=$(staticcheck ./... 2>&1) ;;
     govulncheck) out=$(govulncheck ./... 2>&1) ;;
-    gosec)       out=$(gosec -quiet -severity medium -confidence medium -exclude=G104 ./... 2>&1) ;;
+    # G104: neproverene greške (puno šuma); G304/G703: putanje fajlova. Moba čita i piše samo u svom
+    # folderu podataka i u folderu sajta, a imena koja stižu spolja prolaze validPath (selftest proverava „..“).
+    gosec)       out=$(gosec -quiet -fmt=golint -severity medium -confidence medium -exclude=G104,G304,G703 ./... 2>&1) ;;
     gitleaks)    out=$(gitleaks detect --no-banner --redact -v --config "$SRC/.gitleaks.toml" --source "$SRC" 2>&1) ;; # --redact: ni nađena tajna se ne ispisuje
   esac && ok $t || pada $t "$out"
 done

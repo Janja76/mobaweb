@@ -15,7 +15,7 @@ import (
 
 func (n *Node) nalogCall(action, email, pw string) (UserStatus, error) {
 	var st UserStatus
-	b, _ := json.Marshal(signNalogReq(n.id, action, email, pw))
+	b, _ := json.Marshal(signNalogReq(n.id, action, email, pw)) // #nosec G117 -- lozinka se namerno šalje kapiji (preko HTTPS-a) da bi se napravio nalog
 	resp, err := n.client.Post(n.gw()+"/_moba/api/nalog", "application/json", bytes.NewReader(b))
 	if err != nil {
 		return st, errors.New("kapija nije dostupna")

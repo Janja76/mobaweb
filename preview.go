@@ -80,7 +80,7 @@ func (n *Node) servePreview(w http.ResponseWriter, r *http.Request) {
 		rest := strings.TrimPrefix(p, "/_v/")
 		i := strings.IndexByte(rest, '/')
 		if i < 0 {
-			http.Redirect(w, r, p+"/", http.StatusFound)
+			http.Redirect(w, r, p+"/", http.StatusFound) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 			return
 		}
 		ver, err := strconv.ParseInt(rest[:i], 10, 64)
@@ -139,7 +139,7 @@ func (n *Node) servePreview(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if c != rel && strings.HasSuffix(c, "/index.html") && !strings.HasSuffix(p, "/") {
-			http.Redirect(w, r, prefix+"/"+rel+"/", http.StatusFound) // relative links inside the folder
+			http.Redirect(w, r, prefix+"/"+rel+"/", http.StatusFound) // #nosec G710 -- putanja u lokalnom pregledu (relativni linkovi u folderu)
 			return
 		}
 		ct := mime.TypeByExtension(path.Ext(c))

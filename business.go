@@ -321,12 +321,12 @@ func pick(en bool, sr, eng string) string {
 
 // orderDone: what the visitor sees after sending a tracked form.
 func (g *Gateway) orderDone(w http.ResponseWriter, r *http.Request, base, next, back, code string) {
-	if next != "" && strings.HasPrefix(next, "/") && !strings.HasPrefix(next, "//") && !strings.Contains(next, "\\") {
+	if localPath(next) {
 		sep := "?"
 		if strings.Contains(next, "?") {
 			sep = "&"
 		}
-		http.Redirect(w, r, base+next+sep+"moba-kod="+url.QueryEscape(code), http.StatusSeeOther)
+		http.Redirect(w, r, base+next+sep+"moba-kod="+url.QueryEscape(code), http.StatusSeeOther) // #nosec G710 -- odredište je fiksan host ili putanja koju pravi kapija; spoljni _next prolazi localPath
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
