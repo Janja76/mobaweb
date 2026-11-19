@@ -20,7 +20,7 @@ out=$(gofmt -l . 2>&1); [[ -z $out ]] && ok "gofmt" || pada "gofmt: neformatiran
 out=$(go vet ./... 2>&1) && ok "go vet" || pada "go vet" "$out"
 
 # 2. testovi (selftest pokreće izdanje.sh posebno)
-out=$(go test ./... 2>&1) && ok "go test" || pada "go test" "$(tail -30 <<<"$out")"
+out=$(go test ./... 2>&1) && ok "go test" || pada "go test" "$(grep -A4 -E '✗|--- FAIL|panic:' <<<"$out" | head -40; tail -3 <<<"$out")"
 
 # 3. skripte za server
 if command -v shellcheck >/dev/null; then
