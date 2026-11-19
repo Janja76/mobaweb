@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -202,6 +203,96 @@ func restoreGatewayBackup(file, dataDir, password string) (int, error) {
 		return 0, err
 	}
 	return extractGatewayArchive(plain, dataDir)
+}
+
+// restoreGatewaySites: moving to a new server. The newest daily copy (data,
+// without the sites' files) is already in dataDir; from the weekly copy only the
+// sites' files are taken (cache/<site>/…), and only for sites that the newer data
+// still keeps (approved, working accounts) and that were not taken down after
+// the weekly copy was made. Everything else in dataDir stays as the daily copy left it.
+func restoreGatewaySites(file, dataDir, password string) (int, []string, error) {
+	plain, _, err := openGatewayBackup(file, password)
+	if err != nil {
+		return 0, nil, err
+	}
+	return extractGatewaySites(plain, dataDir)
+}
+
+func extractGatewaySites(plain []byte, dataDir string) (int, []string, error) {
+	keep := keptSites(dataDir)
+	tmp, err := os.MkdirTemp(dataDir, ".sajtovi-")
+	if err != nil {
+		return 0, nil, err
+	}
+	defer os.RemoveAll(tmp)
+	gz, err := gzip.NewReader(bytes.NewReader(plain))
+	if err != nil {
+		return 0, nil, errors.New("kopija je oštećena")
+	}
+	tr := tar.NewReader(gz)
+	seen := map[string]bool{}
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return 0, nil, errors.New("kopija je oštećena")
+		}
+		name := strings.TrimPrefix(h.Name, "./")
+		rest, ok := strings.CutPrefix(name, "cache/")
+		if !ok || h.Typeflag != tar.TypeReg {
+			continue
+		}
+		site, _, _ := strings.Cut(rest, "/")
+		rel := filepath.FromSlash(name)
+		if site == "" || !filepath.IsLocal(rel) {
+			return 0, nil, fmt.Errorf("neispravna putanja u kopiji: %s", h.Name)
+		}
+		seen[site] = true
+		if !keep[site] {
+			continue
+		}
+		dst := filepath.Join(tmp, rel)
+		if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+			return 0, nil, err
+		}
+		f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+		if err != nil {
+			return 0, nil, err
+		}
+		_, err = io.Copy(f, tr) // #nosec G110 -- kopiju vraća operater iz svoje kopije kapije, komandom na serveru
+		f.Close()
+		if err != nil {
+			return 0, nil, err
+		}
+	}
+	tombs := openTombstones(dataDir)
+	n := 0
+	var skipped []string
+	for site := range seen {
+		src := filepath.Join(tmp, "cache", site)
+		var m Manifest
+		b, err := os.ReadFile(filepath.Join(src, "manifest.json"))
+		ok := keep[site] && err == nil && json.Unmarshal(b, &m) == nil && m.Verify() == nil && m.Site == site && m.Version > tombs.Floor(site)
+		if !ok {
+			skipped = append(skipped, site)
+			continue
+		}
+		dst := filepath.Join(dataDir, "cache", site)
+		if _, err := os.Stat(dst); err == nil {
+			continue // already there (the daily copy had it, or an owner sent a newer version)
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+			return n, skipped, err
+		}
+		if err := os.Rename(src, dst); err != nil {
+			return n, skipped, err
+		}
+		n++
+	}
+	sort.Strings(skipped)
+	return n, skipped, nil
 }
 
 // extractGatewayArchive unpacks a gateway archive (tar.gz) into dataDir.

@@ -1,0 +1,116 @@
+# Šta kad… (putanje otkaza)
+
+Za svaki otkaz: šta se dešava, šta vide korisnici, šta radiš ti, koliko traje dok ne proradi (RTO) i koliko podataka može da se izgubi (RPO).
+
+Važi od Mobe 0.13.7. Vremena su procena za jednog operatera i server kakav je sada (jedan VPS, Cloudflare, R2).
+
+## Ukratko
+
+| Otkaz | Korisnici vide | Tvoj posao | RTO | RPO |
+|---|---|---|---|---|
+| Ugašen računar vlasnika sajta | ništa, sajt radi iz kopije na kapiji | ništa | 0 | 0 |
+| Pao program kapije ili Caddy | par sekundi greške | ništa (systemd ga podiže) | sekunde | 0 |
+| Loša nadogradnja | ništa ili kratak prekid | ništa (vraća se sama) | 1 min | 0 |
+| Pun disk | objave i poruke ne prolaze | očisti ili povećaj disk | do 1 h | poruke u tom periodu |
+| R2 ne radi | ništa | ništa, prati nadzor | – | 0 (lokalne kopije rade) |
+| Cloudflare ne radi | ništa ne radi | čekaš | koliko traje kod njih | 0 |
+| **Server ne odgovara ili je izgubljen** | ništa ne radi | **prelazak na novi server** | **≈ 1 h** | **do 24 h podataka** |
+| Server provaljen | zavisi | prelazak + nove tajne | ≈ 2 h | do 24 h |
+
+## Kako saznaješ da nešto ne radi
+
+- **Spoljni nadzor (UptimeRobot):** proverava `https://mobaweb.net/_moba/api/public` svakih 5 minuta. Jedini javlja i kad je ceo server ugašen.
+- **Dnevni nadzor na serveru** (`moba-nadzor`, svako jutro, i mejlom): disk, sertifikati, kopije (i da li je ova kopija iz oblaka glavna), firewall, nepoznate promene.
+- **Mesečna proba oporavka** (`moba-proba-kopije`): poslednja nedeljna kopija iz oblaka se otvori i proveri.
+
+## Ugašen računar vlasnika sajta
+
+- **Šta se dešava:** kapija daje sajt iz svoje kopije (poslednja objava). Poruke sa formi čekaju šifrovane u sanduku na kapiji. Odobreni sajtovi imaju i kopije kod komšija.
+- **Korisnici vide:** sajt radi normalno. Vlasnik dobija poruke kad upali Mobu.
+- **Ti:** ništa.
+
+## Pao program kapije ili Caddy
+
+- **Šta se dešava:** systemd ih ponovo pokreće za 3 sekunde (`Restart=always`).
+- **Ako se ponavlja:** `journalctl -u moba-gateway -n 50` ili `journalctl -u moba-caddy -n 50`, pa javi poruke.
+
+## Loša nadogradnja
+
+`moba-paket nadogradi` posle nadogradnje proveri da li kapija radi. Ako ne radi, sama vraća prethodni program, sajt i podešavanja, i ispiše zašto. Ručno vraćanje je opisano u UPUTSTVO.md, odeljak „Nadogradnja i vraćanje“.
+
+## Pun disk
+
+- **Znak:** dnevni nadzor upozorava kad je disk skoro pun. Kad je pun, objave i poruke ne prolaze, a sajtovi se i dalje prikazuju iz postojećih kopija.
+- **Ti:**
+  - `sudo du -sh /var/lib/moba/* /var/backups/moba | sort -h`;
+  - stare lokalne kopije se brišu same posle 14 dana; ako treba odmah, obriši najstarije u `/var/backups/moba`;
+  - trajno rešenje je veći disk kod Contaba.
+
+## R2 (kopije u oblaku) ne radi
+
+Lokalna kopija na serveru se pravi i dalje. Slanje u oblak pokušava ponovo sledeće noći, a nadzor javlja grešku. Ništa hitno: proveri da li R2 ključ važi i ima li prostora.
+
+## Cloudflare ne radi
+
+DNS za oba domena je kod Cloudflare-a, pa ništa ne radi dok oni ne prorade. Nema šta da se uradi na serveru. Ako bi trajalo danima, rešenje je prenos DNS-a kod drugog provajdera, što je veći posao.
+
+## Server ne odgovara ili je izgubljen (prelazak na novi server)
+
+Kapija je jedina tačka otkaza: kad ona ne radi, ne radi nijedan sajt. Zato je prelazak na novi server pripremljen kao jedna komanda.
+
+**Kad prelaziš:** ako server ne odgovara duže od sat vremena, a Contabo ne javlja da je to kratak prekid, ili odmah ako je server izgubljen (disk, nalog, provala).
+
+**Šta ti treba (čuvaj u menadžeru lozinki, ne na serveru):**
+
+- Cloudflare API token (isti kao za instalaciju: DNS Edit i Zone Read za oba domena);
+- R2: Account ID, ime bucket-a, Access Key ID i Secret Access Key;
+- lozinka rezervnih kopija (`sudo cat /etc/moba/kopija.lozinka` na sadašnjem serveru);
+- poslednji `mobaweb-server.zip`.
+
+**Koraci:**
+
+1. Kupi nov VPS (Debian 12), prijavi se kao root i prebaci paket (UPUTSTVO.md, korak 2).
+2. Pokreni:
+   ```
+   apt-get update && apt-get install -y unzip
+   cd /root && rm -rf mobaweb-server && unzip -q mobaweb-server.zip
+   cd mobaweb-server && bash instaliraj.sh prelazak
+   ```
+3. Program pita za R2 i lozinku kopija, preuzme poslednju dnevnu i nedeljnu kopiju, proveri ih i pokaže datume. Posle potvrde ide obična instalacija (pita i za Cloudflare token). Podaci kapije dolaze iz kopija. Sertifikat stiže preko Cloudflare DNS-a, pa novi server radi i pre nego što se DNS prebaci.
+4. Na kraju pokaže sve A zapise koji pokazuju na stari server i pita da li da ih prebaci. Narandžasti ili sivi oblak ostaje kakav je bio, a ostali zapisi (npr. za mejl) se ne diraju.
+5. Posle prebacivanja ovaj server postaje glavni za kopije u oblaku. Ako se stari server ikad ponovo upali, on više ne šalje kopije, a nadzor na njemu to javlja. Ugasi ga:
+   ```
+   sudo systemctl disable --now moba-gateway moba-caddy moba-kopija.timer moba-proba-kopije.timer
+   ```
+6. Na novom serveru ponovo podesi prijavu u dva koraka i „Obaveštenja mejlom“ u upravljanju. Oni se namerno ne čuvaju u oblaku. Ključ za upravljanje je nov: `sudo cat /var/lib/moba/admin.key`.
+
+**Šta se gubi (RPO):**
+
+- **Podaci** (nalozi, imena, domeni, poruke koje čekaju u sanduku): sve posle poslednje dnevne kopije (03:30), znači najviše jedan dan.
+- **Sajtovi odobrenih naloga:** iz nedeljne kopije, u verziji od te nedelje. Moba korisnika pošalje novu verziju čim se poveže na novu kapiju. Sajt koji je uklonjen posle nedeljne kopije se ne vraća.
+- **Probni nalozi:** njihovi sajtovi nisu u kopijama (tvoja odluka), pa se vraćaju kad se Moba korisnika poveže.
+- **Isto ostaje:** link za preuzimanje Mobe, spoljni nadzor, sertifikati.
+
+**Koliko traje (RTO):** kupovina servera (od par minuta do sat, zavisi od provajdera), instalacija oko 10 minuta, DNS par minuta. Ukupno oko sat vremena.
+
+**Proba (preporuka: jednom u 3 do 6 meseci):** isti koraci na privremenom serveru (npr. kod provajdera koji naplaćuje po satu), ali na pitanje o DNS-u odgovori „N“. Korisnici ništa ne primete, a vidiš da sve radi. Dok se DNS ne prebaci, privremeni server ne šalje kopije u oblak. Posle probe obriši server.
+
+## Server provaljen
+
+1. Prelazak na novi server (iznad), sa kopijama iz vremena pre provale: `bash instaliraj.sh prelazak 2026-11-15` uzima najnovije kopije do tog dana. Kopije se ne brišu odmah: dnevne se čuvaju 30 dana, nedeljne 4 nedelje.
+2. Promeni sve tajne, jer ih je napadač mogao videti:
+   - Cloudflare token (napravi nov, stari obriši);
+   - R2 ključ;
+   - lozinka kopija (nove kopije sa novom lozinkom; stare ostaju sa starom);
+   - SMTP lozinka za obaveštenja;
+   - SSH ključ.
+3. Ako postoji sumnja da je menjan i ključ za potpis paketa, javi: pravi se nov ključ, a server ga prihvata sa `moba-paket novi-kljuc` uz proveru otiska.
+
+## Izgubljena lozinka kopija ili ključ za potpis
+
+- **Lozinka kopija:** postojeće kopije ne mogu da se otvore. Dok server radi, vidi je sa `sudo cat /etc/moba/kopija.lozinka`. Zato mora da bude i u menadžeru lozinki.
+- **Ključ za potpis paketa:** pravi se nov, a server ga prihvata sa `sudo moba-paket novi-kljuc FOLDER` uz poređenje otiska.
+
+## Domeni
+
+`mobaweb.rs` i `mobaweb.net` moraju da se produžavaju na vreme. Ako domen istekne, ništa ne radi, a vraćanje može da traje danima. Uključi automatsko produženje kod registra i podsetnik mesec dana ranije.

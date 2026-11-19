@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.6
+# 🤝 Moba 0.13.7
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -296,7 +296,7 @@ sudo moba-provera --brzo   samo instalacija
 moba selftest              samo funkcije (radi i na računaru, bez servera)
 ```
 
-`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 74 koraka: nalog na sajtu kapije, nagli prekid usred upisa, proba opterećenja, dva domena, objava, poddomeni, 404, veliki fajlovi, opterećenje (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, ograničene objave), odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, prijava na panel (lozinka, dva koraka, zaključavanje, oporavak), trajni upis rezervacija i porudžbina kad disk ne radi, optimizacija slika i manje kopije za telefone (srcset), cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
+`moba selftest` pravi privremenu kapiju na 127.0.0.1 sa praznim folderom, privremenu Mobu vlasnika i komšije, i prolazi kroz 75 koraka: nalog na sajtu kapije, nagli prekid usred upisa, proba opterećenja, dva domena, objava, poddomeni, 404, veliki fajlovi, opterećenje (10/50/100 posetilaca odjednom, memorija, zagušen sajt, spori zahtevi, ograničene objave), odbijanje izmenjenih fajlova (kod vlasnika i kod komšije), imena i rezervisana imena, šifrovane forme, javne i privatne kolekcije, kopije kod komšija i prikaz kad je vlasnik van mreže, statistika i potpisani zahtevi, istorija i vraćanje, provera sajta, upravljanje (ključ, zaštita od tuđih stranica, blokiranje, dodela imena), ograničenje probnih naloga i izuzeci, šifrovana rezervna kopija, zakazana objava, privatni sajtovi i linkovi za ulaz, sopstveni domen (i poruke o greškama u DNS-u, praćenje sertifikata i obaveštenja), stranice koje ističu, zakazano uklanjanje, rezervacije termina (pauza, ručni termini, potvrda mejlom, stranica zakazi.html), porudžbine sa kodom, neželjene poruke i dnevno ograničenje, podsetnik, uređivač formi, prijava na panel (lozinka, dva koraka, zaključavanje, oporavak), trajni upis rezervacija i porudžbina kad disk ne radi, optimizacija slika i manje kopije za telefone (srcset), cilj za broj kopija (puna komšija ustupa mesto), znak pri pokretanju, kartice panela i vodič, uklanjanje i ponovna objava. Na kraju sve briše; prava kapija se ne dira. Izlazni kod je 0 samo ako sve prođe.
 
 `moba-provera` uz to proverava instalaciju: servise, HTTPS i sertifikate (i za poddomene), preusmeravanje na https, 404 za nepostojeći poddomen, zaštitu stranice za upravljanje, DNS, firewall, SSH, sat, bezbednosne ispravke, prava na tajnim fajlovima, dvostepenu prijavu, noćnu kopiju (da li se otvara lozinkom), kopiju u oblaku, disk i padove u dnevniku. Samo čita, ništa ne menja.
 
@@ -359,6 +359,10 @@ Kartica **Ključ za oporavak** (Ovaj računar) uključuje šifrovanu kopiju na k
 ## Provere pre izdanja
 
 `provere.sh` pokreće `izdanje.sh` pre pravljenja paketa: gofmt, go vet, testovi, shellcheck za skripte servera, potraga za tajnama (privatni ključevi, poznati tokeni, fajlovi sa ključevima) i provera da oznake `#nosec` budu komentari. Ako bilo šta ne prođe, izdanja nema. Na GitHub-u (`.github/workflows/provere.yml`) iste provere rade na svaki push i ponedeljkom, uz staticcheck, govulncheck (poznate ranjivosti u kodu i verziji Go-a), gosec, gitleaks (i u istoriji) i ceo selftest na čistoj mašini. Izuzeci su zapisani uz razlog: `staticcheck.conf` (poruke grešaka su srpske rečenice), `.gitleaks.toml` (izmišljene lozinke u testovima), a za gosec pravila o putanjama fajlova u `provere.sh` i `// #nosec … -- razlog` u kodu.
+
+## Kad server otkaže
+
+`STA-KAD.md` (u paketu za server) opisuje svaki otkaz: šta vide korisnici, šta radi operater, koliko traje (RTO) i koliko podataka može da se izgubi (RPO). Za gubitak servera postoji `bash instaliraj.sh prelazak [DATUM]` na novom serveru: poslednja dnevna kopija iz R2 za podatke, a iz nedeljne samo fajlovi sajtova odobrenih naloga (`moba gateway-restore -sites-only`, bez sajtova uklonjenih posle te kopije). Zatim ide obična instalacija, a uz potvrdu prebacivanje A zapisa u Cloudflare-u API-jem. Kopije u oblak šalje samo server čija je oznaka u `r2:BUCKET/glavni-server`.
 
 ## Verzije i ažuriranje
 

@@ -337,7 +337,12 @@ else upoz "mesečna proba oporavka još nije rađena (pokreni odmah: sudo moba-p
 ls /var/backups/moba/moba-kapija-*.tar.gz >/dev/null 2>&1 && upoz "ima starih nešifrovanih kopija (.tar.gz) u /var/backups/moba"
 if [[ -f /etc/moba/r2.env ]]; then
   ST=$DATA/backup-status.json
-  if [[ -f $ST ]] && grep -q '"remote_ok": *true' $ST; then ok "kopija u oblaku (R2): poslednja uspela"; else los "kopija u oblaku (R2) nije uspela ili nema podataka"; fi
+  if [[ -f $ST ]] && grep -q '"remote_ok": *true' $ST; then ok "kopija u oblaku (R2): poslednja uspela"
+  else
+    re=$(grep -o '"remote_error": *"[^"]*"' "$ST" 2>/dev/null | cut -d'"' -f4)
+    if [[ $re == *"više nije glavni"* ]]; then los "ovaj server više nije glavni: kopije u oblak šalje novi server. Ako je prelazak završen, ugasi ovaj (STA-KAD.md)"
+    else los "kopija u oblaku (R2) nije uspela ili nema podataka${re:+: $re}"; fi
+  fi
 else upoz "kopija u oblaku nije podešena (sudo bash instaliraj.sh kopija-r2)"; fi
 
 deo "Disk i dnevnik"

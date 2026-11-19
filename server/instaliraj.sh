@@ -16,6 +16,10 @@
 #   sudo ./instaliraj.sh samo-kljuc    SSH prijava samo ključem (lozinka isključena); proveri ključ pre toga
 #   sudo ./instaliraj.sh lozinka-ponovo vrati SSH prijavu lozinkom (ako ključ ne radi)
 #   sudo ./instaliraj.sh proba-oporavka FAJL  proba oporavka iz kopije (i na drugoj mašini, npr. virtuelnoj)
+#   sudo ./instaliraj.sh prelazak [DATUM]  NOV SERVER umesto starog: instalacija + podaci i sajtovi iz kopija u R2
+#                                       (najnovije, ili najnovije do DATUMA, npr. 2026-11-15, ako su novije sumnjive),
+#                                       pa (uz potvrdu) DNS u Cloudflare-u na novu adresu. Na starom serveru se ništa ne radi.
+#   sudo ./instaliraj.sh prelazak-zavrsi  samo poslednji korak prelaska: DNS na ovaj server i kopije u oblak odavde
 #
 # Šta postavlja:
 #   /usr/local/bin/moba        kapija (sluša samo lokalno, 127.0.0.1:8080)
@@ -34,7 +38,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.6"
+VERSION="0.13.7"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -57,11 +61,12 @@ case "$(uname -m)" in x86_64|amd64) ARCH=amd64 ;; *) die "ovaj paket je za x86_6
 # Secret part of the download address: made once, kept in /etc/moba, so the
 # program is not public on the site, only linked from the users' Moba panels.
 kljuc_preuzimanja() {
-  local f=/etc/moba/preuzimanje-kljuc
-  if [[ ! -s $f ]]; then
-    install -d -m 0755 /etc/moba
-    (umask 077; tr -dc 'a-z0-9' </dev/urandom | head -c 20 > "$f")
-  fi
+  local f=/etc/moba/preuzimanje-kljuc d=/var/lib/moba/preuzimanje-kljuc
+  install -d -m 0755 /etc/moba
+  # posle prelaska na novi server ključ stiže sa podacima kapije, pa tajni link ostaje isti
+  [[ ! -s $f && -s $d ]] && (umask 077; cp "$d" "$f")
+  [[ -s $f ]] || (umask 077; tr -dc 'a-z0-9' </dev/urandom | head -c 20 > "$f")
+  if [[ -d /var/lib/moba && ! -s $d ]] && id -u moba >/dev/null 2>&1; then install -m 0600 -o moba -g moba "$f" "$d" 2>/dev/null || true; fi
   cat "$f"
 }
 
@@ -507,6 +512,8 @@ postavi_kopiju() {
     NOVA_PW=1
   fi
   chmod 600 /etc/moba/kopija.lozinka
+  # oznaka ovog servera: u oblak šalje kopije samo glavni server (posle prelaska stari više ne šalje)
+  [[ -s /etc/moba/server-id ]] || (umask 022; head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n' > /etc/moba/server-id)
   cat > /usr/local/bin/moba-kopija <<'KOPIJA'
 #!/usr/bin/env bash
 # Kopija podataka Moba kapije.
@@ -559,7 +566,13 @@ if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
   . "$R2ENV"
   T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   rcl() { rclone --config "$RC" --retries 3 --low-level-retries 5 "$@" 2>>"$T/err"; }
-  if /usr/local/bin/moba gateway-backup -data "$DATA" -password-file "$PW" -out "$T/d.mobakapija" >/dev/null 2>>"$T/err" \
+  # glavni server: posle prelaska na novi server u oblaku je njegova oznaka, pa stari (ako se ponovo upali) ne šalje
+  SID=$(cat /etc/moba/server-id 2>/dev/null | tr -d '[:space:]')
+  G=$(rclone --config "$RC" cat "r2:$BUCKET/glavni-server" 2>/dev/null | tr -d '[:space:]')
+  if [[ -n $SID && -z $G ]]; then printf '%s\n' "$SID" | rcl rcat "r2:$BUCKET/glavni-server" || true; G=$SID; fi
+  if [[ -n $SID && $G != "$SID" ]]; then
+    echo "ovaj server više nije glavni (kopije u oblak šalje server $G); kopija u oblak se ne šalje" >> "$T/err"
+  elif /usr/local/bin/moba gateway-backup -data "$DATA" -password-file "$PW" -out "$T/d.mobakapija" >/dev/null 2>>"$T/err" \
      && rcl copyto "$T/d.mobakapija" "r2:$BUCKET/dnevno/moba-kapija-$KAD.mobakapija"; then
     remote_ok=true; remote_size=$(du -h "$T/d.mobakapija" | cut -f1)
     echo "oblak:   dnevno/moba-kapija-$KAD.mobakapija ($remote_size)"
@@ -672,11 +685,11 @@ UNIT
   fi
 }
 # Šifrovana kopija u oblaku (Cloudflare R2). Podaci se upisuju na serveru, ne šalju se nikome.
-podesi_r2() {
-  korak "Kopija u oblaku: Cloudflare R2"
+# r2_veza FOLDER: pita za podatke R2, proveri vezu (upis i brisanje probnog fajla) i upiše FOLDER/rclone.conf i FOLDER/r2.env
+r2_veza() {
+  local DIR=$1 ACC BUCKET AK SK
   command -v rclone >/dev/null || { apt-get update -qq; apt-get install -y -qq rclone >/dev/null; } || die "rclone nije instaliran"
   echo "Upiši podatke iz Cloudflare-a (R2). Ne šalji ih nikome, ni u chat."
-  local ACC BUCKET AK SK
   read -r -p "Account ID: " ACC
   read -r -p "Ime bucket-a [moba-kopije]: " BUCKET; BUCKET=${BUCKET:-moba-kopije}
   read -r -p "Access Key ID: " AK
@@ -686,8 +699,9 @@ podesi_r2() {
   [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] || die "ime bucket-a nije ispravno"
   [[ -n "$AK" && -n "$SK" ]] || die "nedostaje Access Key ID ili Secret Access Key"
   install -d -m 0755 /etc/moba   # Caddy (korisnik caddy) mora da čita Caddyfile; tajni fajlovi su pojedinačno 600
+  [[ $DIR == /etc/moba ]] || install -d -m 0700 "$DIR"
   ( umask 077
-    cat > /etc/moba/rclone.conf.novo <<RC
+    cat > "$DIR/rclone.conf.novo" <<RC
 [r2]
 type = s3
 provider = Cloudflare
@@ -699,18 +713,23 @@ no_check_bucket = true
 RC
   )
   echo "provera $(date)" > /tmp/moba-provera.txt
-  if rclone --config /etc/moba/rclone.conf.novo copyto /tmp/moba-provera.txt "r2:$BUCKET/provera.txt" 2>/tmp/moba-r2-greska.txt \
-     && rclone --config /etc/moba/rclone.conf.novo deletefile "r2:$BUCKET/provera.txt" 2>>/tmp/moba-r2-greska.txt; then
-    mv /etc/moba/rclone.conf.novo /etc/moba/rclone.conf
-    ( umask 077; echo "BUCKET=$BUCKET" > /etc/moba/r2.env )
+  if rclone --config "$DIR/rclone.conf.novo" copyto /tmp/moba-provera.txt "r2:$BUCKET/provera.txt" 2>/tmp/moba-r2-greska.txt \
+     && rclone --config "$DIR/rclone.conf.novo" deletefile "r2:$BUCKET/provera.txt" 2>>/tmp/moba-r2-greska.txt; then
+    mv "$DIR/rclone.conf.novo" "$DIR/rclone.conf"
+    ( umask 077; echo "BUCKET=$BUCKET" > "$DIR/r2.env" )
+    chmod 600 "$DIR/rclone.conf" "$DIR/r2.env"
     echo "r2:      veza radi, bucket $BUCKET"
   else
-    rm -f /etc/moba/rclone.conf.novo /tmp/moba-provera.txt
+    rm -f "$DIR/rclone.conf.novo" /tmp/moba-provera.txt
     echo "r2:      veza NE RADI. Poruka:"; tail -3 /tmp/moba-r2-greska.txt
     echo "Proveri: Account ID, ime bucket-a, i da ključ ima dozvolu „Object Read & Write“ za taj bucket."
     exit 1
   fi
   rm -f /tmp/moba-provera.txt /tmp/moba-r2-greska.txt
+}
+podesi_r2() {
+  korak "Kopija u oblaku: Cloudflare R2"
+  r2_veza /etc/moba
   local NOVA=0
   if [[ ! -s /etc/moba/kopija.lozinka ]]; then
     local L; L="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
@@ -1034,6 +1053,144 @@ proba_oporavka() {
   else echo "Proba NIJE uspela (vidi iznad)."; fi
   return $rc
 }
+# ---------- prelazak na novi server (hladna rezerva) ----------
+# Na NOVOM, praznom serveru:  sudo bash instaliraj.sh prelazak
+#  1. podaci za R2 i lozinka kopija; preuzmu se poslednja dnevna (podaci) i nedeljna kopija (sajtovi) i provere se
+#  2. obična instalacija (Caddy, servisi, firewall, noćne kopije), a podaci kapije dolaze iz kopija
+#     (sertifikat stiže preko Cloudflare DNS-a, pa sve radi i pre nego što se DNS prebaci)
+#  3. uz potvrdu: A zapisi u Cloudflare-u sa adrese starog servera na ovaj; tek tada ovaj server šalje kopije u oblak
+# Dok se DNS ne prebaci, ništa se ne menja za korisnike, pa je to i proba (npr. na privremenom serveru).
+PREL=/etc/moba/prelazak; PRDIR=/root/moba-prelazak
+CF_API=${MOBA_CF_API:-https://api.cloudflare.com/client/v4}
+
+prelazak_priprema() {
+  [[ $EUID -eq 0 ]] || die "pokreni kao root (sudo)"
+  if [[ -s /var/lib/moba/accounts.json && -z ${MOBA_PRELAZAK_PREKO:-} ]]; then
+    die "ovaj server već ima podatke kapije (/var/lib/moba). Prelazak se radi na novom, praznom serveru."
+  fi
+  korak "Prelazak na novi server: provera paketa"
+  proveri_paket
+  "$HERE/bin/moba" help >/dev/null 2>&1 || die "program iz paketa ne može da se pokrene na ovom serveru"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq; apt-get install -y -qq curl ca-certificates openssl rclone jq >/dev/null || die "osnovni paketi nisu instalirani"
+  korak "Kopije iz oblaka (Cloudflare R2)"
+  r2_veza "$PREL"
+  local pw a d w BUCKET
+  read -r -s -p "Lozinka rezervnih kopija (ne vidi se dok kucaš): " pw; echo
+  [[ -n $pw ]] || die "lozinka je prazna"
+  install -d -m 0755 /etc/moba; (umask 077; printf '%s\n' "$pw" > /etc/moba/kopija.lozinka); unset pw
+  # shellcheck source=/dev/null
+  . "$PREL/r2.env"
+  install -d -m 0700 "$PRDIR"; rm -f "$PRDIR"/*.mobakapija
+  # DO (npr. 2026-11-15): najnovije kopije do tog dana, za slučaj da su novije sumnjive (provala)
+  local gr=${PRELAZAK_DO:-9999}
+  [[ $gr == 9999 || $gr =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || die "datum mora biti oblika 2026-11-15"
+  izaberi() { rclone --config "$PREL/rclone.conf" lsf --files-only "r2:$BUCKET/$1/" 2>/dev/null | LC_ALL=C sort \
+                | awk -v gr="$gr" '{ d = $0; sub(/^moba-kapija-/, "", d); if (substr(d, 1, 10) <= gr) f = $0 } END { print f }'; }
+  d=$(izaberi dnevno); w=$(izaberi nedeljno)
+  [[ -n $d || -n $w ]] || die "u bucket-u $BUCKET nema kopija (dnevno/ ni nedeljno/)"
+  if [[ -n $d ]]; then rclone --config "$PREL/rclone.conf" copyto "r2:$BUCKET/dnevno/$d" "$PRDIR/dnevna.mobakapija" || die "dnevna kopija nije preuzeta"; fi
+  if [[ -n $w ]]; then rclone --config "$PREL/rclone.conf" copyto "r2:$BUCKET/nedeljno/$w" "$PRDIR/nedeljna.mobakapija" || die "nedeljna kopija nije preuzeta"; fi
+  for a in "$PRDIR"/*.mobakapija; do proba_oporavka "$a" || die "kopija $(basename "$a") se ne otvara (pogrešna lozinka ili oštećena kopija)"; done
+  echo
+  echo "Vraća se:"
+  [[ -n $d ]] && echo "   podaci (nalozi, imena, poruke u redu):   $d"
+  [[ -n $w ]] && echo "   sajtovi odobrenih naloga:                $w"
+  [[ -z $d ]] && echo "   (nema dnevne kopije: i podaci se uzimaju iz nedeljne)"
+  echo "Sajtove ostalih naloga Moba korisnika ponovo pošalje kad se poveže."
+  read -r -p "Nastaviti instalaciju sa ovim podacima? [d/N] " a
+  [[ $a == [dD] ]] || exit 1
+}
+
+vrati_podatke() {
+  korak "Podaci kapije iz kopija"
+  local pwf=/etc/moba/kopija.lozinka
+  systemctl stop moba-gateway 2>/dev/null || true
+  if [[ -s $PRDIR/dnevna.mobakapija ]]; then
+    MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -in "$PRDIR/dnevna.mobakapija" -data /var/lib/moba || die "dnevna kopija nije vraćena"
+    if [[ -s $PRDIR/nedeljna.mobakapija ]]; then
+      MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -sites-only -in "$PRDIR/nedeljna.mobakapija" -data /var/lib/moba || die "sajtovi iz nedeljne kopije nisu vraćeni"
+    fi
+  else
+    MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -in "$PRDIR/nedeljna.mobakapija" -data /var/lib/moba || die "nedeljna kopija nije vraćena"
+  fi
+  chown -R moba:moba /var/lib/moba; chmod 700 /var/lib/moba
+}
+
+cf() { # cf METODA PUTANJA [JSON]: Cloudflare API tokenom iz $TOKEN_FILE
+  local t; t=$(sed -n 's/^CF_API_TOKEN=//p' /etc/moba/cloudflare.env)
+  curl -fsS --max-time 20 -X "$1" -H "Authorization: Bearer $t" -H "Content-Type: application/json" ${3:+--data "$3"} "$CF_API$2"
+}
+
+# prebaci_dns NOVA_IP: svi A zapisi obe zone koji pokazuju na stari server (adresa $MAIN, bez proxy-ja)
+# dobiju novu adresu; narandžasti ili sivi oblak ostaje kakav je bio. 0 = gotovo, 1 = API ne radi, 2 = odustao.
+prebaci_dns() {
+  local ip=$1 old z zid a n=0 L
+  command -v jq >/dev/null || apt-get install -y -qq jq >/dev/null || return 1
+  [[ -s /etc/moba/cloudflare.env ]] || { echo "dns:     nema Cloudflare tokena"; return 1; }
+  old=${MOBA_STARA_IP:-$(getent ahostsv4 "$MAIN" 2>/dev/null | awk 'NR==1{print $1}')}
+  [[ -n $old ]] || { echo "dns:     $MAIN nema A zapis"; return 1; }
+  if [[ $old == "$ip" ]]; then echo "dns:     $MAIN već pokazuje na ovaj server ($ip)"; return 0; fi
+  L=$(mktemp)
+  for z in "$MAIN" "$DOMAIN"; do
+    zid=$(cf GET "/zones?name=$z" | jq -r '.result[0].id // empty') || zid=""
+    [[ -n $zid ]] || { echo "dns:     token ne vidi zonu $z (treba mu Zone: Read i DNS: Edit)"; rm -f "$L"; return 1; }
+    cf GET "/zones/$zid/dns_records?type=A&per_page=100" \
+      | jq -r --arg old "$old" --arg z "$zid" '.result[] | select(.content==$old) | [$z, .id, .name, (.proxied|tostring)] | @tsv' >> "$L" \
+      || { echo "dns:     zapisi zone $z nisu pročitani"; rm -f "$L"; return 1; }
+  done
+  [[ -s $L ]] || { echo "dns:     nema A zapisa sa adresom $old"; rm -f "$L"; return 1; }
+  echo "A zapisi koji prelaze sa $old na $ip:"
+  awk -F'\t' '{ printf "   %-30s %s\n", $3, ($4 == "true" ? "(narandžasti oblak ostaje)" : "(siv oblak ostaje)") }' "$L"
+  read -r -p "Prebaciti DNS na ovaj server? Posetioci i Mobe korisnika tada prelaze ovde. [d/N] " a
+  [[ $a == [dD] ]] || { rm -f "$L"; return 2; }
+  local zid2 rid name
+  while IFS=$'\t' read -r zid2 rid name _; do
+    if cf PATCH "/zones/$zid2/dns_records/$rid" "{\"content\":\"$ip\"}" | jq -e '.success' >/dev/null; then
+      echo "dns:     $name → $ip"; n=$((n + 1))
+    else
+      echo "dns:     $name NIJE prebačen (promeni ga ručno u Cloudflare-u)"
+    fi
+  done < "$L"
+  rm -f "$L"
+  echo "dns:     prebačeno $n zapisa; posetioci prelaze za par minuta"
+  return 0
+}
+
+prelazak_zavrsi() {
+  [[ -f /etc/systemd/system/moba-gateway.service ]] || die "kapija nije instalirana na ovom serveru"
+  local ip rc=0 a
+  ip=${MOBA_NOVA_IP:-$(curl -4 -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)}
+  [[ -n $ip ]] || die "ne mogu da saznam adresu ovog servera"
+  korak "DNS na novi server ($ip)"
+  prebaci_dns "$ip" || rc=$?
+  if (( rc == 2 )); then echo "DNS nije menjan. Kad budeš spreman:  sudo bash instaliraj.sh prelazak-zavrsi"; return 0; fi
+  if (( rc == 1 )); then
+    echo "Prebaci ga ručno: u Cloudflare-u svaki A zapis sa adresom starog servera promeni na $ip (oblak ostaje kakav je bio)."
+    read -r -p "Da li je DNS sada prebačen (ručno)? [d/N] " a
+    [[ $a == [dD] ]] || { echo "Kad prebaciš DNS:  sudo bash instaliraj.sh prelazak-zavrsi"; return 0; }
+  fi
+  korak "Kopije u oblak sada šalje ovaj server"
+  if [[ -f $PREL/rclone.conf && -f $PREL/r2.env ]]; then
+    mv "$PREL/rclone.conf" /etc/moba/rclone.conf; mv "$PREL/r2.env" /etc/moba/r2.env; rmdir "$PREL" 2>/dev/null || true
+    chmod 600 /etc/moba/rclone.conf /etc/moba/r2.env
+  fi
+  if [[ -f /etc/moba/r2.env && -s /etc/moba/server-id ]]; then
+    local BUCKET; BUCKET=$(sed -n 's/^BUCKET=//p' /etc/moba/r2.env)
+    if rclone --config /etc/moba/rclone.conf rcat "r2:$BUCKET/glavni-server" < /etc/moba/server-id; then
+      echo "oblak:   ovaj server je sada glavni; stari, ako se ponovo upali, više ne šalje kopije u oblak"
+    fi
+    /usr/local/bin/moba-kopija || echo "kopija:  prva kopija sa ovog servera nije uspela (journalctl -u moba-kopija)"
+  fi
+  rm -rf "$PRDIR"
+  echo
+  echo "Prelazak je završen. Još ovo:"
+  echo " - Upravljanje: https://$MAIN/_moba/admin, ključ je nov:  sudo cat /var/lib/moba/admin.key"
+  echo "   Ponovo podesi prijavu u dva koraka i „Obaveštenja mejlom“ (oni se namerno ne čuvaju u oblaku)."
+  echo " - Stari server, ako se ikad ponovo upali, ugasi:"
+  echo "     sudo systemctl disable --now moba-gateway moba-caddy moba-kopija.timer moba-proba-kopije.timer"
+  echo " - Spoljni nadzor (UptimeRobot) i link za preuzimanje Mobe ostaju isti."
+}
 if [[ "$MODE" == "sajt" ]]; then postavi_sajt; zaboravi_prethodni_sajt; echo "Sajt je osvežen."; exit 0; fi
 if [[ "$MODE" == "proba-oporavka" ]]; then rc=0; proba_oporavka "${2:-}" || rc=$?; exit $rc; fi
 if [[ "$MODE" == "samo-kljuc" ]]; then samo_kljuc; exit 0; fi
@@ -1116,6 +1273,9 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true   # Mobine izmene (cron, tajmeri, portovi) nisu „nepoznate promene“
   kljuc_info; exit 0
 fi
+if [[ "$MODE" == "prelazak-zavrsi" ]]; then prelazak_zavrsi; exit 0; fi
+PRELAZAK=""
+if [[ "$MODE" == "prelazak" ]]; then PRELAZAK_DO=${2:-}; [[ -n $PRELAZAK_DO ]] || PRELAZAK_DO=9999; prelazak_priprema; PRELAZAK=1; MODE=sve; fi
 [[ "$MODE" == "sve" ]] || die "nepoznata opcija: $MODE"
 
 # ---------- provere pre bilo kakve izmene ----------
@@ -1139,8 +1299,12 @@ echo "$DOMAIN pokazuje na:   ${DNSIP:-(nema zapisa)}"
 echo "*.$DOMAIN pokazuje na: ${WILDIP:-(nema zapisa)}"
 MAINIP="$(getent ahostsv4 "$MAIN" 2>/dev/null | awk 'NR==1{print $1}')"
 echo "$MAIN pokazuje na:  ${MAINIP:-(nema zapisa)}"
-[[ -n "$MYIP" && "$MAINIP" != "$MYIP" ]] && die "$MAIN mora pokazivati direktno na $MYIP (A zapis @, siv oblak). Sredi DNS, pa ponovi."
-if [[ -n "$MYIP" && ( "$DNSIP" != "$MYIP" || "$WILDIP" != "$MYIP" ) ]]; then
+if [[ -n $PRELAZAK ]]; then
+  echo "Prelazak: DNS još pokazuje na stari server; prebacuje se na kraju, uz tvoju potvrdu."
+elif [[ -n "$MYIP" && "$MAINIP" != "$MYIP" ]]; then
+  die "$MAIN mora pokazivati direktno na $MYIP (A zapis @, siv oblak). Sredi DNS, pa ponovi."
+fi
+if [[ -z $PRELAZAK && -n "$MYIP" && ( "$DNSIP" != "$MYIP" || "$WILDIP" != "$MYIP" ) ]]; then
   echo
   echo "PAŽNJA: DNS ne pokazuje direktno na ovaj server. U Cloudflare-u oba A zapisa (@ i *)"
   echo "treba da imaju adresu $MYIP. Ako je uključen narandžasti oblak (proxy), adrese"
@@ -1171,6 +1335,7 @@ apt-get install -y -qq curl ca-certificates libcap2-bin >/dev/null
 postavi_program
 id -u moba >/dev/null 2>&1 || useradd --system --home /var/lib/moba --shell /usr/sbin/nologin moba
 install -d -o moba -g moba -m 0700 /var/lib/moba
+[[ -n $PRELAZAK ]] && vrati_podatke
 
 korak "Caddy sa Cloudflare modulom"
 if [[ -x /usr/local/bin/caddy ]] && proveri_caddy /usr/local/bin/caddy >/dev/null; then
@@ -1280,4 +1445,8 @@ else
   echo "Sertifikat još nije stigao. Pogledaj šta Caddy kaže:"
   echo "   journalctl -u moba-caddy -n 40 --no-pager"
   echo "Najčešći uzroci su opisani u UPUTSTVO.md, odeljak „Ako nešto ne radi“."
+fi
+if [[ -n $PRELAZAK ]]; then
+  if [[ -n "$OK" ]]; then prelazak_zavrsi
+  else echo "Prelazak: HTTPS još ne radi na ovom serveru, pa se DNS ne prebacuje. Kad proradi:  sudo bash instaliraj.sh prelazak-zavrsi"; fi
 fi

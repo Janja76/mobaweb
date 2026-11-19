@@ -318,3 +318,97 @@ func tarHasPath(tgz []byte, name string) bool {
 		}
 	}
 }
+
+// serverMove: a new server from the cloud copies. The daily copy (data) goes in
+// first, then from the weekly one only the sites' files of approved accounts,
+// without sites taken down after the weekly copy was made.
+func (t *selfTest) serverMove() error {
+	site := t.site()
+	acc, _ := t.g.accounts.Get(site)
+	defer t.g.accounts.Update(site, func(x *Account) { x.Status = acc.Status })
+	t.g.accounts.Update(site, func(x *Account) { x.Status = accActive })
+	if !keptSites(t.g.dataDir)[site] {
+		return errors.New("odobren nalog nije među sajtovima koji se čuvaju")
+	}
+	weekly, err := archiveDataDirMode(t.g.dataDir, archiveSites)
+	if err != nil {
+		return err
+	}
+	daily, err := archiveDataDirMode(t.g.dataDir, archiveData)
+	if err != nil {
+		return err
+	}
+	if tarHasPath(daily, "cache/"+site+"/manifest.json") || !tarHasPath(weekly, "cache/"+site+"/manifest.json") {
+		return errors.New("dnevna kopija ne sme, a nedeljna mora da ima fajlove sajta")
+	}
+	want := t.g.store.Get(site)
+	if want == nil {
+		return errors.New("probni sajt nije na kapiji")
+	}
+	// the whole path, encrypted, as on the server
+	root := filepath.Join(t.root, "prelazak")
+	os.MkdirAll(root, 0o700)
+	pw := "lozinka-kopija-prelazak"
+	for name, plain := range map[string][]byte{"d.mobakapija": daily, "w.mobakapija": weekly} {
+		blob, err := encryptBackup(pw, plain)
+		if err != nil {
+			return err
+		}
+		os.WriteFile(filepath.Join(root, name), blob, 0o600)
+	}
+	nd := filepath.Join(root, "novi")
+	if _, err := restoreGatewayBackup(filepath.Join(root, "d.mobakapija"), nd, pw); err != nil {
+		return fmt.Errorf("dnevna kopija: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(nd, "cache")); err == nil {
+		return errors.New("posle dnevne kopije već postoje fajlovi sajtova")
+	}
+	n, skipped, err := restoreGatewaySites(filepath.Join(root, "w.mobakapija"), nd, pw)
+	if err != nil || n < 1 {
+		return fmt.Errorf("sajtovi iz nedeljne kopije: %d, %v", n, err)
+	}
+	for _, s := range skipped {
+		if s == site {
+			return errors.New("odobren sajt je preskočen")
+		}
+	}
+	st, err := openStore(filepath.Join(nd, "cache"), 50<<20)
+	if err != nil {
+		return err
+	}
+	if got := st.Get(site); got == nil || got.Manifest.Version != want.Manifest.Version {
+		return errors.New("vraćeni sajt nije ispravan (potpis ili verzija)")
+	}
+	if _, _, err := restoreGatewaySites(filepath.Join(root, "w.mobakapija"), nd, "pogresna-lozinka"); err == nil {
+		return errors.New("pogrešna lozinka je otvorila kopiju")
+	}
+	// taken down after the weekly copy: not brought back
+	nd2 := filepath.Join(root, "novi2")
+	if _, err := extractGatewayArchive(daily, nd2); err != nil {
+		return err
+	}
+	os.WriteFile(filepath.Join(nd2, "removed.json"), []byte(fmt.Sprintf(`{%q: %d}`, site, want.Manifest.Version+1)), 0o600)
+	if n, skipped, err := extractGatewaySites(weekly, nd2); err != nil || n != 0 || len(skipped) == 0 {
+		return fmt.Errorf("sajt uklonjen posle nedeljne kopije je vraćen (%d, %v)", n, err)
+	}
+	// no longer approved in the newer data: not brought back
+	nd3 := filepath.Join(root, "novi3")
+	t.g.accounts.Update(site, func(x *Account) { x.Status = accTrial })
+	daily2, _ := archiveDataDirMode(t.g.dataDir, archiveData)
+	extractGatewayArchive(daily2, nd3)
+	if n, _, err := extractGatewaySites(weekly, nd3); err != nil || n != 0 {
+		return fmt.Errorf("sajt naloga koji više nije odobren je vraćen (%d, %v)", n, err)
+	}
+	// a path that leaves the data folder is refused
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	tw.WriteHeader(&tar.Header{Name: "cache/../../izvan.txt", Mode: 0o600, Size: 1, Typeflag: tar.TypeReg})
+	tw.Write([]byte("x"))
+	tw.Close()
+	gz.Close()
+	if _, _, err := extractGatewaySites(buf.Bytes(), nd3); err == nil {
+		return errors.New("putanja van foldera podataka je prihvaćena")
+	}
+	return nil
+}

@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.13.6"
+const version = "0.13.7"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -213,6 +213,7 @@ func main() {
 		fs := flag.NewFlagSet("gateway-restore", flag.ExitOnError)
 		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija)")
 		data := fs.String("data", "/var/lib/moba", "folder za podatke kapije")
+		sitesOnly := fs.Bool("sites-only", false, "samo fajlovi sajtova (nedeljna kopija preko novije dnevne): sajtovi odobrenih naloga, bez onih uklonjenih posle te kopije")
 		fs.Parse(os.Args[2:])
 		if *in == "" {
 			fatal("navedi fajl: moba gateway-restore -in kopija.mobakapija")
@@ -222,6 +223,18 @@ func main() {
 			fmt.Print("Lozinka kopije: ")
 			line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 			pw = strings.TrimRight(line, "\r\n")
+		}
+		if *sitesOnly {
+			n, skipped, err := restoreGatewaySites(*in, *data, pw)
+			if err != nil {
+				fatal(err.Error())
+			}
+			fmt.Printf("vraćeno %d sajtova u %s", n, *data)
+			if len(skipped) > 0 {
+				fmt.Printf(" (preskočeno %d: uklonjeni ili nisu odobreni posle te kopije)", len(skipped))
+			}
+			fmt.Println()
+			return
 		}
 		n, err := restoreGatewayBackup(*in, *data, pw)
 		if err != nil {
