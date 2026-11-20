@@ -5,7 +5,13 @@ function onScroll(){var y=window.scrollY;bar.classList.toggle('stuck',y>50);up.c
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 up.onclick=function(){scrollTo({top:0,behavior:'smooth'})};
 var bg=document.querySelector('.burger'),menu=document.querySelector('.menu');
-if(bg)bg.onclick=function(){var o=menu.classList.toggle('open');bg.setAttribute('aria-expanded',o)};
+/* telefon: meni preko celog ekrana ispod trake; stranica iza se ne pomera; zatvara ga X, Esc, izbor stavke ili širi ekran */
+function meni(o){if(!menu||!bg)return;if(o)document.documentElement.style.setProperty('--meni-vrh',Math.max(0,Math.round(bar.getBoundingClientRect().bottom))+'px');
+ menu.classList.toggle('open',o);bg.setAttribute('aria-expanded',o);bg.setAttribute('aria-label',o?(L==='en'?'Close menu':'Zatvori meni'):(L==='en'?'Menu':'Meni'));document.documentElement.classList.toggle('meni-otvoren',o)}
+if(bg){if(menu&&!menu.id)menu.id='meni';bg.onclick=function(){meni(!menu.classList.contains('open'))};
+ menu.addEventListener('click',function(e){if(e.target.closest('a')&&!e.target.closest('.acct-btn'))meni(false)});
+ addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('open')){meni(false);bg.focus()}});
+ addEventListener('resize',function(){if(innerWidth>980&&menu.classList.contains('open'))meni(false)})}
 document.querySelectorAll('.soc a').forEach(function(a){a.addEventListener('click',function(e){if(a.getAttribute('href')==='#')e.preventDefault()})});
 /* account: "Prijava" opens the sign-in form; when signed in, the header shows the e-mail (link to /nalog/) and "Odjava".
    moba-rano.js and moba-glava.js have already drawn the signed-in header, so nothing jumps; here it is only confirmed. */

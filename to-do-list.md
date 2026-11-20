@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 19. 11. 2026, uz verziju **0.13.8**
+Poslednja izmena: 20. 11. 2026, uz verziju **0.13.13**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -10,12 +10,11 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 2. Pravno i poslovno [MJ]
 
-- [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt.
+- [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt (sada piše samo „njegov operater“).
 - [ ] **Kontakt za korisnike** u upravljanju (Pravila → „Kontakt koji korisnici vide"). Prikazuje se u Mobi kad korisniku ističe rok.
 - [ ] **Pravnik:** uslovi korišćenja (nacrt postoji: `Moba-uslovi-koriscenja-NACRT.docx`) i pregled politike privatnosti. Pitati i kako se tretiraju delovi koda i tekstova koje je pisao AI.
 - [ ] Objaviti uslove korišćenja na sajtu kad ih pravnik odobri (stranica sada kaže „U pripremi"). **[C]**
 - [ ] **Cene i naplata.** Predlog: probni 30 dana/10 MB besplatno · osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
-- [ ] **Domen mobaweb.rs:** proveriti datum isteka kod registra i uključiti automatsko obnavljanje (ili podsetnik mesec dana pre isteka).
 - [ ] **Kupovina domena kroz Mobu** (dugme „Kupi domen“ sada samo kaže „U pripremi…“): izbor registra ili prodavca sa API-jem (npr. preko partnera za .rs domene), cena, plaćanje, ko je vlasnik domena (mora biti kupac). Poslovna odluka pre programiranja.
 - [ ] **Sopstveni domen u paketima?** Da li je sopstveni domen samo u plaćenom paketu (predlog „MOBA Advanced“: najveći izvor zarade).
 - [ ] **Cilj za broj kopija u paketima?** Sada svako može da traži 2–5 kopija. Odluka: da li veći cilj (npr. 4–5) bude samo u plaćenom paketu.
@@ -27,11 +26,12 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 3. Izgled i sadržaj sajta
 
-- [ ] Nov snimak panela na sajtu mobaweb.net (sadašnji je iz 0.9.7: stari znak, tri kartice). **[C]**
 - [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
-## 4. Posle nadogradnje na 0.13.12 [MJ]
+## 4. Probe i održavanje [MJ]
+
+Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: prvo ključ za oporavak, jer od njega zavisi drugi deo oporavka (tačka 5).
 
 - [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
@@ -42,36 +42,29 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 - [ ] **Tajne u menadžer lozinki** (Bitwarden ili KeePassXC): spisak za štikliranje je u `TAJNE.md`, „Šta mora da bude u menadžeru lozinki“. Najvažnije: lozinka kopija, R2 podaci i ključ za upravljanje. Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
 - [ ] Posle nadogradnje: `sudo bash instaliraj.sh tajne` (sve treba da bude ✓) i `sudo moba-provera`, deo „Tajne“. Proveri u Cloudflare-u da token i R2 ključ imaju samo prava iz `TAJNE.md` („Koliko prava daje koji ključ“); ako imaju više, napravi nove i zameni ih komandama iz istog fajla.
 - [ ] Proba prelaska (preporuka, jednom u 3 do 6 meseci): privremeni server (naplata po satu), `bash instaliraj.sh prelazak`, na pitanje o DNS-u „N“, proveri da kapija radi (`curl -sk --resolve mobaweb.net:443:127.0.0.1 https://mobaweb.net/_moba/api/public`), pa obriši server. Uputstvo: `STA-KAD.md`.
-- [ ] Domeni `mobaweb.rs` i `mobaweb.net`: uključi automatsko produženje kod registra i podsetnik mesec dana pre isteka.
 
-- [ ] **Cloudflare kao kod** (UPUTSTVO.md, „Cloudflare kao kod“): `sudo bash instaliraj.sh dns` (plan: treba da kaže da se 4 zapisa uvoze i dobijaju komentar, ništa se ne briše), pa `sudo bash instaliraj.sh dns primeni`. Ako plan pokaže nešto drugo, ne primenjuj, pošalji mi ispis. Posle toga po želji CAA: `dns caa`, pa `dns primeni`.
-- [ ] Cloudflare → `mobaweb.rs` → SSL/TLS → Overview: proveri da je **Full (strict)** (treba samo ako ikad uključiš `dns zastita` za vreme napada).
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
-- [ ] Noćna kopija: kad slanje u R2 uspe tek iz ponovljenog pokušaja (R2 ponekad prvi put vrati 501), zapisati to u dnevnik (`journalctl -u moba-kopija`); sada se ponovljeni pokušaji ne vide, jer rclone poruke idu u privremeni fajl. **[C]**
 - [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
 - [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
-- [ ] Ključ za potpis serverskog paketa čuva se u okruženju u kom pravim izdanja. Ako se izgubi (novo okruženje), novi ključ se na serveru prihvata sa `sudo moba-paket novi-kljuc FOLDER`, uz otisak koji ti javim u razgovoru.
-- [ ] Imena srpskih gradova na engleskom ostaju ista (Niš, Čačak); strani gradovi imaju engleska imena.
 
 ## 5. Napredne opcije (iz predloga „MOBA Advanced", 15. 11. 2026) [C]
 
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
-- [ ] **Oporavak identiteta, drugi deo: „dva od tri dela ključa“** (računar, telefon, odštampani ključ; bilo koja dva vraćaju sajt). Prvi deo (ključ za oporavak i kopija na kapiji) je u 0.13.0. *Težina: visoka.*
+- [ ] **Oporavak identiteta, drugi deo: „dva od tri dela ključa“.** Odloženo dok MJ ne proba prvi deo (tačka 4). Predlog (20. 11.): delovi su papir, telefon (QR u menadžeru lozinki) i nalog na mobaweb.net (kapija ga daje tek posle prijave); bilo koja dva vraćaju sajt, nijedan sam ne vredi. Računar nije deo, jer oporavak treba baš kad računara nema. Današnji jedan ključ ostaje kao jednostavna opcija. *Težina: visoka.*
 
 
 
 ## 6. Veći poslovi, kasnije [C]
 
-- [ ] **mobaweb.net preko Cloudflare-a (narandžast oblak)**, kad Moba bude imala mnogo korisnika: zaštita glavnog sajta i upravljanja od velikih napada. Uz to sertifikat za `mobaweb.net` preko Cloudflare tokena (kao `mobaweb.rs`), jer obnavljanje preko porta 80 iza Cloudflare-a nije pouzdano; token tada dobija i zonu `mobaweb.net`. Adresa servera se time ne krije (vidi se preko `domeni.mobaweb.rs`). **[MJ odlučuje kada]**
+- [ ] **mobaweb.net preko Cloudflare-a (narandžast oblak)**, tek kad Moba bude imala mnogo korisnika i stvarne napade na glavni sajt. Preduslovi (procena 20. 11.): (1) tunel Moba ne prolazi kroz Cloudflare proxy (nije WebSocket), pa prvo poseban siv naziv za tunel (npr. `tunel.mobaweb.net`) i nova Moba kod svih korisnika; (2) adresa servera se vidi preko sivih zapisa (`*.mobaweb.rs`, tunel), pa zaštita važi tek uz novu adresu servera koju zna samo Cloudflare, ili firewall koji za `mobaweb.net` pušta samo Cloudflare adrese; (3) objava preko 100 MB ne prolazi kroz besplatni plan; (4) sertifikat za `mobaweb.net` preko DNS provere (token već ima obe zone). Do tada: ograničenja u kapiji i `dns zastita` za sajtove. **[MJ odlučuje kada]**
 - [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odloženo do prvih stvarnih korisnika (odluka MJ, 15. 11.). Tada: produžiti mobaweb.rs na bar 2 godine do isteka, pull request na `publicsuffix/list` (opis priprema C), TXT zapis `_psl.mobaweb.rs` sa adresom pull request-a, ostaviti ga zauvek. Besplatno, odobrenje traje nedeljama. **[MJ + C]**
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
-- [ ] Ograničenja po korisniku: broj fajlova i protok (istovremeni zahtevi po sajtu i objave su ograničeni od 0.10.37). *(revizija)*
-- [ ] Nadzor češći od dnevnog (npr. na 15 minuta, samo ključne stavke: kapija odgovara, disk, sertifikat), ako dnevni i spoljni nadzor ne budu dovoljni. *(revizija)*
+- [ ] Ograničenja po paketu: broj fajlova (sada 20.000 za sve) i protok po nalogu. Posete po adresi i po sajtu su ograničene od 0.13.8, objave od 0.10.37. Vezano za cene (tačka 2). *(revizija)*
+- [ ] Nadzor češći od dnevnog za disk i sertifikat (da li kapija odgovara, UptimeRobot već proverava na 5 minuta), ako dnevna provera ne bude dovoljna. *(revizija)*
 - [ ] Automatsko, potpisano ažuriranje programa kod korisnika. *(revizija)*
-- [ ] Testovi otpornosti: prekidi, opterećenje, neispravni paketi, istek naloga, vraćanje iz kopije. *(revizija, faza 3)*
 - [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
 - [ ] Kapija bez pune kopije svih sajtova (za veliki broj korisnika).
 - [ ] SQLite umesto JSON fajlova na kapiji, kad bude više korisnika.
@@ -79,9 +72,10 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## 7. Odlučeno da se ne radi sada
 
 - Cloudflare proxy (narandžasti oblak) stalno: Mobin tunel nije WebSocket, pa bi prestao da radi. Za vreme napada samo sajtovi mogu kroz proxy: `instaliraj.sh dns zastita` (0.13.11).
-- Upravljanje na drugom domenu: ostaje na mobaweb.rs, zaštićeno prijavom u dva koraka i proverom porekla zahteva.
+- Upravljanje na posebnom domenu: ostaje na mobaweb.net, zaštićeno ključem, prijavom u dva koraka i proverom porekla zahteva.
 - Uvredljive reči na spisku rezervisanih imena: takvi sajtovi se rešavaju dugmetom „Blokiraj".
 - Trenutni automatski odgovor mejlom posetiocu dok je vlasnik ugašen: kapija ne može da pročita šifrovanu poruku, pa ne zna kome da odgovori. Umesto toga: stranica zahvalnice posle slanja (`_next`, već postoji) i odgovor kad se Moba poveže.
+- Imena srpskih gradova na engleskom ostaju ista (Niš, Čačak); strani gradovi imaju engleska imena.
 - WebP/AVIF slike: Go bez dodatnih biblioteka nema enkoder. Sopstveni WebP enkoder je veliki posao, a ne bi pravio manje fajlove od JPEG-a kvaliteta 82; manje kopije za telefone (0.12.4) daju veću uštedu. Samo ako se pokaže potreba.
 - Proizvoljan kod na serveru (funkcije kao kod Netlify-ja i Vercel-a): višestruko veći bezbednosni i operativni rizik. Moba ostaje za statičke sajtove sa formama i podacima.
 
@@ -89,6 +83,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.13** Sajt: meni na telefonu pokriva ceo ekran ispod trake sa znakom (dugme postaje X, stranica iza se ne pomera, zatvara se izborom stavke, sa Esc ili kad se ekran proširi; „Prijava“ u meniju i dalje otvara formu). Naslov početne „Tvoj sajt na internetu, pravo sa tvog računara.“ umesto obećanja „bez servera“; u opisu „bez sopstvenog servera“ (odluka MJ). Noćna kopija beleži u dnevnik (`journalctl -u moba-kopija`) kad slanje u R2 uspe tek iz ponovljenog pokušaja. MJ je uključio automatsko produženje domena `mobaweb.rs` i `mobaweb.net` (20. 11.).
+- **20. 11.** Pregled cele liste: skinuti urađeni zadaci (nov snimak panela, Cloudflare kao kod, Full (strict)), dupla stavka o domenima spojena, zastarelo „upravljanje na mobaweb.rs“ ispravljeno u mobaweb.net, testovi otpornosti skinuti (selftest: nagli prekid, izmenjeni fajlovi i kopije, opterećenje; server: mesečna proba vraćanja), dve beleške (ključ za potpis paketa je u `TAJNE.md`, imena gradova) premeštene, „dva od tri dela“ prepisano po novom predlogu.
 - **0.13.12** Znak u panelu i na prijavi je zvanični „moba“ malim slovima (Inter ExtraBold Italic, kao na sajtu); drugačije ime proizvoda (distribucija) ostaje kako je upisano. Sajt mobaweb.net: stranica Mogućnosti iznova, u četiri celine (objava, posao, pristup i statistika, sigurnost) sa 18 mogućnosti koje su do sada nedostajale ili bile zastarele (provera pre objave, link za pregled, istorija, automatska i zakazana objava, slike za telefone, sopstveni domen, uređivač formi, porudžbine sa kodom, rezervacije, zaštita od spama, privatan sajt, stranica koja ističe, statistika bez kolačića, ključ za oporavak, prijava na panel); na početnoj nov spisak u „Jedan program“ i celina „Zašto Moba“. Novi snimci ekrana panela i statistike (0.13.12, probni podaci, srpski i engleski). Provera pre izdanja: svaki Go fajl, mod `instaliraj.sh` i servis mora biti opisan u arhitekturi ili UPUTSTVU, a arhitektura ne sme da pominje obrisane fajlove; verziju i datum u arhitekturi i izveštaju upisuje `izdanje.sh`.
 - **0.13.11** Cloudflare kao kod (OpenTofu), poslednja stavka iz 5a. DNS zapisi oba domena su u `infra/cloudflare`; `instaliraj.sh dns` pokazuje razliku između koda i Cloudflare-a, `dns primeni` je ispravlja posle potvrde. Postojeći zapisi se uvoze, ne prave se ponovo; zapisi van koda (mejl) se ne diraju; izgubljeno stanje se samo vrati; server koji nije glavni ne menja DNS. Opcija CAA (sertifikate izdaju samo Let's Encrypt i ZeroSSL) i zaštita za vreme napada (`dns zastita`: samo sajtovi kroz Cloudflare proxy, tuneli i upravljanje direktno). OpenTofu i Cloudflare provider su zaključani otiscima, a GitHub Actions ih proverava protiv lažnog Cloudflare-a (22 provere: uvoz, primena, gubitak stanja, ručna izmena, CAA, zaštita, odustajanje, tuđi server, prelazak, dupli zapis). Ispravka: pravilo u Cloudflare-u iz 0.13.8 ne deluje dok su zapisi siv oblak; uklonjeno iz uputstva, a umesto njega je `dns zastita`. SOPS + age nije uveden, jer kod nema tajni.
 - **0.13.10** Arhitektura po C4 modelu i izveštaj projekta, u repou u `docs/arhitektura/`: kontekst, kontejneri, komponente kapije i Mobe, tokovi (objava, poseta, poruka sa forme), kopije i oporavak, raspored na serveru i ključne odluke sa cenom svake; izveštaj sa brojkama, urađenim, tabelom rizika i planom. Dijagrami su u Mermaid-u (GitHub ih crta); svi su provereni da se ispravno crtaju. Program i server se nisu menjali.

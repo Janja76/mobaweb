@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1015"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1016"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -39,7 +39,7 @@ I = {  # icons (stroke)
  "cap": '<path d="m2 9 10-5 10 5-10 5L2 9zM6 11.5V16c2 2 10 2 12 0v-4.5"/>',
  "code": '<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>',
  "lock": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
- "up": '<path d="M12 19V5M6 11l6-6 6 6"/>', "burger": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+ "up": '<path d="M12 19V5M6 11l6-6 6 6"/>', "burger": '<path d="M4 7h16M4 12h16M4 17h16"/>', "x": '<path d="M6 6l12 12M18 6 6 18"/>',
  "gate": '<path d="M5 20V10a7 7 0 0 1 14 0v10M5 20h14"/>',
  "cal": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h2M14 15h2"/>',
  "shield": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
@@ -93,8 +93,8 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 <link rel="preload" href="{root}fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/inter-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/inter-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{root}moba.css?v={VER}"><script src="{root}moba-rano.js?v={VER}"></script></head><body>
 <div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span>{social(t)}</div></div>
 <header class="bar"><div class="wrap">{logo}
- <button class="burger" aria-label="{t["menu"]}" aria-expanded="false">{ic("burger")}</button>
- <nav class="menu">{nav}{langs}{acct}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header><script src="{root}moba-glava.js?v={VER}"></script>
+ <button class="burger" aria-label="{t["menu"]}" aria-expanded="false" aria-controls="meni">{ic("burger")}{ic("x")}</button>
+ <nav class="menu" id="meni">{nav}{langs}{acct}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header><script src="{root}moba-glava.js?v={VER}"></script>
 <main>
 {body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{PRIV}", href("priv")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
 </main>
@@ -116,10 +116,10 @@ C = {}
 # ------------------------------------------------------------------ HOME
 C["home"] = {
  "sr": ("Moba: tvoj sajt na internetu, pravo sa tvog računara",
-  "Objavi sajt sa svog računara u tri klika, na adresi tvoj-sajt.mobaweb.rs. Bez zakupa hostinga, bez servera i bez podešavanja.",
+  "Objavi sajt sa svog računara u tri klika, na adresi tvoj-sajt.mobaweb.rs. Bez zakupa hostinga, bez sopstvenog servera i bez podešavanja.",
   f'''<section class="hero"><div class="wrap"><div class="txt">
 <div class="pill"><b><em>tvoj-sajt</em>.{DOMAIN}</b>Objavi svoj sajt u tri klika!</div>
-<h1>Tvoj sajt na internetu. Bez hostinga, bez servera, bez muke.</h1>
+<h1>Tvoj sajt na internetu, pravo sa tvog računara.</h1>
 <p class="lead">Moba objavljuje folder sa tvog računara kao pravi sajt, sa svojom adresom i HTTPS-om. Trošak je minimalan, podešavanja nema, a sajt radi i kad ti je računar ugašen.</p>
 <div class="cta"><a class="btn anon-only" href="{{ACCESS}}">Budi online već danas!</a><a class="btn signed-only" href="/nalog/">Moj nalog</a><a class="btn ghost" href="{{HOW}}">Kako radi</a></div>
 </div><div class="viz"><canvas id="net" aria-hidden="true"></canvas><div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>kapija</span><span><i style="background:#0f1a3c;box-shadow:0 0 0 2px #8fb8ff"></i>računari u mreži</span><span><i style="background:#8fb8ff"></i>kopije sajta idu komšijama</span><span><i style="background:#6fe0c0"></i>posete sajtovima</span></div></div></div></section>
@@ -142,10 +142,10 @@ C["home"] = {
 <section class="s" id="mapa" hidden><div class="wrap">{hd("Mreža", "Gde su komšije", "Gradovi u kojima rade računari sa Mobom. Vidi se samo grad koji je vlasnik sam izabrao.", True)}<div class="map"><img src="{{ROOT}}img/mapa.svg?v={VER}" width="749" height="630" alt="" loading="lazy"><div class="dots"></div></div><p class="map-more" data-more="I još: "></p></div></section>
 {band("Budi online već danas!", "Javi se, dobijaš program, biraš folder i objavljuješ. Probni period traje 30 dana.", "Zatraži pristup")}'''),
  "en": ("Moba: your website online, straight from your own computer",
-  "Publish a website from your own computer in three clicks, at your-site.mobaweb.rs. No hosting plan, no server and nothing to configure.",
+  "Publish a website from your own computer in three clicks, at your-site.mobaweb.rs. No hosting plan, no server of your own and nothing to configure.",
   f'''<section class="hero"><div class="wrap"><div class="txt">
 <div class="pill"><b><em>your-site</em>.{DOMAIN}</b>Publish your site in three clicks!</div>
-<h1>Your website online. No hosting, no server, no hassle.</h1>
+<h1>Your website online, straight from your computer.</h1>
 <p class="lead">Moba publishes a folder on your computer as a real website, with its own address and HTTPS. The cost is minimal, there is nothing to configure, and the site stays up when your computer is off.</p>
 <div class="cta"><a class="btn anon-only" href="{{ACCESS}}">Get online today!</a><a class="btn signed-only" href="/nalog/">My account</a><a class="btn ghost" href="{{HOW}}">How it works</a></div>
 </div><div class="viz"><canvas id="net" aria-hidden="true"></canvas><div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>the gateway</span><span><i style="background:#0f1a3c;box-shadow:0 0 0 2px #8fb8ff"></i>computers in the network</span><span><i style="background:#8fb8ff"></i>site copies go to neighbours</span><span><i style="background:#6fe0c0"></i>visits to sites</span></div></div></div></section>
