@@ -35,7 +35,7 @@ footer .mark circle:first-child{fill:#1a2a5e}
 .lang{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin:0 6px}
 .lang a{padding:5px 10px;font-size:13.5px;font-weight:700;border-radius:0;color:var(--muted)}.lang a[aria-current=true]{background:var(--navy);color:#fff}
 .bar .menu a.btn{padding:10px 16px;font-size:15px;color:#fff;background:var(--blue)}.bar .menu a.btn:hover{background:var(--blue-d);color:#fff}
-.burger{display:none;margin-left:auto;background:none;border:0;padding:8px;cursor:pointer;color:var(--navy)}.burger svg{width:26px;height:26px;display:block}
+.burger{display:none;margin-left:auto;background:none;border:0;padding:8px;cursor:pointer;color:var(--navy)}.burger svg{width:26px;height:26px;display:block}.burger svg+svg,.burger[aria-expanded=true] svg:first-child{display:none}.burger[aria-expanded=true] svg+svg{display:block}
 
 /* hero */
 .hero{position:relative;background:radial-gradient(1200px 500px at 85% 10%,#1d3a86 0,transparent 60%),linear-gradient(160deg,var(--navy) 0,#0b1330 100%);color:#fff;overflow:hidden}
@@ -114,6 +114,11 @@ footer .bot{border-top:1px solid rgba(255,255,255,.1)}footer .bot .wrap{display:
 @media (max-width:980px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding-bottom:120px}.hero .viz{max-width:460px;margin:0 auto;width:100%}.doc{grid-template-columns:minmax(0,1fr)}.toc{display:none}.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr;gap:34px}footer .wrap.top{grid-template-columns:1fr 1fr}
  .burger{display:block}.menu{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;flex-direction:column;align-items:stretch;padding:12px 24px 20px;border-bottom:1px solid var(--line);box-shadow:0 20px 30px rgba(15,26,60,.12);margin:0}
  .menu.open{display:flex}.menu a{padding:12px}.lang{align-self:flex-start;margin:8px 12px}.bar .wrap{position:relative}
+ /* telefon: otvoren meni pokriva ceo ekran ispod trake (traka sa znakom i X ostaje), stranica iza se ne pomera */
+ .menu.open{position:fixed;top:var(--meni-vrh,64px);bottom:0;left:0;right:0;overflow-y:auto;overscroll-behavior:contain;border-bottom:0;box-shadow:none;padding:16px 24px 32px;z-index:60;background:#fff}
+ .menu.open>a{font-size:18px;padding:14px 12px;border-bottom:1px solid var(--line);border-radius:0}.menu.open>a.btn{border-bottom:0;margin-top:16px;text-align:center;border-radius:10px}
+ html.meni-otvoren{overflow:hidden}
+ html.meni-otvoren .bar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff} /* zamućenje bi „zarobilo“ fiksni meni u traci */
  .flow{grid-template-columns:1fr}.flow .ar{transform:rotate(90deg);justify-self:center}}
 @media (max-width:680px){body{font-size:16.5px}.g3{grid-template-columns:1fr}.counters .wrap>div{grid-template-columns:1fr}.cnt{border-left:0;border-top:1px solid var(--line);padding:20px 22px}.cnt:first-child{border-top:0}
  section.s{padding:64px 0}.hero .wrap{padding-top:44px;padding-bottom:120px}.strip .tag{display:none}.strip .wrap{flex-wrap:nowrap;gap:8px;padding:0 16px}.strip .addr{font-size:12.5px;padding:3px 10px;white-space:nowrap}.soc{gap:5px}.strip .soc a{width:28px;height:28px;border-radius:8px}.strip .soc svg{width:14px;height:14px}

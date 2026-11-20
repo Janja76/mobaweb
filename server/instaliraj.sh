@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.12"
+VERSION="0.13.13"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -595,6 +595,14 @@ if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
     fi
     # stare se brišu tek posle uspešnog slanja nove
     rcl delete --min-age 30d "r2:$BUCKET/dnevno/" || true
+  fi
+  # R2 ponekad prvi put odbije (npr. 501), a rclone uspe iz ponovljenog pokušaja; to se beleži u dnevnik
+  # (journalctl -u moba-kopija), da se vidi ako postane često
+  if $remote_ok; then
+    remote_pon=$(grep -ciE 'attempt [0-9]+/[0-9]+ failed|low level retry' "$T/err" 2>/dev/null || true)
+    if [[ ${remote_pon:-0} -gt 0 ]]; then
+      echo "oblak:   uspelo tek posle ponovljenog pokušaja ($remote_pon); poslednja greška: $(grep -iE 'attempt [0-9]+/[0-9]+ failed|low level retry' "$T/err" | tail -1 | tr -d '"\\' | cut -c1-160)"
+    fi
   fi
   if ! $remote_ok; then
     remote_err=$(grep -v '^\s*$' "$T/err" 2>/dev/null | tail -1 | tr -d '"\\' | cut -c1-200)
