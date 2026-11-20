@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 20. 11. 2026, uz verziju **0.13.13**
+Poslednja izmena: 20. 11. 2026, uz verziju **0.13.14**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -83,6 +83,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.14** Sajt: u plavom zaglavlju svih strana tiha tekstura mreže računara (`img/mreza.svg`, 2 KB, bez skripte), jača desno i slabija ka tekstu; na početnoj slabija, da živa mreža ostane glavna; isključena uz pojačan kontrast. Izabrana jača od dve probne varijante (MJ).
 - **0.13.13** Sajt: meni na telefonu pokriva ceo ekran ispod trake sa znakom (dugme postaje X, stranica iza se ne pomera, zatvara se izborom stavke, sa Esc ili kad se ekran proširi; „Prijava“ u meniju i dalje otvara formu). Naslov početne „Tvoj sajt na internetu, pravo sa tvog računara.“ umesto obećanja „bez servera“; u opisu „bez sopstvenog servera“ (odluka MJ). Noćna kopija beleži u dnevnik (`journalctl -u moba-kopija`) kad slanje u R2 uspe tek iz ponovljenog pokušaja. MJ je uključio automatsko produženje domena `mobaweb.rs` i `mobaweb.net` (20. 11.).
 - **20. 11.** Pregled cele liste: skinuti urađeni zadaci (nov snimak panela, Cloudflare kao kod, Full (strict)), dupla stavka o domenima spojena, zastarelo „upravljanje na mobaweb.rs“ ispravljeno u mobaweb.net, testovi otpornosti skinuti (selftest: nagli prekid, izmenjeni fajlovi i kopije, opterećenje; server: mesečna proba vraćanja), dve beleške (ključ za potpis paketa je u `TAJNE.md`, imena gradova) premeštene, „dva od tri dela“ prepisano po novom predlogu.
 - **0.13.12** Znak u panelu i na prijavi je zvanični „moba“ malim slovima (Inter ExtraBold Italic, kao na sajtu); drugačije ime proizvoda (distribucija) ostaje kako je upisano. Sajt mobaweb.net: stranica Mogućnosti iznova, u četiri celine (objava, posao, pristup i statistika, sigurnost) sa 18 mogućnosti koje su do sada nedostajale ili bile zastarele (provera pre objave, link za pregled, istorija, automatska i zakazana objava, slike za telefone, sopstveni domen, uređivač formi, porudžbine sa kodom, rezervacije, zaštita od spama, privatan sajt, stranica koja ističe, statistika bez kolačića, ključ za oporavak, prijava na panel); na početnoj nov spisak u „Jedan program“ i celina „Zašto Moba“. Novi snimci ekrana panela i statistike (0.13.12, probni podaci, srpski i engleski). Provera pre izdanja: svaki Go fajl, mod `instaliraj.sh` i servis mora biti opisan u arhitekturi ili UPUTSTVU, a arhitektura ne sme da pominje obrisane fajlove; verziju i datum u arhitekturi i izveštaju upisuje `izdanje.sh`.

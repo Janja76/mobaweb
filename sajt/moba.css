@@ -156,3 +156,11 @@ html.signed .acct:not(.in)::after{content:"";display:inline-block;width:76px} /*
 /* signed in (html.signed, set before the page is drawn): no calls to get access, "My account" instead */
 .signed-only{display:none!important}html.signed .anon-only{display:none!important}html.signed .btn.signed-only{display:inline-flex!important}
 .list-cards{display:grid;gap:16px}.list-cards .card{margin:0}
+
+/* tekstura u plavom zaglavlju strana: tiha mreža računara (img/mreza.svg); jača desno, slabi ka tekstu */
+.hero,.page-hero{position:relative;isolation:isolate}
+.hero::before,.page-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(img/mreza.svg?v=2) 0 0/480px 480px repeat;
+ -webkit-mask-image:linear-gradient(100deg,rgba(0,0,0,.45) 0,rgba(0,0,0,.7) 45%,#000 85%);mask-image:linear-gradient(100deg,rgba(0,0,0,.45) 0,rgba(0,0,0,.7) 45%,#000 85%)}
+.page-hero::before{opacity:1}
+.hero::before{opacity:.55} /* na početnoj desno je živa mreža (canvas); tekstura ostaje u pozadini */
+@media (prefers-contrast:more){.hero::before,.page-hero::before{display:none}}
