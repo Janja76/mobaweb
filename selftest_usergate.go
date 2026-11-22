@@ -22,6 +22,17 @@ func (t *selfTest) userGate() error {
 			return fmt.Errorf("panel nema prvi korak za nalog: %q", x)
 		}
 	}
+	// the home grid keeps Kapija beside the side card; "Ovaj računar" starts with the account
+	if !strings.Contains(panelHTML, "querySelector(':scope>.card:not(.reg)')") || !strings.Contains(panelHTML, "ACC&&ACC.need_user?[{el:'regBox'") {
+		return errors.New("panel: Kapija ili vodič ne prate prvi korak za nalog")
+	}
+	pc := panelHTML[strings.Index(panelHTML, `<section id="t-pc"`):]
+	order := []string{`id="nalogBox"`, `id="authBox"`, "<h2>Mejl nalog i obaveštenja</h2>", "<h2>Komšije</h2>", `id="bkCard"`}
+	for i := 1; i < len(order); i++ {
+		if a, b := strings.Index(pc, order[i-1]), strings.Index(pc, order[i]); a < 0 || b < 0 || a > b {
+			return fmt.Errorf("Ovaj računar: %s treba pre %s", order[i-1], order[i])
+		}
+	}
 	var mu sync.Mutex
 	var mails []string
 	origMail := sendUserMail

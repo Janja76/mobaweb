@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.15
+# 🤝 Moba 0.13.16
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -387,6 +387,8 @@ Kapija uz svako ime čuva i **potpisani zahtev** vlasnika, pa bilo koja druga ka
 Operater može sajtu da **dodeli ime** u upravljanju (Sajtovi → Izmeni → Ime), i rezervisano ime (npr. za školu ili firmu). Moba vlasnika ga sama preuzme pri sledećem povezivanju. Dodatna rezervisana imena upisuju se u `reserved.txt` u folderu podataka kapije, po jedno u redu.
 
 ## Nalozi: ko sme da objavljuje, do kada i koliko
+
+Program se od 0.13.16 preuzima javno sa `mobaweb.net/pristup.html` (Windows, macOS Apple/Intel, Linux x86-64/ARM64); pravo na objavu i dalje daje samo kapija.
 
 Program može da ima svako. Pravo na objavu vodi **kapija**, po identitetu (ključu) korisnika, pa prosleđen instalacioni fajl ne donosi ništa.
 
