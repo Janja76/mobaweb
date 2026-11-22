@@ -330,6 +330,14 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.userDashboard(w, a, r.URL.Query().Get("p") == "povezan")
+	case p == "/nalog/oauth/dostupno":
+		// for the sign-in box in the header of mobaweb.net (static pages)
+		w.Header().Set("Cache-Control", "no-store")
+		l := g.oauth.enabled()
+		if l == nil {
+			l = []string{}
+		}
+		writeJSON(w, l)
 	case strings.HasPrefix(p, "/nalog/oauth/") && r.Method == http.MethodGet:
 		g.handleOAuth(w, r, p)
 	case p == "/nalog/ja":

@@ -18,8 +18,10 @@ document.querySelectorAll('.soc a').forEach(function(a){a.addEventListener('clic
 var ac=document.querySelector('.acct');
 if(ac){var ab=ac.querySelector('.acct-btn'),pop=ac.querySelector('.acct-pop'),H=document.documentElement;
  function closePop(){pop.hidden=true;ab.setAttribute('aria-expanded','false')}
+ var oa=pop.querySelector('.acct-oa');
+ if(oa&&window.fetch)fetch('/nalog/oauth/dostupno',{cache:'no-store'}).then(function(r){return r.ok?r.json():[]}).then(function(l){var n=0;(l||[]).forEach(function(p){var a=oa.querySelector('[data-p="'+p+'"]');if(a){a.hidden=false;n++}});if(n)oa.hidden=false}).catch(function(){});
  if(!ac.classList.contains('in'))ab.setAttribute('aria-expanded','false');
- ab.addEventListener('click',function(e){if(ac.classList.contains('in'))return;e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input').focus()});
+ ab.addEventListener('click',function(e){if(ac.classList.contains('in'))return;e.preventDefault();pop.hidden=!pop.hidden;ab.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)pop.querySelector('input,a.oa:not([hidden])').focus()});
  document.addEventListener('click',function(e){if(!ac.contains(e.target))closePop()});
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){closePop();ab.focus()}});
  var NAL=window.MobaNalog;
