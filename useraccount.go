@@ -280,6 +280,17 @@ func (u *Users) Status(site string) UserStatus {
 	return UserStatus{}
 }
 
+// Owner: the confirmed account of a site (e-mail and every site on it); "" if
+// the site has no account or the e-mail is not confirmed yet.
+func (u *Users) Owner(site string) (string, []string) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if a := u.ownerLocked(site); a != nil && a.Confirmed {
+		return a.Email, append([]string(nil), a.Sites...)
+	}
+	return "", nil
+}
+
 func (u *Users) ConfirmEmail(token string) (string, error) {
 	h := userTokenHash(token)
 	u.mu.Lock()

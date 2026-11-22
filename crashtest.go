@@ -154,7 +154,7 @@ func (t *selfTest) crashes() error {
 		return errors.New("posle prekida nema privremenih fajlova (upis ne ide preko privremenog fajla)")
 	}
 	// the gateway, when it starts again, removes what the stop left behind
-	if _, err := newGateway(gwConfig{dataDir: dir, base: "http://127.0.0.1:1", domain: "moba.test", maxSiteMB: 5}); err != nil {
+	if _, err := newGateway(gwConfig{dataDir: dir, base: "http://127.0.0.1:1", domain: "moba.test", maxSiteMB: 5, noUserGate: true}); err != nil {
 		return err
 	}
 	if ms := tmps(); len(ms) > 0 {

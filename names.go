@@ -153,6 +153,22 @@ func (r *NameRegistry) saveLocked() error {
 }
 
 // Claim verifies the signed claim and binds the name to the claimant's site.
+// verifyNameClaim: the site a claim is signed by (fresh and correctly signed), without claiming.
+func verifyNameClaim(c NameClaim) (string, error) {
+	pub, err := decodePub(c.PubKey)
+	if err != nil {
+		return "", err
+	}
+	if d := time.Since(time.Unix(c.Time, 0)); d > 10*time.Minute || d < -10*time.Minute {
+		return "", errors.New("zahtev je istekao, proveri sat na računaru")
+	}
+	sig, _ := base64.StdEncoding.DecodeString(c.Sig)
+	if !ed25519.Verify(pub, nameSigningBytes(strings.ToLower(strings.TrimSpace(c.Name)), c.Time), sig) {
+		return "", errors.New("potpis nije ispravan")
+	}
+	return siteIDFromPub(pub), nil
+}
+
 func (r *NameRegistry) Claim(c NameClaim) (string, error) {
 	name := strings.ToLower(strings.TrimSpace(c.Name))
 	pub, err := decodePub(c.PubKey)

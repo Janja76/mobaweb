@@ -26,7 +26,7 @@ type LocalGateway struct {
 const localGWPort = "8080"
 
 func startLocalGateway(dataDir string, lan bool, ip string) (*LocalGateway, error) {
-	g, err := newGateway(gwConfig{dataDir: dataDir, base: "http://localhost:" + localGWPort, maxSiteMB: defaultMaxSiteMB})
+	g, err := newGateway(gwConfig{dataDir: dataDir, base: "http://localhost:" + localGWPort, maxSiteMB: defaultMaxSiteMB, noUserGate: true})
 	if err != nil {
 		return nil, err
 	}
