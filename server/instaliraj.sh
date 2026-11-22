@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.21"
+VERSION="0.13.22"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -576,6 +576,9 @@ fi
 
 if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
   remote=r2
+  # R2 vraća x-amz-version-id, a rclone 1.60 (Debian 12) posle upisa zato traži objekat sa ?versionId=,
+  # što R2 odbija sa 501 NotImplemented; no_head = bez te provere posle upisa (MD5 proverava R2 pri upisu)
+  grep -q '^no_head' "$RC" || sed -i '/^\[r2\]$/a no_head = true' "$RC"
   . "$R2ENV"
   T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
   rcl() { rclone --config "$RC" --retries 3 --low-level-retries 5 "$@" 2>>"$T/err"; }
@@ -608,6 +611,9 @@ if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
     remote_pon=$(grep -ciE 'attempt [0-9]+/[0-9]+ failed|low level retry' "$T/err" 2>/dev/null || true)
     if [[ ${remote_pon:-0} -gt 0 ]]; then
       echo "oblak:   uspelo tek posle ponovljenog pokušaja ($remote_pon); poslednja greška: $(grep -iE 'attempt [0-9]+/[0-9]+ failed|low level retry' "$T/err" | tail -1 | tr -d '"\\' | cut -c1-160)"
+      # i koja radnja nad kojim fajlom (red pre „Attempt“)
+      gr=$(grep -iE 'ERROR : .+: (Failed|error)' "$T/err" | tail -1 | sed 's/^.*ERROR : //' | tr -d '"\\' | cut -c1-160)
+      [[ -n $gr ]] && echo "oblak:   odbijeno: $gr"
     fi
   fi
   if ! $remote_ok; then
@@ -734,6 +740,7 @@ secret_access_key = $SK
 endpoint = https://$ACC.r2.cloudflarestorage.com
 region = auto
 no_check_bucket = true
+no_head = true
 RC
   )
   echo "provera $(date)" > /tmp/moba-provera.txt
