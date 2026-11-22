@@ -363,6 +363,8 @@ Kapija traži samo `openid` i `email`. To nisu osetljiva ovlašćenja, pa Google
 - **Kako radi:** Moba traži od kapije jednokratni link (potpisan ključem sajta, važi 10 minuta) i otvara ga u pregledaču. Posle prijave kod servisa kapija veže sajt za taj mejl i odmah ga potvrđuje. Prijava je vezana za pregledač kolačićem i zaštićena PKCE-om, pa tuđ odgovor servisa ne može da poveže sajt.
 - **Na sajtu:** stranica prijave `mobaweb.net/nalog/` ima dugmad „Prijavi se preko Google-a“ i „Prijavi se preko GitHub-a“. Nalog se i dalje otvara samo iz Mobe.
 - **GitHub:** važi glavni mejl naloga, samo ako je na GitHub-u potvrđen.
+- **Ako ne radi:** kad servis odbije ključeve (najčešće pogrešno kopirana tajna), u kartici u upravljanju piše „Poslednja greška“ sa uzrokom. Napravi novu tajnu kod servisa, upiši je i sačuvaj; greška tada nestaje. Posetilac u međuvremenu vidi da prijava preko tog servisa trenutno ne radi i da se prijavi mejlom i lozinkom.
+- **Prijava bez naloga:** ko na sajtu klikne „Prijavi se preko Google-a“ a nema nalog, dobija stranicu „Za ovaj mejl još nema naloga“ sa koracima i dugmetom „Preuzmi Mobu“. Ništa se ne čuva.
 - **Nalog bez lozinke:** ko je nalog otvorio preko Google-a ili GitHub-a nema lozinku. Može da je doda u Mobi ili preko „Zaboravljene lozinke“. Brisanje takvog naloga potvrđuje prijavom preko istog servisa (važi 10 minuta), pa tek onda „Obriši nalog zauvek“.
 - **Probni period:** i dalje jedan po mejlu. Gmail adrese se za to računaju bez tačaka i bez dela posle „+“.
 

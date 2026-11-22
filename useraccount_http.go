@@ -248,6 +248,8 @@ const nalogCSS = `.nalog{color:#141d38;font-size:16px;line-height:1.55}.nalog-s{
 .nalog ul{margin:0;padding-left:20px}.nalog a{color:#1f6fe5}.nalog .notice{border-left:4px solid #e0a100;padding:8px 12px;background:#fff8e6;border-radius:6px;margin:8px 0}
 .nalog ul.pages{list-style:none;padding:0}.nalog ul.pages li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 0;border-bottom:1px solid #eef1f7}.nalog ul.pages .n{margin-left:auto;font-weight:600}
 .nalog a.oa{display:block;text-align:center;padding:11px 16px;border:1px solid #c8d1e3;border-radius:10px;background:#fff;color:#141d38;font-weight:600;text-decoration:none}.nalog a.oa:hover{background:#f2f6fd}
+.nalog a.btn{display:inline-block;font-weight:600;padding:11px 18px;border-radius:10px;background:#1f6fe5;color:#fff;text-decoration:none}
+.nalog ol.steps{padding-left:20px;line-height:1.6}.nalog ol.steps li{margin:4px 0}
 .nalog .or{text-align:center;color:#5b6684;font-size:14px;margin:14px 0 0}
 .nalog .note{font-size:14px;background:#f2f6fd;border-radius:10px;padding:10px 14px;margin-top:14px}
 @media (max-width:680px){.nalog .top h1{font-size:24px;flex-basis:100%}}`

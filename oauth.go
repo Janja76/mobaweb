@@ -72,21 +72,32 @@ type oauthFlow struct {
 }
 
 type oauthStore struct {
-	mu     sync.Mutex
-	path   string
-	c      OAuthConf
-	links  map[string]oauthFlow // hash of the one-time link from Moba →
-	states map[string]oauthFlow // state →
-	reauth map[string]int64     // site → until when the deletion is confirmed
-	client *http.Client
+	mu      sync.Mutex
+	path    string
+	c       OAuthConf
+	links   map[string]oauthFlow // hash of the one-time link from Moba →
+	states  map[string]oauthFlow // state →
+	reauth  map[string]int64     // site → until when the deletion is confirmed
+	client  *http.Client
+	lastErr map[string]string // provider → the last error, for the management
 }
 
 func openOAuth(dataDir string) *oauthStore {
-	o := &oauthStore{path: filepath.Join(dataDir, "oauth.json"), links: map[string]oauthFlow{}, states: map[string]oauthFlow{}, reauth: map[string]int64{}, client: &http.Client{Timeout: 15 * time.Second}}
+	o := &oauthStore{path: filepath.Join(dataDir, "oauth.json"), links: map[string]oauthFlow{}, states: map[string]oauthFlow{}, reauth: map[string]int64{}, lastErr: map[string]string{}, client: &http.Client{Timeout: 15 * time.Second}}
 	if b, err := os.ReadFile(o.path); err == nil {
 		json.Unmarshal(b, &o.c)
 	}
 	return o
+}
+
+func (o *oauthStore) noteErr(p, msg string) {
+	o.mu.Lock()
+	if msg == "" {
+		delete(o.lastErr, p)
+	} else {
+		o.lastErr[p] = time.Now().Format("02.01.2006 15:04") + ": " + msg
+	}
+	o.mu.Unlock()
 }
 
 func (o *oauthStore) get() OAuthConf {
@@ -310,17 +321,46 @@ func (g *Gateway) oauthEmail(p, code, verifier string) (email, sub string, err e
 	return "", "", errors.New("GitHub nalog nema potvrđen glavni mejl; potvrdi ga na GitHub-u ili otvori nalog mejlom i lozinkom")
 }
 
+// errOAuthSetup: the provider does not accept the gateway's client ID or secret
+// (or the address for coming back); this is for the operator, not the visitor.
+type errOAuthSetup struct{ code string }
+
+func (e errOAuthSetup) Error() string { return "podešavanje prijave na kapiji: " + e.code }
+
 func (g *Gateway) oauthJSON(req *http.Request, v any) error {
 	req.Header.Set("User-Agent", "Moba-kapija")
 	resp, err := g.oauth.client.Do(req)
 	if err != nil {
-		return errors.New("servis za prijavu nije dostupan, pokušaj ponovo")
+		return errors.New("servis za prijavu trenutno nije dostupan; pokušaj ponovo za koji minut")
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("prijava preko servisa: %s %d %.200s", req.URL.Host, resp.StatusCode, raw)
-		return fmt.Errorf("servis za prijavu je odbio zahtev (%d)", resp.StatusCode)
+		var e struct {
+			Error string `json:"error"`
+		}
+		json.Unmarshal(raw, &e)
+		log.Printf("prijava preko servisa: %s %d %s", req.URL.Host, resp.StatusCode, e.Error)
+		switch e.Error {
+		case "invalid_client", "unauthorized_client", "redirect_uri_mismatch", "incorrect_client_credentials":
+			return errOAuthSetup{e.Error}
+		}
+		if resp.StatusCode == http.StatusUnauthorized && req.Method == http.MethodPost {
+			return errOAuthSetup{"invalid_client"}
+		}
+		return fmt.Errorf("servis za prijavu je odbio zahtev (%d); pokušaj ponovo", resp.StatusCode)
+	}
+	// GitHub answers 200 with {"error":...} from the token endpoint
+	var e struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(raw, &e) == nil && e.Error != "" {
+		log.Printf("prijava preko servisa: %s %s", req.URL.Host, e.Error)
+		switch e.Error {
+		case "incorrect_client_credentials", "redirect_uri_mismatch", "invalid_client":
+			return errOAuthSetup{e.Error}
+		}
+		return fmt.Errorf("servis za prijavu je odbio zahtev (%s); pokušaj ponovo", e.Error)
 	}
 	return json.Unmarshal(raw, v)
 }
@@ -381,10 +421,21 @@ func (g *Gateway) oauthCallback(w http.ResponseWriter, r *http.Request, prov str
 		return
 	}
 	email, sub, err := g.oauthEmail(prov, q.Get("code"), f.Verifier)
+	var setup errOAuthSetup
+	if errors.As(err, &setup) {
+		hint := "proveri Client ID i tajnu u upravljanju (najčešće je tajna pogrešno kopirana; napravi novu i upiši je)"
+		if setup.code == "redirect_uri_mismatch" {
+			hint = "adresa za povratak kod servisa nije " + g.oauthRedirect(prov)
+		}
+		g.oauth.noteErr(prov, label+" ne prihvata podešavanje ("+setup.code+"): "+hint)
+		g.oauthPage(w, http.StatusBadGateway, "Prijava", "Prijava preko "+label+"-a trenutno ne radi zbog podešavanja na kapiji; operater je obavešten u upravljanju. Do tada se prijavi mejlom i lozinkom.", "err")
+		return
+	}
 	if err != nil {
 		g.oauthPage(w, http.StatusBadGateway, "Prijava", err.Error(), "err")
 		return
 	}
+	g.oauth.noteErr(prov, "")
 	switch f.Purpose {
 	case "link":
 		if g.blocked(f.Site) {
@@ -409,6 +460,10 @@ func (g *Gateway) oauthCallback(w http.ResponseWriter, r *http.Request, prov str
 		g.userPage(w, http.StatusOK, "Brisanje naloga", "", `<div class="box narrow"><h2>Potvrđeno</h2><p>Vrati se u Mobu i klikni „Obriši nalog zauvek“ u narednih 10 minuta. Dok to ne uradiš, ništa nije obrisano.</p></div>`)
 	default: // login
 		tok, err := g.users.LoginVerified(email, prov, sub)
+		if errors.Is(err, errUserNoMail) {
+			g.userPage(w, http.StatusOK, "Za ovaj mejl još nema naloga", "", g.noAccountHTML(email, prov))
+			return
+		}
 		if err != nil {
 			g.oauthPage(w, http.StatusOK, "Prijava", err.Error(), "err")
 			return
@@ -416,6 +471,17 @@ func (g *Gateway) oauthCallback(w http.ResponseWriter, r *http.Request, prov str
 		g.setUserSession(w, tok)
 		http.Redirect(w, r, "/nalog/", http.StatusSeeOther)
 	}
+}
+
+// noAccountHTML: someone came to sign in through a provider without an
+// account. Nothing is saved; the page tells how to start, with Moba.
+func (g *Gateway) noAccountHTML(email, prov string) string {
+	label := oauthProviders[prov].Label
+	return `<div class="box narrow"><h2>Za ovaj mejl još nema naloga</h2>
+<p>` + esc(label) + ` je potvrdio mejl <b>` + esc(email) + `</b>, ali na mobaweb.net za njega nema naloga, i ništa nije sačuvano. Nalog se otvara u aplikaciji Moba, jer je uvek vezan za sajt na tvom računaru.</p>
+<ol class="steps"><li>Preuzmi Mobu za svoj računar (Windows, macOS ili Linux).</li><li>Pokreni je; panel se otvara u pregledaču.</li><li>Na početnoj klikni „Nastavi preko ` + esc(label) + `-a“. Lozinka i mejl za potvrdu ne trebaju.</li></ol>
+<p><a class="btn" href="/pristup.html">Preuzmi Mobu</a></p>
+<p><a href="/nalog/">Nazad na prijavu</a></p></div>`
 }
 
 // oauthButtons: for the sign-in page.
@@ -435,7 +501,13 @@ func (g *Gateway) oauthButtons() string {
 func (g *Gateway) adminOAuth(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		c := g.oauth.get()
-		writeJSON(w, map[string]any{"google_id": c.GoogleID, "github_id": c.GitHubID, "google_secret": c.GoogleSecret != "", "github_secret": c.GitHubSecret != "",
+		g.oauth.mu.Lock()
+		le := map[string]string{}
+		for k, v := range g.oauth.lastErr {
+			le[k] = v
+		}
+		g.oauth.mu.Unlock()
+		writeJSON(w, map[string]any{"errors": le, "google_id": c.GoogleID, "github_id": c.GitHubID, "google_secret": c.GoogleSecret != "", "github_secret": c.GitHubSecret != "",
 			"google_redirect": g.oauthRedirect("google"), "github_redirect": g.oauthRedirect("github"), "enabled": g.oauth.enabled()})
 		return
 	}
@@ -466,6 +538,7 @@ func (g *Gateway) adminOAuth(w http.ResponseWriter, r *http.Request) {
 		c.GitHubID, c.GitHubSecret = "", ""
 	}
 	g.oauth.c = c
+	g.oauth.lastErr = map[string]string{} // new keys: the old errors no longer apply
 	err = writeJSONFile(g.oauth.path, c)
 	g.oauth.mu.Unlock()
 	if err != nil {
