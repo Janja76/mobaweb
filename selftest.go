@@ -159,7 +159,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("upravljanje: blokiran sajt se ne prikazuje, odblokiran opet radi", t.adminBlock)
 	t.step("upravljanje: operater dodeljuje ime", t.adminName)
 	t.step("najviše 3 probna naloga sa jedne adrese, izuzetak radi", t.ipLimit)
-	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove", t.userGate)
+	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove, brisanje naloga sa svim sajtovima", t.userGate)
 	t.step("rezervna kopija kapije: šifrovanje, lozinka, bez tajnih fajlova", t.gatewayBackup)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
 	t.step("komšija briše kopiju uklonjenog sajta", t.neighbourDrops)

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.17
+# 🤝 Moba 0.13.18
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -320,6 +320,7 @@ Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `htt
 - **Lozinka:** promena iz Mobe ili linkom na mejl („Zaboravljena lozinka“, link važi sat vremena i radi jednom). Posle promene sve prijave prestaju. „Odjavi me sa svih uređaja“ na stranici naloga.
 - **Zaštita:** PBKDF2 otisak lozinke; kolačić `__Host-moba_nalog` (HttpOnly, SameSite=Lax, 30 dana); stranice bez skripti, sa strogim CSP-om; forme samo sa istog sajta; ograničenje pokušaja po adresi i po mejlu; isti odgovor za nepostojeći i postojeći nalog. Podaci: `nalozi.json` u folderu kapije.
 - **Mejlovi** idu preko podešavanja „Obaveštenja mejlom“ u upravljanju kapijom; bez njih nalog ne može da se otvori.
+- **Brisanje naloga (0.13.18):** u kartici „Nalog na sajtu kapije“, posle upozorenja, lozinke naloga, kvačice „Razumem“ i poslednje potvrde. Briše nalog i sve sajtove na njemu sa kapije i mreže (ime, kopije kod kapije i komšija, poruke na čekanju, zakazani termini, rok, statistika), i kad postoji plaćeno vreme; novac se ne vraća. Fajlovi na računaru ostaju, a Moba pamti da je sajt skinut i briše svoje ime. Ostaju samo oznake ključeva i jednosmerni otisak mejla, da isti mejl ne dobije nov probni period. Dugme „Ukloni ovaj sajt sa naloga“ više ne postoji (radnja `unlink` na kapiji ostaje za starije Mobe i za „Odustani“ dok mejl nije potvrđen); sajt se skida sa mreže iz kartice „Tvoj sajt“.
 
 ## Nagli prekid i proba opterećenja (0.11.1)
 
