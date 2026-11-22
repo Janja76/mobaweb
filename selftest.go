@@ -160,6 +160,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("upravljanje: operater dodeljuje ime", t.adminName)
 	t.step("najviše 3 probna naloga sa jedne adrese, izuzetak radi", t.ipLimit)
 	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove, brisanje naloga sa svim sajtovima", t.userGate)
+	t.step("prijava preko Google-a i GitHub-a: povezivanje iz Mobe bez mejla za potvrdu, prijava na sajtu, brisanje naloga bez lozinke", t.oauthLogin)
 	t.step("rezervna kopija kapije: šifrovanje, lozinka, bez tajnih fajlova", t.gatewayBackup)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
 	t.step("komšija briše kopiju uklonjenog sajta", t.neighbourDrops)
@@ -944,6 +945,10 @@ func (t *selfTest) ipLimit() error {
 }
 
 func (t *selfTest) gatewayBackup() error {
+	if _, err := os.Stat(filepath.Join(t.root, "kapija", "oauth.json")); err != nil {
+		os.WriteFile(filepath.Join(t.root, "kapija", "oauth.json"), []byte(`{"google_secret":"x"}`), 0o600)
+		defer os.Remove(filepath.Join(t.root, "kapija", "oauth.json"))
+	}
 	plain, err := archiveDataDir(filepath.Join(t.root, "kapija"), true)
 	if err != nil {
 		return err
@@ -960,7 +965,7 @@ func (t *selfTest) gatewayBackup() error {
 	if err == nil || !strings.Contains(err.Error(), "nije potpuna") {
 		return fmt.Errorf("kopija sa nečitljivim fajlom nije prijavila grešku: %v", err)
 	}
-	for _, secret := range []string{"admin.key", "admin-2fa.json", "notify.json"} {
+	for _, secret := range []string{"admin.key", "admin-2fa.json", "notify.json", "oauth.json"} {
 		if tarHas(plain, secret) {
 			return fmt.Errorf("rezervna kopija sadrži %s", secret)
 		}

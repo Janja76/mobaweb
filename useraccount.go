@@ -48,6 +48,32 @@ type UserAccount struct {
 	ConfirmExp int64    `json:"confirm_exp,omitempty"`
 	Reset      string   `json:"reset,omitempty"`
 	ResetExp   int64    `json:"reset_exp,omitempty"`
+	// sign-in through a provider (0.13.19): its ID of the user; Hash is "" for
+	// an account opened that way until a password is added
+	Google string `json:"google,omitempty"`
+	GitHub string `json:"github,omitempty"`
+}
+
+func (a *UserAccount) hasPassword() bool { return a.Hash != "" }
+
+func (a *UserAccount) via() []string {
+	var v []string
+	if a.Google != "" {
+		v = append(v, "google")
+	}
+	if a.GitHub != "" {
+		v = append(v, "github")
+	}
+	return v
+}
+
+func (a *UserAccount) setVia(provider, sub string) {
+	switch provider {
+	case "google":
+		a.Google = sub
+	case "github":
+		a.GitHub = sub
+	}
 }
 
 type userSession struct {
@@ -69,6 +95,7 @@ var (
 	errUserOtherPass = errors.New("za ovaj mejl već postoji nalog sa drugom lozinkom; upiši tu lozinku (zaboravljena lozinka: mobaweb.net/nalog/zaboravljena)")
 	errUserToken     = errors.New("link nije ispravan ili je istekao")
 	errUserNoAccount = errors.New("ovaj sajt nema nalog na sajtu kapije")
+	errUserNoPass    = errors.New("ovaj mejl ima nalog bez lozinke (prijava preko Google-a ili GitHub-a); poveži sajt istim dugmetom, ili dodaj lozinku linkom mobaweb.net/nalog/zaboravljena")
 )
 
 func openUsers(dataDir string) *Users {
@@ -186,6 +213,9 @@ func (u *Users) Link(site, email, pw string) (confirm string, err error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	a := u.Accounts[email]
+	if a != nil && !a.hasPassword() {
+		return "", errUserNoPass
+	}
 	if a != nil && !a.checkPassword(pw) {
 		return "", errUserOtherPass
 	}
@@ -209,6 +239,59 @@ func (u *Users) Link(site, email, pw string) (confirm string, err error) {
 		a.Confirm, a.ConfirmExp = h, time.Now().Add(userConfirmTTL).Unix()
 	}
 	return confirm, u.saveLocked()
+}
+
+// LinkVerified: the owner came back from Google or GitHub with a verified
+// e-mail (the one-time link came from Moba, signed with the site key). The
+// account is confirmed at once; an existing account on that e-mail gets the
+// site, as with its password. Returns a session token for the browser.
+func (u *Users) LinkVerified(site, email, provider, sub string) (string, error) {
+	email, err := normEmail(email)
+	if err != nil {
+		return "", err
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	a := u.Accounts[email]
+	u.dropSiteLocked(site, a)
+	if a == nil {
+		a = &UserAccount{Email: email, Created: time.Now().Unix()}
+		u.Accounts[email] = a
+	}
+	has := false
+	for _, x := range a.Sites {
+		has = has || x == site
+	}
+	if !has {
+		a.Sites = append(a.Sites, site)
+		sort.Strings(a.Sites)
+	}
+	a.Confirmed, a.Confirm, a.ConfirmExp = true, "", 0
+	a.setVia(provider, sub)
+	tok, h := newToken()
+	u.Sessions[h] = &userSession{Email: a.Email, Gen: a.Gen, Exp: time.Now().Add(userSessionTTL).Unix()}
+	return tok, u.saveLocked()
+}
+
+// LoginVerified: sign-in on the website through Google or GitHub; the account
+// must exist (it is opened from Moba). The provider verified the e-mail, so an
+// account still waiting for confirmation is confirmed.
+func (u *Users) LoginVerified(email, provider, sub string) (string, error) {
+	email, err := normEmail(email)
+	if err != nil {
+		return "", err
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	a := u.Accounts[email]
+	if a == nil {
+		return "", errors.New("za mejl " + email + " nema naloga. Nalog se otvara u aplikaciji Moba: Ovaj računar → „Nalog na sajtu kapije“")
+	}
+	a.Confirmed, a.Confirm, a.ConfirmExp = true, "", 0
+	a.setVia(provider, sub)
+	tok, h := newToken()
+	u.Sessions[h] = &userSession{Email: a.Email, Gen: a.Gen, Exp: time.Now().Add(userSessionTTL).Unix()}
+	return tok, u.saveLocked()
 }
 
 // Resend: a new confirmation link for the site's account (from Moba).
@@ -257,14 +340,18 @@ func (u *Users) Unlink(site string) error {
 
 // DeleteAccount: the owner deletes the account of this site, with its password.
 // Returns the e-mail and every site that was on it (the caller removes them).
-func (u *Users) DeleteAccount(site, pw string) (string, []string, error) {
+// reauth: an account without a password confirmed the deletion through its provider.
+func (u *Users) DeleteAccount(site, pw string, reauth bool) (string, []string, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	a := u.ownerLocked(site)
 	if a == nil {
 		return "", nil, errUserNoAccount
 	}
-	if !a.checkPassword(pw) {
+	if !reauth && !a.checkPassword(pw) {
+		if !a.hasPassword() {
+			return "", nil, errors.New("nalog nema lozinku: potvrdi brisanje prijavom preko Google-a ili GitHub-a")
+		}
 		return "", nil, errors.New("lozinka naloga nije tačna")
 	}
 	sites := append([]string(nil), a.Sites...)
@@ -289,16 +376,21 @@ func (u *Users) RemoveSite(site string) {
 }
 
 type UserStatus struct {
-	Email     string `json:"email,omitempty"`
-	Confirmed bool   `json:"confirmed"`
-	Sites     int    `json:"sites"`
+	Email     string   `json:"email,omitempty"`
+	Confirmed bool     `json:"confirmed"`
+	Sites     int      `json:"sites"`
+	Password  bool     `json:"password"`            // 0.13.19: false = sign-in only through Via
+	Via       []string `json:"via,omitempty"`       // google / github
+	Providers []string `json:"providers,omitempty"` // what the gateway offers
+	Reauth    bool     `json:"reauth,omitempty"`    // the deletion was confirmed through a provider
+	Link      string   `json:"link,omitempty"`      // the one-time link to open in the browser
 }
 
 func (u *Users) Status(site string) UserStatus {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if a := u.ownerLocked(site); a != nil {
-		return UserStatus{Email: a.Email, Confirmed: a.Confirmed, Sites: len(a.Sites)}
+		return UserStatus{Email: a.Email, Confirmed: a.Confirmed, Sites: len(a.Sites), Password: a.hasPassword(), Via: a.via()}
 	}
 	return UserStatus{}
 }

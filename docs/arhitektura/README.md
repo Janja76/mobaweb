@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.18, 22. 11. 2026.
+Stanje: Moba 0.13.19, 22. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -23,6 +23,7 @@ flowchart TB
   smtp["<b>Mejl servisi</b><br/>SMTP operatera i SMTP vlasnika"]
   gh["<b>GitHub</b><br/>kod i provere pre izdanja"]
   uptime["<b>UptimeRobot</b><br/>spoljni nadzor"]
+  idp["<b>Google i GitHub</b><br/>prijava korisnika (OAuth),<br/>samo potvrđen mejl"]
 
   vlasnik -- "objavljuje, čita poruke<br/>(panel na svom računaru)" --> moba
   posetilac -- "HTTPS" --> moba
@@ -31,6 +32,7 @@ flowchart TB
   moba -- "sertifikati (ACME)" --> le
   moba -- "mejlovi" --> smtp
   uptime -- "na 5 minuta" --> moba
+  moba -- "kod za mejl (OAuth)" --> idp
   operater -- "izdanja" --> gh
 ```
 
@@ -41,6 +43,7 @@ flowchart TB
 | Operater | Jedan čovek. Odobrava naloge, odlučuje o pravilima, radi nadogradnje paketom za server. |
 | Cloudflare | Samo DNS (sivi oblak, bez proxija) i R2 za šifrovane rezervne kopije. Token ima prava samo na DNS dva domena. |
 | Let's Encrypt | Wildcard sertifikat za `*.mobaweb.rs` preko DNS provere; sertifikati za sopstvene domene na zahtev. |
+| Google i GitHub | Druga mogućnost za nalog na mobaweb.net (od 0.13.19): kapija je OAuth klijent i od njih dobija samo potvrđen mejl i oznaku korisnika. Uključeno tek kad operater upiše ključeve. |
 | Mejl servisi | SMTP operatera šalje mejlove naloga i obaveštenja operateru. SMTP vlasnika (npr. Gmail) šalje vlasniku obaveštenje o poruci sa sajta, sa njegovog računara. |
 
 ## Nivo 2: kontejneri
@@ -154,6 +157,7 @@ flowchart TB
 | Rezervacije, porudžbine | `booking.go`, `bookwidget.go` (`/_book.js`), `business.go` | Bez dvostrukog zauzimanja termina; potvrda i otkazivanje kodom; status porudžbine kodom. |
 | Nalozi i rokovi | `accounts.go`, `expiry.go` | Ko sme da objavljuje, do kada i koliko prostora; „nalog obavezan“: objava i ime tek uz potvrđen mejl, jedan probni sajt po mejlu. |
 | Nalozi na mobaweb.net | `useraccount.go`, `useraccount_http.go` | Prijava mejlom i lozinkom, potvrda mejlom, veza naloga i sajta (potpisano ključem sajta). |
+| Prijava preko Google-a i GitHub-a | `oauth.go` | OAuth klijent (kod + PKCE, stanje vezano kolačićem): jednokratni link iz Mobe, prijava na sajtu, potvrda brisanja naloga bez lozinke; ključevi iz upravljanja (`oauth.json`, van kopija). |
 | Upravljanje | `admin_html.go`, `adminsec.go`, `adminsec_http.go`, `backupcheck.go` i `backupsel.go` (provera i sadržaj kopije kapije) | Stranica operatera: ključ + prijava u dva koraka, provera porekla zahteva, odobravanje, rokovi, blokiranje, kopija i vraćanje kapije. |
 | Mreža kopija | `mesh.go`, `ownerstats.go` | Koje Mobe čuvaju čije kopije; cilj za broj kopija. |
 | Privatni sajtovi | `private.go` | Lozinka (u manifestu samo PBKDF2 otisak), kolačić posle tačne lozinke, linkovi za ulaz koji ističu. |

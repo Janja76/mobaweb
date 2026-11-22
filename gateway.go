@@ -30,6 +30,7 @@ import (
 //   the signed manifest);  else its own cache.
 
 type Gateway struct {
+	oauth         *oauthStore
 	store         *Store
 	names         *NameRegistry
 	baseMu        sync.RWMutex
@@ -169,6 +170,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.loginLimit = newRateLimiter(8, 10*time.Minute)
 	g.limits = newLoadLimits()
 	g.users = openUsers(cfg.dataDir)
+	g.oauth = openOAuth(cfg.dataDir)
 	g.recovery = openRecoveryVault(cfg.dataDir)
 	g.visits = newVisitLimits()
 	g.disk = &diskGuard{dir: cfg.dataDir, space: diskSpace}
