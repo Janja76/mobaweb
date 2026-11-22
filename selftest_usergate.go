@@ -17,7 +17,7 @@ import (
 func (t *selfTest) userGate() error {
 	g := t.g
 	// the panel shows the account as the first step while the gateway asks for it
-	for _, x := range []string{`<div class="card reg" id="regBox" hidden></div>`, "drawNalog('regBox')", "ACC.need_user||ACC.user_by", "Prvi korak: nalog na mobaweb.net", "goCard('pc','bkCard')"} {
+	for _, x := range []string{`<div class="card reg" id="regBox" hidden></div>`, "drawNalog('regBox')", "ACC.need_user||ACC.user_by", "Prvi korak: nalog na mobaweb.net", "goCard('pc','bkCard')", "det.className='bkset';det.open=BKOPEN", "Uključi zakazivanje termina preko sajta", "mk('button','danger solid',T('Ukloni ovaj sajt sa naloga'"} {
 		if !strings.Contains(panelHTML, x) {
 			return fmt.Errorf("panel nema prvi korak za nalog: %q", x)
 		}
