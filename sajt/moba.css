@@ -181,3 +181,5 @@ footer .bot .wrap>span:first-child{grid-column:1/3}
 footer .bot .wrap>span:last-child{grid-column:3}
 @media (max-width:980px){footer .bot .wrap{grid-template-columns:1fr;gap:6px}footer .bot .wrap>span:first-child,footer .bot .wrap>span:last-child{grid-column:1}}
 .lead-p{color:var(--ink2);font-size:17px;line-height:1.6;max-width:56ch}
+/* telefon: niža traka sa logom i menijem (pola visine) */
+@media (max-width:980px){.bar .wrap{min-height:36px;gap:12px}.logo{font-size:19px;gap:6px}.bar .mark{width:26px;height:26px}.burger{padding:2px 4px}.burger svg{width:24px;height:24px}html{scroll-padding-top:50px}}

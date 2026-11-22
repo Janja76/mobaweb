@@ -39,6 +39,15 @@ func (t *selfTest) oauthLogin() error {
 			mu.Unlock()
 			h := sha256.Sum256([]byte(r.PostForm.Get("code_verifier")))
 			sec := r.PostForm.Get("client_secret")
+			if sec == "y" { // 401 without an error code
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			if sec == "x" {
+				w.WriteHeader(http.StatusUnauthorized)
+				io.WriteString(w, `{"error":"invalid_client"}`)
+				return
+			}
 			if !ok || base64.RawURLEncoding.EncodeToString(h[:]) != u.challenge || r.PostForm.Get("redirect_uri") != u.redirect || (sec != "TAJNA-GUGL" && sec != "TAJNA-HAB") {
 				w.WriteHeader(http.StatusBadRequest)
 				io.WriteString(w, `{"error":"invalid_grant"}`)
@@ -333,8 +342,36 @@ func (t *selfTest) oauthLogin() error {
 	if err != nil || resp.StatusCode != http.StatusSeeOther || cookieOf(resp, g.userCookieName()) == "" {
 		return fmt.Errorf("prijava na sajtu preko GitHub-a: %v", err)
 	}
-	if resp, body, err = signIn(t.gwURL+"/nalog/oauth/google", "niko@gmail.com", true, nil); err != nil || cookieOf(resp, g.userCookieName()) != "" || !strings.Contains(body, "nema naloga") {
+	if resp, body, err = signIn(t.gwURL+"/nalog/oauth/google", "niko@gmail.com", true, nil); err != nil || cookieOf(resp, g.userCookieName()) != "" || !strings.Contains(body, "Za ovaj mejl još nema naloga") || !strings.Contains(body, `href="/pristup.html"`) || !strings.Contains(body, "Nastavi preko Google-a") {
 		return fmt.Errorf("prijava mejlom bez naloga: %v", err)
+	}
+	if g.users.Status(a.id.SiteID()).Email == "" || func() bool {
+		g.users.mu.Lock()
+		defer g.users.mu.Unlock()
+		return g.users.Accounts["niko@gmail.com"] != nil
+	}() {
+		return errors.New("prijava bez naloga je napravila nalog")
+	}
+	// a wrong secret: a clear message for the visitor, the cause in the management
+	g.oauth.mu.Lock()
+	g.oauth.c.GitHubSecret = "x"
+	g.oauth.mu.Unlock()
+	resp, body, err = signIn(t.gwURL+"/nalog/oauth/github", "hab@primer.rs", true, nil)
+	if err != nil || cookieOf(resp, g.userCookieName()) != "" || !strings.Contains(body, "zbog podešavanja na kapiji") {
+		return fmt.Errorf("pogrešna tajna: poruka posetiocu: %v %.300s", err, body)
+	}
+	if _, ab := admin(""); !strings.Contains(ab, "invalid_client") || !strings.Contains(ab, "napravi novu") {
+		return fmt.Errorf("pogrešna tajna: upravljanje ne pokazuje uzrok: %s", ab)
+	}
+	g.oauth.mu.Lock()
+	g.oauth.c.GitHubSecret = "y"
+	g.oauth.mu.Unlock()
+	if _, body, err = signIn(t.gwURL+"/nalog/oauth/github", "hab@primer.rs", true, nil); err != nil || !strings.Contains(body, "zbog podešavanja na kapiji") {
+		return fmt.Errorf("odbijen ključ bez koda greške: %v", err)
+	}
+	admin(`{"google_id":"gid","github_id":"hid","github_secret":"TAJNA-HAB"}`)
+	if _, ab := admin(""); strings.Contains(ab, "invalid_client") {
+		return errors.New("posle novih ključeva stara greška je ostala u upravljanju")
 	}
 
 	// ---- deleting an account without a password ----

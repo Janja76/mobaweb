@@ -95,6 +95,7 @@ var (
 	errUserOtherPass = errors.New("za ovaj mejl već postoji nalog sa drugom lozinkom; upiši tu lozinku (zaboravljena lozinka: mobaweb.net/nalog/zaboravljena)")
 	errUserToken     = errors.New("link nije ispravan ili je istekao")
 	errUserNoAccount = errors.New("ovaj sajt nema nalog na sajtu kapije")
+	errUserNoMail    = errors.New("za ovaj mejl još nema naloga")
 	errUserNoPass    = errors.New("ovaj mejl ima nalog bez lozinke (prijava preko Google-a ili GitHub-a); poveži sajt istim dugmetom, ili dodaj lozinku linkom mobaweb.net/nalog/zaboravljena")
 )
 
@@ -285,7 +286,7 @@ func (u *Users) LoginVerified(email, provider, sub string) (string, error) {
 	defer u.mu.Unlock()
 	a := u.Accounts[email]
 	if a == nil {
-		return "", errors.New("za mejl " + email + " nema naloga. Nalog se otvara u aplikaciji Moba: Ovaj računar → „Nalog na sajtu kapije“")
+		return "", errUserNoMail
 	}
 	a.Confirmed, a.Confirm, a.ConfirmExp = true, "", 0
 	a.setVia(provider, sub)
