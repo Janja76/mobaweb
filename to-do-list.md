@@ -10,7 +10,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 ## 2. Pravno i poslovno [MJ]
 
-- [ ] **Ključevi za prijavu preko Google-a i GitHub-a:** napravi OAuth klijenta u Google Cloud Console i OAuth aplikaciju na GitHub-u (koraci u UPUTSTVO.md, „Prijava preko Google-a i GitHub-a“), pa upiši ID i tajnu u upravljanje → Pravila. Javi kad je uključeno, pa ću dopuniti uputstvo na sajtu (prvi korak).
 
 - [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt (sada piše samo „njegov operater“).
 - [ ] **Kontakt za korisnike** u upravljanju (Pravila → „Kontakt koji korisnici vide"). Prikazuje se u Mobi kad korisniku ističe rok.
@@ -88,6 +87,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.20** Dugmad „Prijavi se preko Google-a / GitHub-a“ i u prozoru za prijavu u zaglavlju sajta mobaweb.net (pokazuju se samo kad kapija kaže da je servis uključen, `/nalog/oauth/dostupno`). Uputstvo na sajtu dopunjeno: nalog se otvara i preko Google-a ili GitHub-a. Ključevi su upisani na kapiji.
 - **0.13.19** Prijava preko Google-a i GitHub-a, kao druga mogućnost pored mejla i lozinke: povezivanje sajta iz Mobe jednim klikom (mejl potvrđuje servis, nema mejla za potvrdu), prijava na mobaweb.net/nalog, nalog bez lozinke (lozinka može da se doda, brisanje se potvrđuje prijavom preko servisa). Ključevi se upisuju u upravljanju i ne ulaze u kopije. Probni period: Gmail bez tačaka i dela posle „+“ je isti mejl. Politika privatnosti i TAJNE.md dopunjeni.
 - **0.13.18** Brisanje naloga: u kartici „Nalog na sajtu kapije“ dugme „Obriši nalog zauvek“, posle upozorenja (nalog i svi sajtovi na njemu nestaju sa kapije i mreže, plaćeno vreme se ne vraća, fajlovi na računaru ostaju, isti mejl nema nov probni period), lozinke naloga, kvačice i poslednje potvrde. Uvek dozvoljeno, i sa plaćenim periodom. Ostaju samo oznake ključeva i jednosmerni otisak mejla (dopisano u politiku privatnosti). Dugme „Ukloni ovaj sajt sa naloga“ je uklonjeno; sajt se skida sa mreže iz kartice „Tvoj sajt“.
 - **0.13.17** Sajt: donji red podnožja prati kolone gornjeg (pravni linkovi ispod „Pomoć“, na telefonu jedno ispod drugog); svaki deo strane ima naslov sa oznakom kao „Tri klika“ (Kako radi, Preuzimanje, Uputstvo, Politika privatnosti); u uputstvu prvi korak je otvaranje naloga. Panel, Rezervacije: na vrhu zakazani termini (i ručni upis termina), ispod „Podešavanja“ sa svim ostalim, zatvorena dok ih ne otvoriš; dok rezervacije nisu uključene, na vrhu je „Uključi zakazivanje termina preko sajta“ sa dugmetom „Podesi termine“. „Ukloni ovaj sajt sa naloga“ je crveno dugme, a pitanje pre uklanjanja kaže da objava posle traži nalog.

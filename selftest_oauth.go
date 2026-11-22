@@ -326,6 +326,9 @@ func (t *selfTest) oauthLogin() error {
 	if _, body, _ := get(t.gwURL+"/nalog/", ""); !strings.Contains(body, `href="/nalog/oauth/google"`) || !strings.Contains(body, "Prijavi se preko GitHub-a") {
 		return errors.New("stranica za prijavu nema dugmad za Google i GitHub")
 	}
+	if _, body, _ := get(t.gwURL+"/nalog/oauth/dostupno", ""); strings.TrimSpace(body) != `["google","github"]` {
+		return fmt.Errorf("spisak servisa za zaglavlje sajta: %s", body)
+	}
 	resp, _, err = signIn(t.gwURL+"/nalog/oauth/github", "hab@primer.rs", true, nil)
 	if err != nil || resp.StatusCode != http.StatusSeeOther || cookieOf(resp, g.userCookieName()) == "" {
 		return fmt.Errorf("prijava na sajtu preko GitHub-a: %v", err)
