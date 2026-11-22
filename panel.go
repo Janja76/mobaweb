@@ -1190,8 +1190,17 @@ async function drawNalog(id){const reg=id==='regBox',box=$(id||'nalogBox');if(!b
  box.appendChild(p(T('Posle promene nalog se odjavljuje na svim uređajima.','After the change the account is signed out on every device.')));
  const [g,a,b]=pwPair();box.appendChild(g);
  const ch=mk('button','',T('Promeni lozinku','Change the password'));ch.style.marginTop='10px';ch.onclick=()=>{if(same(a,b))act(ch,{action:'password',password:a.value},T('Lozinka je promenjena.','The password was changed.'))};
- const un=mk('button','danger solid',T('Ukloni ovaj sajt sa naloga','Take this site off the account'));un.style.cssText='margin:10px 0 0 8px';un.onclick=async()=>{if(await mAsk(T('Ukloniti ovaj sajt sa naloga '+st.email+'? Ako je jedini, nalog se briše. Sajt i dalje radi, ali kapija ne pušta nove objave dok ga ne povežeš sa nalogom.','Take this site off the account '+st.email+'? If it is the only one, the account is deleted. The site keeps working, but the gateway does not accept new publications until you connect it to an account again.'),T('Ukloni','Remove')))act(un,{action:'unlink'})};
- box.append(ch,un,msg)}
+ box.append(ch,msg);
+ const dh=mk('h3','',T('Brisanje naloga','Deleting the account'));dh.style.margin='22px 0 6px';
+ const n=st.sites||1,dmsg=mk('div','msg');
+ const dw=mk('div','warn',T('Brisanje je trajno i ne može da se poništi. Briše se nalog '+st.email+' i '+(n>1?'svih '+n+' sajtova na njemu':'sajt na njemu')+' sa kapije i mreže: ime, kopije, poruke na čekanju i zakazani termini. Plaćeno vreme se ne vraća, ni deo novca. Fajlovi na ovom računaru ostaju. Isti mejl posle toga nema novi probni period.','Deleting is permanent and cannot be undone. It deletes the account '+st.email+' and '+(n>1?'all '+n+' sites on it':'the site on it')+' from the gateway and the network: the name, the copies, waiting messages and bookings. Paid time is not refunded, not even in part. The files on this computer stay. The same e-mail gets no new trial period afterwards.'));dw.style.margin='0 0 10px';
+ const dp=inp('password',T('Lozinka naloga','Account password'),'current-password');dp.style.marginBottom='8px';
+ const cl=document.createElement('label');cl.style.cssText='display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:0 0 10px';const cb=document.createElement('input');cb.type='checkbox';cb.style.width='auto';cl.append(cb,document.createTextNode(T('Razumem: nalog i sajt se brišu, a novac se ne vraća.','I understand: the account and the site are deleted, and the money is not refunded.')));
+ const del=mk('button','danger solid',T('Obriši nalog zauvek','Delete the account forever'));del.disabled=true;cb.onchange=()=>{del.disabled=!cb.checked};
+ del.onclick=async()=>{if(!dp.value){dmsg.className='msg err';txt(dmsg,T('Upiši lozinku naloga.','Enter the account password.'));return}
+  if(!await mAsk(T('Poslednja provera: obrisati nalog '+st.email+' i sve sajtove na njemu? Novac se ne vraća.','Last check: delete the account '+st.email+' and every site on it? The money is not refunded.'),T('Obriši','Delete')))return;
+  del.disabled=true;dmsg.className='msg';txt(dmsg,'');try{await post('/api/nalog',{action:'delete',password:dp.value});dmsg.className='msg ok';txt(dmsg,T('Nalog i sajt su obrisani.','The account and the site were deleted.'));setTimeout(()=>{drawNaloge();if(typeof refresh==='function')refresh()},1500)}catch(e){dmsg.className='msg err';txt(dmsg,e.message);del.disabled=!cb.checked}};
+ box.append(dh,dw,dp,cl,del,dmsg)}
 async function drawAuth(rec){try{AUTH=await (await fetch('/api/auth')).json()}catch(e){return}ACCT_K='';const box=$('authBox');box.textContent='';
  box.appendChild(mk('h2','',T('Prijava na panel','Panel login')));
  const p=(t)=>{const x=mk('p','',t);x.style.cssText='margin:0 0 10px;font-size:14px';return x};

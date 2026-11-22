@@ -47,7 +47,7 @@ func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch req.Action {
-		case "link", "resend", "password", "unlink":
+		case "link", "resend", "password", "unlink", "delete":
 		default:
 			http.Error(w, "nepoznata radnja", http.StatusBadRequest)
 			return
@@ -57,6 +57,20 @@ func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 	st, err := n.nalogCall(action, email, pw)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	if action == "delete" {
+		// the gateway deleted the account and every site on it: drop our own copy
+		// and the name too, so the panel does not show a site that no longer exists
+		n.store.Remove(n.id.SiteID())
+		n.mu.Lock()
+		n.settings.Unpublished = true
+		n.settings.Name = ""
+		n.publishWarn = ""
+		n.saveSettings()
+		n.mu.Unlock()
+		n.logf("nalog na sajtu kapije je obrisan, zajedno sa svim sajtovima na njemu; fajlovi na ovom računaru su ostali")
+		writeJSON(w, map[string]any{"ok": true, "deleted": true})
 		return
 	}
 	// the gateway's answer to "may I publish" changes with the account: ask again now,

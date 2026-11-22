@@ -375,6 +375,36 @@ func (g *Gateway) accountInfo(site string) AccountInfo {
 	return info
 }
 
+// purgeSite removes a site from the gateway and the network for good: its copy,
+// name, account, statistics, recovery copy, queued messages and bookings. Only
+// the trial markers stay (no second trial for the same key or e-mail).
+func (g *Gateway) purgeSite(site string) error {
+	g.takeDown(site)
+	g.stats.Forget(site)
+	g.ownerStats.Forget(site)
+	g.recovery.Remove(site)
+	g.bookings.Forget(site)
+	g.names.Release(site)
+	err := g.accounts.Delete(site)
+	g.mu.RLock()
+	if s := g.owners[site]; s != nil {
+		s.fc.Close()
+	}
+	g.mu.RUnlock()
+	g.notifyHolders(site)
+	return err
+}
+
+// MarkTrialUsed: a trial marker (site or e-mail) that must stay after deletion.
+func (a *Accounts) MarkTrialUsed(key string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if key != "" && a.used[key] == 0 {
+		a.used[key] = time.Now().Unix()
+		a.saveUsedLocked()
+	}
+}
+
 // userGate: with "Nalog obavezan", must this site still open (or confirm) its
 // account before publishing? by != 0: an older site that may publish without one
 // until then.
@@ -408,8 +438,13 @@ func (g *Gateway) mailKey(site string) (string, []string) {
 	if email == "" {
 		return "", nil
 	}
+	return mailMarker(email), sites
+}
+
+// mailMarker: the one-way trial marker of an e-mail (the address cannot be read from it).
+func mailMarker(email string) string {
 	h := sha256.Sum256([]byte("moba-nalog:" + email))
-	return "mail:" + hex.EncodeToString(h[:12]), sites
+	return "mail:" + hex.EncodeToString(h[:12])
 }
 
 // checkPublish decides whether this bundle may be published.
@@ -700,18 +735,8 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		}
 		g.tellOwner(req.Site)
 	case "delete":
-		g.takeDown(req.Site)
-		g.stats.Forget(req.Site)
-		g.ownerStats.Forget(req.Site)
 		g.users.RemoveSite(req.Site)
-		g.recovery.Remove(req.Site)
-		g.names.Release(req.Site)
-		err = g.accounts.Delete(req.Site)
-		g.mu.RLock()
-		if s := g.owners[req.Site]; s != nil {
-			s.fc.Close()
-		}
-		g.mu.RUnlock()
+		err = g.purgeSite(req.Site)
 	default:
 		http.Error(w, "nepoznata akcija", http.StatusBadRequest)
 		return

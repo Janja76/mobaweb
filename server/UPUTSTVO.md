@@ -338,6 +338,7 @@ Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statis
 - **Pošiljalac** tih mejlova je SMTP nalog iz tog podešavanja i korisnici ga vide. Za to koristi posebnu adresu, ne privatnu. Adresa na koju tebi stižu obaveštenja se ne vidi.
 - Podaci su u `/var/lib/moba/nalozi.json` (mejl, otisak lozinke, sajtovi), pa ulaze i u rezervne kopije, šifrovano.
 - Kad obrišeš sajt u upravljanju, skida se i sa naloga; nalog bez sajtova se briše.
+- **Korisnik sam briše nalog (od 0.13.18)** u Mobi, karticom „Nalog na sajtu kapije“, lozinkom naloga. Kapija tada briše nalog i sve sajtove na njemu, isto kao brisanje u upravljanju, i kad ima plaćeno vreme (novac se ne vraća, to piše u upozorenju). U dnevniku kapije ostaje red „nalog obrisan na zahtev vlasnika (N sajtova)“, bez mejla. Ostaju samo oznake ključeva i jednosmerni otisak mejla, pa isti mejl posle toga stiže kao nalog na čekanju.
 
 ### Nalog obavezan (od 0.13.15)
 

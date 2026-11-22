@@ -144,6 +144,24 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 			return
 		}
+	case "delete":
+		// the owner deletes the account and every site on it, for good; only the
+		// trial markers stay (one-way hash of the e-mail, the site keys)
+		email, sites, err := g.users.DeleteAccount(site, req.Password)
+		if err != nil {
+			fail(err)
+			return
+		}
+		g.accounts.MarkTrialUsed(mailMarker(email))
+		for _, s := range sites {
+			g.accounts.MarkTrialUsed(s)
+			if err := g.purgeSite(s); err != nil {
+				log.Printf("nalog: brisanje sajta %s: %v", s, err)
+			}
+		}
+		log.Printf("nalog obrisan na zahtev vlasnika (%d sajtova)", len(sites))
+		writeJSON(w, map[string]any{"ok": true, "sites": len(sites)})
+		return
 	default:
 		fail(errors.New("nepoznata radnja"))
 		return

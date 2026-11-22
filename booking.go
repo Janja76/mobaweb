@@ -161,6 +161,14 @@ func openBookings(dataDir string) *Bookings {
 	return b
 }
 
+// Forget: everything about a site's bookings and orders (the site was deleted).
+func (b *Bookings) Forget(site string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.sites, site)
+	os.Remove(filepath.Join(b.dir, site+".json")) // #nosec G703 -- putanju pravi Moba iz ID-ja sajta, ne iz zahteva
+}
+
 func (b *Bookings) siteLocked(site string) *siteBookings {
 	if s, ok := b.sites[site]; ok {
 		return s

@@ -255,6 +255,29 @@ func (u *Users) Unlink(site string) error {
 	return u.saveLocked()
 }
 
+// DeleteAccount: the owner deletes the account of this site, with its password.
+// Returns the e-mail and every site that was on it (the caller removes them).
+func (u *Users) DeleteAccount(site, pw string) (string, []string, error) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	a := u.ownerLocked(site)
+	if a == nil {
+		return "", nil, errUserNoAccount
+	}
+	if !a.checkPassword(pw) {
+		return "", nil, errors.New("lozinka naloga nije tačna")
+	}
+	sites := append([]string(nil), a.Sites...)
+	for e, x := range u.Accounts {
+		if x == a {
+			delete(u.Accounts, e)
+		}
+	}
+	// saveLocked also drops the account's sessions (a new account on the same
+	// e-mail starts again at Gen 0, so an old session must not survive)
+	return a.Email, sites, u.saveLocked()
+}
+
 // RemoveSite: the operator deleted the site.
 func (u *Users) RemoveSite(site string) {
 	u.mu.Lock()
