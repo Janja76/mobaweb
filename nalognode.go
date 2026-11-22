@@ -47,7 +47,7 @@ func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch req.Action {
-		case "link", "resend", "password", "unlink", "delete":
+		case "link", "resend", "password", "unlink", "delete", "oauth":
 		default:
 			http.Error(w, "nepoznata radnja", http.StatusBadRequest)
 			return
@@ -76,5 +76,7 @@ func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 	// the gateway's answer to "may I publish" changes with the account: ask again now,
 	// so the panel does not wait for the next minute
 	go n.refreshAccount()
-	writeJSON(w, map[string]any{"email": st.Email, "confirmed": st.Confirmed, "sites": st.Sites, "url": n.gw() + "/nalog/"})
+	// password: an older gateway does not say, and its accounts always have one
+	writeJSON(w, map[string]any{"email": st.Email, "confirmed": st.Confirmed, "sites": st.Sites, "url": n.gw() + "/nalog/",
+		"password": st.Password || st.Providers == nil, "via": st.Via, "providers": st.Providers, "reauth": st.Reauth, "link": st.Link})
 }

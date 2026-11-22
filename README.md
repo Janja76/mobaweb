@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.18
+# 🤝 Moba 0.13.19
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -320,6 +320,7 @@ Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `htt
 - **Lozinka:** promena iz Mobe ili linkom na mejl („Zaboravljena lozinka“, link važi sat vremena i radi jednom). Posle promene sve prijave prestaju. „Odjavi me sa svih uređaja“ na stranici naloga.
 - **Zaštita:** PBKDF2 otisak lozinke; kolačić `__Host-moba_nalog` (HttpOnly, SameSite=Lax, 30 dana); stranice bez skripti, sa strogim CSP-om; forme samo sa istog sajta; ograničenje pokušaja po adresi i po mejlu; isti odgovor za nepostojeći i postojeći nalog. Podaci: `nalozi.json` u folderu kapije.
 - **Mejlovi** idu preko podešavanja „Obaveštenja mejlom“ u upravljanju kapijom; bez njih nalog ne može da se otvori.
+- **Prijava preko Google-a i GitHub-a (0.13.19):** dugmad „Nastavi preko Google-a / GitHub-a“ u kartici naloga i u prvom koraku na početnoj, i „Prijavi se preko …“ na `mobaweb.net/nalog/`. Moba traži jednokratni link od kapije (radnja `oauth`, potpisana ključem sajta, važi 10 minuta) i otvara ga u novom prozoru pregledača; kartica se sama osveži kad se korisnik vrati. Kapija je OAuth klijent (kod + PKCE, stanje vezano kolačićem za pregledač) i traži samo mejl; prihvata samo mejl koji je servis potvrdio (GitHub: glavni potvrđeni), pa nalog odmah važi. Nalog i dalje ima ključ mejl: lozinka i Google na istom mejlu su jedan nalog. Nalog otvoren ovako nema lozinku (može da se doda); brisanje potvrđuje ponovnom prijavom preko servisa. Ključeve upisuje operater u upravljanju (`oauth.json`, van rezervnih kopija); bez njih dugmad se ne pokazuju. Probni period ostaje jedan po mejlu, a Gmail se računa bez tačaka i bez dela posle „+“. Kod: `oauth.go`.
 - **Brisanje naloga (0.13.18):** u kartici „Nalog na sajtu kapije“, posle upozorenja, lozinke naloga, kvačice „Razumem“ i poslednje potvrde. Briše nalog i sve sajtove na njemu sa kapije i mreže (ime, kopije kod kapije i komšija, poruke na čekanju, zakazani termini, rok, statistika), i kad postoji plaćeno vreme; novac se ne vraća. Fajlovi na računaru ostaju, a Moba pamti da je sajt skinut i briše svoje ime. Ostaju samo oznake ključeva i jednosmerni otisak mejla, da isti mejl ne dobije nov probni period. Dugme „Ukloni ovaj sajt sa naloga“ više ne postoji (radnja `unlink` na kapiji ostaje za starije Mobe i za „Odustani“ dok mejl nije potvrđen); sajt se skida sa mreže iz kartice „Tvoj sajt“.
 
 ## Nagli prekid i proba opterećenja (0.11.1)

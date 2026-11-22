@@ -340,6 +340,32 @@ Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statis
 - Kad obrišeš sajt u upravljanju, skida se i sa naloga; nalog bez sajtova se briše.
 - **Korisnik sam briše nalog (od 0.13.18)** u Mobi, karticom „Nalog na sajtu kapije“, lozinkom naloga. Kapija tada briše nalog i sve sajtove na njemu, isto kao brisanje u upravljanju, i kad ima plaćeno vreme (novac se ne vraća, to piše u upozorenju). U dnevniku kapije ostaje red „nalog obrisan na zahtev vlasnika (N sajtova)“, bez mejla. Ostaju samo oznake ključeva i jednosmerni otisak mejla, pa isti mejl posle toga stiže kao nalog na čekanju.
 
+### Prijava preko Google-a i GitHub-a (od 0.13.19)
+
+Korisnik može da otvori nalog i da se prijavljuje jednim klikom, preko Google ili GitHub naloga. Mejl i lozinka ostaju kao druga mogućnost. Kapija od servisa traži samo mejl i prihvata samo mejl koji je servis potvrdio, pa mejl za potvrdu ne treba. Isti mejl sa lozinkom i preko Google-a je jedan nalog.
+
+Dugmad se pokazuju tek kad upišeš ključeve. Jednom, oko 15 minuta:
+
+**Google**
+1. Otvori [console.cloud.google.com](https://console.cloud.google.com), napravi projekat „Moba“.
+2. „Google Auth Platform“ (ranije „OAuth consent screen“): naziv aplikacije „Moba“, mejl za podršku (posebna adresa, ne privatna), logo po želji, početna strana `https://mobaweb.net`, politika privatnosti `https://mobaweb.net/privatnost.html`, ovlašćeni domen `mobaweb.net`. Publika: „External“. Kad je sve upisano, objavi aplikaciju („Publish app“ / „In production“), inače mogu da se prijave samo test korisnici.
+3. „Clients“ → „Create client“ → „Web application“. U „Authorized redirect URIs“ upiši `https://mobaweb.net/nalog/oauth/cb/google` (tačna adresa piše i u upravljanju). Sačuvaj, pa kopiraj Client ID i Client secret.
+
+Kapija traži samo `openid` i `email`. To nisu osetljiva ovlašćenja, pa Google za njih ne traži posebnu proveru aplikacije. Ako želiš da se na ekranu za prijavu vide naziv i logo, Google može da zatraži potvrdu brenda (domen i politika privatnosti).
+
+**GitHub**
+1. github.com → Settings → Developer settings → OAuth Apps → New OAuth App.
+2. Naziv „Moba“, Homepage URL `https://mobaweb.net`, Authorization callback URL `https://mobaweb.net/nalog/oauth/cb/github`. Register application.
+3. „Generate a new client secret“, pa kopiraj Client ID i tajnu (tajna se vidi samo tada).
+
+**Na kapiji:** upravljanje → Pravila → „Prijava preko Google-a i GitHub-a“: upiši ID i tajnu i sačuvaj. Tajne ostaju u `/var/lib/moba/oauth.json` (600) i ne ulaze u rezervne kopije; posle selidbe na nov server upisuješ ih ponovo (vidi TAJNE.md). Kvačica „isključi“ briše ključeve za taj servis i dugme nestaje.
+
+- **Kako radi:** Moba traži od kapije jednokratni link (potpisan ključem sajta, važi 10 minuta) i otvara ga u pregledaču. Posle prijave kod servisa kapija veže sajt za taj mejl i odmah ga potvrđuje. Prijava je vezana za pregledač kolačićem i zaštićena PKCE-om, pa tuđ odgovor servisa ne može da poveže sajt.
+- **Na sajtu:** stranica prijave `mobaweb.net/nalog/` ima dugmad „Prijavi se preko Google-a“ i „Prijavi se preko GitHub-a“. Nalog se i dalje otvara samo iz Mobe.
+- **GitHub:** važi glavni mejl naloga, samo ako je na GitHub-u potvrđen.
+- **Nalog bez lozinke:** ko je nalog otvorio preko Google-a ili GitHub-a nema lozinku. Može da je doda u Mobi ili preko „Zaboravljene lozinke“. Brisanje takvog naloga potvrđuje prijavom preko istog servisa (važi 10 minuta), pa tek onda „Obriši nalog zauvek“.
+- **Probni period:** i dalje jedan po mejlu. Gmail adrese se za to računaju bez tačaka i bez dela posle „+“.
+
 ### Nalog obavezan (od 0.13.15)
 
 Posle nadogradnje kapija traži nalog sa potvrđenim mejlom pre **objave i izbora imena**. U Mobi je to prvi korak na početnoj; bez naloga korisnik i dalje priprema i pregleda sajt na svom računaru.

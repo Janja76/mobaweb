@@ -442,9 +442,30 @@ func (g *Gateway) mailKey(site string) (string, []string) {
 }
 
 // mailMarker: the one-way trial marker of an e-mail (the address cannot be read from it).
+// Gmail addresses count in their basic form (no dots, nothing after "+"), so
+// ime.prezime+1@gmail.com is not a new e-mail for the trial.
 func mailMarker(email string) string {
-	h := sha256.Sum256([]byte("moba-nalog:" + email))
+	h := sha256.Sum256([]byte("moba-nalog:" + trialEmail(email)))
 	return "mail:" + hex.EncodeToString(h[:12])
+}
+
+func trialEmail(email string) string {
+	e := strings.ToLower(strings.TrimSpace(email))
+	at := strings.LastIndexByte(e, '@')
+	if at < 0 {
+		return e
+	}
+	local, dom := e[:at], e[at+1:]
+	if dom == "googlemail.com" {
+		dom = "gmail.com"
+	}
+	if dom == "gmail.com" {
+		if i := strings.IndexByte(local, '+'); i >= 0 {
+			local = local[:i]
+		}
+		local = strings.ReplaceAll(local, ".", "")
+	}
+	return local + "@" + dom
 }
 
 // checkPublish decides whether this bundle may be published.
@@ -594,6 +615,8 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminNotify(w, r, false)
 		case "/notify/test":
 			g.adminNotify(w, r, true)
+		case "/oauth":
+			g.adminOAuth(w, r)
 		case "/backup":
 			g.adminBackup(w, r)
 		case "/security":

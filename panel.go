@@ -1169,11 +1169,21 @@ async function drawNalog(id){const reg=id==='regBox',box=$(id||'nalogBox');if(!b
  const p=(t)=>{const x=mk('p','',t);x.style.cssText='margin:0 0 10px;font-size:14px';return x};
  const inp=(type,ph,ac)=>{const i=document.createElement('input');i.type=type;i.placeholder=ph;i.autocomplete=ac;return i};
  const msg=mk('div','msg');
+ const PV={google:'Google',github:'GitHub'},prov=(st.providers||[]).filter(x=>PV[x]),hasPw=st.password!==false,via=(st.via||[]).filter(x=>PV[x]);
+ const viaTxt=(l)=>l.map(x=>PV[x]+'-a').join(T(' ili ',' or '));
+ const oaWatch=()=>{clearInterval(window.OAPOLL);const k0=JSON.stringify([st.email,st.confirmed,!!st.reauth]);let n=0;window.OAPOLL=setInterval(async()=>{if(++n>200){clearInterval(window.OAPOLL);return}try{const s=await (await fetch('/api/nalog')).json();if(JSON.stringify([s.email,s.confirmed,!!s.reauth])!==k0){clearInterval(window.OAPOLL);if($('regBox'))$('regBox').dataset.k='';drawNaloge();if(typeof refresh==='function')refresh()}}catch(e){}},3000)};
+ const oaGo=async(b,pv,purpose,m)=>{m=m||msg;const win=window.open('about:blank','_blank');b.disabled=true;m.className='msg';txt(m,'');
+  try{const r=await post('/api/nalog',{action:'oauth',email:pv,password:purpose});if(win){win.opener=null;win.location.href=r.link}
+   m.className='msg ok';txt(m,T('Završi prijavu preko '+PV[pv]+'-a u prozoru pregledača koji se otvorio. Ova kartica se sama osveži kad se vratiš.','Finish signing in with '+PV[pv]+' in the browser window that opened. This card refreshes by itself when you come back.'));
+   if(!win){const a=document.createElement('a');a.href=r.link;a.target='_blank';a.rel='noopener';a.textContent=' '+T('Otvori prijavu','Open the sign-in');m.appendChild(a)}
+   b.disabled=false;oaWatch()}catch(e){if(win)win.close();m.className='msg err';txt(m,e.message);b.disabled=false}};
+ const oaBtns=(purpose,list,lab,m)=>{const row=mk('div','oarow');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px';list.forEach(pv=>{const b=mk('button','ghost oa',lab(PV[pv]));b.onclick=()=>oaGo(b,pv,purpose,m);row.appendChild(b)});return row};
  const act=async(b,body,ok)=>{b.disabled=true;msg.className='msg';txt(msg,'');try{await post('/api/nalog',body);if(ok){msg.className='msg ok';txt(msg,ok)}setTimeout(drawNaloge,ok?1500:0)}catch(e){msg.className='msg err';txt(msg,e.message);b.disabled=false}};
  const pwPair=()=>{const a=inp('password',T('Lozinka (bar 10 znakova)','Password (at least 10 characters)'),'new-password'),b=inp('password',T('Ponovi lozinku','Repeat the password'),'new-password');const g=mk('div','grid');g.style.gap='10px';g.append(a,b);return [g,a,b]};
  const same=(a,b)=>{if(a.value!==b.value){msg.className='msg err';txt(msg,T('Lozinke se ne poklapaju.','The passwords do not match.'));return false}return true};
  if(!st.email){
   if(!reg)box.appendChild(p(T('Sa nalogom vidiš stanje sajta, rok i statistiku i kad nisi za ovim računarom: na telefonu ili drugom računaru, prijavom mejlom i lozinkom. Nalog služi samo za pregled; sva podešavanja ostaju ovde, u Mobi. Kapija čuva samo mejl i otisak lozinke.','With an account you see the state of the site, the term and the statistics even away from this computer: on a phone or another computer, with your e-mail and password. The account is only for viewing; every setting stays here, in Moba. The gateway keeps only the e-mail and a hash of the password.')));
+  if(prov.length){box.appendChild(oaBtns('link',prov,(x)=>T('Nastavi preko '+x+'-a','Continue with '+x)));const o=p(T('Mejl potvrđuje '+prov.map(x=>PV[x]).join(' ili ')+', pa ne čekaš mejl za potvrdu. Ili otvori nalog mejlom i lozinkom:','The e-mail is confirmed by '+prov.map(x=>PV[x]).join(' or ')+', so you do not wait for a confirmation e-mail. Or open the account with an e-mail and a password:'));o.className='muted';box.appendChild(o)}
   const em=inp('email',T('Tvoj mejl','Your e-mail'),'email');em.style.marginBottom='10px';box.appendChild(em);
   const [g,a,b]=pwPair();box.appendChild(g);
   const go=mk('button','',T('Otvori nalog','Open the account'));go.style.marginTop='10px';
@@ -1183,24 +1193,31 @@ async function drawNalog(id){const reg=id==='regBox',box=$(id||'nalogBox');if(!b
   const w=mk('div','warn',T('Nalog za '+st.email+' čeka potvrdu: otvori link iz mejla koji ti je kapija poslala (proveri i neželjenu poštu).','The account for '+st.email+' waits for confirmation: open the link in the e-mail the gateway sent (check the spam folder too).'));w.style.margin='0 0 12px';box.appendChild(w);
   const rs=mk('button','',T('Pošalji mejl ponovo','Send the e-mail again'));rs.onclick=()=>act(rs,{action:'resend'},T('Mejl je poslat ponovo.','The e-mail was sent again.'));
   const un=mk('button','ghost',T('Odustani (ukloni nalog)','Cancel (remove the account)'));un.style.marginLeft='8px';un.onclick=async()=>{if(await mAsk(T('Ukloniti ovaj sajt sa naloga '+st.email+'?','Take this site off the account '+st.email+'?'),T('Ukloni','Remove')))act(un,{action:'unlink'})};
-  box.append(rs,un,msg);if(reg){regRest(box);clearTimeout(REGPOLL);REGPOLL=setTimeout(()=>{if(!box.hidden){box.dataset.k='';drawNalog('regBox')}},5000)}return}
- box.appendChild(p(T('Nalog: ','Account: ')+st.email+(st.sites>1?T(' (sajtova na nalogu: '+st.sites+')',' (sites on the account: '+st.sites+')'):'')));
+  box.append(rs,un);
+  if(prov.length){const o=p(T('Ili potvrdi odmah preko '+viaTxt(prov)+'; sajt se vezuje za mejl tog naloga.','Or confirm right away with '+prov.map(x=>PV[x]).join(' or ')+'; the site is linked to the e-mail of that account.'));o.style.margin='14px 0 8px';box.append(o,oaBtns('link',prov,(x)=>T('Nastavi preko '+x+'-a','Continue with '+x)))}
+  box.appendChild(msg);if(reg){regRest(box);clearTimeout(REGPOLL);REGPOLL=setTimeout(()=>{if(!box.hidden){box.dataset.k='';drawNalog('regBox')}},5000)}return}
+ box.appendChild(p(T('Nalog: ','Account: ')+st.email+(st.sites>1?T(' (sajtova na nalogu: '+st.sites+')',' (sites on the account: '+st.sites+')'):'')+(via.length?T('; prijava preko '+viaTxt(via)+(hasPw?' ili lozinkom':''),'; sign-in with '+via.map(x=>PV[x]).join(' or ')+(hasPw?' or the password':'')):'')));
  const op=document.createElement('a');op.href=st.url;op.target='_blank';op.rel='noopener';op.className='btn';op.textContent=T('Otvori nalog na sajtu','Open the account on the site');box.appendChild(op);
- const h=mk('h3','',T('Nova lozinka','New password'));h.style.margin='16px 0 6px';box.appendChild(h);
- box.appendChild(p(T('Posle promene nalog se odjavljuje na svim uređajima.','After the change the account is signed out on every device.')));
+ const h=mk('h3','',hasPw?T('Nova lozinka','New password'):T('Dodaj lozinku','Add a password'));h.style.margin='16px 0 6px';box.appendChild(h);
+ box.appendChild(p(hasPw?T('Posle promene nalog se odjavljuje na svim uređajima.','After the change the account is signed out on every device.'):T('Nalog nema lozinku; prijavljuješ se preko '+viaTxt(via.length?via:prov)+'. Lozinka treba samo ako želiš i prijavu mejlom.','The account has no password; you sign in with '+(via.length?via:prov).map(x=>PV[x]).join(' or ')+'. A password is needed only if you also want to sign in with the e-mail.')));
  const [g,a,b]=pwPair();box.appendChild(g);
- const ch=mk('button','',T('Promeni lozinku','Change the password'));ch.style.marginTop='10px';ch.onclick=()=>{if(same(a,b))act(ch,{action:'password',password:a.value},T('Lozinka je promenjena.','The password was changed.'))};
+ const ch=mk('button','',hasPw?T('Promeni lozinku','Change the password'):T('Dodaj lozinku','Add the password'));ch.style.marginTop='10px';ch.onclick=()=>{if(same(a,b))act(ch,{action:'password',password:a.value},T('Lozinka je promenjena.','The password was changed.'))};
  box.append(ch,msg);
  const dh=mk('h3','',T('Brisanje naloga','Deleting the account'));dh.style.margin='22px 0 6px';
  const n=st.sites||1,dmsg=mk('div','msg');
  const dw=mk('div','warn',T('Brisanje je trajno i ne može da se poništi. Briše se nalog '+st.email+' i '+(n>1?'svih '+n+' sajtova na njemu':'sajt na njemu')+' sa kapije i mreže: ime, kopije, poruke na čekanju i zakazani termini. Plaćeno vreme se ne vraća, ni deo novca. Fajlovi na ovom računaru ostaju. Isti mejl posle toga nema novi probni period.','Deleting is permanent and cannot be undone. It deletes the account '+st.email+' and '+(n>1?'all '+n+' sites on it':'the site on it')+' from the gateway and the network: the name, the copies, waiting messages and bookings. Paid time is not refunded, not even in part. The files on this computer stay. The same e-mail gets no new trial period afterwards.'));dw.style.margin='0 0 10px';
  const dp=inp('password',T('Lozinka naloga','Account password'),'current-password');dp.style.marginBottom='8px';
+ const rlist=via.filter(x=>prov.includes(x)).length?via.filter(x=>prov.includes(x)):prov;
  const cl=document.createElement('label');cl.style.cssText='display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:0 0 10px';const cb=document.createElement('input');cb.type='checkbox';cb.style.width='auto';cl.append(cb,document.createTextNode(T('Razumem: nalog i sajt se brišu, a novac se ne vraća.','I understand: the account and the site are deleted, and the money is not refunded.')));
- const del=mk('button','danger solid',T('Obriši nalog zauvek','Delete the account forever'));del.disabled=true;cb.onchange=()=>{del.disabled=!cb.checked};
- del.onclick=async()=>{if(!dp.value){dmsg.className='msg err';txt(dmsg,T('Upiši lozinku naloga.','Enter the account password.'));return}
+ const del=mk('button','danger solid',T('Obriši nalog zauvek','Delete the account forever'));del.disabled=true;
+ const rb=hasPw?null:oaBtns('delete',rlist,(x)=>T('Potvrdi preko '+x+'-a','Confirm with '+x),dmsg);if(rb)rb.querySelectorAll('button').forEach(b=>b.disabled=true);
+ cb.onchange=()=>{del.disabled=!cb.checked;if(rb)rb.querySelectorAll('button').forEach(b=>b.disabled=!cb.checked)};
+ del.onclick=async()=>{if(hasPw&&!dp.value){dmsg.className='msg err';txt(dmsg,T('Upiši lozinku naloga.','Enter the account password.'));return}
   if(!await mAsk(T('Poslednja provera: obrisati nalog '+st.email+' i sve sajtove na njemu? Novac se ne vraća.','Last check: delete the account '+st.email+' and every site on it? The money is not refunded.'),T('Obriši','Delete')))return;
-  del.disabled=true;dmsg.className='msg';txt(dmsg,'');try{await post('/api/nalog',{action:'delete',password:dp.value});dmsg.className='msg ok';txt(dmsg,T('Nalog i sajt su obrisani.','The account and the site were deleted.'));setTimeout(()=>{drawNaloge();if(typeof refresh==='function')refresh()},1500)}catch(e){dmsg.className='msg err';txt(dmsg,e.message);del.disabled=!cb.checked}};
- box.append(dh,dw,dp,cl,del,dmsg)}
+  del.disabled=true;dmsg.className='msg';txt(dmsg,'');try{await post('/api/nalog',{action:'delete',password:hasPw?dp.value:''});dmsg.className='msg ok';txt(dmsg,T('Nalog i sajt su obrisani.','The account and the site were deleted.'));setTimeout(()=>{drawNaloge();if(typeof refresh==='function')refresh()},1500)}catch(e){dmsg.className='msg err';txt(dmsg,e.message);del.disabled=!cb.checked}};
+ if(hasPw)box.append(dh,dw,dp,cl,del,dmsg);
+ else if(st.reauth){const ok=mk('div','msg ok',T('Brisanje je potvrđeno preko '+viaTxt(rlist)+'. Imaš 10 minuta da klikneš dugme ispod.','The deletion was confirmed with '+rlist.map(x=>PV[x]).join(' or ')+'. You have 10 minutes to click the button below.'));box.append(dh,dw,ok,cl,del,dmsg)}
+ else{const o=p(T('Nalog nema lozinku, pa brisanje potvrđuješ prijavom preko '+viaTxt(rlist)+'. Posle toga se ovde otključava dugme za brisanje.','The account has no password, so you confirm the deletion by signing in with '+rlist.map(x=>PV[x]).join(' or ')+'. After that the delete button unlocks here.'));box.append(dh,dw,cl,o,rb,dmsg)}}
 async function drawAuth(rec){try{AUTH=await (await fetch('/api/auth')).json()}catch(e){return}ACCT_K='';const box=$('authBox');box.textContent='';
  box.appendChild(mk('h2','',T('Prijava na panel','Panel login')));
  const p=(t)=>{const x=mk('p','',t);x.style.cssText='margin:0 0 10px;font-size:14px';return x};

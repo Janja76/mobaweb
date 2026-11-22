@@ -139,6 +139,42 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 			return
 		}
+	case "oauth":
+		// a one-time link for the browser: Email names the provider, Password the purpose
+		prov, purpose := req.Email, req.Password
+		if !g.oauth.isEnabled(prov) {
+			fail(errors.New("prijava preko tog servisa nije uključena na ovoj kapiji"))
+			return
+		}
+		switch purpose {
+		case "link":
+			if _, ok := g.accounts.Get(site); !ok {
+				if !g.accounts.Policy().RequireUser {
+					fail(errors.New("sajt još nije objavljen na ovoj kapiji; prvo ga objavi"))
+					return
+				}
+				if g.blocked(site) {
+					http.Error(w, "zabranjeno", http.StatusForbidden)
+					return
+				}
+				if !g.formLimit.Allow("nalog-adresa:" + g.clientIP(r)) {
+					http.Error(w, "previše novih naloga sa ove adrese; sačekaj nekoliko minuta", http.StatusTooManyRequests)
+					return
+				}
+			}
+		case "delete":
+			if g.users.Status(site).Email == "" {
+				fail(errUserNoAccount)
+				return
+			}
+		default:
+			fail(errors.New("nepoznata radnja"))
+			return
+		}
+		st := g.nalogStatus(site)
+		st.Link = g.getBase() + "/nalog/oauth/start?t=" + g.oauth.newLink(prov, site, purpose)
+		writeJSON(w, st)
+		return
 	case "unlink":
 		if err := g.users.Unlink(site); err != nil {
 			fail(err)
@@ -147,7 +183,7 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 	case "delete":
 		// the owner deletes the account and every site on it, for good; only the
 		// trial markers stay (one-way hash of the e-mail, the site keys)
-		email, sites, err := g.users.DeleteAccount(site, req.Password)
+		email, sites, err := g.users.DeleteAccount(site, req.Password, req.Password == "" && g.oauth.takeReauth(site))
 		if err != nil {
 			fail(err)
 			return
@@ -166,7 +202,15 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 		fail(errors.New("nepoznata radnja"))
 		return
 	}
-	writeJSON(w, g.users.Status(site))
+	writeJSON(w, g.nalogStatus(site))
+}
+
+// nalogStatus: the account of the site, with what the gateway offers for signing in.
+func (g *Gateway) nalogStatus(site string) UserStatus {
+	st := g.users.Status(site)
+	st.Providers = g.oauth.enabled()
+	st.Reauth = g.oauth.hasReauth(site)
+	return st
 }
 
 // ---------- pages: <main domain>/nalog/ ----------
@@ -203,6 +247,8 @@ const nalogCSS = `.nalog{color:#141d38;font-size:16px;line-height:1.55}.nalog-s{
 .nalog .bars i{flex:1;background:#7ea4ff;border-radius:3px 3px 0 0;min-height:1px}.nalog .days{display:flex;justify-content:space-between;font-size:12px;color:#5b6684}
 .nalog ul{margin:0;padding-left:20px}.nalog a{color:#1f6fe5}.nalog .notice{border-left:4px solid #e0a100;padding:8px 12px;background:#fff8e6;border-radius:6px;margin:8px 0}
 .nalog ul.pages{list-style:none;padding:0}.nalog ul.pages li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 0;border-bottom:1px solid #eef1f7}.nalog ul.pages .n{margin-left:auto;font-weight:600}
+.nalog a.oa{display:block;text-align:center;padding:11px 16px;border:1px solid #c8d1e3;border-radius:10px;background:#fff;color:#141d38;font-weight:600;text-decoration:none}.nalog a.oa:hover{background:#f2f6fd}
+.nalog .or{text-align:center;color:#5b6684;font-size:14px;margin:14px 0 0}
 .nalog .note{font-size:14px;background:#f2f6fd;border-radius:10px;padding:10px 14px;margin-top:14px}
 @media (max-width:680px){.nalog .top h1{font-size:24px;flex-basis:100%}}`
 
@@ -257,7 +303,7 @@ func (g *Gateway) loginForm(w http.ResponseWriter, status int, msg, msgClass, em
 	if msg != "" {
 		m = `<p class="msg ` + msgClass + `">` + esc(msg) + `</p>`
 	}
-	g.userPage(w, status, "Prijava na nalog", "", `<div class="box narrow">`+m+`
+	g.userPage(w, status, "Prijava na nalog", "", `<div class="box narrow">`+m+g.oauthButtons()+`
 <form method="post" action="/nalog/prijava"><label for="e">Mejl</label><input id="e" name="email" type="email" autocomplete="username" required value="`+esc(email)+`">
 <label for="p">Lozinka</label><input id="p" name="lozinka" type="password" autocomplete="current-password" required>
 <p><button type="submit">Prijavi se</button></p></form>
@@ -283,7 +329,9 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 			g.loginForm(w, http.StatusOK, msg, "", "")
 			return
 		}
-		g.userDashboard(w, a)
+		g.userDashboard(w, a, r.URL.Query().Get("p") == "povezan")
+	case strings.HasPrefix(p, "/nalog/oauth/") && r.Method == http.MethodGet:
+		g.handleOAuth(w, r, p)
 	case p == "/nalog/ja":
 		// for the website's header: who is signed in (the session cookie is HttpOnly)
 		w.Header().Set("Cache-Control", "no-store")
@@ -555,8 +603,11 @@ func (g *Gateway) userSiteView(site string) string {
 	return b.String()
 }
 
-func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount) {
+func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount, linked bool) {
 	var b strings.Builder
+	if linked {
+		b.WriteString(`<p class="msg">Sajt je povezan sa nalogom. Možeš da se vratiš u Mobu; kartica „Nalog na sajtu kapije“ se sama osveži.</p>`)
+	}
 	for _, s := range a.Sites {
 		if _, ok := g.accounts.Get(s); !ok {
 			continue // removed from the gateway
@@ -578,7 +629,19 @@ func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount) {
 		b.WriteString(` Moba se i sama nadograđuje kad je pokrenuta.</p>`)
 	}
 	b.WriteString(`<p class="muted">Sva podešavanja sajta, poruke i objave su u Mobi na tvom računaru. Ovaj nalog služi samo za pregled.</p></div>`)
-	b.WriteString(`<div class="box"><h2>Bezbednost naloga</h2><p>Lozinku menjaš u Mobi (kartica „Nalog na sajtu“) ili preko <a href="/nalog/zaboravljena">zaboravljene lozinke</a>. Posle promene odjavljuješ se svuda.</p>
+	sec := `<p>Lozinku menjaš u Mobi (kartica „Nalog na sajtu“) ili preko <a href="/nalog/zaboravljena">zaboravljene lozinke</a>. Posle promene odjavljuješ se svuda.</p>`
+	if via := a.via(); len(via) > 0 {
+		names := make([]string, len(via))
+		for i, v := range via {
+			names[i] = oauthProviders[v].Label + "-a"
+		}
+		if a.hasPassword() {
+			sec = `<p>Prijavljuješ se lozinkom ili preko ` + esc(strings.Join(names, " ili ")) + `.</p>` + sec
+		} else {
+			sec = `<p>Nalog nema lozinku; prijavljuješ se preko ` + esc(strings.Join(names, " ili ")) + `. Lozinku možeš da dodaš u Mobi ili preko <a href="/nalog/zaboravljena">zaboravljene lozinke</a>, ako želiš i prijavu mejlom.</p>`
+		}
+	}
+	b.WriteString(`<div class="box"><h2>Bezbednost naloga</h2>` + sec + `
 <form method="post" action="/nalog/odjava-svuda"><button class="sec" type="submit">Odjavi me sa svih uređaja</button></form></div>`)
 	header := `<span>Prijavljen si kao <b>` + esc(a.Email) + `</b></span><form method="post" action="/nalog/odjava"><button class="sec" type="submit">Odjava</button></form>`
 	g.userPage(w, http.StatusOK, "Moj nalog", header, b.String())

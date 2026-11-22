@@ -21,6 +21,7 @@ sudo bash instaliraj.sh tajne
 | `/var/lib/moba/admin.key` | ključ za upravljanje kapijom | ne | `sudo bash instaliraj.sh nov-kljuc-upravljanja` |
 | `/var/lib/moba/admin-2fa.json` | tajna za prijavu u dva koraka | ne | upravljanje → Bezbednost: isključi, pa uključi |
 | `/var/lib/moba/notify.json` | SMTP lozinka za obaveštenja | ne | nova lozinka kod mejl servisa, pa upravljanje → Obaveštenja mejlom |
+| `/var/lib/moba/oauth.json` | Google i GitHub: Client ID i Client secret (prijava korisnika) | ne | nova tajna u Google Cloud Console, odnosno na GitHub-u, pa upravljanje → Pravila → „Prijava preko Google-a i GitHub-a“ |
 | `/var/lib/moba/private.key` | ključ kapije (potpisuje odgovore kapije) | da, šifrovano | ne menja se: Mobe korisnika ga poznaju |
 
 Van servera:
@@ -30,6 +31,7 @@ Van servera:
 | SSH ključ za server | tvoj računar | lozinka na ključu; rezerva u menadžeru lozinki |
 | Ključ za potpis paketa | samo kod izdavača | server ima samo javni deo (`/etc/moba/paket.pub`) |
 | Nalog Cloudflare, registar domena, Contabo | menadžer lozinki | uključena prijava u dva koraka na sva tri |
+| Google Cloud projekat i GitHub OAuth aplikacija | tvoj Google i GitHub nalog | prijava u dva koraka; posle selidbe servera tajne se upisuju ponovo (nisu u kopiji) |
 
 Svi fajlovi u `/etc/moba` su `600`, vlasnik `root`. Fajlovi u `/var/lib/moba` pripadaju korisniku `moba` (pod njim radi kapija).
 

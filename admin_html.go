@@ -160,6 +160,15 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
   <div class="row" style="margin-top:10px"><button id="nSave">Sačuvaj</button><button id="nTest" class="g">Pošalji probni mejl</button><span class="muted" id="nMsg"></span></div>
   <div class="muted" style="font-size:13px;margin-top:10px">Za Gmail: smtp.gmail.com, port 587, a umesto lozinke „App password“ iz Google naloga. Lozinka ostaje samo na serveru i ne ulazi u rezervne kopije.</div>
  </div>
+ <div class="card" style="margin-top:14px"><header><h2>Prijava preko Google-a i GitHub-a</h2><span class="sub">korisnici otvaraju nalog i prijavljuju se jednim klikom; mejl i lozinka ostaju kao druga mogućnost</span></header>
+  <div class="muted" id="oState" style="font-size:13px;margin-bottom:8px"></div>
+  <div class="row"><b style="min-width:70px">Google</b><input type="text" id="oGId" placeholder="Client ID" style="flex:2;min-width:220px" autocomplete="off"><input type="password" id="oGSec" placeholder="Client secret" style="flex:2;min-width:180px" autocomplete="new-password"><label class="row" style="gap:6px"><input type="checkbox" id="oGClr"> isključi</label></div>
+  <div class="muted" style="font-size:13px;margin:4px 0 0 80px">Adresa za povratak: <code id="oGRed"></code></div>
+  <div class="row" style="margin-top:10px"><b style="min-width:70px">GitHub</b><input type="text" id="oHId" placeholder="Client ID" style="flex:2;min-width:220px" autocomplete="off"><input type="password" id="oHSec" placeholder="Client secret" style="flex:2;min-width:180px" autocomplete="new-password"><label class="row" style="gap:6px"><input type="checkbox" id="oHClr"> isključi</label></div>
+  <div class="muted" style="font-size:13px;margin:4px 0 0 80px">Adresa za povratak: <code id="oHRed"></code></div>
+  <div class="row" style="margin-top:10px"><button id="oSave">Sačuvaj</button><span class="muted" id="oMsg"></span></div>
+  <div class="muted" style="font-size:13px;margin-top:10px">Ključeve praviš u Google Cloud Console i na GitHub-u (Developer settings → OAuth Apps); koraci su u UPUTSTVO.md. Prazno polje za tajnu čuva sačuvanu. Tajne ostaju samo na serveru i ne ulaze u rezervne kopije. Dugme se korisnicima pokazuje tek kad su upisani i ID i tajna.</div>
+ </div>
  <div class="card" style="margin-top:14px"><header><h2>Rezervna kopija kapije</h2><span class="sub">nalozi, imena, pravila, poruke i brojači u jednom fajlu</span></header>
   <div class="row"><input type="password" id="bkPw" placeholder="Lozinka za kopiju (bar 10 znakova)" autocomplete="new-password" style="flex:1;min-width:240px"><button type="button" id="bk1">Preuzmi kopiju podataka</button><button type="button" class="g" id="bk2">Preuzmi kopiju sa sajtovima</button></div>
   <div class="muted" id="bkMsg" style="margin-top:8px"></div>
@@ -195,7 +204,7 @@ const ICON={globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2
 let S=null,polTouched=false,openEdit='',view='home';
 const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila',msgs:'Poruke',sec:'Bezbednost'};
 function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- ['home','sites','rules','msgs','sec'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render();if(v==='sec')loadSec();if(v==='rules')loadNotify()}
+ ['home','sites','rules','msgs','sec'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render();if(v==='sec')loadSec();if(v==='rules'){loadNotify();loadOAuth()}}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('.pol input').forEach(i=>i.addEventListener('input',()=>polTouched=true));
 function badge(a){const k=kind(a);return mk('span','b '+k,stName[k]||k)}
@@ -300,6 +309,8 @@ $('out').onclick=async()=>{await fetch('/_moba/admin/logout',{method:'POST'});S=
 $('pSave').onclick=async()=>{try{await api('policy',{require_user:$('pUser').checked,trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value,ip_limits:parseIPs()});
  polTouched=false;$('pMsg').textContent='Sačuvano.';setTimeout(()=>$('pMsg').textContent='',2000);load()}catch(e){$('pMsg').textContent=e.message}};
 function parseIPs(){const o={};$('pIPs').value.split('\n').forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^([0-9a-fA-F:.]+)\s*[=:\s]\s*(\d+)$/);if(!m)throw new Error('Red nije ispravan: '+l);o[m[1]]=parseInt(m[2],10)});return o}
+async function loadOAuth(){try{const r=await api('oauth');$('oGId').value=r.google_id||'';$('oHId').value=r.github_id||'';$('oGSec').value='';$('oHSec').value='';$('oGClr').checked=false;$('oHClr').checked=false;$('oGSec').placeholder=r.google_secret?'Tajna je sačuvana (ostavi prazno)':'Client secret';$('oHSec').placeholder=r.github_secret?'Tajna je sačuvana (ostavi prazno)':'Client secret';$('oGRed').textContent=r.google_redirect;$('oHRed').textContent=r.github_redirect;$('oState').textContent=(r.enabled&&r.enabled.length)?'Uključeno: '+r.enabled.map(x=>x==='google'?'Google':'GitHub').join(', '):'Isključeno: nijedan servis nema upisan ID i tajnu.'}catch(e){}}
+$('oSave').onclick=async()=>{try{await api('oauth',{google_id:$('oGId').value,google_secret:$('oGSec').value,github_id:$('oHId').value,github_secret:$('oHSec').value,clear_google:$('oGClr').checked,clear_github:$('oHClr').checked});$('oMsg').textContent='Sačuvano.';loadOAuth()}catch(e){$('oMsg').textContent=e.message}};
 let NF=null;async function loadNotify(){try{const r=await api('notify');NF=r;const c=r.conf;$('nOn').checked=c.enabled;$('nC').checked=c.on_contact;$('nA').checked=c.on_account;$('nHost').value=c.host||'';$('nPort').value=c.port||587;$('nUser').value=c.user||'';$('nTo').value=c.to||'';$('nPass').placeholder=r.has_pass?'Lozinka je sačuvana (ostavi prazno)':'Lozinka aplikacije'}catch(e){}}
 const nConf=()=>({enabled:$('nOn').checked,on_contact:$('nC').checked,on_account:$('nA').checked,host:$('nHost').value,port:parseInt($('nPort').value,10)||587,user:$('nUser').value,pass:$('nPass').value,to:$('nTo').value});
 $('nSave').onclick=async()=>{try{await api('notify',nConf());$('nPass').value='';$('nMsg').textContent='Sačuvano.';loadNotify()}catch(e){$('nMsg').textContent=e.message}};
