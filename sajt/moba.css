@@ -164,3 +164,11 @@ html.signed .acct:not(.in)::after{content:"";display:inline-block;width:76px} /*
 .page-hero::before{opacity:1}
 .hero::before{opacity:.55} /* na početnoj desno je živa mreža (canvas); tekstura ostaje u pozadini */
 @media (prefers-contrast:more){.hero::before,.page-hero::before{display:none}}
+/* preuzimanje: jedna kartica po sistemu (neutralne ikonice, ne zaštićeni znakovi proizvođača) */
+.dls{display:grid;gap:12px;margin-top:8px}
+.dl{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.dl-ic{width:52px;height:52px;border-radius:12px;background:var(--soft,#eaf1fd);display:grid;place-items:center;color:var(--navy)}.dl-ic svg{width:28px;height:28px}
+.dl-t b{display:block;font-size:17px}.dl-t span{color:var(--muted);font-size:14px}
+.dl-note{color:var(--muted);font-size:14px;margin-top:14px}
+.card.os ol{padding-left:20px;margin:8px 0 0}.card.os li{margin:6px 0}.card.os code{font-size:13px;word-break:break-all}
+@media (max-width:640px){.dl{grid-template-columns:44px 1fr}.dl .btn{grid-column:1/-1;text-align:center}.dl-ic{width:44px;height:44px}}

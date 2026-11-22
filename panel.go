@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -169,7 +170,7 @@ func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
 	defer n.mu.Unlock()
 	writeJSON(w, map[string]any{
 		"unread": unread,
-		"latest": n.latest, "download": n.download, "refused": n.refused,
+		"latest": n.latest, "download": n.download, "os": runtime.GOOS, "refused": n.refused,
 		"account": n.account, "publish_warn": n.publishWarn,
 		"local_gw": local,
 		"site":     own, "gateway": n.settings.Gateway, "connected": n.connected, "url": n.publicURL,
@@ -596,7 +597,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:8px;b
 .htiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}@media(max-width:760px){.htiles{grid-template-columns:repeat(2,1fr)}}
 .htile{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--ink);text-align:left;font-weight:400}.htile:hover{background:#fff;border-color:#bcd0f2;box-shadow:0 2px 10px rgba(16,27,59,.06)}
 .htile .n{font:700 26px/1 var(--head);font-variant-numeric:tabular-nums}.htile .l{font-size:13.5px;color:var(--muted);margin-top:4px}.htile .ico{width:42px;height:42px;border-radius:10px}
-.home{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px 20px;margin-bottom:16px}.home>.side{grid-column:1;grid-row:1/span 3;display:flex;flex-direction:column}.home>.side>.card{flex:1;margin:0;display:flex;flex-direction:column}
+.home{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px 20px;margin-bottom:16px}.home>.side{grid-column:1;grid-row:1/span 3;display:flex;flex-direction:column}.home:has(>.reg:not([hidden]))>.side{grid-row:1/span 4}.home>.side>.card{flex:1;margin:0;display:flex;flex-direction:column}
 .home>.hero,.home>.htiles,.home>.card{grid-column:2;margin:0}.side .lk{margin-top:auto}
 @media(max-width:860px){.home{grid-template-columns:minmax(0,1fr)}.home>.side{grid-row:auto;order:9}.home>.hero,.home>.htiles,.home>.card{grid-column:1}}
 .side .card{padding:0;overflow:hidden}.side .who{display:flex;gap:12px;align-items:center;padding:16px 18px}.side .who b{display:block;font-size:16px}.side .who span{font-size:13px;color:var(--muted);word-break:break-all}.side .who .av{color:#fff;font-size:14px;word-break:normal}
@@ -779,6 +780,19 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 
 </section>
 <section id="t-pc" hidden>
+<div class="card" id="nalogBox"></div>
+<div class="card" id="authBox"></div>
+<div class="card"><h2>Mejl nalog i obaveštenja</h2>
+<div class="muted" style="font-size:14px;margin:-6px 0 10px">Tvoj mejl nalog za obaveštenja o novim porukama, potvrde i podsetnike za termine i mejlove kupcima o porudžbinama.</div>
+<label class="row"><input type="checkbox" id="mOn"> Pošalji mi mejl kad stigne nova poruka</label>
+<div class="grid" style="margin-top:10px;gap:10px">
+<input type="text" id="mHost" placeholder="SMTP server, npr. smtp.gmail.com"><input type="number" id="mPort" placeholder="Port (587)">
+<input type="text" id="mUser" placeholder="Korisnik (tvoj mejl)"><input type="password" id="mPass" placeholder="Lozinka aplikacije" autocomplete="new-password">
+<input type="text" id="mTo" placeholder="Šalji na adresu" style="grid-column:1/-1"></div>
+<div class="row" style="margin-top:10px"><button id="mSave">Sačuvaj</button><button id="mTest" class="ghost">Pošalji probni mejl</button></div>
+<div class="msg" id="mMsg"></div>
+<div class="muted" style="font-size:13px;margin-top:6px">Za Gmail: smtp.gmail.com, port 587, a umesto obične lozinke napravi „App password“ u Google nalogu. Lozinka se čuva samo na ovom računaru.</div></div>
+
 <div class="card"><h2>Komšije</h2>
 <label class="row"><input type="checkbox" id="rep"> Čuvaj kopije tuđih sajtova</label>
 <div class="row" style="margin-top:10px"><span class="muted">Prostor (MB)</span><input type="number" id="mb" min="10" style="max-width:120px"><button id="save">Sačuvaj</button></div>
@@ -791,19 +805,6 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <div class="autorow" style="margin-top:12px"><span>Najmanje kopija na mreži</span><select id="cpGoal"><option value="0">bez cilja</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
 <div class="muted" style="font-size:13px;margin-top:6px" id="cpGoalInfo">Dok sajt ima manje kopija od cilja, kapija ga nudi komšijama prvog, a komšija bez slobodnog mesta mu ustupa mesto kopije sajta koji ima više kopija nego što mu treba.</div><div id="cpMsg" class="msg"></div></div>
 
-<div class="card"><h2>Mejl nalog i obaveštenja</h2>
-<div class="muted" style="font-size:14px;margin:-6px 0 10px">Tvoj mejl nalog za obaveštenja o novim porukama, potvrde i podsetnike za termine i mejlove kupcima o porudžbinama.</div>
-<label class="row"><input type="checkbox" id="mOn"> Pošalji mi mejl kad stigne nova poruka</label>
-<div class="grid" style="margin-top:10px;gap:10px">
-<input type="text" id="mHost" placeholder="SMTP server, npr. smtp.gmail.com"><input type="number" id="mPort" placeholder="Port (587)">
-<input type="text" id="mUser" placeholder="Korisnik (tvoj mejl)"><input type="password" id="mPass" placeholder="Lozinka aplikacije" autocomplete="new-password">
-<input type="text" id="mTo" placeholder="Šalji na adresu" style="grid-column:1/-1"></div>
-<div class="row" style="margin-top:10px"><button id="mSave">Sačuvaj</button><button id="mTest" class="ghost">Pošalji probni mejl</button></div>
-<div class="msg" id="mMsg"></div>
-<div class="muted" style="font-size:13px;margin-top:6px">Za Gmail: smtp.gmail.com, port 587, a umesto obične lozinke napravi „App password“ u Google nalogu. Lozinka se čuva samo na ovom računaru.</div></div>
-
-<div class="card" id="authBox"></div>
-<div class="card" id="nalogBox"></div>
 
 <div class="card" id="bkCard"><h2>Rezervna kopija</h2>
 <div id="bkInfo" style="font-size:14px"></div>
@@ -884,13 +885,14 @@ $('cpGoal').onchange=async()=>{const m=$('cpMsg'),v=+$('cpGoal').value;try{await
 
 // ---------- first-run guide: three clicks to a published site ----------
 var TOUR=null;
-function tourSteps(){const pub=!!window._ownV,nm=($('name').value||'').trim()&&$('claim').disabled;return [
+function tourSteps(){const pub=!!window._ownV,nm=($('name').value||'').trim()&&$('claim').disabled;const L=[
+ ...(ACC&&ACC.need_user?[{el:'regBox',t:T('Prvo otvori nalog: upiši mejl i lozinku, klikni „Otvori nalog“ i potvrdi mejl linkom koji stigne. Bez toga kapija ne pušta objavu ni izbor imena. Kad potvrdiš mejl, klikni „Dalje“.','First open an account: enter your e-mail and a password, click “Open account” and confirm the e-mail with the link you receive. Until then the gateway does not allow publishing or choosing a name. Once confirmed, click “Next”.')}]:[]),
  {el:'nameRow',n:'1/4',t:T('Izaberi ime sajta: upiši ga (npr. latica) i klikni „Zauzmi“. Ime postaje adresa sajta, npr. latica.mobaweb.rs. Ko prvi zauzme ime, njegovo je. Ovaj korak možeš i da preskočiš: sajt tada ima adresu sa svojim ID-jem. Zatim klikni „Dalje“.','Choose a site name: type it (e.g. latica) and click “Claim”. The name becomes the site’s address, e.g. latica.mobaweb.rs. Whoever claims a name first owns it. You can skip this step: the site then has an address with its ID. Then click “Next”.')},
  {el:'pick',n:'2/4',t:T('Klikni „Izaberi…“ i izaberi folder sa sajtom, onaj u kome je index.html (putanju možeš i da upišeš). Zatim klikni „Dalje“.','Click “Browse…” and pick the folder with your site, the one with index.html in it (you can also type the path). Then click “Next”.')},
  {el:'pub',n:'3/4',t:T('Klikni „Objavi“. Moba proveri sajt, potpiše ga tvojim ključem i pošalje kapiji. Kad objava prođe, klikni „Dalje“.','Click “Publish”. Moba checks the site, signs it with your key and sends it to the gateway. When publishing is done, click “Next”.')},
  {el:'url',n:'4/4',t:pub?T('Sajt je na mreži, a ovo je njegova adresa. Klikni je da ga otvoriš i pošalji je kome hoćeš.','Your site is online, and this is its address. Click it to open the site and send it to anyone you like.'):T('Ovde je adresa tvog sajta. Kad ga objaviš, klikni je da ga otvoriš i pošalji je kome hoćeš.','This is your site’s address. Once you publish, click it to open the site and send it to anyone you like.')},
  {el:null,end:true}
-]}
+];const k=L.length-1;L.forEach((x,i)=>{if(!x.end)x.n=(i+1)+'/'+k});return L}
 // The guide waits for the user at every step: "Next" goes on, "Back" goes back.
 function tourStart(){showTab('home');TOUR={i:0};$('tour').hidden=false;tourShow();
  clearInterval(window._tourTick);window._tourTick=setInterval(tourPlace,400)}
@@ -1108,11 +1110,11 @@ function hello(){const h=new Date().getHours();return h<11?T('Dobro jutro','Good
 let HOME=null,AUTH={enabled:false},HT={visits:'–',book:'–',copies:'–'};
 function buildHome(){const sec=$('t-home');if(HOME)return;
  // the side card spans the welcome, the tiles and the first card (Kapija); the other cards use the full width
- const first=sec.querySelector(':scope>.card');const side=mk('aside','side');const grid=mk('div','home');sec.prepend(grid);
+ const first=sec.querySelector(':scope>.card:not(.reg)'),reg=$('regBox');const side=mk('aside','side');const grid=mk('div','home');sec.prepend(grid);
  const hero=mk('div','hero');hero.append(mk('h2','',''),mk('p','',T('Tvoj sajt, poruke, rezervacije i statistika na jednom mestu.','Your site, messages, bookings and statistics in one place.')));
  const tiles=mk('div','htiles');const tile=(k,ic,lbl,tab)=>{const b=mk('button','htile');b.type='button';const i=mk('span','ico');i.innerHTML=icon(ic);const tx=mk('span','');tx.append(mk('div','n','–'),mk('div','l',lbl));b.append(i,tx);b.onclick=()=>showTab(tab);b.dataset.k=k;tiles.appendChild(b)};
  tile('visits','chart',T('Posete danas','Visits today'),'stats');tile('msgs','msg',T('Nove poruke','New messages'),'msgs');tile('book','cal',T('Predstojeći termini','Upcoming bookings'),'book');tile('copies','server',T('Kopije kod komšija','Copies at neighbours'),'pc');
- grid.append(side,hero,tiles);if(first)grid.appendChild(first);
+ grid.append(side,hero,tiles);if(reg)grid.appendChild(reg);if(first)grid.appendChild(first);
  const c=mk('div','card');const who=mk('div','who');const av=mk('span','av lg','M');const wt=mk('div','');wt.append(mk('b','',''),mk('span','',''));who.append(av,wt);
  const addr=mk('div','addr');const st=mk('div','st');const lk=mk('div','lk');
  [['up',T('Objavi sajt','Publish the site'),()=>{showTab('home');const b=$('pub');if(b){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus()}}],['box',T('Rezervna kopija','Backup'),()=>goCard('pc','bkCard')],['lock',T('Prijava na panel','Panel login'),()=>goCard('pc','authBox')],['msg',T('Poruke','Messages'),()=>showTab('msgs')],['user',T('Nalog na sajtu','Site account'),()=>goCard('pc','nalogBox')],['globe','mobaweb.net',()=>{if(GWURL)window.open(GWURL+'/','_blank','noopener')}],['help',T('Pomoć','Help'),()=>showTab('help')]].forEach(([ic,l,f])=>{const b=mk('button','');b.type='button';b.innerHTML=icon(ic);const tn=document.createTextNode(l);b.appendChild(tn);if(ic==='globe'){b.id='qlGw';b.title=T('Sajt kapije: tvoj nalog, uputstva, nova verzija','The gateway site: your account, guides, new version')}b.onclick=f;lk.appendChild(b)});
@@ -1290,7 +1292,11 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
  {const b=$('bkInfo');b.textContent='';if(s.settings.last_backup){b.className='ok';b.textContent='✓ Poslednja kopija: '+new Date(s.settings.last_backup*1000).toLocaleString('sr-Latn-RS')}else{b.className='warn';b.style.marginTop='0';b.textContent='Još nemaš rezervnu kopiju. Ako ovaj računar otkaže, gubiš ime sajta i podatke.'}$('navPc').textContent=s.settings.last_backup||!s.own?'':'!'}
  {const u=$('updBox');u.textContent='';if(s.refused||s.latest){u.hidden=false;u.appendChild(mk('b','',s.refused?T('Ova verzija Mobe je zastarela. ','This version of Moba is outdated. '):T('Dostupna je Moba '+s.latest+'. ','Moba '+s.latest+' is available. ')));
   u.appendChild(document.createTextNode(s.refused?T('Kapija je odbija dok je ne ažuriraš. ','The gateway refuses it until you update. '):T('Tvoja je '+s.version+'. ','Yours is '+s.version+'. ')));
-  if(s.download&&/^https?:\/\//.test(s.download)){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+  const gwu=((s.settings&&s.settings.gateway)||GWURL||'').replace(/\/+$/,'');
+  if(s.os&&s.os!=='windows'&&/^https?:\/\//.test(gwu)){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+   const a=mk('a','btn',T('Preuzmi novu verziju','Download the new version'));a.href=gwu+'/pristup.html#preuzimanje';a.target='_blank';a.rel='noopener';r.appendChild(a);
+   r.appendChild(mk('span','muted',T('Izaberi verziju za svoj sistem, zaustavi ovu Mobu (Ctrl+C u terminalu) i pokreni novu: sajt, podaci i podešavanja ostaju.','Pick the version for your system, stop this Moba (Ctrl+C in the terminal) and start the new one: the site, data and settings stay.')));u.appendChild(r)}
+  else if(s.download&&/^https?:\/\//.test(s.download)){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
    const a=mk('a','btn',T('Preuzmi novu verziju','Download the new version'));a.href=s.download;a.rel='noopener';a.setAttribute('download','');r.appendChild(a);
    r.appendChild(mk('span','muted',T('Pokreni preuzeti Moba.exe: stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju.','Run the downloaded Moba.exe: the old Moba closes by itself, and the site, data and settings stay.')));u.appendChild(r)}
   else u.appendChild(document.createTextNode(T('Novu verziju dobijaš od operatera kapije.','You get the new version from the gateway operator.')))}else u.hidden=true}

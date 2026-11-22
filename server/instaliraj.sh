@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.15"
+VERSION="0.13.16"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -109,6 +109,12 @@ postavi_sajt() {
     install -d -m 0755 /etc/moba
     (umask 077; echo "$(sha256sum "$d/Moba.exe" | cut -d' ' -f1) preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe" > /etc/moba/preuzimanje.sha256.novo)
   fi
+  # javno preuzimanje (od 0.13.16, stranica Preuzimanje): sve verzije i otisci na
+  # stalnim adresama /preuzmi/<fajl>; tajni link iznad ostaje za panele starijih Moba
+  local f
+  for f in Moba.exe moba-macos-apple moba-macos-intel moba-linux-x64 moba-linux-arm64 moba-sha256.txt; do
+    if [[ -f "$HERE/preuzimanje/$f" ]]; then install -D -m 0644 "$HERE/preuzimanje/$f" "/var/www/mobaweb.novi/preuzmi/$f"; fi
+  done
   # prethodni sajt i njegovi otisci ostaju dok nadogradnja ne uspe (vrati_sajt)
   rm -rf /var/www/mobaweb.prethodni
   [[ -d /var/www/mobaweb ]] && mv /var/www/mobaweb /var/www/mobaweb.prethodni

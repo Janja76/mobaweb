@@ -89,7 +89,7 @@ Skriptu možeš da pokreneš više puta. Ništa ne kvari, a token pita samo ako 
 
 - `https://mobaweb.net/` prikazuje sajt sa selom, a `https://mobaweb.rs/` preusmerava na njega.
 - `https://mobaweb.net/_moba/admin` prikazuje prijavu u upravljanje.
-- `https://mobaweb.net/preuzmi/` objašnjava da se program dobija od operatera. Javnog linka za preuzimanje nema; nova verzija je na tajnoj adresi koju znaju samo paneli Mobe (vidi „Nova verzija Mobe za korisnike“).
+- **Preuzimanje (od 0.13.16):** stranica `https://mobaweb.net/pristup.html` (u meniju „Preuzimanje“) nudi Mobu za Windows, macOS (Apple čip i Intel) i Linux (x86-64 i ARM64), sa otiscima u `/preuzmi/moba-sha256.txt`. Fajlovi su na stalnim adresama `/preuzmi/Moba.exe`, `/preuzmi/moba-macos-apple`, `/preuzmi/moba-macos-intel`, `/preuzmi/moba-linux-x64`, `/preuzmi/moba-linux-arm64`, i menjaju se sa svakom nadogradnjom servera. Tajni link za panele starijih Moba (vidi „Nova verzija Mobe za korisnike“) radi i dalje. Program može da preuzme svako; objavu i dalje dozvoljava samo kapija, uz nalog sa potvrđenim mejlom.
 - `https://bilo-sta.mobaweb.rs/` prikazuje „Ovaj sajt ne postoji“. To je ispravno i znači da poddomeni stižu do kapije.
 
 ## Korak 6: objavi prvi sajt
