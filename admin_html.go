@@ -140,12 +140,14 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <section id="v-rules" hidden>
  <div class="card pol"><header><h2>Pravila za nove korisnike</h2></header>
   <div class="f">
+   <label><span>Nalog obavezan pre objave (potvrđen mejl)</span><input type="checkbox" id="pUser"></label>
    <label><span>Probni period bez odobrenja</span><input type="checkbox" id="pTrial"></label>
    <label><span>Probni period traje (dana)</span><input type="number" id="pDays" min="1"></label>
    <label><span>Najveći sajt u probnom periodu (MB)</span><input type="number" id="pMB" min="1"></label>
    <label><span>Poček posle isteka (dana)</span><input type="number" id="pGrace" min="0"></label>
    <label><span>Probnih naloga sa iste adrese</span><input type="number" id="pIP" min="1"></label>
   </div>
+  <div class="muted" id="pUserNote" style="font-size:13px;margin-top:10px"></div>
   <label style="display:block;margin-top:16px">Izuzeci po adresi <span class="muted" style="font-size:13px">(npr. škola: svi učenici dele jednu adresu; po jedan red „adresa = broj probnih naloga za 30 dana“)</span>
    <textarea id="pIPs" rows="3" style="width:100%;margin-top:6px;font:14px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:8px 11px" placeholder="93.87.12.34 = 40"></textarea></label>
   <div class="row" style="margin-top:16px"><label style="flex:1;min-width:260px">Kontakt koji korisnici vide <input type="text" id="pContact" style="flex:1" placeholder="npr. podrska@mobaweb.rs ili 06x xxx xxxx" maxlength="200"></label><button id="pSave">Sačuvaj pravila</button><span class="muted" id="pMsg"></span></div>
@@ -255,7 +257,8 @@ function render(){
   const b1=mk('button','s g',c.read?'Označi kao nepročitano':'Označi kao pročitano');b1.onclick=()=>act(c.read?'unread':'read');
   const b2=mk('button','s d','Obriši');b2.onclick=async()=>{if(await mAsk('Obrisati ovu poruku?','Obriši'))act('delete')};h.append(b1,b2);
   d.appendChild(h);if(c.contact)d.appendChild(mk('div','ct','Kontakt: '+c.contact));if(c.message)d.appendChild(mk('p','',c.message));mb.appendChild(d)});
- if(!polTouched){const p=S.policy;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pContact').value=p.contact||'';$('pIPs').value=Object.entries(p.ip_limits||{}).map(e=>e[0]+' = '+e[1]).join('\n')}
+ if(!polTouched){const p=S.policy;$('pUser').checked=!!p.require_user;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pContact').value=p.contact||'';$('pIPs').value=Object.entries(p.ip_limits||{}).map(e=>e[0]+' = '+e[1]).join('\n')}
+ {const p=S.policy,n=$('pUserNote');n.textContent=p.require_user?('Novi sajt objavljuje tek kad je vezan za nalog na mobaweb.net sa potvrđenim mejlom; jedan probni sajt po mejlu, drugi čeka odobrenje.'+(p.require_user_since&&S.now<p.require_user_since+30*86400?' Sajtovi otvoreni pre '+dt(p.require_user_since)+' mogu bez naloga do '+dt(p.require_user_since+30*86400)+'.':'')):'Objava ne traži nalog na mobaweb.net (kao pre 0.13.15).'}
  const t=$('tbl');t.textContent='';const h=mk('tr');['Sajt','Stanje','Važi do','Veličina','Prikaza (7 d)','Napomena',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
  const q=$('q').value.trim().toLowerCase();
  let rows=S.accounts.filter(a=>(!$('onlyAtt').checked||attention(a))&&(!q||(a.name||'').includes(q)||a.site.includes(q)||(a.note||'').toLowerCase().includes(q)));
@@ -294,7 +297,7 @@ $('go').onclick=async()=>{try{const r=await fetch('/_moba/admin/login',{method:'
  if(!r.ok)throw new Error((await r.text()).trim());$('key').value='';$('code').value='';$('codeRow').hidden=true;$('lerr').textContent='';load()}catch(e){$('lerr').textContent=e.message}};
 $('key').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 $('out').onclick=async()=>{await fetch('/_moba/admin/logout',{method:'POST'});S=null;show(false)};
-$('pSave').onclick=async()=>{try{await api('policy',{trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value,ip_limits:parseIPs()});
+$('pSave').onclick=async()=>{try{await api('policy',{require_user:$('pUser').checked,trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value,ip_limits:parseIPs()});
  polTouched=false;$('pMsg').textContent='Sačuvano.';setTimeout(()=>$('pMsg').textContent='',2000);load()}catch(e){$('pMsg').textContent=e.message}};
 function parseIPs(){const o={};$('pIPs').value.split('\n').forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^([0-9a-fA-F:.]+)\s*[=:\s]\s*(\d+)$/);if(!m)throw new Error('Red nije ispravan: '+l);o[m[1]]=parseInt(m[2],10)});return o}
 let NF=null;async function loadNotify(){try{const r=await api('notify');NF=r;const c=r.conf;$('nOn').checked=c.enabled;$('nC').checked=c.on_contact;$('nA').checked=c.on_account;$('nHost').value=c.host||'';$('nPort').value=c.port||587;$('nUser').value=c.user||'';$('nTo').value=c.to||'';$('nPass').placeholder=r.has_pass?'Lozinka je sačuvana (ostavi prazno)':'Lozinka aplikacije'}catch(e){}}

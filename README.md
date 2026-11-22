@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.14
+# 🤝 Moba 0.13.15
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -390,7 +390,8 @@ Operater može sajtu da **dodeli ime** u upravljanju (Sajtovi → Izmeni → Ime
 
 Program može da ima svako. Pravo na objavu vodi **kapija**, po identitetu (ključu) korisnika, pa prosleđen instalacioni fajl ne donosi ništa.
 
-- **Probni period.** Novi korisnik prvom objavom dobija probni nalog: podrazumevano 30 dana i sajt do 10 MB.
+- **Nalog obavezan (od 0.13.15).** Objava i izbor imena tek kad je sajt vezan za nalog na mobaweb.net sa potvrđenim mejlom. Moba to pokazuje kao prvi korak na početnoj (mejl, lozinka, čekanje potvrde; „Vrati iz kopije ili ključem“ ostaje dostupno), a sajt se i bez naloga pregleda na računaru. Jedan probni sajt po mejlu; drugi sajt na istom mejlu (i isti mejl posle brisanja naloga) čeka odobrenje. Sajtovi koji su postojali pre uključivanja objavljuju bez naloga još 30 dana, uz upozorenje u panelu. Prekidač je u upravljanju, „Pravila“; lokalna kapija za probu ga nema.
+- **Probni period.** Novi korisnik prvom objavom (posle potvrde mejla) dobija probni nalog: podrazumevano 30 dana i sajt do 10 MB.
 - **Istek.** Kad rok prođe, sajt radi još 5 dana (poček), a zatim se gasi dok ga operater ne produži. Ugašen sajt posetiocima prikazuje „Sajt je trenutno ugašen“, a objava i forme se odbijaju.
 - **Korisnik sve vidi u panelu:** koliko je dana ostalo, upozorenje poslednjih 7 dana, kada se sajt gasi i kontakt operatera. Odbijena objava (prevelik sajt, istekao rok) ispiše razlog.
 - **Zaštita od ponavljanja probe:** sa iste IP adrese najviše 3 nova probna naloga za 30 dana (podesivo). Za pojedine adrese (škola, firma iza jedne adrese) operater upisuje izuzetak u Pravila → „Izuzeci po adresi“, npr. `93.87.12.34 = 40`. Odbijen probni nalog stiže operateru kao poruka u upravljanju (i mejlom, ako je uključen).
@@ -402,7 +403,7 @@ Program može da ima svako. Pravo na objavu vodi **kapija**, po identitetu (klju
 `https://tvoj-domen/_moba/admin`. Prijava je ključem iz fajla `admin.key` u folderu podataka kapije (na serveru: `sudo cat /var/lib/moba/admin.key`). Ko ima ključ, upravlja kapijom, pa ga čuvaj kao lozinku. Posle 8 pogrešnih pokušaja prijava je zaključana 10 minuta za tu adresu.
 
 - pregled: broj sajtova, probnih, u počeku, ugašenih, na čekanju;
-- **pravila:** probni period (uključen, dana, MB), poček, broj proba po adresi, kontakt koji korisnici vide;
+- **pravila:** nalog obavezan, probni period (uključen, dana, MB), poček, broj proba po adresi, kontakt koji korisnici vide;
 - **po sajtu:** Odobri (+1, +3, +12 meseci ili bez roka; produženje se nadovezuje na preostalo vreme), Blokiraj i Odblokiraj, Izmeni (tačan datum, najviše MB, napomena: ime, telefon, da li je platio), Obriši (nalog, kopija sajta i ime);
 - pretraga i filter „samo oni koji traže pažnju“;
 - **obaveštenja mejlom:** poruke sa sajta (pristup, pitanja, zloupotrebe), novi nalozi i odbijeni probni nalozi, preko SMTP-a (npr. Gmail sa „App password“). Lozinka ostaje samo na serveru i ne ulazi u rezervne kopije.

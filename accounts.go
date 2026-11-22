@@ -2,7 +2,9 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -60,7 +62,18 @@ type Policy struct {
 	Contact     string `json:"contact"`       // kako korisnik stiže do operatera (prikazuje se u panelu)
 	// IPLimits: izuzeci za pojedine adrese (npr. škola u kojoj svi dele jednu adresu)
 	IPLimits map[string]int `json:"ip_limits,omitempty"`
+	// RequireUser (0.13.15): objava i izbor imena tek kad je sajt vezan za nalog na
+	// sajtu kapije sa potvrđenim mejlom. Sajtovi otvoreni pre RequireUserSince mogu
+	// bez naloga još userGraceDays dana.
+	RequireUser      bool  `json:"require_user"`
+	RequireUserSince int64 `json:"require_user_since,omitempty"`
 }
+
+// userGraceDays: how long sites that existed before "Nalog obavezan" was switched
+// on may still publish without an account.
+const userGraceDays = 30
+
+const otherTrialNote = "na istom nalogu već postoji probni sajt; drugi čeka odobrenje"
 
 const reopenNote = "nalog je ranije obrisan, ponovna objava čeka odobrenje"
 
@@ -77,10 +90,18 @@ type Accounts struct {
 
 func openAccounts(dataDir string, existing []string) (*Accounts, error) {
 	a := &Accounts{dir: dataDir, acc: map[string]*Account{}, used: map[string]int64{},
-		pol: Policy{Trial: true, TrialDays: 30, TrialMB: 10, GraceDays: 5, TrialsPerIP: 3}}
+		pol: Policy{Trial: true, TrialDays: 30, TrialMB: 10, GraceDays: 5, TrialsPerIP: 3, RequireUser: true}}
 	if b, err := os.ReadFile(filepath.Join(dataDir, "policy.json")); err == nil {
 		if err := json.Unmarshal(b, &a.pol); err != nil {
 			return nil, fmt.Errorf("policy.json: %w", err)
+		}
+	}
+	if a.pol.RequireUser && a.pol.RequireUserSince == 0 {
+		// first start with "Nalog obavezan" (a new gateway, or an older policy.json
+		// without the field): sites already here get userGraceDays to open one
+		a.pol.RequireUserSince = time.Now().Unix()
+		if err := writeJSONFile(filepath.Join(dataDir, "policy.json"), a.pol); err != nil {
+			return nil, err
 		}
 	}
 	b, err := os.ReadFile(filepath.Join(dataDir, "accounts.json"))
@@ -156,6 +177,14 @@ func (a *Accounts) SetPolicy(p Policy) error {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	switch {
+	case !p.RequireUser:
+		p.RequireUserSince = 0
+	case a.pol.RequireUser && a.pol.RequireUserSince != 0:
+		p.RequireUserSince = a.pol.RequireUserSince // the deadline does not move on every save
+	default:
+		p.RequireUserSince = time.Now().Unix()
+	}
 	a.pol = p
 	return writeJSONFile(filepath.Join(a.dir, "policy.json"), p)
 }
@@ -199,8 +228,10 @@ func (a *Accounts) State(site string) string {
 }
 
 // Open creates the account at first publish. Returns the account, or an error
-// the user can read.
-func (a *Accounts) Open(site, ip string) (Account, bool, error) {
+// the user can read. mailKey (from the site's confirmed account on the gateway
+// site, "" without one) and others (the other sites on that account) give one
+// trial per e-mail: a second site waits for the operator.
+func (a *Accounts) Open(site, ip, mailKey string, others []string) (Account, bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if x, ok := a.acc[site]; ok {
@@ -208,10 +239,17 @@ func (a *Accounts) Open(site, ip string) (Account, bool, error) {
 	}
 	now := time.Now().Unix()
 	x := &Account{Site: site, Created: now, IP: ip}
+	otherTrial := mailKey != "" && a.used[mailKey] != 0
+	for _, o := range others {
+		otherTrial = otherTrial || (o != site && a.used[o] != 0)
+	}
 	if a.used[site] != 0 {
 		// this key already had an account that was deleted: no second trial
 		x.Status = accPending
 		x.Note = reopenNote
+	} else if a.pol.Trial && otherTrial {
+		x.Status = accPending
+		x.Note = otherTrialNote
 	} else if a.pol.Trial {
 		n := 0
 		for _, o := range a.acc {
@@ -231,8 +269,13 @@ func (a *Accounts) Open(site, ip string) (Account, bool, error) {
 		x.Status = accPending
 	}
 	a.acc[site] = x
-	if a.used[site] == 0 {
-		a.used[site] = now
+	if a.used[site] == 0 || (mailKey != "" && a.used[mailKey] == 0) {
+		if a.used[site] == 0 {
+			a.used[site] = now
+		}
+		if mailKey != "" && a.used[mailKey] == 0 {
+			a.used[mailKey] = now
+		}
 		a.saveUsedLocked()
 	}
 	return *x, true, a.saveLocked()
@@ -306,11 +349,16 @@ type AccountInfo struct {
 	TrialMB   int64  `json:"trial_mb"`
 	Trial     bool   `json:"trial"`
 	Contact   string `json:"contact"`
+	// NeedUser: objava čeka nalog na sajtu kapije sa potvrđenim mejlom;
+	// UserBy: do kada stari sajt može da objavljuje bez naloga (0 = ne može / ne treba)
+	NeedUser bool  `json:"need_user,omitempty"`
+	UserBy   int64 `json:"user_by,omitempty"`
 }
 
 func (g *Gateway) accountInfo(site string) AccountInfo {
 	p := g.accounts.Policy()
 	info := AccountInfo{TrialDays: p.TrialDays, TrialMB: p.TrialMB, Trial: p.Trial, Contact: p.Contact}
+	info.NeedUser, info.UserBy = g.userGate(site)
 	x, ok := g.accounts.Get(site)
 	if !ok {
 		info.State = stOK
@@ -327,12 +375,53 @@ func (g *Gateway) accountInfo(site string) AccountInfo {
 	return info
 }
 
+// userGate: with "Nalog obavezan", must this site still open (or confirm) its
+// account before publishing? by != 0: an older site that may publish without one
+// until then.
+func (g *Gateway) userGate(site string) (need bool, by int64) {
+	p := g.accounts.Policy()
+	if !p.RequireUser || g.users == nil || g.users.Status(site).Confirmed {
+		return false, 0
+	}
+	if x, ok := g.accounts.Get(site); ok && x.Created < p.RequireUserSince {
+		if end := p.RequireUserSince + userGraceDays*86400; time.Now().Unix() <= end {
+			return false, end
+		}
+	}
+	return true, 0
+}
+
+// errNeedUser: the text the owner sees in Moba when the account is missing.
+func (g *Gateway) errNeedUser(site string) error {
+	if st := g.users.Status(site); st.Email != "" {
+		return fmt.Errorf("nalog za %s još nije potvrđen: otvori link iz mejla koji ti je kapija poslala (proveri i neželjenu poštu), pa objavi ponovo", st.Email)
+	}
+	return errors.New("pre objave i izbora imena otvori nalog: u Mobi upiši mejl i lozinku (nalog na sajtu kapije), pa potvrdi mejl. Probni period počinje prvom objavom posle potvrde")
+}
+
+// mailKey: the trial marker of the site's confirmed account ("" without one).
+func (g *Gateway) mailKey(site string) (string, []string) {
+	if g.users == nil {
+		return "", nil
+	}
+	email, sites := g.users.Owner(site)
+	if email == "" {
+		return "", nil
+	}
+	h := sha256.Sum256([]byte("moba-nalog:" + email))
+	return "mail:" + hex.EncodeToString(h[:12]), sites
+}
+
 // checkPublish decides whether this bundle may be published.
 func (g *Gateway) checkPublish(m *Manifest, ip string) (int, error) {
 	if g.blocked(m.Site) {
 		return http.StatusForbidden, errors.New("ovaj sajt je uklonjen sa kapije")
 	}
-	x, created, err := g.accounts.Open(m.Site, ip)
+	if need, _ := g.userGate(m.Site); need {
+		return http.StatusForbidden, g.errNeedUser(m.Site) // 403: older Mobas show this text to the owner too
+	}
+	mk, others := g.mailKey(m.Site)
+	x, created, err := g.accounts.Open(m.Site, ip, mk, others)
 	if err != nil {
 		var le *ipLimitError
 		if errors.As(err, &le) {
@@ -352,6 +441,9 @@ func (g *Gateway) checkPublish(m *Manifest, ip string) (int, error) {
 	case stBlocked:
 		return http.StatusForbidden, errors.New("ovaj sajt je uklonjen sa kapije")
 	case stPending:
+		if x.Note == otherTrialNote {
+			return http.StatusForbidden, errors.New("na tvom nalogu već postoji probni sajt, pa ovaj čeka odobrenje operatera kapije." + contact)
+		}
 		return http.StatusForbidden, errors.New("nalog čeka odobrenje operatera kapije." + contact)
 	case stSuspended:
 		return http.StatusPaymentRequired, errors.New("period korišćenja je istekao i sajt je ugašen. Javi se operateru da ga produži." + contact)

@@ -35,16 +35,16 @@ func TestAccountStates(t *testing.T) {
 	if x, _ := a.Get("hstarisajtstarisaj"); x.Status != accActive || x.Until != 0 {
 		t.Fatal("existing site must stay without a time limit")
 	}
-	x, _, err := a.Open("hnovinovinovinovi", "1.2.3.4")
+	x, _, err := a.Open("hnovinovinovinovi", "1.2.3.4", "", nil)
 	if err != nil || x.Status != accTrial || x.MaxMB != 10 || x.Until == 0 {
 		t.Fatalf("trial: %+v %v", x, err)
 	}
-	a.Open("hb", "1.2.3.4")
-	a.Open("hc", "1.2.3.4")
-	if _, _, err := a.Open("hd", "1.2.3.4"); err == nil {
+	a.Open("hb", "1.2.3.4", "", nil)
+	a.Open("hc", "1.2.3.4", "", nil)
+	if _, _, err := a.Open("hd", "1.2.3.4", "", nil); err == nil {
 		t.Fatal("4th trial from one address accepted")
 	}
-	if _, _, err := a.Open("he", "5.6.7.8"); err != nil {
+	if _, _, err := a.Open("he", "5.6.7.8", "", nil); err != nil {
 		t.Fatal("other address refused")
 	}
 	b, _ := openAccounts(a.dir, nil) // reload
@@ -131,11 +131,11 @@ func TestIPLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, s := range []string{"ha", "hb", "hc", "hd", "he"} {
-		if _, created, err := a.Open(s, "9.9.9.9"); err != nil || !created {
+		if _, created, err := a.Open(s, "9.9.9.9", "", nil); err != nil || !created {
 			t.Fatalf("trial %d at the school should open: %v", i+1, err)
 		}
 	}
-	if _, _, err := a.Open("hf", "9.9.9.9"); err == nil {
+	if _, _, err := a.Open("hf", "9.9.9.9", "", nil); err == nil {
 		t.Fatal("6th trial should be refused")
 	}
 	p.IPLimits = map[string]int{"nije-adresa": 5}

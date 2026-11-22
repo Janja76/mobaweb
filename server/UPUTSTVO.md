@@ -339,6 +339,16 @@ Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statis
 - Podaci su u `/var/lib/moba/nalozi.json` (mejl, otisak lozinke, sajtovi), pa ulaze i u rezervne kopije, šifrovano.
 - Kad obrišeš sajt u upravljanju, skida se i sa naloga; nalog bez sajtova se briše.
 
+### Nalog obavezan (od 0.13.15)
+
+Posle nadogradnje kapija traži nalog sa potvrđenim mejlom pre **objave i izbora imena**. U Mobi je to prvi korak na početnoj; bez naloga korisnik i dalje priprema i pregleda sajt na svom računaru.
+
+- **Probni period** počinje prvom objavom posle potvrde. Jedan probni sajt po mejlu: drugi sajt na istom mejlu, ili isti mejl posle brisanja naloga, stiže ti kao nalog na čekanju.
+- **Sajtovi koji već postoje** objavljuju bez naloga još 30 dana od nadogradnje, a vlasnik u panelu vidi do kada. Posle toga objava čeka nalog; sajt radi i dalje.
+- **Mejl mora da radi** („Obaveštenja mejlom“ u upravljanju), inače niko ne može da potvrdi nalog.
+- **Isključivanje:** upravljanje → Pravila → „Nalog obavezan pre objave“. Tada je kao pre 0.13.15.
+- Sa jedne adrese najviše 10 novih naloga za 10 minuta (zaštita od slanja mejlova na tuđe adrese).
+
 ## Prijava u dva koraka
 
 U upravljanju, pod „Bezbednost“, klikni „Uključi“, skeniraj kod aplikacijom na telefonu (Google Authenticator, Aegis, Microsoft Authenticator) i potvrdi kodom. Od tada se uz ključ traži i kod sa telefona.

@@ -105,6 +105,9 @@ type gwConfig struct {
 	minProto                      int
 	latest, download              string
 	siteDir                       string // the website (mobaweb.net): /nalog takes its look from nalog/index.html
+	// noUserGate: publishing never waits for an account on the gateway site (the
+	// local test gateway has no mail, and most selftest steps are about other things)
+	noUserGate bool
 }
 
 func newGateway(cfg gwConfig) (*Gateway, error) {
@@ -151,6 +154,11 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.contactLimit = newRateLimiter(5, time.Hour)
 	if g.accounts, err = openAccounts(cfg.dataDir, existing); err != nil {
 		return nil, err
+	}
+	if cfg.noUserGate {
+		g.accounts.mu.Lock()
+		g.accounts.pol.RequireUser, g.accounts.pol.RequireUserSince = false, 0
+		g.accounts.mu.Unlock()
 	}
 	for _, x := range g.accounts.List() { // computers that joined before the counter existed
 		g.totals.Seen(x.Site)
@@ -744,6 +752,14 @@ func (g *Gateway) handleClaimName(w http.ResponseWriter, r *http.Request) {
 	if pub, err := decodePub(c.PubKey); err == nil && (g.blocked(siteIDFromPub(pub)) || g.block.Has(c.Name)) {
 		http.Error(w, "zabranjeno", http.StatusForbidden)
 		return
+	}
+	// with "Nalog obavezan" a name is reserved only for a site with a confirmed account
+	// (the signature first: the message names the e-mail waiting for confirmation)
+	if site, err := verifyNameClaim(c); err == nil {
+		if need, _ := g.userGate(site); need {
+			http.Error(w, g.errNeedUser(site).Error(), http.StatusForbidden)
+			return
+		}
 	}
 	name, err := g.names.Claim(c)
 	if err != nil {

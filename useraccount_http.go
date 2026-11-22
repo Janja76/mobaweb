@@ -90,8 +90,20 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 	case "status":
 	case "link":
 		if _, ok := g.accounts.Get(site); !ok {
-			fail(errors.New("sajt još nije objavljen na ovoj kapiji; prvo ga objavi"))
-			return
+			// with "Nalog obavezan" the account comes before the first publication;
+			// new keys are free to make, so mail to new sites is limited per address too
+			if !g.accounts.Policy().RequireUser {
+				fail(errors.New("sajt još nije objavljen na ovoj kapiji; prvo ga objavi"))
+				return
+			}
+			if g.blocked(site) {
+				http.Error(w, "zabranjeno", http.StatusForbidden)
+				return
+			}
+			if !g.formLimit.Allow("nalog-adresa:" + g.clientIP(r)) {
+				http.Error(w, "previše novih naloga sa ove adrese; sačekaj nekoliko minuta", http.StatusTooManyRequests)
+				return
+			}
 		}
 		c := g.notify.get()
 		if !c.Enabled || c.Host == "" {

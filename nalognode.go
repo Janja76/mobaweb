@@ -32,6 +32,12 @@ func (n *Node) nalogCall(action, email, pw string) (UserStatus, error) {
 	return st, err
 }
 
+// nalogCallErr: an action without e-mail and password (resend, unlink).
+func (n *Node) nalogCallErr(action string) error {
+	_, err := n.nalogCall(action, "", "")
+	return err
+}
+
 func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 	action, email, pw := "status", "", ""
 	if r.Method == http.MethodPost {
@@ -53,5 +59,8 @@ func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
+	// the gateway's answer to "may I publish" changes with the account: ask again now,
+	// so the panel does not wait for the next minute
+	go n.refreshAccount()
 	writeJSON(w, map[string]any{"email": st.Email, "confirmed": st.Confirmed, "sites": st.Sites, "url": n.gw() + "/nalog/"})
 }

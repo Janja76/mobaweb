@@ -19,7 +19,7 @@ func (t *selfTest) twoDomains() error {
 		return err
 	}
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
-	g, err := newGateway(gwConfig{dataDir: filepath.Join(t.root, "dva-domena"), base: "http://glavni.test:" + port, domain: "moba.test", maxSiteMB: 5})
+	g, err := newGateway(gwConfig{dataDir: filepath.Join(t.root, "dva-domena"), base: "http://glavni.test:" + port, domain: "moba.test", maxSiteMB: 5, noUserGate: true})
 	if err != nil {
 		ln.Close()
 		return err

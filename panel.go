@@ -534,7 +534,7 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 .chart{position:relative}.chart svg{width:100%;height:auto;display:block}.chart .bar{fill:var(--fire)}.chart .bar.z{fill:var(--line)}.chart .hit{fill:transparent;cursor:default}
 .chart .hit:hover+.bar,.chart .bar.hl{fill:var(--fire-d)}.chart text{font:11px system-ui,sans-serif;fill:var(--muted)}.chart .gl{stroke:var(--line);stroke-width:1}
 .chart .read{font-size:13px;color:var(--muted);min-height:20px;margin-top:6px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}.grid2 .card{margin:0}
+.card.reg{border:2px solid var(--fire);box-shadow:0 0 0 4px var(--soft)}.card.reg input{display:block;width:100%}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}.grid2 .card{margin:0}
 .kv{list-style:none;margin:0;padding:0}.kv li{padding:7px 0;border-top:1px solid var(--line);font-size:14px}.kv li:first-child{border-top:0}
 .kv .r{display:flex;gap:10px}.kv .k{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}.kv .v{font-variant-numeric:tabular-nums;font-weight:600}
 #recKey{font:600 22px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.06em;background:#f4f7fc;border:1px dashed #9fb3d9;border-radius:10px;padding:12px 14px;margin:10px 0;word-spacing:.3em;user-select:all}
@@ -621,6 +621,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:8px;b
 
 
 <section id="t-home">
+<div class="card reg" id="regBox" hidden></div>
 <div class="card"><h2>Kapija</h2><div id="gw"></div><div class="muted" id="gwErr"></div>
 <div id="lanBox" hidden style="margin-top:12px"><label class="row"><input type="checkbox" id="lanOn"> Dostupno u kućnoj mreži (telefon i drugi računari na istom WiFi-ju)</label>
 <div class="row" id="lanIpRow" hidden style="margin-top:6px"><span class="muted" style="font-size:13px;white-space:nowrap">Adresa računara:</span><select id="lanIp" style="max-width:220px"></select></div>
@@ -1142,27 +1143,37 @@ function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabl
  if(!window._acctDoc){window._acctDoc=1;document.addEventListener('click',e=>{const mm=document.querySelector('.acctMenu');if(mm&&!$('acct').contains(e.target)){mm.hidden=true;const bb=$('acct').querySelector('button');if(bb)bb.setAttribute('aria-expanded','false')}})}
  box.append(b,m);if(wasOpen){m.hidden=false;b.setAttribute('aria-expanded','true')}}
 // the panel login card
-async function drawNalog(){const box=$('nalogBox');if(!box)return;box.textContent='';
- box.appendChild(mk('h2','',T('Nalog na sajtu kapije','Account on the gateway site')));
+let REGKEY='',REGPOLL=0,ACC=null;
+// on the first step: moving to a new computer does not start over
+function regRest(box){const d=mk('div','muted');d.style.cssText='font-size:13px;margin-top:12px';d.appendChild(document.createTextNode(T('Vraćaš sajt sa drugog računara? ','Moving the site from another computer? ')));const a=document.createElement('a');a.href='#';a.textContent=T('Vrati ga iz rezervne kopije ili ključem za oporavak','Restore it from a backup or with the recovery key');a.onclick=e=>{e.preventDefault();goCard('pc','bkCard')};d.appendChild(a);box.appendChild(d)}
+// the account box (Računar) and, while the gateway requires it, the same form as the first step on the home tab
+function drawNaloge(){drawNalog();if(ACC&&(ACC.need_user||ACC.user_by)){$('regBox').hidden=false;$('regBox').dataset.k=''}drawNalog('regBox')}
+async function drawNalog(id){const reg=id==='regBox',box=$(id||'nalogBox');if(!box||(reg&&box.hidden))return;
+ let st;try{const r=await fetch('/api/nalog');if(!r.ok)throw new Error(await r.text());st=await r.json()}catch(e){if(!reg){box.textContent='';box.appendChild(mk('h2','',T('Nalog na sajtu kapije','Account on the gateway site')));box.appendChild(mk('p','',T('Stanje naloga trenutno nije dostupno: ','The account state is not available right now: ')+e.message))}return}
+ if(reg&&st.email&&st.confirmed){box.hidden=true;return}
+ if(reg){const k=(st.email||'')+'|'+st.confirmed;if(box.dataset.k===k&&box.childElementCount)return;box.dataset.k=k}
+ box.textContent='';
+ box.appendChild(mk('h2','',reg?T('Prvi korak: nalog na mobaweb.net','First step: an account on mobaweb.net'):T('Nalog na sajtu kapije','Account on the gateway site')));
+ if(reg){const by=(ACC&&ACC.user_by)||0;box.appendChild(mk('p','',by?T('Kapija od sada traži nalog sa potvrđenim mejlom. Poveži ovaj sajt sa nalogom do '+new Date(by*1000).toLocaleDateString('sr-Latn-RS')+'; posle toga objava čeka nalog. Sajt radi i dalje.','The gateway now asks for an account with a confirmed e-mail. Connect this site to an account by '+new Date(by*1000).toLocaleDateString('en-GB')+'; after that, publishing waits for the account. The site keeps working.'):T('Pre objave i izbora imena kapija traži nalog sa potvrđenim mejlom. Sajt možeš da pripremaš i pregledaš na ovom računaru i bez naloga. Probni period počinje prvom objavom posle potvrde.','Before publishing and choosing a name, the gateway asks for an account with a confirmed e-mail. You can prepare and preview the site on this computer without one. The trial period starts with the first publication after confirming.')));
+  if(!st.email)box.lastChild.appendChild(document.createTextNode(T(' Već imaš nalog? Upiši isti mejl i lozinku i sajt se dodaje na njega.',' Already have an account? Enter the same e-mail and password and the site is added to it.')))}
  const p=(t)=>{const x=mk('p','',t);x.style.cssText='margin:0 0 10px;font-size:14px';return x};
  const inp=(type,ph,ac)=>{const i=document.createElement('input');i.type=type;i.placeholder=ph;i.autocomplete=ac;return i};
  const msg=mk('div','msg');
- let st;try{const r=await fetch('/api/nalog');if(!r.ok)throw new Error(await r.text());st=await r.json()}catch(e){box.appendChild(p(T('Stanje naloga trenutno nije dostupno: ','The account state is not available right now: ')+e.message));return}
- const act=async(b,body,ok)=>{b.disabled=true;msg.className='msg';txt(msg,'');try{await post('/api/nalog',body);if(ok){msg.className='msg ok';txt(msg,ok)}setTimeout(drawNalog,ok?1500:0)}catch(e){msg.className='msg err';txt(msg,e.message);b.disabled=false}};
+ const act=async(b,body,ok)=>{b.disabled=true;msg.className='msg';txt(msg,'');try{await post('/api/nalog',body);if(ok){msg.className='msg ok';txt(msg,ok)}setTimeout(drawNaloge,ok?1500:0)}catch(e){msg.className='msg err';txt(msg,e.message);b.disabled=false}};
  const pwPair=()=>{const a=inp('password',T('Lozinka (bar 10 znakova)','Password (at least 10 characters)'),'new-password'),b=inp('password',T('Ponovi lozinku','Repeat the password'),'new-password');const g=mk('div','grid');g.style.gap='10px';g.append(a,b);return [g,a,b]};
  const same=(a,b)=>{if(a.value!==b.value){msg.className='msg err';txt(msg,T('Lozinke se ne poklapaju.','The passwords do not match.'));return false}return true};
  if(!st.email){
-  box.appendChild(p(T('Sa nalogom vidiš stanje sajta, rok i statistiku i kad nisi za ovim računarom: na telefonu ili drugom računaru, prijavom mejlom i lozinkom. Nalog služi samo za pregled; sva podešavanja ostaju ovde, u Mobi. Kapija čuva samo mejl i otisak lozinke.','With an account you see the state of the site, the term and the statistics even away from this computer: on a phone or another computer, with your e-mail and password. The account is only for viewing; every setting stays here, in Moba. The gateway keeps only the e-mail and a hash of the password.')));
+  if(!reg)box.appendChild(p(T('Sa nalogom vidiš stanje sajta, rok i statistiku i kad nisi za ovim računarom: na telefonu ili drugom računaru, prijavom mejlom i lozinkom. Nalog služi samo za pregled; sva podešavanja ostaju ovde, u Mobi. Kapija čuva samo mejl i otisak lozinke.','With an account you see the state of the site, the term and the statistics even away from this computer: on a phone or another computer, with your e-mail and password. The account is only for viewing; every setting stays here, in Moba. The gateway keeps only the e-mail and a hash of the password.')));
   const em=inp('email',T('Tvoj mejl','Your e-mail'),'email');em.style.marginBottom='10px';box.appendChild(em);
   const [g,a,b]=pwPair();box.appendChild(g);
   const go=mk('button','',T('Otvori nalog','Open the account'));go.style.marginTop='10px';
   go.onclick=()=>{if(same(a,b))act(go,{action:'link',email:em.value,password:a.value},T('Poslali smo mejl za potvrdu. Otvori link iz njega.','We sent a confirmation e-mail. Open the link in it.'))};
-  box.append(go,msg);return}
+  box.append(go,msg);if(reg)regRest(box);return}
  if(!st.confirmed){
   const w=mk('div','warn',T('Nalog za '+st.email+' čeka potvrdu: otvori link iz mejla koji ti je kapija poslala (proveri i neželjenu poštu).','The account for '+st.email+' waits for confirmation: open the link in the e-mail the gateway sent (check the spam folder too).'));w.style.margin='0 0 12px';box.appendChild(w);
   const rs=mk('button','',T('Pošalji mejl ponovo','Send the e-mail again'));rs.onclick=()=>act(rs,{action:'resend'},T('Mejl je poslat ponovo.','The e-mail was sent again.'));
   const un=mk('button','ghost',T('Odustani (ukloni nalog)','Cancel (remove the account)'));un.style.marginLeft='8px';un.onclick=async()=>{if(await mAsk(T('Ukloniti ovaj sajt sa naloga '+st.email+'?','Take this site off the account '+st.email+'?'),T('Ukloni','Remove')))act(un,{action:'unlink'})};
-  box.append(rs,un,msg);return}
+  box.append(rs,un,msg);if(reg){regRest(box);clearTimeout(REGPOLL);REGPOLL=setTimeout(()=>{if(!box.hidden){box.dataset.k='';drawNalog('regBox')}},5000)}return}
  box.appendChild(p(T('Nalog: ','Account: ')+st.email+(st.sites>1?T(' (sajtova na nalogu: '+st.sites+')',' (sites on the account: '+st.sites+')'):'')));
  const op=document.createElement('a');op.href=st.url;op.target='_blank';op.rel='noopener';op.className='btn';op.textContent=T('Otvori nalog na sajtu','Open the account on the site');box.appendChild(op);
  const h=mk('h3','',T('Nova lozinka','New password'));h.style.margin='16px 0 6px';box.appendChild(h);
@@ -1267,10 +1278,11 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
    else if(a.state==='grace'){t='Period je istekao '+d(a.until)+'. Sajt radi još do '+d(a.off_at)+', a onda se gasi ako ga operater ne produži.'+kon;cls='warn'}
    else if(a.exists&&a.status==='trial'){const n=left(a.until);t='Probni period: još '+n+(n===1?' dan':' dana')+' (do '+d(a.until)+'), za sajt do '+a.max_mb+' MB.'+(n<=7?(' Za nastavak se javi operateru.'+kon):'');if(n<=7)cls='warn'}
    else if(a.exists&&a.until){const n=left(a.until);t='Nalog važi do '+d(a.until)+'.'+(n<=7?(' Još '+n+(n===1?' dan.':' dana.')+kon):'');if(n<=7)cls='warn'}
-   else if(!a.exists&&a.trial)t='Prvom objavom počinje probni period od '+a.trial_days+' dana, za sajt do '+a.trial_mb+' MB.';
+   else if(!a.exists&&a.trial)t=(a.need_user?'Posle potvrde mejla, prvom objavom počinje probni period od ':'Prvom objavom počinje probni period od ')+a.trial_days+' dana, za sajt do '+a.trial_mb+' MB.';
    else if(!a.exists)t='Na ovoj kapiji sajt mora da odobri operater.'+kon;
   }
   if(t){box.hidden=false;box.className=cls==='warn'?'warn':'muted';if(cls==='warn')box.style.marginTop='10px';txt(box,t)}else box.hidden=true}
+ {ACC=s.account||null;const rb=$('regBox'),k=ACC&&(ACC.need_user||ACC.user_by)?('n'+ACC.need_user+'|'+(ACC.user_by||0)):'';if(k!==REGKEY){REGKEY=k;rb.hidden=!k;rb.dataset.k='';if(k)drawNalog('regBox')}}
  {const b=s.brand||{};if(b.product){$('prod').dataset.product=b.product;txt($('prod'),wordmark(b.product));document.title=b.product}
   if(!b.managed){$('gwAdv').open=true;$('gwAdvSum').hidden=true}
   $('gwAdvHint').hidden=!b.managed;$('gwReset').hidden=!(b.managed&&s.settings.gateway!==b.gateway);
