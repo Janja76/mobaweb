@@ -172,3 +172,9 @@ html.signed .acct:not(.in)::after{content:"";display:inline-block;width:76px} /*
 .dl-note{color:var(--muted);font-size:14px;margin-top:14px}
 .card.os ol{padding-left:20px;margin:8px 0 0}.card.os li{margin:6px 0}.card.os code{font-size:13px;word-break:break-all}
 @media (max-width:640px){.dl{grid-template-columns:44px 1fr}.dl .btn{grid-column:1/-1;text-align:center}.dl-ic{width:44px;height:44px}}
+/* podnožje: donji red prati kolone gornjeg (© ispod prve dve, pravni linkovi ispod „Pomoć“) */
+footer .bot .wrap{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px 40px;justify-content:normal}
+footer .bot .wrap>span:first-child{grid-column:1/3}
+footer .bot .wrap>span:last-child{grid-column:3}
+@media (max-width:980px){footer .bot .wrap{grid-template-columns:1fr;gap:6px}footer .bot .wrap>span:first-child,footer .bot .wrap>span:last-child{grid-column:1}}
+.lead-p{color:var(--ink2);font-size:17px;line-height:1.6;max-width:56ch}
