@@ -1,12 +1,25 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 22. 11. 2026, uz verziju **0.13.17**
+Poslednja izmena: 23. 11. 2026, uz verziju **0.13.23**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
 ---
+
+## 0. Iz revizije 0.13.21 (22. 11.) [C/MJ]
+
+Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su proverene u kodu. Redosled je njegov predlog, sa kojim se slažemo: prvo popravke i probe, pa tek onda nove funkcije.
+
+- [ ] **Obnova iz kopije i obrisani nalozi** (uočeno pri ispravci politike privatnosti): ako se kapija obnovi iz kopije napravljene pre nego što je neko obrisao nalog, taj nalog se vraća. Predlog: kapija vodi kratak spisak obrisanih naloga i sajtova (samo oznake, bez mejla), čuva ga i van kopija (npr. u R2 posebno), i posle obnove ih ponovo briše. Politika privatnosti sada ne obećava ništa više od roka kopija.
+- [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) i proba oporavka korisnika od početka do kraja (ključ za oporavak, QR kod). Vidi tačku 4.
+- [ ] **Predlozi iz revizije, kasnije [C]:**
+  - provera posle nadogradnje: osim da kapija radi, probna objava, istorija, probna rezervacija i prijava na probnom sajtu; ako padne, jasan uzrok i vraćanje stare verzije;
+  - jedan izveštaj o zdravlju u upravljanju: poslednja kopija i proba oporavka, DNS, dostupnost spolja, odbijeni zahtevi, prostor, instalirana verzija (podaci već postoje, samo su razbacani);
+  - za vlasnika: dostupnost sajta u poslednjih 30 dana, poslednja objava, broj ispravnih kopija kod komšija.
+- Revizor preporučuje da se **Public Suffix List** ne odlaže do prvih problema (odobrenje traje nedeljama). Vidi tačku 6. **[MJ odlučuje]**
+- Revizor savetuje da se Microsoft prijava i nove veće funkcije ne rade dok se postojeće ne isprobaju u stvarnom radu (tačka 6).
 
 ## 2. Pravno i poslovno [MJ]
 
@@ -87,6 +100,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.23** Popravke iz revizije 0.13.21, bez novih funkcija. **3.1** DNS prelazak posle izmena ponovo čita svaki zapis iz Cloudflare-a; uspeh tek kad su svi prebačeni, inače spisak i server ne postaje glavni za kopije; ponovno `prelazak-zavrsi` nastavlja (stara adresa zapamćena); proba `proba-dns.sh` u proverama (6 slučajeva, 4 namerne greške). **3.2** Nalozi: kad upis ne uspe, izmena se poništava (nalozi se ponovo čitaju sa diska); odjava i brisanje sajta ostaju na snazi; link za novu lozinku se ne šalje ako nije sačuvan. Kopija za oporavak se upisuje pod privremenim imenom i zamenjuje staru tek posle indeksa. **3.3** Rezervacija se pri upisu proverava po važećim pravilima kalendara (zatvoren dan, smanjen kapacitet). **3.4** Prva instalacija traži da se otisak ključa izdavača prepiše sa GitHub-a (README, „Ključ izdavača“) ili zada u `MOBA_PAKET_OTISAK`; provere paze da README nosi tačan otisak; proba `proba-paket.sh`. **3.6** Politika privatnosti (sr i en): nalog je potreban za objavu; tačni rokovi kopija (14 dana na serveru, R2: dnevne 30 dana, nedeljne oko 4 nedelje); obrisan nalog ostaje u ranijim kopijama do isteka; šta se gubi ako server potpuno otkaže. Selftest + 7 namernih grešaka u Go kodu, sve uhvaćene.
 - **0.13.22** Kopija u oblak: kraj noćnog „uspelo tek posle ponovljenog pokušaja … NotImplemented“. R2 vraća broj verzije, a rclone 1.60 (Debian 12) posle upisa traži proveru te verzije, što R2 ne podržava (501). `rclone.conf` sada ima `no_head = true` (postojeći server ga dobija sam pri prvoj kopiji); ako se pokušaj ipak ponovi, izveštaj kaže i koja je radnja nad kojim fajlom odbijena.
 - **0.13.21** Prijava preko Google-a ili GitHub-a bez naloga: stranica „Za ovaj mejl još nema naloga“ sa tri koraka i dugmetom „Preuzmi Mobu“ (ništa se ne čuva). Kad servis ne prihvata ključeve kapije (npr. pogrešna tajna), posetilac vidi jasnu poruku, a upravljanje pokazuje uzrok i šta da se uradi; greška nestaje kad se upišu novi ključevi. Na telefonu je traka sa logom i menijem upola niža (73 → 37 px).
 - **0.13.20** Dugmad „Prijavi se preko Google-a / GitHub-a“ i u prozoru za prijavu u zaglavlju sajta mobaweb.net (pokazuju se samo kad kapija kaže da je servis uključen, `/nalog/oauth/dostupno`). Uputstvo na sajtu dopunjeno: nalog se otvara i preko Google-a ili GitHub-a. Ključevi su upisani na kapiji.

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/mail"
 	"os"
 	"path/filepath"
@@ -100,7 +101,14 @@ var (
 )
 
 func openUsers(dataDir string) *Users {
-	u := &Users{path: filepath.Join(dataDir, "nalozi.json"), Accounts: map[string]*UserAccount{}, Sessions: map[string]*userSession{}}
+	u := &Users{path: filepath.Join(dataDir, "nalozi.json")}
+	u.loadLocked()
+	return u
+}
+
+// loadLocked: the accounts as they are on disk (also the rollback after a failed save).
+func (u *Users) loadLocked() {
+	u.Accounts, u.Sessions = map[string]*UserAccount{}, map[string]*userSession{}
 	if raw, err := os.ReadFile(u.path); err == nil {
 		json.Unmarshal(raw, u)
 	}
@@ -110,10 +118,34 @@ func openUsers(dataDir string) *Users {
 	if u.Sessions == nil {
 		u.Sessions = map[string]*userSession{}
 	}
-	return u
 }
 
+// writeUsers: the file write (a variable so the self-test can make it fail).
+var writeUsers = writeDurable
+
+// saveLocked writes the accounts. If the write fails, the changes made in
+// memory since the last good save are dropped (the accounts are read back from
+// disk), so a later successful save cannot store a change the caller was told
+// had failed (revision 0.13.21, 3.2).
 func (u *Users) saveLocked() error {
+	if err := u.writeLocked(); err != nil {
+		log.Printf("nalozi: upis nije uspeo (%v); izmena je poništena", err)
+		u.loadLocked()
+		return errors.New("nalog trenutno ne može da se sačuva na kapiji; pokušaj ponovo kasnije")
+	}
+	return nil
+}
+
+// saveKeepLocked: for changes that only take something away (sign out, a site
+// the operator deleted): they stay in effect in memory even if the write fails,
+// and the next successful save stores them.
+func (u *Users) saveKeepLocked() {
+	if err := u.writeLocked(); err != nil {
+		log.Printf("nalozi: upis nije uspeo (%v); izmena važi do ponovnog pokretanja", err)
+	}
+}
+
+func (u *Users) writeLocked() error {
 	now := time.Now().Unix()
 	for h, s := range u.Sessions {
 		a := u.Accounts[s.Email]
@@ -122,7 +154,7 @@ func (u *Users) saveLocked() error {
 		}
 	}
 	raw, _ := json.Marshal(u)
-	return writeDurable(u.path, raw)
+	return writeUsers(u.path, raw)
 }
 
 func normEmail(e string) (string, error) {
@@ -372,7 +404,7 @@ func (u *Users) RemoveSite(site string) {
 	defer u.mu.Unlock()
 	if u.ownerLocked(site) != nil {
 		u.dropSiteLocked(site, nil)
-		u.saveLocked()
+		u.saveKeepLocked()
 	}
 }
 
@@ -473,7 +505,7 @@ func (u *Users) Logout(token string) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	delete(u.Sessions, userTokenHash(token))
-	u.saveLocked()
+	u.saveKeepLocked()
 }
 
 func (u *Users) LogoutAll(email string) {
@@ -481,7 +513,7 @@ func (u *Users) LogoutAll(email string) {
 	defer u.mu.Unlock()
 	if a := u.Accounts[email]; a != nil {
 		a.Gen++
-		u.saveLocked()
+		u.saveKeepLocked()
 	}
 }
 
@@ -499,7 +531,9 @@ func (u *Users) StartReset(email string) (string, string) {
 	}
 	tok, h := newToken()
 	a.Reset, a.ResetExp = h, time.Now().Add(userResetTTL).Unix()
-	u.saveLocked()
+	if u.saveLocked() != nil {
+		return "", "" // no mail with a link that would not work
+	}
 	return email, tok
 }
 

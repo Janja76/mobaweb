@@ -146,7 +146,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("rezervacije: pauza, termin koji upiše vlasnik, potvrda mejlom, stranica zakazi.html", t.bookingsMore)
 	t.step("poslovno: porudžbina sa kodom i statusom, neželjene poruke, dnevno ograničenje, podsetnik", t.business)
 	t.step("uređivač formi: polja, provera, HTML bez ubacivanja koda, stranica i slanje", t.formEditor)
-	t.step("trajni upis: kad disk ne radi, rezervacija i porudžbina se ne potvrđuju i ništa se ne menja", t.durableWrites)
+	t.step("trajni upis: kad disk ne radi, rezervacija i porudžbina se ne potvrđuju i ništa se ne menja; izmena kalendara usred rezervacije važi odmah", t.durableWrites)
 	t.step("cilj za broj kopija: pun komšija pravi mesto sajtu kome fale kopije", t.copyGoal)
 	t.step("sajt se sam uklanja sa mreže u zadato vreme", t.siteExpiry)
 	t.step("znak pri pokretanju Mobe: crta se i pomera, bledi do kraja", t.splashFrames)
@@ -160,6 +160,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("upravljanje: operater dodeljuje ime", t.adminName)
 	t.step("najviše 3 probna naloga sa jedne adrese, izuzetak radi", t.ipLimit)
 	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove, brisanje naloga sa svim sajtovima", t.userGate)
+	t.step("nalozi i oporavak: izmena čiji upis nije uspeo ne ostaje u memoriji, kopija i indeks idu zajedno", t.rollbackOnFailedSave)
 	t.step("prijava preko Google-a i GitHub-a: povezivanje iz Mobe bez mejla za potvrdu, prijava na sajtu, brisanje naloga bez lozinke", t.oauthLogin)
 	t.step("rezervna kopija kapije: šifrovanje, lozinka, bez tajnih fajlova", t.gatewayBackup)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
@@ -3675,6 +3676,33 @@ func (t *selfTest) durableWrites() error {
 		return fmt.Errorf("porudžbina je dobila kod iako nije sačuvana: %d", a.code)
 	}
 	diskOn()
+	// the owner changes the calendar in the middle of a booking (revision 0.13.21, 3.3)
+	setCal := func(change func(c *BookingCal)) {
+		t.g.bookings.mu.Lock()
+		s := t.g.bookings.siteLocked(t.site())
+		n := *s.Cals["disk"]
+		change(&n)
+		s.Cals["disk"] = &n
+		t.g.bookings.mu.Unlock()
+	}
+	mid := func(change func(c *BookingCal)) {
+		bookBeforeLock = func() { bookBeforeLock = nil; setCal(change) }
+	}
+	defer func() { bookBeforeLock = nil }()
+	loc, _ := time.LoadLocation(cal.TZ)
+	day := time.Unix(slots[2], 0).In(loc).Format("2006-01-02")
+	mid(func(c *BookingCal) { c.Closed = append(append([]string(nil), c.Closed...), day) })
+	if a, _ := book(slots[2], "Stara pravila"); a.code != http.StatusConflict || taken(slots[2]) != 0 {
+		return fmt.Errorf("rezervacija po starim pravilima (dan zatvoren usred rezervacije): %d", a.code)
+	}
+	setCal(func(c *BookingCal) { c.Closed = nil; c.Capacity = 2 })
+	mid(func(c *BookingCal) { c.Capacity = 1 })
+	if a, _ := book(slots[0], "Staro mesto"); a.code != http.StatusConflict || taken(slots[0]) != 1 {
+		return fmt.Errorf("rezervacija po starom kapacitetu (smanjen usred rezervacije): %d, zauzeto %d", a.code, taken(slots[0]))
+	}
+	if a, _ := book(slots[2], "Po novim pravilima"); a.code != 201 {
+		return fmt.Errorf("rezervacija posle izmene kalendara: %d", a.code)
+	}
 	return nil
 }
 

@@ -30,6 +30,20 @@ else
   pada "shellcheck nije instaliran (apt-get install shellcheck)"
 fi
 
+# 3a. DNS prelazak (prebaci_dns) protiv lažnog Cloudflare-a
+if [[ -f $SRV/instaliraj.sh && -f $SRC/proba-dns.sh ]]; then
+  out=$(bash "$SRC/proba-dns.sh" "$SRV/instaliraj.sh" 2>&1) && ok "DNS prelazak (proba-dns.sh)" || pada "DNS prelazak" "$out"
+fi
+
+# 3b. prva instalacija potpisanog paketa: otisak ključa mora da se potvrdi; README nosi tačan otisak
+if [[ -f $SRV/paket.sh && -f $SRC/proba-paket.sh ]]; then
+  out=$(bash "$SRC/proba-paket.sh" "$SRV/paket.sh" 2>&1) && ok "prva instalacija paketa (proba-paket.sh)" || pada "prva instalacija paketa" "$out"
+  if [[ -f $SRV/paket.pub ]]; then
+    ot=$(bash "$SRV/paket.sh" otisak "$SRV/paket.pub")
+    grep -qF "$ot" "$SRC/README.md" && ok "README nosi otisak ključa izdavača ($ot)" || pada "README nema otisak ključa izdavača" "$ot"
+  fi
+fi
+
 # 4. tajne u kodu: privatni ključevi, poznati oblici tokena, fajlovi koji su tajne po imenu
 pat='-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}'
 out=$(grep -rIEn --exclude-dir=.git --exclude=provere.sh -e "$pat" "$SRC" "$SRV" 2>/dev/null | sort -u | cut -c1-160)

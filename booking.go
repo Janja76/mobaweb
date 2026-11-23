@@ -660,12 +660,29 @@ func (g *Gateway) book(w http.ResponseWriter, r *http.Request, site string, c *B
 	code := newBookingCode()
 	h := codeHash(code)
 	b := g.bookings
+	if bookBeforeLock != nil {
+		bookBeforeLock()
+	}
 	b.mu.Lock()
 	s := b.siteLocked(site)
-	if s.Cals[c.Name] == nil {
+	// the rules as they are now: the owner may have changed the calendar since
+	// the request began (hours, capacity), so the slot is checked again here,
+	// under the same lock as the booking itself (revision 0.13.21, 3.3)
+	cur := s.Cals[c.Name]
+	if cur == nil {
 		b.mu.Unlock()
 		fail(http.StatusNotFound, "ovaj kalendar za rezervacije ne postoji", "this booking calendar does not exist")
 		return
+	}
+	if cur != c {
+		loc, _ = time.LoadLocation(cur.TZ)
+		t = time.Unix(req.T, 0).In(loc)
+		if !cur.bookable(t, time.Now()) {
+			b.mu.Unlock()
+			fail(http.StatusConflict, "vlasnik je upravo promenio raspored i taj termin više ne može da se rezerviše; izaberi drugi", "the owner has just changed the schedule and that slot can no longer be booked; choose another one")
+			return
+		}
+		c = cur
 	}
 	if s.Taken[c.Name] == nil {
 		s.Taken[c.Name] = map[int64][]string{}
@@ -717,6 +734,9 @@ func (g *Gateway) book(w http.ResponseWriter, r *http.Request, site string, c *B
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]any{"ok": true, "code": code, "label": label, "t": req.T})
 }
+
+// bookBeforeLock: for the self-test (a calendar change in the middle of a booking).
+var bookBeforeLock func()
 
 // prune forgets past slots of every site, at most once an hour.
 func (b *Bookings) prune() {
