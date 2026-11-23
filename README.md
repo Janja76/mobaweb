@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.22
+# 🤝 Moba 0.13.23
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -289,6 +289,14 @@ Sva polja za lozinke (Moba, upravljanje kapijom, stranica privatnog sajta) imaju
 Kapija radi i kad domen ide preko Cloudflare proxy-ja. Kapija adresu posetioca uzima iz `CF-Connecting-IP`, ali samo kad je zahtev zaista stigao sa Cloudflare adrese (spisak sa cloudflare.com/ips). Inače bi sva ograničenja po adresi (probni nalozi, forme, prijava u upravljanje) važila za Cloudflare servere umesto za posetioce. Fajlovi sajtova idu sa `Cache-Control: no-cache` i ETag-om, pa ni Cloudflare ni pregledač ne prikazuju staru verziju posle objave (ponovna provera je kratak odgovor 304). Ograničenje Cloudflare-a na besplatnom planu: jedan zahtev najviše 100 MB, pa objava sajta preko 100 MB ne prolazi.
 
 DNS zapisi oba domena su kod (OpenTofu, `server/infra/cloudflare`): `sudo bash instaliraj.sh dns` pokazuje razliku između koda i Cloudflare-a, `dns primeni` je ispravlja uz potvrdu. Postojeći zapisi se uvoze, zapisi van koda se ne diraju, a menja ih samo server na koji `mobaweb.net` pokazuje. `dns caa` dodaje CAA zapise, a `dns zastita` za vreme napada pušta samo `*.mobaweb.rs` kroz Cloudflare proxy (tuneli i upravljanje ostaju direktno). GitHub Actions to proverava pravim OpenTofu-om i Cloudflare providerom protiv lažnog Cloudflare-a (`infra-proba/`).
+
+## Ključ izdavača
+
+Serverski paket (`mobaweb-server.zip`) je potpisan ključem Ed25519. Server pri nadogradnji proverava potpis ključem koji je već kod njega (`/etc/moba/paket.pub`). Pri **prvoj instalaciji** ključ dolazi iz samog paketa, pa ga `instaliraj.sh` prihvata tek kad prepišeš njegov otisak odavde (dovoljna su prva dva bloka), ili unapred: `sudo MOBA_PAKET_OTISAK='…' bash instaliraj.sh …`.
+
+Otisak ključa izdavača: **`ca0e 7c0e 86b1 7a2b fea4 50ce c9b7 0e56`**
+
+Ako se otisak koji ispiše instalacija ne slaže sa ovim, paket ne potiče od izdavača: ne instaliraj ga. Ako izdavač ikad promeni ključ, ovde piše novi otisak, a server ga prihvata komandom `sudo moba-paket novi-kljuc FOLDER`.
 
 ## Provera servera i funkcija
 

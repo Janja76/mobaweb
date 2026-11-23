@@ -115,7 +115,7 @@ sudo moba-paket nadogradi /root/mobaweb-server
 
 `moba-paket` je već na serveru (od 0.10.38): prvo proveri potpis paketa ključem koji server već ima (`/etc/moba/paket.pub`) i otisak svakog fajla, pa tek onda pokrene nadogradnju. Paket koji nije potpisao izdavač, ili u kom je neki fajl izmenjen, dodat ili nedostaje, ne prolazi i ništa se ne menja. Zato se stari folder briše pre raspakivanja: `unzip -o` preko starog foldera ostavlja fajlove kojih u novoj verziji više nema, i provera ih odbija. Sama provera bez nadogradnje: `sudo moba-paket proveri /root/mobaweb-server`.
 
-Prvi put (nadogradnja na 0.10.38, dok `moba-paket` još nema na serveru) i dalje: `cd mobaweb-server && bash instaliraj.sh nadogradnja`. Tada se ključ uzima iz paketa i ispiše se njegov otisak: uporedi ga sa otiskom koji si dobio uz paket. Od tada server prima samo pakete potpisane tim ključem.
+Prvi put (nadogradnja na 0.10.38, dok `moba-paket` još nema na serveru) i dalje: `cd mobaweb-server && bash instaliraj.sh nadogradnja`. Tada se ključ uzima iz paketa i ispiše se njegov otisak. **Od 0.13.23 skripta ne nastavlja dok ga ne prepišeš** (dovoljna su prva dva bloka) sa nezavisnog mesta: README repozitorijuma na GitHubu, odeljak „Ključ izdavača“ (`ca0e 7c0e …`). Isto važi za svaku prvu instalaciju, i na novom serveru pri prelasku. Bez terminala (skripta, cloud-init): `sudo MOBA_PAKET_OTISAK='ca0e 7c0e' bash instaliraj.sh …`. Od tada server prima samo pakete potpisane tim ključem.
 
 Ako izdavač promeni ključ (npr. izgubljen ključ za potpis), nadogradnja kaže da potpis ne važi i ispiše otisak novog ključa. Tek kad se otisak slaže sa onim koji ti je izdavač javio: `sudo moba-paket novi-kljuc /root/mobaweb-server`.
 

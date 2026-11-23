@@ -7,6 +7,8 @@
 #   sudo moba-paket nadogradi FOLDER     proveri, pa pokrene FOLDER/instaliraj.sh nadogradnja
 #   sudo moba-paket novi-kljuc FOLDER    prihvati novi ključ iz paketa (samo kad ga promeni izdavač)
 #   moba-paket otisak [KLJUČ.pub]        otisak ključa (za poređenje)
+# Prvi put (server još nema ključ) otisak ključa iz paketa mora da se potvrdi:
+# upiše se kad skripta pita, ili unapred u MOBA_PAKET_OTISAK.
 set -euo pipefail
 KEY=${MOBA_PAKET_KLJUC:-/etc/moba/paket.pub}
 
@@ -22,9 +24,29 @@ proveri() {
   else
     [[ -f "$D/paket.pub" ]] || { echo "paket:   nema ključa za proveru ($KEY ni paket.pub)"; return 1; }
     K="$D/paket.pub"
-    echo "paket:   PRVI PUT: server još nema ključ izdavača, uzima ključ iz paketa."
-    echo "         Otisak ključa: $(otisak "$K")"
-    echo "         Uporedi ga sa otiskom koji si dobio uz paket. Ako se ne slaže, prekini (Ctrl+C) i javi."
+    # Prvi put ključ dolazi iz samog paketa, pa mu se veruje tek kad se otisak
+    # potvrdi iz nezavisnog izvora: README na GitHubu (revizija 0.13.21, 3.4).
+    local o want w f
+    o=$(otisak "$K")
+    echo "paket:   PRVI PUT: server još nema ključ izdavača. Paket donosi ključ sa otiskom:"
+    echo "           $o"
+    echo "         Isti otisak je objavljen na https://github.com/Janja76/mobaweb (README, odeljak Ključ izdavača)."
+    want=${MOBA_PAKET_OTISAK:-}
+    if [[ -z $want ]]; then
+      if [[ -t 0 ]]; then
+        read -r -p "         Prepiši otisak sa GitHub-a (dovoljna su prva dva bloka): " want
+      else
+        echo "paket:   prva instalacija traži potvrdu otiska. Pokreni ovako (otisak sa GitHub-a):"
+        echo "           sudo MOBA_PAKET_OTISAK='xxxx xxxx' bash instaliraj.sh ..."
+        return 1
+      fi
+    fi
+    w=$(tr -dc '0-9a-f' <<<"${want,,}"); f=$(tr -d ' ' <<<"$o")
+    if (( ${#w} < 8 )) || [[ $f != "$w"* ]]; then
+      echo "paket:   otisak se NE slaže sa ključem iz paketa. Ne instaliraj ovaj paket i javi izdavaču."
+      return 1
+    fi
+    echo "paket:   otisak ključa je potvrđen"
   fi
   command -v openssl >/dev/null || { echo "paket:   nema programa openssl (apt-get install openssl)"; return 1; }
   if ! openssl pkeyutl -verify -pubin -inkey "$K" -rawin -in "$D/SHA256SUMS.txt" -sigfile "$D/SHA256SUMS.txt.sig" >/dev/null 2>&1; then

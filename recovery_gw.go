@@ -46,9 +46,12 @@ func openRecoveryVault(dataDir string) *RecoveryVault {
 
 func (v *RecoveryVault) file(site string) string { return filepath.Join(v.dir, site+".moba") }
 
+// writeRecoveryIndex: a variable so the self-test can make the index write fail.
+var writeRecoveryIndex = writeDurable
+
 func (v *RecoveryVault) saveIndex() error {
 	b, _ := json.MarshalIndent(v.bySit, "", "  ")
-	return writeDurable(filepath.Join(v.dir, "index.json"), b)
+	return writeRecoveryIndex(filepath.Join(v.dir, "index.json"), b)
 }
 
 func (v *RecoveryVault) Put(site, lookup string, blob []byte) error {
@@ -57,11 +60,26 @@ func (v *RecoveryVault) Put(site, lookup string, blob []byte) error {
 	if err := os.MkdirAll(v.dir, 0o700); err != nil {
 		return err
 	}
-	if err := writeDurable(v.file(site), blob); err != nil {
+	// the new copy goes under a temporary name, the index is saved, and only
+	// then the copy takes its place: a failed index save leaves the old copy and
+	// the old index together (revision 0.13.21, 3.2)
+	tmp := v.file(site) + ".novo"
+	if err := writeDurable(tmp, blob); err != nil {
+		os.Remove(tmp)
 		return err
 	}
+	old, had := v.bySit[site]
 	v.bySit[site] = RecoveryEntry{Lookup: lookup, Size: int64(len(blob)), Time: time.Now().Unix()}
-	return v.saveIndex()
+	if err := v.saveIndex(); err != nil {
+		if had {
+			v.bySit[site] = old
+		} else {
+			delete(v.bySit, site)
+		}
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, v.file(site))
 }
 
 func (v *RecoveryVault) Remove(site string) {

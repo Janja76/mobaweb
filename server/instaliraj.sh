@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.22"
+VERSION="0.13.23"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -1154,12 +1154,16 @@ cf() { # cf METODA PUTANJA [JSON]: Cloudflare API tokenom iz $TOKEN_FILE
 }
 
 # prebaci_dns NOVA_IP: svi A zapisi obe zone koji pokazuju na stari server (adresa $MAIN, bez proxy-ja)
-# dobiju novu adresu; narandžasti ili sivi oblak ostaje kakav je bio. 0 = gotovo, 1 = API ne radi, 2 = odustao.
+# dobiju novu adresu; narandžasti ili sivi oblak ostaje kakav je bio. Posle izmena svaki zapis se ponovo
+# čita iz Cloudflare-a: uspeh je tek kad SVI pokazuju na novi server.
+# 0 = gotovo, 1 = API ne radi, 2 = odustao, 3 = prebačeno samo delimično (spisak je ispisan).
+# Stara adresa se pamti u $PRDIR/stara-ip, pa ponovno pokretanje posle delimičnog prelaska nastavlja.
 prebaci_dns() {
-  local ip=$1 old z zid a n=0 L
+  local ip=$1 old z zid a n=0 bad=0 L st=${PRDIR:-/root/moba-prelazak}/stara-ip
   command -v jq >/dev/null || apt-get install -y -qq jq >/dev/null || return 1
-  [[ -s /etc/moba/cloudflare.env ]] || { echo "dns:     nema Cloudflare tokena"; return 1; }
-  old=${MOBA_STARA_IP:-$(getent ahostsv4 "$MAIN" 2>/dev/null | awk 'NR==1{print $1}')}
+  [[ -s ${CF_ENV:-/etc/moba/cloudflare.env} ]] || { echo "dns:     nema Cloudflare tokena"; return 1; }
+  old=${MOBA_STARA_IP:-$(cat "$st" 2>/dev/null || true)}
+  [[ -n $old ]] || old=$(getent ahostsv4 "$MAIN" 2>/dev/null | awk 'NR==1{print $1}')
   [[ -n $old ]] || { echo "dns:     $MAIN nema A zapis"; return 1; }
   if [[ $old == "$ip" ]]; then echo "dns:     $MAIN već pokazuje na ovaj server ($ip)"; return 0; fi
   L=$(mktemp)
@@ -1170,21 +1174,37 @@ prebaci_dns() {
       | jq -r --arg old "$old" --arg z "$zid" '.result[] | select(.content==$old) | [$z, .id, .name, (.proxied|tostring)] | @tsv' >> "$L" \
       || { echo "dns:     zapisi zone $z nisu pročitani"; rm -f "$L"; return 1; }
   done
-  [[ -s $L ]] || { echo "dns:     nema A zapisa sa adresom $old"; rm -f "$L"; return 1; }
+  if [[ ! -s $L ]]; then
+    rm -f "$L"
+    if [[ -s $st ]]; then echo "dns:     nijedan A zapis više ne pokazuje na stari server ($old)"; return 0; fi
+    echo "dns:     nema A zapisa sa adresom $old"; return 1
+  fi
   echo "A zapisi koji prelaze sa $old na $ip:"
   awk -F'\t' '{ printf "   %-30s %s\n", $3, ($4 == "true" ? "(narandžasti oblak ostaje)" : "(siv oblak ostaje)") }' "$L"
   read -r -p "Prebaciti DNS na ovaj server? Posetioci i Mobe korisnika tada prelaze ovde. [d/N] " a
   [[ $a == [dD] ]] || { rm -f "$L"; return 2; }
-  local zid2 rid name
+  mkdir -p "$(dirname "$st")" && echo "$old" > "$st"
+  local zid2 rid name total
+  total=$(wc -l < "$L")
   while IFS=$'\t' read -r zid2 rid name _; do
     if cf PATCH "/zones/$zid2/dns_records/$rid" "{\"content\":\"$ip\"}" | jq -e '.success' >/dev/null; then
       echo "dns:     $name → $ip"; n=$((n + 1))
     else
-      echo "dns:     $name NIJE prebačen (promeni ga ručno u Cloudflare-u)"
+      echo "dns:     $name NIJE prebačen"
+    fi
+  done < "$L"
+  # provera: šta Cloudflare stvarno ima, zapis po zapis
+  while IFS=$'\t' read -r zid2 rid name _; do
+    if [[ $(cf GET "/zones/$zid2/dns_records/$rid" | jq -r '.result.content // empty') != "$ip" ]]; then
+      echo "dns:     PROVERA: $name i dalje ne pokazuje na $ip"; bad=$((bad + 1))
     fi
   done < "$L"
   rm -f "$L"
-  echo "dns:     prebačeno $n zapisa; posetioci prelaze za par minuta"
+  if (( bad > 0 )); then
+    echo "dns:     prebačeno samo $((total - bad)) od $total zapisa. Posetioci sada delom idu na stari, a delom na novi server."
+    return 3
+  fi
+  echo "dns:     prebačeno i provereno svih $total zapisa; posetioci prelaze za par minuta"
   return 0
 }
 
@@ -1196,6 +1216,13 @@ prelazak_zavrsi() {
   korak "DNS na novi server ($ip)"
   prebaci_dns "$ip" || rc=$?
   if (( rc == 2 )); then echo "DNS nije menjan. Kad budeš spreman:  sudo bash instaliraj.sh prelazak-zavrsi"; return 0; fi
+  if (( rc == 3 )); then
+    echo
+    echo "DNS je prebačen samo delimično, pa ovaj server još NIJE proglašen glavnim za kopije u oblaku."
+    echo "Zapise sa spiska iznad promeni ručno u Cloudflare-u na $ip, ili pokreni ponovo (nastavlja gde je stalo):"
+    echo "   sudo bash instaliraj.sh prelazak-zavrsi"
+    return 1
+  fi
   if (( rc == 1 )); then
     echo "Prebaci ga ručno: u Cloudflare-u svaki A zapis sa adresom starog servera promeni na $ip (oblak ostaje kakav je bio)."
     read -r -p "Da li je DNS sada prebačen (ručno)? [d/N] " a
