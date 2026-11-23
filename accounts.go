@@ -617,6 +617,8 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminNotify(w, r, true)
 		case "/oauth":
 			g.adminOAuth(w, r)
+		case "/nalozi":
+			g.adminUsers(w, r)
 		case "/backup":
 			g.adminBackup(w, r)
 		case "/security":

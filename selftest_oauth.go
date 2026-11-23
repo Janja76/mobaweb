@@ -374,6 +374,45 @@ func (t *selfTest) oauthLogin() error {
 		return errors.New("posle novih ključeva stara greška je ostala u upravljanju")
 	}
 
+	// ---- the management: every account, also without a published site (0.13.25) ----
+	if _, err := g.users.LinkVerified("sajt-bez-objave-0000000000000000", "jos.nije@primer.rs", "google", "jn"); err != nil {
+		return err
+	}
+	defer g.users.Unlink("sajt-bez-objave-0000000000000000")
+	rec := httptest.NewRecorder()
+	g.adminUsers(rec, httptest.NewRequest(http.MethodGet, "/_moba/admin/nalozi", nil))
+	var ul struct {
+		Accounts []struct {
+			Email    string `json:"email"`
+			Last     int64  `json:"last"`
+			Password bool   `json:"password"`
+			SiteRows []struct {
+				Site, State string
+			} `json:"site_rows"`
+		} `json:"accounts"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &ul)
+	seen := map[string]bool{}
+	for _, x := range ul.Accounts {
+		seen[x.Email] = true
+		switch x.Email {
+		case "jos.nije@primer.rs":
+			if len(x.SiteRows) != 1 || x.SiteRows[0].State != "" {
+				return fmt.Errorf("upravljanje: nalog bez objavljenog sajta: %+v", x)
+			}
+		case "hab@primer.rs":
+			if x.Last == 0 || x.Password || len(x.SiteRows) != 1 || x.SiteRows[0].State != "ok" {
+				return fmt.Errorf("upravljanje: nalog sa objavljenim sajtom: %+v", x)
+			}
+		}
+	}
+	if !seen["jos.nije@primer.rs"] || !seen["hab@primer.rs"] || !seen["gugl.korisnik@gmail.com"] {
+		return fmt.Errorf("upravljanje ne vidi sve naloge: %v", seen)
+	}
+	if strings.Contains(rec.Body.String(), "salt") || strings.Contains(rec.Body.String(), "hash") {
+		return errors.New("upravljanje dobija lozinke naloga")
+	}
+
 	// ---- deleting an account without a password ----
 	if code, m := panel(a, map[string]string{"action": "delete", "password": ""}); code == 200 || g.users.Status(a.id.SiteID()).Email == "" {
 		return fmt.Errorf("brisanje naloga bez lozinke i bez potvrde: %d %v", code, m)

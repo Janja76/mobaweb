@@ -95,6 +95,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
  <nav id="nav">
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Pregled</button>
   <button data-v="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>Sajtovi<span class="cnt" id="navAtt" hidden></span></button>
+  <button data-v="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>Nalozi</button>
   <button data-v="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pravila</button>
   <button data-v="msgs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Poruke<span class="cnt" id="navMsg" hidden></span></button>
   <button data-v="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Bezbednost<span class="cnt" id="navSec" hidden>!</span></button>
@@ -137,6 +138,11 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
  <div class="card"><header><h2>Dnevnik upravljanja</h2><span class="sub">poslednjih 100 radnji</span></header><div style="overflow-x:auto"><table id="logTbl"></table></div></div>
 </section>
 
+<section id="v-users" hidden>
+ <div class="card"><header><h2>Nalozi na sajtu kapije</h2><span class="sub" id="usrSum"></span><span class="sp"></span><input id="usrQ" type="search" placeholder="Traži mejl ili sajt" style="max-width:240px"></header>
+ <div style="overflow-x:auto"><table id="usrTbl"></table></div>
+ <div class="muted" style="font-size:13px;margin-top:10px">Svi otvoreni nalozi, i oni čiji sajt još nije objavljen. Nalog se otvara u Mobi; ovde se samo gleda. Brisanje naloga je u Mobi vlasnika, a brisanje sajta u kartici Sajtovi briše i nalog bez sajtova.</div></div>
+</section>
 <section id="v-rules" hidden>
  <div class="card pol"><header><h2>Pravila za nove korisnike</h2></header>
   <div class="f">
@@ -203,9 +209,9 @@ const dayLabel=d=>{const p=d.split('-');return parseInt(p[2],10)+'. '+parseInt(p
 const stName={ok:'Aktivan',trial:'Probni',grace:'Ističe: poček',suspended:'Ugašen',pending:'Čeka odobrenje',blocked:'Blokiran'};
 const ICON={globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',pc:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',bell:'<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',disk:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'};
 let S=null,polTouched=false,openEdit='',view='home';
-const titles={home:'Pregled',sites:'Sajtovi',rules:'Pravila',msgs:'Poruke',sec:'Bezbednost'};
+const titles={home:'Pregled',sites:'Sajtovi',users:'Nalozi',rules:'Pravila',msgs:'Poruke',sec:'Bezbednost'};
 function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- ['home','sites','rules','msgs','sec'].forEach(k=>$('v-'+k).hidden=k!==v);$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render();if(v==='sec')loadSec();if(v==='rules'){loadNotify();loadOAuth()}}
+ ['home','sites','users','rules','msgs','sec'].forEach(k=>$('v-'+k).hidden=k!==v);if(v==='users')loadUsers();$('ttl').textContent=titles[v];$('siteTools').hidden=v!=='sites';if(v==='home')render();if(v==='sec')loadSec();if(v==='rules'){loadNotify();loadOAuth()}}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('.pol input').forEach(i=>i.addEventListener('input',()=>polTouched=true));
 function badge(a){const k=kind(a);return mk('span','b '+k,stName[k]||k)}
@@ -312,6 +318,24 @@ $('pSave').onclick=async()=>{try{await api('policy',{require_user:$('pUser').che
 function parseIPs(){const o={};$('pIPs').value.split('\n').forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^([0-9a-fA-F:.]+)\s*[=:\s]\s*(\d+)$/);if(!m)throw new Error('Red nije ispravan: '+l);o[m[1]]=parseInt(m[2],10)});return o}
 async function loadOAuth(){try{const r=await api('oauth');$('oGId').value=r.google_id||'';$('oHId').value=r.github_id||'';$('oGSec').value='';$('oHSec').value='';$('oGClr').checked=false;$('oHClr').checked=false;$('oGSec').placeholder=r.google_secret?'Tajna je sačuvana (ostavi prazno)':'Client secret';$('oHSec').placeholder=r.github_secret?'Tajna je sačuvana (ostavi prazno)':'Client secret';$('oGRed').textContent=r.google_redirect;$('oHRed').textContent=r.github_redirect;$('oState').textContent=(r.enabled&&r.enabled.length)?'Uključeno: '+r.enabled.map(x=>x==='google'?'Google':'GitHub').join(', '):'Isključeno: nijedan servis nema upisan ID i tajnu.';const ee=Object.values(r.errors||{});$('oErr').textContent=ee.length?'Poslednja greška: '+ee.join(' | '):'';$('oErr').hidden=!ee.length}catch(e){}}
 $('oSave').onclick=async()=>{try{await api('oauth',{google_id:$('oGId').value,google_secret:$('oGSec').value,github_id:$('oHId').value,github_secret:$('oHSec').value,clear_google:$('oGClr').checked,clear_github:$('oHClr').checked});$('oMsg').textContent='Sačuvano.';loadOAuth()}catch(e){$('oMsg').textContent=e.message}};
+let USR=[];
+async function loadUsers(){try{const r=await api('nalozi');USR=r.accounts||[];drawUsers()}catch(e){$('usrSum').textContent=e.message}}
+function drawUsers(){const t=$('usrTbl'),q=($('usrQ').value||'').trim().toLowerCase();t.textContent='';
+ const all=USR,conf=all.filter(a=>a.confirmed).length,nopub=all.filter(a=>!a.site_rows.some(x=>x.state)).length;
+ $('usrSum').textContent=all.length+' naloga, potvrđenih '+conf+', bez objavljenog sajta '+nopub;
+ const hd=mk('tr');['Nalog','Otvoren','Poslednja prijava','Sajtovi'].forEach(h=>hd.appendChild(mk('th','',h)));t.appendChild(hd);
+ const rows=all.filter(a=>!q||a.email.toLowerCase().includes(q)||a.site_rows.some(x=>(x.url||x.site).toLowerCase().includes(q)));
+ if(!rows.length){const tr=mk('tr'),td=mk('td','muted',all.length?'Ništa ne odgovara pretrazi.':'Još nema naloga.');td.colSpan=4;tr.appendChild(td);t.appendChild(tr);return}
+ rows.forEach(a=>{const tr=mk('tr');const c1=mk('td');c1.appendChild(mk('b','',a.email));const tg=mk('div','muted');tg.style.fontSize='13px';
+  const how=(a.via||[]).map(x=>x==='google'?'Google':'GitHub');if(a.password)how.unshift('lozinka');tg.textContent='prijava: '+(how.join(', ')||'nema')+(a.sessions?', prijavljen na '+a.sessions+(a.sessions===1?' uređaju':' uređaja'):'');c1.appendChild(tg);
+  if(!a.confirmed){const b=mk('span','b pending','mejl nije potvrđen');b.style.marginTop='4px';c1.appendChild(b)}
+  tr.appendChild(c1);tr.appendChild(mk('td','',a.created?dt(a.created):''));tr.appendChild(mk('td','',a.last?dt(a.last):'nikad'));
+  const c4=mk('td');if(!a.site_rows.length)c4.appendChild(mk('span','muted','nema sajta'));
+  a.site_rows.forEach(x=>{const d=mk('div');d.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0';
+   if(x.state){const l=mk('a','',(x.url||x.site).replace(/^https?:\/\//,'').replace(/\/$/,''));l.href=x.url;l.target='_blank';l.rel='noopener';d.appendChild(l);d.appendChild(badge(x))}
+   else{d.appendChild(mk('span','muted',x.site.slice(0,12)+'…'));d.appendChild(mk('span','b pending','nije objavljen'))}
+   c4.appendChild(d)});tr.appendChild(c4);t.appendChild(tr)})}
+$('usrQ').oninput=drawUsers;
 let NF=null;async function loadNotify(){try{const r=await api('notify');NF=r;const c=r.conf;$('nOn').checked=c.enabled;$('nC').checked=c.on_contact;$('nA').checked=c.on_account;$('nHost').value=c.host||'';$('nPort').value=c.port||587;$('nUser').value=c.user||'';$('nTo').value=c.to||'';$('nPass').placeholder=r.has_pass?'Lozinka je sačuvana (ostavi prazno)':'Lozinka aplikacije'}catch(e){}}
 const nConf=()=>({enabled:$('nOn').checked,on_contact:$('nC').checked,on_account:$('nA').checked,host:$('nHost').value,port:parseInt($('nPort').value,10)||587,user:$('nUser').value,pass:$('nPass').value,to:$('nTo').value});
 $('nSave').onclick=async()=>{try{await api('notify',nConf());$('nPass').value='';$('nMsg').textContent='Sačuvano.';loadNotify()}catch(e){$('nMsg').textContent=e.message}};

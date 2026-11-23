@@ -447,6 +447,40 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// adminUsers: GET /_moba/admin/nalozi — all accounts with their sites and
+// what each site is on the gateway ("" = not published here yet).
+func (g *Gateway) adminUsers(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "samo GET", http.StatusMethodNotAllowed)
+		return
+	}
+	type siteRow struct {
+		Site   string `json:"site"`
+		URL    string `json:"url"`
+		Status string `json:"status"` // account kind: trial / active / pending / blocked
+		State  string `json:"state"`  // ok / grace / suspended / pending / blocked; "" = nothing published
+		Until  int64  `json:"until,omitempty"`
+	}
+	type row struct {
+		AdminUser
+		SiteRows []siteRow `json:"site_rows"`
+	}
+	list := g.users.AdminList()
+	out := make([]row, 0, len(list))
+	for _, a := range list {
+		rw := row{AdminUser: a, SiteRows: []siteRow{}}
+		for _, s := range a.Sites {
+			sr := siteRow{Site: s}
+			if acc, ok := g.accounts.Get(s); ok {
+				sr.Status, sr.Until, sr.URL, sr.State = acc.Status, acc.Until, g.siteURL(s), g.accounts.State(s)
+			}
+			rw.SiteRows = append(rw.SiteRows, sr)
+		}
+		out = append(out, rw)
+	}
+	writeJSON(w, map[string]any{"accounts": out})
+}
+
 // shareBoxes: for each site of the account with a key in three parts, a
 // button that shows part 3 (it is never on the page until asked for).
 func (g *Gateway) shareBoxes(a *UserAccount) string {
