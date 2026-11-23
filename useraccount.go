@@ -53,6 +53,8 @@ type UserAccount struct {
 	// an account opened that way until a password is added
 	Google string `json:"google,omitempty"`
 	GitHub string `json:"github,omitempty"`
+	// Last: the last sign-in on the website (0.13.25), for the management
+	Last int64 `json:"last,omitempty"`
 }
 
 func (a *UserAccount) hasPassword() bool { return a.Hash != "" }
@@ -303,6 +305,7 @@ func (u *Users) LinkVerified(site, email, provider, sub string) (string, error) 
 	a.setVia(provider, sub)
 	tok, h := newToken()
 	u.Sessions[h] = &userSession{Email: a.Email, Gen: a.Gen, Exp: time.Now().Add(userSessionTTL).Unix()}
+	a.Last = time.Now().Unix()
 	return tok, u.saveLocked()
 }
 
@@ -324,6 +327,7 @@ func (u *Users) LoginVerified(email, provider, sub string) (string, error) {
 	a.setVia(provider, sub)
 	tok, h := newToken()
 	u.Sessions[h] = &userSession{Email: a.Email, Gen: a.Gen, Exp: time.Now().Add(userSessionTTL).Unix()}
+	a.Last = time.Now().Unix()
 	return tok, u.saveLocked()
 }
 
@@ -478,6 +482,7 @@ func (u *Users) Login(email, pw string) (string, error) {
 	}
 	tok, h := newToken()
 	u.Sessions[h] = &userSession{Email: a.Email, Gen: a.Gen, Exp: time.Now().Add(userSessionTTL).Unix()}
+	a.Last = time.Now().Unix()
 	return tok, u.saveLocked()
 }
 
@@ -580,4 +585,44 @@ func (u *Users) Count() (accounts, confirmed int) {
 		}
 	}
 	return
+}
+
+// AdminUser: one account as the management sees it.
+type AdminUser struct {
+	Email     string   `json:"email"`
+	Created   int64    `json:"created"`
+	Confirmed bool     `json:"confirmed"`
+	Password  bool     `json:"password"`
+	Via       []string `json:"via,omitempty"`
+	Last      int64    `json:"last,omitempty"`
+	Sessions  int      `json:"sessions"`
+	Sites     []string `json:"sites"`
+}
+
+// AdminList: every account, also those whose sites are not published yet,
+// newest first (0.13.25).
+func (u *Users) AdminList() []AdminUser {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	now := time.Now().Unix()
+	ses := map[string]int{}
+	for _, s := range u.Sessions {
+		if a := u.Accounts[s.Email]; s.Exp >= now && a != nil && a.Gen == s.Gen {
+			ses[s.Email]++
+		}
+	}
+	out := []AdminUser{}
+	for e, a := range u.Accounts {
+		if e != a.Email {
+			continue
+		}
+		out = append(out, AdminUser{Email: a.Email, Created: a.Created, Confirmed: a.Confirmed, Password: a.hasPassword(), Via: a.via(), Last: a.Last, Sessions: ses[a.Email], Sites: append([]string{}, a.Sites...)})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Created != out[j].Created {
+			return out[i].Created > out[j].Created
+		}
+		return out[i].Email < out[j].Email
+	})
+	return out
 }

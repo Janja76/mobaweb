@@ -340,6 +340,10 @@ Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statis
 - Kad obrišeš sajt u upravljanju, skida se i sa naloga; nalog bez sajtova se briše.
 - **Korisnik sam briše nalog (od 0.13.18)** u Mobi, karticom „Nalog na sajtu kapije“, lozinkom naloga. Kapija tada briše nalog i sve sajtove na njemu, isto kao brisanje u upravljanju, i kad ima plaćeno vreme (novac se ne vraća, to piše u upozorenju). U dnevniku kapije ostaje red „nalog obrisan na zahtev vlasnika (N sajtova)“, bez mejla. Ostaju samo oznake ključeva i jednosmerni otisak mejla, pa isti mejl posle toga stiže kao nalog na čekanju.
 
+### Kartica „Nalozi“ u upravljanju (od 0.13.25)
+
+Spisak svih naloga na sajtu kapije, i onih čiji sajt još nije objavljen: mejl, da li je potvrđen, način prijave (lozinka, Google, GitHub), na koliko uređaja je prijavljen, kad je otvoren i kad se poslednji put prijavio na mobaweb.net, i sajtovi naloga sa stanjem (Aktivan, Probni, Ističe, Ugašen, Čeka odobrenje) ili „nije objavljen“. Pretraga po mejlu ili adresi sajta. Kartica samo prikazuje: nalog briše vlasnik u Mobi, a brisanje sajta u kartici „Sajtovi“ briše i nalog bez sajtova. Lozinke se ne prikazuju (kapija ih i ne zna, čuva samo otisak).
+
 ### Prijava preko Google-a i GitHub-a (od 0.13.19)
 
 Korisnik može da otvori nalog i da se prijavljuje jednim klikom, preko Google ili GitHub naloga. Mejl i lozinka ostaju kao druga mogućnost. Kapija od servisa traži samo mejl i prihvata samo mejl koji je servis potvrdio, pa mejl za potvrdu ne treba. Isti mejl sa lozinkom i preko Google-a je jedan nalog.

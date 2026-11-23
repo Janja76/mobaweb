@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 23. 11. 2026, uz verziju **0.13.24**
+Poslednja izmena: 23. 11. 2026, uz verziju **0.13.25**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -98,6 +98,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.25** Upravljanje: kartica „Nalozi“ sa svim nalozima na sajtu kapije, i onima čiji sajt još nije objavljen (mejl, potvrda, način prijave, prijavljeni uređaji, otvoren, poslednja prijava, sajtovi sa stanjem ili „nije objavljen“), sa pretragom. Kapija od sada pamti poslednju prijavu naloga.
 - **23. 11.** MJ: proba oporavka sajta ključem za oporavak na drugom računaru uspela.
 - **0.13.24** Ključ za oporavak u tri dela, dva od tri (Šamirova šema nad GF(256)): deo 1 na papiru, deo 2 na telefonu (QR u menadžer lozinki), deo 3 na kapiji, vidljiv samo posle prijave na nalog („Prikaži deo 3“, uz obaveštenje mejlom). Bilo koja dva vraćaju sajt, jedan ne otvara ništa. Delovi imaju svoju proveru (greška u prepisu, deo drugog ključa). Uključuje se potvrdom poslednja 4 znaka dela 1 i dela 2; deo 3 tek tada ide na kapiju. Ključ u jednom delu ostaje; prelazak na njega briše deo 3. Politika privatnosti sada opisuje i kopiju za oporavak. Selftest + 11 namernih grešaka, sve uhvaćene.
 - **0.13.23** Popravke iz revizije 0.13.21, bez novih funkcija. **3.1** DNS prelazak posle izmena ponovo čita svaki zapis iz Cloudflare-a; uspeh tek kad su svi prebačeni, inače spisak i server ne postaje glavni za kopije; ponovno `prelazak-zavrsi` nastavlja (stara adresa zapamćena); proba `proba-dns.sh` u proverama (6 slučajeva, 4 namerne greške). **3.2** Nalozi: kad upis ne uspe, izmena se poništava (nalozi se ponovo čitaju sa diska); odjava i brisanje sajta ostaju na snazi; link za novu lozinku se ne šalje ako nije sačuvan. Kopija za oporavak se upisuje pod privremenim imenom i zamenjuje staru tek posle indeksa. **3.3** Rezervacija se pri upisu proverava po važećim pravilima kalendara (zatvoren dan, smanjen kapacitet). **3.4** Prva instalacija traži da se otisak ključa izdavača prepiše sa GitHub-a (README, „Ključ izdavača“) ili zada u `MOBA_PAKET_OTISAK`; provere paze da README nosi tačan otisak; proba `proba-paket.sh`. **3.6** Politika privatnosti (sr i en): nalog je potreban za objavu; tačni rokovi kopija (14 dana na serveru, R2: dnevne 30 dana, nedeljne oko 4 nedelje); obrisan nalog ostaje u ranijim kopijama do isteka; šta se gubi ako server potpuno otkaže. Selftest + 7 namernih grešaka u Go kodu, sve uhvaćene.
