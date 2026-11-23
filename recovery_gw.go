@@ -27,6 +27,10 @@ type RecoveryEntry struct {
 	Lookup string `json:"lookup"`
 	Size   int64  `json:"size"`
 	Time   int64  `json:"time"`
+	// part 3 of a key in three parts (0.13.24), shown only to the signed-in
+	// account; alone it opens nothing
+	Share     string `json:"share,omitempty"`
+	ShareTime int64  `json:"share_time,omitempty"`
 }
 
 const recoveryDirName = "oporavak"
@@ -36,9 +40,14 @@ func openRecoveryVault(dataDir string) *RecoveryVault {
 	if b, err := os.ReadFile(filepath.Join(v.dir, "index.json")); err == nil {
 		json.Unmarshal(b, &v.bySit)
 	}
-	for site := range v.bySit { // e.g. after the gateway came back from a backup without this copy
-		if _, err := os.Stat(v.file(site)); err != nil {
-			delete(v.bySit, site)
+	for site, e := range v.bySit { // e.g. after the gateway came back from a backup without this copy
+		if _, err := os.Stat(v.file(site)); err != nil && e.Lookup != "" {
+			if e.Share == "" {
+				delete(v.bySit, site)
+			} else {
+				e.Lookup, e.Size = "", 0
+				v.bySit[site] = e
+			}
 		}
 	}
 	return v
@@ -69,7 +78,7 @@ func (v *RecoveryVault) Put(site, lookup string, blob []byte) error {
 		return err
 	}
 	old, had := v.bySit[site]
-	v.bySit[site] = RecoveryEntry{Lookup: lookup, Size: int64(len(blob)), Time: time.Now().Unix()}
+	v.bySit[site] = RecoveryEntry{Lookup: lookup, Size: int64(len(blob)), Time: time.Now().Unix(), Share: old.Share, ShareTime: old.ShareTime}
 	if err := v.saveIndex(); err != nil {
 		if had {
 			v.bySit[site] = old
@@ -93,6 +102,43 @@ func (v *RecoveryVault) Remove(site string) {
 	os.Remove(v.file(site))
 }
 
+// SetShare keeps (or, with "", forgets) part 3 of the site's key.
+func (v *RecoveryVault) SetShare(site, share string) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if err := os.MkdirAll(v.dir, 0o700); err != nil {
+		return err
+	}
+	old, had := v.bySit[site]
+	e := old
+	e.Share, e.ShareTime = share, time.Now().Unix()
+	if share == "" {
+		e.ShareTime = 0
+	}
+	if e.Share == "" && e.Lookup == "" {
+		delete(v.bySit, site)
+	} else {
+		v.bySit[site] = e
+	}
+	if err := v.saveIndex(); err != nil {
+		if had {
+			v.bySit[site] = old
+		} else {
+			delete(v.bySit, site)
+		}
+		return err
+	}
+	return nil
+}
+
+// Share: part 3 of the site's key, "" if it has none.
+func (v *RecoveryVault) Share(site string) (string, int64) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	e := v.bySit[site]
+	return e.Share, e.ShareTime
+}
+
 func (v *RecoveryVault) Get(site string) (RecoveryEntry, bool) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -105,7 +151,7 @@ func (v *RecoveryVault) Find(lookup string) ([]byte, bool) {
 	v.mu.Lock()
 	site := ""
 	for s, e := range v.bySit {
-		if e.Lookup == lookup {
+		if e.Lookup != "" && e.Lookup == lookup {
 			site = s
 			break
 		}
@@ -160,6 +206,48 @@ func (g *Gateway) handleRecoveryPut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"ok": true, "size": len(blob)})
+}
+
+type RecoveryShareReq struct {
+	Owner OwnerReq `json:"owner"`
+	Share string   `json:"share"` // "D3-…", or "" to forget it
+}
+
+func recoveryShareWhat(share string) string {
+	h := sha256.Sum256([]byte(share))
+	return "oporavak-deo:" + hex.EncodeToString(h[:])
+}
+
+// POST /_moba/api/oporavak/deo — the owner's Moba leaves part 3 of a key in
+// three parts (or takes it away). It is shown only on the account's page, so
+// the site must have an account.
+func (g *Gateway) handleRecoveryShare(w http.ResponseWriter, r *http.Request) {
+	var req RecoveryShareReq
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&req); err != nil {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	site, err := verifyOwnerReq(req.Owner, recoveryShareWhat(req.Share))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+	if req.Share != "" {
+		if x, _, ok := shareOf(req.Share); !ok || x != 3 {
+			http.Error(w, "deo ključa nije ispravan", http.StatusBadRequest)
+			return
+		}
+		if g.users.Status(site).Email == "" {
+			http.Error(w, "za ključ u tri dela sajt mora imati nalog na sajtu kapije (treći deo se vidi samo posle prijave na nalog)", http.StatusForbidden)
+			return
+		}
+	}
+	if err := g.recovery.SetShare(site, req.Share); err != nil {
+		log.Printf("oporavak %s: deo ključa: %v", site, err)
+		http.Error(w, "kapija nije mogla da sačuva deo ključa", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
 }
 
 // POST /_moba/api/oporavak/off — the owner turned it off: the copy is deleted.

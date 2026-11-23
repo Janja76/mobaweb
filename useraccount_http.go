@@ -249,6 +249,7 @@ const nalogCSS = `.nalog{color:#141d38;font-size:16px;line-height:1.55}.nalog-s{
 .nalog ul.pages{list-style:none;padding:0}.nalog ul.pages li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:8px 0;border-bottom:1px solid #eef1f7}.nalog ul.pages .n{margin-left:auto;font-weight:600}
 .nalog a.oa{display:block;text-align:center;padding:11px 16px;border:1px solid #c8d1e3;border-radius:10px;background:#fff;color:#141d38;font-weight:600;text-decoration:none}.nalog a.oa:hover{background:#f2f6fd}
 .nalog a.btn{display:inline-block;font-weight:600;padding:11px 18px;border-radius:10px;background:#1f6fe5;color:#fff;text-decoration:none}
+.nalog p.key{font:600 19px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.05em;background:#f4f7fc;border:1px dashed #9fb3d9;border-radius:10px;padding:12px 14px;user-select:all;word-break:break-word}
 .nalog ol.steps{padding-left:20px;line-height:1.6}.nalog ol.steps li{margin:4px 0}
 .nalog .or{text-align:center;color:#5b6684;font-size:14px;margin:14px 0 0}
 .nalog .note{font-size:14px;background:#f2f6fd;border-radius:10px;padding:10px 14px;margin-top:14px}
@@ -425,6 +426,8 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 <label for="p">Nova lozinka (najmanje 10 znakova)</label><input id="p" name="lozinka" type="password" autocomplete="new-password" required minlength="10">
 <label for="p2">Ponovi lozinku</label><input id="p2" name="lozinka2" type="password" autocomplete="new-password" required minlength="10">
 <p><button type="submit">Sačuvaj lozinku</button></p></form><p class="muted">Posle promene odjavljuješ se na svim uređajima.</p></div>`)
+	case p == "/nalog/deo" && r.Method == http.MethodPost:
+		g.showShare(w, r)
 	case p == "/nalog/odjava" && r.Method == http.MethodPost:
 		if _, tok := g.userSession(r); tok != "" {
 			g.users.Logout(tok)
@@ -442,6 +445,52 @@ func (g *Gateway) handleNalog(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// shareBoxes: for each site of the account with a key in three parts, a
+// button that shows part 3 (it is never on the page until asked for).
+func (g *Gateway) shareBoxes(a *UserAccount) string {
+	var b strings.Builder
+	for _, site := range a.Sites {
+		if sh, _ := g.recovery.Share(site); sh == "" {
+			continue
+		}
+		label := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(g.siteURL(site), "https://"), "http://"), "/")
+		fmt.Fprintf(&b, `<div class="box"><h2>Ključ za oporavak: %s</h2><p>Ključ za oporavak ovog sajta je u tri dela: deo 1 je na papiru, deo 2 na telefonu, a deo 3 je ovde. Bilo koja dva vraćaju sajt na novom računaru. Deo 3 ti treba samo ako ti nedostaje papir ili telefon.</p>
+<form method="post" action="/nalog/deo"><input type="hidden" name="site" value="%s"><button class="sec" type="submit">Prikaži deo 3</button></form><p class="muted">Kad se deo 3 prikaže, na mejl naloga stiže obaveštenje.</p></div>`, esc(label), esc(site))
+	}
+	return b.String()
+}
+
+// showShare: part 3, to the signed-in owner of the site, with a mail notice.
+func (g *Gateway) showShare(w http.ResponseWriter, r *http.Request) {
+	a, _ := g.userSession(r)
+	if a == nil {
+		http.Redirect(w, r, "/nalog/", http.StatusSeeOther)
+		return
+	}
+	site := r.FormValue("site")
+	mine := false
+	for _, s := range a.Sites {
+		mine = mine || s == site
+	}
+	sh, _ := g.recovery.Share(site)
+	if !mine || sh == "" {
+		g.oauthPage(w, http.StatusNotFound, "Ključ za oporavak", "Za ovaj sajt na nalogu nema trećeg dela ključa za oporavak.", "err")
+		return
+	}
+	if !g.formLimit.Allow("nalog-deo:" + a.Email) {
+		g.oauthPage(w, http.StatusTooManyRequests, "Ključ za oporavak", "Previše pokušaja. Sačekaj desetak minuta.", "err")
+		return
+	}
+	label := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(g.siteURL(site), "https://"), "http://"), "/")
+	log.Printf("nalog: prikazan deo 3 ključa za oporavak (%s)", site)
+	go g.userMail(a.Email, "Moba: prikazan deo ključa za oporavak", "Na mobaweb.net je upravo prikazan deo 3 ključa za oporavak sajta "+label+".\n\nAko si to bio ti, ovo je samo potvrda.\nAko nisi: odmah promeni lozinku naloga (ili se odjavi sa svih uređaja) i u Mobi napravi nov ključ za oporavak. Samo ovaj deo nije dovoljan da se sajt preuzme; za to treba još papir ili telefon.\n")
+	g.userPage(w, http.StatusOK, "Ključ za oporavak, deo 3", "", `<div class="box narrow"><h2>Deo 3: `+esc(label)+`</h2>
+<p class="key">`+esc(sh)+`</p>
+<p>Na novom računaru, u Mobi: „Ovaj računar“ → „Rezervna kopija“ → „Vrati iz rezervne kopije“. Upiši ovaj deo i deo sa papira ili sa telefona, pa „Vrati sa kapije“.</p>
+<p class="muted">Ovaj deo sam ne otvara ništa. Ne šalji ga mejlom zajedno sa drugim delom.</p>
+<p><a href="/nalog/">Nazad na nalog</a></p></div>`)
 }
 
 func dateSR(unix int64) string { return time.Unix(unix, 0).Format("2.1.2006.") }
@@ -624,6 +673,7 @@ func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount, linked bo
 		}
 		b.WriteString(g.userSiteView(s))
 	}
+	b.WriteString(g.shareBoxes(a))
 	if b.Len() == 0 {
 		b.WriteString(`<div class="box"><p>Na ovom nalogu trenutno nema sajtova.</p></div>`)
 	}

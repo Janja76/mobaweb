@@ -321,6 +321,8 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		g.handlePreviewStop(w, r)
 	case p == "/_moba/api/oporavak" && r.Method == http.MethodPost:
 		g.handleRecoveryPut(w, r)
+	case p == "/_moba/api/oporavak/deo" && r.Method == http.MethodPost:
+		g.handleRecoveryShare(w, r)
 	case p == "/_moba/api/oporavak/off" && r.Method == http.MethodPost:
 		g.handleRecoveryOff(w, r)
 	case p == "/_moba/api/oporavak/sajt" && r.Method == http.MethodPost:
