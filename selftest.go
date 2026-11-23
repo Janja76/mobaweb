@@ -138,6 +138,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("velike slike dobijaju manje kopije i srcset za telefone", t.responsiveImg)
 	t.step("ključ za oporavak se čita i kad je nemarno prepisan, a greška u prepisu se primećuje", t.recoveryKey)
 	t.step("kopija za oporavak: kapija je čuva, a ne može da je pročita; novi računar je vraća samo ključem", t.recoveryCopy)
+	t.step("ključ za oporavak u tri dela: bilo koja dva vraćaju sajt, jedan ne; deo 3 samo posle prijave na nalog, uz mejl", t.recoveryShares)
 	t.step("prelazak na novi server: dnevna kopija, pa sajtovi odobrenih naloga iz nedeljne, bez uklonjenih", t.serverMove)
 	t.step("posete pod opterećenjem: ograničenje po adresi i po sajtu, kapija i API rade; pun disk odbija objave", t.visitsUnderLoad)
 	t.step("stranica sa rokom važenja nestaje u zadato vreme", t.pageExpiry)

@@ -198,7 +198,7 @@ func (t *selfTest) recoveryCopy() error {
 	}
 
 	// A new computer: only the key.
-	plain, err := fetchRecovery(stClient, t.gwURL, strings.ToLower(strings.ReplaceAll(key, "-", " ")))
+	plain, err := fetchRecovery(stClient, t.gwURL, strings.ToLower(strings.ReplaceAll(key, "-", " ")), "")
 	if err != nil {
 		return fmt.Errorf("preuzimanje ključem: %v", err)
 	}
@@ -296,7 +296,7 @@ func (t *selfTest) recoveryCopy() error {
 	if _, ok := n.recoveryConf(); ok {
 		return errors.New("Moba i dalje šalje kopiju posle isključivanja")
 	}
-	if _, err := fetchRecovery(stClient, t.gwURL, key); err == nil || !strings.Contains(err.Error(), "nema kopije") {
+	if _, err := fetchRecovery(stClient, t.gwURL, key, ""); err == nil || !strings.Contains(err.Error(), "nema kopije") {
 		return fmt.Errorf("posle isključivanja ključ i dalje nešto otvara (%v)", err)
 	}
 	return nil

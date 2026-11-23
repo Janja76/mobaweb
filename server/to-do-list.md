@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 23. 11. 2026, uz verziju **0.13.23**
+Poslednja izmena: 23. 11. 2026, uz verziju **0.13.24**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -13,7 +13,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su proverene u kodu. Redosled je njegov predlog, sa kojim se slažemo: prvo popravke i probe, pa tek onda nove funkcije.
 
 - [ ] **Obnova iz kopije i obrisani nalozi** (uočeno pri ispravci politike privatnosti): ako se kapija obnovi iz kopije napravljene pre nego što je neko obrisao nalog, taj nalog se vraća. Predlog: kapija vodi kratak spisak obrisanih naloga i sajtova (samo oznake, bez mejla), čuva ga i van kopija (npr. u R2 posebno), i posle obnove ih ponovo briše. Politika privatnosti sada ne obećava ništa više od roka kopija.
-- [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) i proba oporavka korisnika od početka do kraja (ključ za oporavak, QR kod). Vidi tačku 4.
+- [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) (proba oporavka korisnika ključem je uspela 23. 11.). Probaj i ključ u tri dela (0.13.24): Ovaj računar → „Ključ za oporavak“ → „Ključ u tri dela“, pa na drugom računaru vraćanje sa dva dela (npr. papir + deo 3 sa mobaweb.net/nalog). Vidi tačku 4.
 - [ ] **Predlozi iz revizije, kasnije [C]:**
   - provera posle nadogradnje: osim da kapija radi, probna objava, istorija, probna rezervacija i prijava na probnom sajtu; ako padne, jasan uzrok i vraćanje stare verzije;
   - jedan izveštaj o zdravlju u upravljanju: poslednja kopija i proba oporavka, DNS, dostupnost spolja, odbijeni zahtevi, prostor, instalirana verzija (podaci već postoje, samo su razbacani);
@@ -51,7 +51,6 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 - [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 
-- [ ] Probaj ključ za oporavak (0.13.0, posle nadogradnje servera): Ovaj računar → „Ključ za oporavak“ → „Napravi ključ za oporavak“ → „Odštampaj ključ“ → upiši poslednja 4 znaka → „Uključi čuvanje na kapiji“. Proba vraćanja na drugom računaru (ili drugom Windows nalogu): instaliraj Mobu → Rezervna kopija → „Vrati iz rezervne kopije“ → „Vrati sa kapije ključem za oporavak“. Na kraju na drugom računaru isključi Mobu, da sajt ne bi bio povezan sa dva mesta.
 
 - [ ] **Tajne u menadžer lozinki** (Bitwarden ili KeePassXC): spisak za štikliranje je u `TAJNE.md`, „Šta mora da bude u menadžeru lozinki“. Najvažnije: lozinka kopija, R2 podaci i ključ za upravljanje. Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
 - [ ] Posle nadogradnje: `sudo bash instaliraj.sh tajne` (sve treba da bude ✓) i `sudo moba-provera`, deo „Tajne“. Proveri u Cloudflare-u da token i R2 ključ imaju samo prava iz `TAJNE.md` („Koliko prava daje koji ključ“); ako imaju više, napravi nove i zameni ih komandama iz istog fajla.
@@ -67,7 +66,6 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 
 Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu „Napredno" i potpuno dobrovoljno. Redosled je moj predlog prioriteta.
 
-- [ ] **Oporavak identiteta, drugi deo: „dva od tri dela ključa“.** Odloženo dok MJ ne proba prvi deo (tačka 4). Predlog (20. 11.): delovi su papir, telefon (QR u menadžeru lozinki) i nalog na mobaweb.net (kapija ga daje tek posle prijave); bilo koja dva vraćaju sajt, nijedan sam ne vredi. Računar nije deo, jer oporavak treba baš kad računara nema. Današnji jedan ključ ostaje kao jednostavna opcija. *Težina: visoka.*
 
 
 
@@ -100,6 +98,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **23. 11.** MJ: proba oporavka sajta ključem za oporavak na drugom računaru uspela.
+- **0.13.24** Ključ za oporavak u tri dela, dva od tri (Šamirova šema nad GF(256)): deo 1 na papiru, deo 2 na telefonu (QR u menadžer lozinki), deo 3 na kapiji, vidljiv samo posle prijave na nalog („Prikaži deo 3“, uz obaveštenje mejlom). Bilo koja dva vraćaju sajt, jedan ne otvara ništa. Delovi imaju svoju proveru (greška u prepisu, deo drugog ključa). Uključuje se potvrdom poslednja 4 znaka dela 1 i dela 2; deo 3 tek tada ide na kapiju. Ključ u jednom delu ostaje; prelazak na njega briše deo 3. Politika privatnosti sada opisuje i kopiju za oporavak. Selftest + 11 namernih grešaka, sve uhvaćene.
 - **0.13.23** Popravke iz revizije 0.13.21, bez novih funkcija. **3.1** DNS prelazak posle izmena ponovo čita svaki zapis iz Cloudflare-a; uspeh tek kad su svi prebačeni, inače spisak i server ne postaje glavni za kopije; ponovno `prelazak-zavrsi` nastavlja (stara adresa zapamćena); proba `proba-dns.sh` u proverama (6 slučajeva, 4 namerne greške). **3.2** Nalozi: kad upis ne uspe, izmena se poništava (nalozi se ponovo čitaju sa diska); odjava i brisanje sajta ostaju na snazi; link za novu lozinku se ne šalje ako nije sačuvan. Kopija za oporavak se upisuje pod privremenim imenom i zamenjuje staru tek posle indeksa. **3.3** Rezervacija se pri upisu proverava po važećim pravilima kalendara (zatvoren dan, smanjen kapacitet). **3.4** Prva instalacija traži da se otisak ključa izdavača prepiše sa GitHub-a (README, „Ključ izdavača“) ili zada u `MOBA_PAKET_OTISAK`; provere paze da README nosi tačan otisak; proba `proba-paket.sh`. **3.6** Politika privatnosti (sr i en): nalog je potreban za objavu; tačni rokovi kopija (14 dana na serveru, R2: dnevne 30 dana, nedeljne oko 4 nedelje); obrisan nalog ostaje u ranijim kopijama do isteka; šta se gubi ako server potpuno otkaže. Selftest + 7 namernih grešaka u Go kodu, sve uhvaćene.
 - **0.13.22** Kopija u oblak: kraj noćnog „uspelo tek posle ponovljenog pokušaja … NotImplemented“. R2 vraća broj verzije, a rclone 1.60 (Debian 12) posle upisa traži proveru te verzije, što R2 ne podržava (501). `rclone.conf` sada ima `no_head = true` (postojeći server ga dobija sam pri prvoj kopiji); ako se pokušaj ipak ponovi, izveštaj kaže i koja je radnja nad kojim fajlom odbijena.
 - **0.13.21** Prijava preko Google-a ili GitHub-a bez naloga: stranica „Za ovaj mejl još nema naloga“ sa tri koraka i dugmetom „Preuzmi Mobu“ (ništa se ne čuva). Kad servis ne prihvata ključeve kapije (npr. pogrešna tajna), posetilac vidi jasnu poruku, a upravljanje pokazuje uzrok i šta da se uradi; greška nestaje kad se upišu novi ključevi. Na telefonu je traka sa logom i menijem upola niža (73 → 37 px).

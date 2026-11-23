@@ -31,6 +31,7 @@ type RecoveryConf struct {
 	Pub     string `json:"pub"` // X25519, base64
 	Lookup  string `json:"lookup"`
 	Created int64  `json:"created"`
+	Mode    string `json:"mode,omitempty"` // "delovi": the key is in three parts, any two open the copy
 }
 
 type RecoveryStatus struct {
@@ -134,6 +135,20 @@ func (n *Node) postRecovery(lookup string, blob []byte) error {
 	return nil
 }
 
+// postRecoveryShare: part 3 of a key in three parts to the gateway ("" takes it away).
+func (n *Node) postRecoveryShare(share string) error {
+	b, _ := json.Marshal(RecoveryShareReq{Owner: signOwnerReqWhat(n.id, recoveryShareWhat(share), time.Now().Unix()), Share: share})
+	resp, err := n.client.Post(n.gw()+"/_moba/api/oporavak/deo", "application/json", bytes.NewReader(b))
+	if err != nil {
+		return fmt.Errorf(tr("kapija nije dostupna: %v", "the gateway is not reachable: %v"), err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return gwError(resp, tr("ova kapija još ne čuva delove ključa (potrebna je novija verzija kapije)", "this gateway does not keep key parts yet (a newer gateway is needed)"))
+	}
+	return nil
+}
+
 func (n *Node) recoveryOff() error {
 	b, _ := json.Marshal(signOwnerReq(n.id, "oporavak-off"))
 	resp, err := n.client.Post(n.gw()+"/_moba/api/oporavak/off", "application/json", bytes.NewReader(b))
@@ -196,8 +211,8 @@ func (n *Node) recoveryLoop() {
 }
 
 // fetchRecovery: on a new computer, the copy for a recovery key, opened.
-func fetchRecovery(client *http.Client, gw, key string) ([]byte, error) {
-	secret, err := parseRecoveryKey(key)
+func fetchRecovery(client *http.Client, gw, key, key2 string) ([]byte, error) {
+	secret, err := recoverySecretFrom(key, key2)
 	if err != nil {
 		return nil, err
 	}
@@ -233,12 +248,14 @@ func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 		n.mu.Lock()
 		pending := n.recPending != nil && time.Since(n.recPendingAt) < recoveryPendingFor
 		n.mu.Unlock()
-		writeJSON(w, map[string]any{"on": on, "created": conf.Created, "sent": st.Sent, "size": st.Size, "err": st.Err, "err_time": st.ErrTime, "pending": pending})
+		writeJSON(w, map[string]any{"on": on, "mode": conf.Mode, "created": conf.Created, "sent": st.Sent, "size": st.Size, "err": st.Err, "err_time": st.ErrTime, "pending": pending})
 		return
 	}
 	var req struct {
 		Action string `json:"action"`
 		Last   string `json:"last"`
+		Last2  string `json:"last2"` // for a key in three parts: the last group of part 2
+		Mode   string `json:"mode"`  // "new": "delovi" for a key in three parts
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
@@ -247,13 +264,30 @@ func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 	switch req.Action {
 	case "new": // a new key: shown once, to print; not used until confirmed
 		secret := newRecoverySecret()
-		key := formatRecoveryKey(secret)
-		qr, _ := qrSVG(key)
+		res := map[string]any{"site": n.id.SiteID(), "date": time.Now().Format("02.01.2006.")}
+		var parts [3][]byte
+		mode := ""
+		if req.Mode == "delovi" {
+			// part 3 goes to the gateway, behind the account: the site needs one
+			if st, err := n.nalogCall("status", "", ""); err != nil || st.Email == "" || !st.Confirmed {
+				http.Error(w, tr("za ključ u tri dela sajt mora imati potvrđen nalog na sajtu kapije (treći deo se tamo vidi posle prijave); otvori ga u kartici „Nalog na sajtu kapije“", "a key in three parts needs a confirmed account on the gateway's site (part 3 is shown there after signing in); open it in the “Account on the gateway site” card"), http.StatusBadRequest)
+				return
+			}
+			mode, parts = "delovi", splitRecovery(secret)
+			k1, k2 := formatShare(1, parts[0]), formatShare(2, parts[1])
+			q1, _ := qrSVG(k1)
+			q2, _ := qrSVG(k2)
+			res["mode"], res["key"], res["qr"], res["key2"], res["qr2"] = mode, k1, q1, k2, q2
+		} else {
+			key := formatRecoveryKey(secret)
+			qr, _ := qrSVG(key)
+			res["key"], res["qr"] = key, qr
+		}
 		n.mu.Lock()
-		n.recPending, n.recPendingAt = secret, time.Now()
-		name, addr := n.settings.Name, n.publicURL
+		n.recPending, n.recPendingAt, n.recPendMode, n.recPendParts = secret, time.Now(), mode, parts
+		res["name"], res["url"] = n.settings.Name, n.publicURL
 		n.mu.Unlock()
-		writeJSON(w, map[string]any{"key": key, "qr": qr, "name": name, "site": n.id.SiteID(), "url": addr, "date": time.Now().Format("02.01.2006.")})
+		writeJSON(w, res)
 	case "confirm": // the owner typed the key's last group: it is printed or written down
 		n.mu.Lock()
 		secret := n.recPending
@@ -262,20 +296,44 @@ func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, tr("ključ je istekao; napravi novi", "the key has expired; make a new one"), http.StatusBadRequest)
 			return
 		}
-		key := formatRecoveryKey(secret)
-		if strings.ToUpper(strings.TrimSpace(req.Last)) != key[len(key)-4:] {
+		mode, parts := n.recPendMode, n.recPendParts
+		last4 := func(k string) string { return k[len(k)-4:] }
+		if mode == "delovi" {
+			if strings.ToUpper(strings.TrimSpace(req.Last)) != last4(formatShare(1, parts[0])) {
+				n.mu.Unlock()
+				http.Error(w, tr("to nisu poslednja 4 znaka dela 1; pogledaj odštampani deo 1", "those are not the last 4 characters of part 1; look at the printed part 1"), http.StatusBadRequest)
+				return
+			}
+			if strings.ToUpper(strings.TrimSpace(req.Last2)) != last4(formatShare(2, parts[1])) {
+				n.mu.Unlock()
+				http.Error(w, tr("to nisu poslednja 4 znaka dela 2; pogledaj deo 2 sačuvan na telefonu", "those are not the last 4 characters of part 2; look at part 2 saved on the phone"), http.StatusBadRequest)
+				return
+			}
+		} else if key := formatRecoveryKey(secret); strings.ToUpper(strings.TrimSpace(req.Last)) != last4(key) {
 			n.mu.Unlock()
 			http.Error(w, tr("to nisu poslednja 4 znaka ključa; pogledaj odštampani ključ", "those are not the last 4 characters of the key; look at the printed key"), http.StatusBadRequest)
 			return
 		}
-		n.recPending = nil
+		n.mu.Unlock()
+		// part 3 first: if the gateway cannot keep it, nothing changes and the
+		// owner can try again (the new key is still waiting)
+		share := ""
+		if mode == "delovi" {
+			share = formatShare(3, parts[2])
+		}
+		if err := n.postRecoveryShare(share); err != nil && mode == "delovi" {
+			http.Error(w, tr("deo 3 nije stigao na kapiju: ", "part 3 did not reach the gateway: ")+err.Error(), http.StatusBadGateway)
+			return
+		}
+		n.mu.Lock()
+		n.recPending, n.recPendParts = nil, [3][]byte{}
 		n.mu.Unlock()
 		priv, lookup, err := recoveryKeys(secret)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		conf := RecoveryConf{Pub: base64.StdEncoding.EncodeToString(priv.PublicKey().Bytes()), Lookup: lookup, Created: time.Now().Unix()}
+		conf := RecoveryConf{Pub: base64.StdEncoding.EncodeToString(priv.PublicKey().Bytes()), Lookup: lookup, Created: time.Now().Unix(), Mode: mode}
 		n.recMu.Lock()
 		err = writeJSONFile(filepath.Join(n.dataDir, recoveryFile), conf)
 		os.Remove(filepath.Join(n.dataDir, recoveryStatusFile))
@@ -284,7 +342,11 @@ func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		n.logf("uključen ključ za oporavak")
+		if mode == "delovi" {
+			n.logf("uključen ključ za oporavak u tri dela (papir, telefon, nalog na sajtu kapije)")
+		} else {
+			n.logf("uključen ključ za oporavak")
+		}
 		err = n.recoverySync(true) // the old key's copy is replaced at once
 		res := map[string]any{"ok": true}
 		if err != nil {
@@ -317,13 +379,14 @@ func (n *Node) apiRecoveryRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Key string `json:"key"`
+		Key  string `json:"key"`
+		Key2 string `json:"key2"` // the second part, for a key in three parts
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
-	plain, err := fetchRecovery(n.client, n.gw(), req.Key)
+	plain, err := fetchRecovery(n.client, n.gw(), req.Key, req.Key2)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
