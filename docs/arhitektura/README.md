@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.29, 24. 11. 2026.
+Stanje: Moba 0.13.30, 24. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -164,6 +164,7 @@ flowchart TB
 | Sef za oporavak | `recovery_gw.go` | Čuva jednu šifrovanu kopiju po sajtu; otvara se samo ključem za oporavak, koji kapija nema. |
 | Spisak obrisanih | `obrisano.go` | Posle brisanja naloga ili sajta beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme; pri pokretanju ponovo briše ono što se vratilo iz starije kopije, a ne dira ono što je ponovo otvoreno posle brisanja. |
 | Održavanje servera | `maint.go` | Kad operater uključi održavanje, svi sajtovi (poddomeni, sopstveni domeni, linkovi za pregled) odgovaraju 503 sa stranicom „Održavanje servera u toku“ i očekivanim povratkom; upravljanje, nalozi i veze sa Mobama rade; Moba vlasnika to vidi preko stanja naloga. |
+| Instalacija na Windowsu | `setup.go`, `setup_windows.go`, `setup_other.go`, `lnk.go` | `MobaSetup.exe` (isti program kao `Moba.exe`) otvara stranicu za instalaciju na 127.0.0.1 sa jednokratnim ključem; instalira za korisnika u `%LOCALAPPDATA%\Programs\Moba`, prečice (PowerShell, ili `lnk.go` bez ljuske), „Pokreni sa Windowsom“, upis u Aplikacije; `Moba.exe uninstall` uklanja. Na macOS-u i Linuxu ostaje jedan program. |
 | Zdravlje servera | `health.go` | Jedna kartica u upravljanju: dnevna provera servera (zbir koji ostavlja `moba-nadzor` preko `moba gateway-health` u `zdravlje.json`), noćna kopija, mesečna proba oporavka, DNS, sertifikati, disk, odbijene posete i verzija; najgora stavka daje boju. |
 | Provera posle nadogradnje | `smoke.go` | `moba gateway-smoke`: posle nadogradnje kroz Caddy i sa pravim sertifikatima pita kapiju, sajt o Mobi, stranicu naloga, upravljanje, nepostojeći i stvarne objavljene sajtove; ništa ne upisuje. Uz `moba selftest -brzo` (novi program, privremeni folder) odlučuje da li `instaliraj.sh` vraća prethodnu verziju. |
 | Opterećenje | `loadshed.go`, `limits.go` | Token-kofe po adresi i sajtu, gornja granica istovremenih poseta, ograničene objave; pun disk odbija objave (507), a sajtovi rade. |

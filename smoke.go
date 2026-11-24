@@ -89,7 +89,7 @@ func gatewaySmoke(c smokeConf) smokeResult {
 	case code != 200 || json.Unmarshal([]byte(body), &pub) != nil || pub.Sites == nil:
 		res.Fail = append(res.Fail, fmt.Sprintf("kapija (%s/_moba/api/public): odgovor %d", c.main, code))
 	default:
-		res.OK = append(res.OK, fmt.Sprintf("kapija odgovara preko HTTPS-a (%d sajtova)", *pub.Sites))
+		res.OK = append(res.OK, fmt.Sprintf("kapija odgovara preko HTTPS-a (%d %s)", *pub.Sites, plural(*pub.Sites, "sajt", "sajta", "sajtova")))
 	}
 	is200 := func(code int, _ string) bool { return code == 200 }
 	check("sajt o Mobi", c.main, "/", is200)

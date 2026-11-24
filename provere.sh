@@ -40,6 +40,11 @@ if [[ -f $SRV/instaliraj.sh && -f $SRC/proba-posle.sh ]]; then
   out=$(bash "$SRC/proba-posle.sh" "$SRV/instaliraj.sh" 2>&1) && ok "provera posle nadogradnje (proba-posle.sh)" || pada "provera posle nadogradnje" "$out"
 fi
 
+# 3a3. provera Cloudflare tokena (korisnički i token naloga) protiv lažnog Cloudflare-a
+if [[ -f $SRV/instaliraj.sh && -f $SRC/proba-token.sh ]]; then
+  out=$(bash "$SRC/proba-token.sh" "$SRV/instaliraj.sh" 2>&1) && ok "provera Cloudflare tokena (proba-token.sh)" || pada "provera Cloudflare tokena" "$out"
+fi
+
 # 3b. prva instalacija potpisanog paketa: otisak ključa mora da se potvrdi; README nosi tačan otisak
 if [[ -f $SRV/paket.sh && -f $SRC/proba-paket.sh ]]; then
   out=$(bash "$SRC/proba-paket.sh" "$SRV/paket.sh" 2>&1) && ok "prva instalacija paketa (proba-paket.sh)" || pada "prva instalacija paketa" "$out"

@@ -107,3 +107,33 @@ func (n *Node) apiQuit(w http.ResponseWriter, r *http.Request) {
 		quitApp()
 	}()
 }
+
+// quitRunning: the Moba answering on the panel, of any version, is asked to
+// close (setup replaces its program); true when its ports are free.
+func quitRunning(panelURL, panelAddr string) bool {
+	if portFree(panelAddr) {
+		return true
+	}
+	tok, _ := os.ReadFile(panelTokenPath())
+	asked := false
+	if t := strings.TrimSpace(string(tok)); t != "" {
+		c := &http.Client{Timeout: 3 * time.Second}
+		req, _ := http.NewRequest("POST", panelURL+"api/quit", strings.NewReader(`{"version":"`+myVersion+`"}`)) // #nosec G704 -- adresa je lokalni panel 127.0.0.1
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Moba-Panel", t)
+		if resp, err := c.Do(req); err == nil { // #nosec G704 -- adresa je lokalni panel 127.0.0.1
+			asked = resp.StatusCode == http.StatusOK
+			resp.Body.Close()
+		}
+	}
+	if !asked && !forceCloseOld(panelAddr) {
+		return false
+	}
+	for i := 0; i < 75; i++ {
+		if portFree(panelAddr) && portFree("127.0.0.1:8080") {
+			return true
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return false
+}

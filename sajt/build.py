@@ -314,14 +314,14 @@ def form(l):
 <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
 <button class="btn" type="submit">{"Pošalji" if s else "Send"}</button><div class="msg" role="status"></div></form>'''
 OS_SR = [
- ("win", "Windows", "Windows 10 i 11, 64-bit", "Moba.exe", "Preuzmi za Windows"),
+ ("win", "Windows", "Windows 10 i 11, 64-bit, instalacija bez administratorske lozinke. <a href=\"{ROOT}preuzmi/Moba.exe\" download>Ili bez instalacije: Moba.exe</a>", "MobaSetup.exe", "Preuzmi za Windows"),
  ("mac", "macOS (Apple M1–M4)", "Mac sa Apple čipom, macOS 12 i noviji", "moba-macos-apple", "Preuzmi za Mac (Apple čip)"),
  ("mac", "macOS (Intel)", "stariji Mac sa Intel procesorom", "moba-macos-intel", "Preuzmi za Mac (Intel)"),
  ("lin", "Linux (x86-64)", "Ubuntu, Debian, Fedora i ostali, 64-bit", "moba-linux-x64", "Preuzmi za Linux"),
  ("lin", "Linux (ARM64)", "Raspberry Pi 4 i 5 i drugi ARM računari", "moba-linux-arm64", "Preuzmi za Linux ARM"),
 ]
 OS_EN = [
- ("win", "Windows", "Windows 10 and 11, 64-bit", "Moba.exe", "Download for Windows"),
+ ("win", "Windows", "Windows 10 and 11, 64-bit, installs without an administrator password. <a href=\"{ROOT}preuzmi/Moba.exe\" download>Or without installing: Moba.exe</a>", "MobaSetup.exe", "Download for Windows"),
  ("mac", "macOS (Apple M1–M4)", "Mac with Apple silicon, macOS 12 or later", "moba-macos-apple", "Download for Mac (Apple silicon)"),
  ("mac", "macOS (Intel)", "older Mac with an Intel processor", "moba-macos-intel", "Download for Mac (Intel)"),
  ("lin", "Linux (x86-64)", "Ubuntu, Debian, Fedora and others, 64-bit", "moba-linux-x64", "Download for Linux"),
@@ -335,12 +335,12 @@ def dl_cards(rows):
 
 C["access"] = {
  "sr": ("Preuzmi Mobu", "Preuzmi program Moba za Windows, macOS ili Linux. Otvori nalog, potvrdi mejl i objavi sajt. Probni period traje 30 dana.",
-  phero("Preuzimanje", "Moba je jedan program, bez instalacije. Izaberi verziju za svoj računar, otvori nalog u programu i objavi sajt.") + f'''<section class="s" id="preuzimanje"><div class="wrap">{hd("Preuzimanje", "Izaberi svoj sistem", "Moba je u probnom radu: program se redovno dopunjuje, a panel ti javi kad stigne nova verzija.")}
+  phero("Preuzimanje", "Moba je jedan program: na Windowsu se instalira za par sekundi, a na Macu i Linuxu se samo pokrene. Izaberi verziju za svoj računar, otvori nalog u programu i objavi sajt.") + f'''<section class="s" id="preuzimanje"><div class="wrap">{hd("Preuzimanje", "Izaberi svoj sistem", "Moba je u probnom radu: program se redovno dopunjuje, a panel ti javi kad stigne nova verzija.")}
 {dl_cards(OS_SR)}
 <p class="dl-note">Svaki fajl je oko 20 MB. Otisci (SHA-256) za proveru: <a href="{{ROOT}}preuzmi/moba-sha256.txt">moba-sha256.txt</a>. Ne znaš koji Mac imaš? Meni Apple → „About This Mac“: piše „Chip Apple M…“ ili „Processor Intel“.</p></div></section>
 <section class="s alt" id="pokretanje"><div class="wrap">{hd("Prvo pokretanje", "Od preuzimanja do objave")}
 <div class="g3">
-<div class="card os"><div class="ic">{ic("os_win")}</div><h3>Windows</h3><ol><li>Sačuvaj <code>Moba.exe</code> u folder u kom će ostati, npr. <code>Dokumenti\\Moba</code>.</li><li>Pokreni ga duplim klikom. Ako se pojavi „Windows protected your PC“, klikni „More info“, pa „Run anyway“ (program još nema digitalni potpis).</li><li>Pored sata se pojavi ikonica Mobe, a u pretraživaču panel. Moba se pokreće i sa Windowsom, ako to uključiš u panelu.</li></ol></div>
+<div class="card os"><div class="ic">{ic("os_win")}</div><h3>Windows</h3><ol><li>Pokreni preuzeti <code>MobaSetup.exe</code>. Ako se pojavi „Windows protected your PC“, klikni „More info“, pa „Run anyway“ (program još nema digitalni potpis).</li><li>U pretraživaču se otvori instalacija: „Pokreni sa Windowsom“ i prečica na radnoj površini su već izabrani. Klikni „Instaliraj“. Administratorska lozinka ne treba.</li><li>Pored sata se pojavi ikonica Mobe, a u pretraživaču panel. Mobu kasnije otvaraš iz Start menija, a uklanjaš u Podešavanja → Aplikacije.</li></ol></div>
 <div class="card os"><div class="ic">{ic("os_mac")}</div><h3>macOS</h3><ol><li>U Terminalu (Applications → Utilities):<br><code>cd ~/Downloads</code><br><code>chmod +x moba-macos-apple</code><br><code>xattr -d com.apple.quarantine moba-macos-apple</code><br>(za Intel: <code>moba-macos-intel</code>)</li><li>Pokreni: <code>./moba-macos-apple</code>. Panel se otvori u pretraživaču.</li><li>Moba radi dok je prozor Terminala otvoren.</li></ol></div>
 <div class="card os"><div class="ic">{ic("os_lin")}</div><h3>Linux</h3><ol><li>U terminalu: <code>chmod +x moba-linux-x64</code> (ili <code>moba-linux-arm64</code>).</li><li>Pokreni: <code>./moba-linux-x64</code>. Panel se otvori u pretraživaču, ili ga otvori na <code>http://127.0.0.1:7777</code>.</li><li>Moba radi dok je terminal otvoren. Za stalni rad pokreni je kao servis (npr. systemd).</li></ol></div>
 </div>
@@ -348,12 +348,12 @@ C["access"] = {
 <div class="prose"><h3>Probni period</h3><ul><li>Počinje prvom objavom posle potvrde mejla i traje 30 dana, za sajt do 10 MB.</li><li>Jedan probni sajt po mejlu; za drugi sajt nam se javi.</li><li>Po isteku sajt radi još 5 dana, a zatim se gasi dok se pristup ne produži. Ime sajta i podaci ostaju tvoji.</li><li>Pre isteka panel pokazuje koliko je dana ostalo i kako da produžiš.</li></ul></div></div></div></section>
 <section class="s" id="forma"><div class="wrap"><div class="g2" style="align-items:start"><div>{hd("Kontakt", "Pitanja i prijave")}<p class="lead-p">Zapelo je pri pokretanju, treba ti drugi sajt ili duži probni period, ili želiš da prijaviš lažan ili štetan sajt? Piši nam preko forme.</p></div>{form("sr")}</div></div></section>'''),
  "en": ("Download Moba", "Download the Moba program for Windows, macOS or Linux. Open an account, confirm your e-mail and publish your site. The trial lasts 30 days.",
-  phero("Download", "Moba is a single program, with nothing to install. Pick the version for your computer, open an account in the program and publish your site.") + f'''<section class="s" id="preuzimanje"><div class="wrap">{hd("Download", "Choose your system", "Moba is in a trial run: the program is updated regularly, and the panel tells you when a new version is out.")}
+  phero("Download", "Moba is a single program: on Windows it installs in a few seconds, on Mac and Linux it just runs. Pick the version for your computer, open an account in the program and publish your site.") + f'''<section class="s" id="preuzimanje"><div class="wrap">{hd("Download", "Choose your system", "Moba is in a trial run: the program is updated regularly, and the panel tells you when a new version is out.")}
 {dl_cards(OS_EN)}
 <p class="dl-note">Each file is about 20 MB. Checksums (SHA-256): <a href="{{ROOT}}preuzmi/moba-sha256.txt">moba-sha256.txt</a>. Not sure which Mac you have? Apple menu → “About This Mac”: it says “Chip Apple M…” or “Processor Intel”.</p></div></section>
 <section class="s alt" id="pokretanje"><div class="wrap">{hd("First run", "From download to your site online")}
 <div class="g3">
-<div class="card os"><div class="ic">{ic("os_win")}</div><h3>Windows</h3><ol><li>Save <code>Moba.exe</code> in a folder where it will stay, e.g. <code>Documents\\Moba</code>.</li><li>Double-click it. If “Windows protected your PC” appears, click “More info”, then “Run anyway” (the program has no digital signature yet).</li><li>The Moba icon appears next to the clock and the panel opens in your browser. Moba can also start with Windows, if you turn that on in the panel.</li></ol></div>
+<div class="card os"><div class="ic">{ic("os_win")}</div><h3>Windows</h3><ol><li>Run the downloaded <code>MobaSetup.exe</code>. If “Windows protected your PC” appears, click “More info”, then “Run anyway” (the program has no digital signature yet).</li><li>The installation opens in your browser: “Start with Windows” and a desktop shortcut are already selected. Click “Install”. No administrator password is needed.</li><li>The Moba icon appears next to the clock and the panel opens in your browser. Later you open Moba from the Start menu, and remove it in Settings → Apps.</li></ol></div>
 <div class="card os"><div class="ic">{ic("os_mac")}</div><h3>macOS</h3><ol><li>In Terminal (Applications → Utilities):<br><code>cd ~/Downloads</code><br><code>chmod +x moba-macos-apple</code><br><code>xattr -d com.apple.quarantine moba-macos-apple</code><br>(for Intel: <code>moba-macos-intel</code>)</li><li>Run: <code>./moba-macos-apple</code>. The panel opens in your browser.</li><li>Moba runs while the Terminal window is open.</li></ol></div>
 <div class="card os"><div class="ic">{ic("os_lin")}</div><h3>Linux</h3><ol><li>In a terminal: <code>chmod +x moba-linux-x64</code> (or <code>moba-linux-arm64</code>).</li><li>Run: <code>./moba-linux-x64</code>. The panel opens in your browser, or open <code>http://127.0.0.1:7777</code>.</li><li>Moba runs while the terminal is open. To keep it running, start it as a service (e.g. systemd).</li></ol></div>
 </div>

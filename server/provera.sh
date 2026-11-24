@@ -97,7 +97,7 @@ bezbednost() {
       if [[ ! -f "$WWW/$f" ]]; then los "Moba.exe za preuzimanje ne postoji: $WWW/$f"; bad=1
       elif [[ "$(sha256sum "$WWW/$f" | cut -d' ' -f1)" != "$h" ]]; then los "Moba.exe za preuzimanje JE IZMENJEN (otisak se ne slaže sa paketom): $WWW/$f — vrati ispravan iz paketa: sudo bash instaliraj.sh sajt"; bad=1; fi
     done < $ETC/preuzimanje.sha256
-    # u tajnom folderu za preuzimanje sme da bude samo Moba.exe iz paketa (preuzmi/index.html je stranica sajta)
+    # u tajnom folderu za preuzimanje smeju da budu samo Moba.exe i MobaSetup.exe iz paketa (preuzmi/index.html je stranica sajta)
     local extra; extra=$(find "$WWW/preuzmi" -mindepth 2 -type f 2>/dev/null | sed "s#^$WWW/##" | grep -vxF -f <(awk '{print $2}' $ETC/preuzimanje.sha256) || true)
     [[ -n "$extra" ]] && { los "u tajnom folderu za preuzimanje ima i fajlova koje instalacija nije postavila: $(echo $extra)"; bad=1; }
     (( bad == 0 )) && ok "Moba.exe za preuzimanje je isti kao u paketu (sha256)"

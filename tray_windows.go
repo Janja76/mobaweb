@@ -192,6 +192,15 @@ func autostartEnabled() bool {
 }
 
 func setAutostart(on bool) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	return setAutostartPath(exe, on)
+}
+
+// setAutostartPath: "Start with Windows" for this program file (setup gives the installed one).
+func setAutostartPath(exe string, on bool) error {
 	var k syscall.Handle
 	key, _ := syscall.UTF16PtrFromString(runKey)
 	if r, _, _ := procRegOpenKeyExW.Call(hkeyCurrentUser, uintptr(unsafe.Pointer(key)), 0, keySetValue, uintptr(unsafe.Pointer(&k))); r != 0 {
@@ -202,10 +211,6 @@ func setAutostart(on bool) error {
 	if !on {
 		procRegDeleteValueW.Call(uintptr(k), uintptr(unsafe.Pointer(name)))
 		return nil
-	}
-	exe, err := os.Executable()
-	if err != nil {
-		return err
 	}
 	val, _ := syscall.UTF16FromString(`"` + exe + `" --tray`)
 	r, _, _ := procRegSetValueExW.Call(uintptr(k), uintptr(unsafe.Pointer(name)), 0, regSZ,
