@@ -52,7 +52,7 @@ func (t *selfTest) setupWindows() error {
 	self := filepath.Join(root, "Preuzimanja", "MobaSetup (1).exe")
 	os.MkdirAll(filepath.Dir(self), 0o700)
 	os.MkdirAll(f.DesktopDir(), 0o700) // the desktop always exists; the Start menu folder is made by setup
-	os.WriteFile(self, []byte("program 1"), 0o700)
+	os.WriteFile(self, []byte("program 1"), 0o600)
 
 	for name, want := range map[string]bool{"MobaSetup.exe": true, "MobaSetup (1).exe": true, "mobasetup.EXE": true, "Moba.exe": false, "moba-windows-amd64.exe": false} {
 		if isSetupName(`C:\Users\x\Downloads\`+name) != want {
@@ -160,7 +160,7 @@ func (t *selfTest) setupWindows() error {
 	if !strings.Contains(page, ">Nadogradi na "+version+"<") || strings.Contains(page, `id="desk" checked`) || !strings.Contains(page, `id="auto" checked`) {
 		return errors.New("stranica za nadogradnju ne pamti izbore ili ne nudi nadogradnju")
 	}
-	os.WriteFile(self, []byte("program 2"), 0o700)
+	os.WriteFile(self, []byte("program 2"), 0o600)
 	if code, res := post("/s/"+s.token+"/instaliraj", `{"autostart":false,"desktop":false,"launch":false}`, s.token); code != 200 || res["ok"] != true {
 		return fmt.Errorf("ponovna instalacija: %d %v", code, res)
 	}
