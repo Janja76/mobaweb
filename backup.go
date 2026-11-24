@@ -282,7 +282,8 @@ func renameRetry(from, to string) error {
 
 var restoreRetryWait = 300 * time.Millisecond
 
-// restartSelf starts a fresh Moba and ends this one (after a restore).
+// restartSelf starts a fresh Moba and ends this one (after a restore); it
+// returns only when the new Moba could not be started.
 func restartSelf() error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -302,7 +303,7 @@ func restartSelf() error {
 	go func() { trayCleanup() }() // the tray must not keep this Moba alive
 	time.Sleep(300 * time.Millisecond)
 	os.Exit(0)
-	return nil
+	return errors.New("exit")
 }
 
 // restartAfterRestore: the panel waits for a new Moba (another boot id); when
@@ -313,12 +314,11 @@ func (n *Node) restartAfterRestore() {
 	}
 	go func() {
 		time.Sleep(800 * time.Millisecond)
-		if err := restartSelf(); err != nil {
-			n.logf("Moba nije mogla sama da se ponovo pokrene (%v): zatvori je i pokreni ponovo, sajt se vraća pri pokretanju", err)
-			n.mu.Lock()
-			n.restartErr = err.Error()
-			n.mu.Unlock()
-		}
+		err := restartSelf() // returns only when the restart failed
+		n.logf("Moba nije mogla sama da se ponovo pokrene (%v): zatvori je i pokreni ponovo, sajt se vraća pri pokretanju", err)
+		n.mu.Lock()
+		n.restartErr = fmt.Sprint(err)
+		n.mu.Unlock()
 	}()
 }
 
