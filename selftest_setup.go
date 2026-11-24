@@ -196,10 +196,24 @@ func (t *selfTest) setupWindows() error {
 		return fmt.Errorf("bez instalacije: %v %v", res, f.launched)
 	}
 
-	// an installed Moba gets MobaSetup.exe as its update
-	if setupDownload("https://mobaweb.net/preuzmi/k/0.13.30/Moba.exe", true) != "https://mobaweb.net/preuzmi/k/0.13.30/MobaSetup.exe" ||
-		setupDownload("https://mobaweb.net/preuzmi/k/0.13.30/Moba.exe", false) != "https://mobaweb.net/preuzmi/k/0.13.30/Moba.exe" {
-		return errors.New("link za nadogradnju instalirane Mobe")
+	// the update link: the gateway gives MobaSetup.exe (older Mobas get the page with both
+	// choices); an installed Moba takes it, a portable one Moba.exe and is offered setup
+	const base = "https://mobaweb.net/preuzmi/k/0.13.30/"
+	for _, c := range []struct {
+		in        string
+		installed bool
+		main, alt string
+	}{
+		{base + "MobaSetup.exe", true, base + "MobaSetup.exe", ""},
+		{base + "MobaSetup.exe", false, base + "Moba.exe", base + "MobaSetup.exe"},
+		{base + "Moba.exe", true, base + "MobaSetup.exe", ""},
+		{base + "Moba.exe", false, base + "Moba.exe", ""},
+		{"", false, "", ""},
+		{"https://mobaweb.net/pristup.html#preuzimanje", true, "https://mobaweb.net/pristup.html#preuzimanje", ""},
+	} {
+		if m, a := setupDownload(c.in, c.installed); m != c.main || a != c.alt {
+			return fmt.Errorf("link za novu verziju %q (instalirana %v): %q %q", c.in, c.installed, m, a)
+		}
 	}
 
 	// removing: shortcuts, "Start with Windows" and the entry go; the data stays unless asked
