@@ -524,7 +524,7 @@ func (g *Gateway) showShare(w http.ResponseWriter, r *http.Request) {
 	go g.userMail(a.Email, "Moba: prikazan deo ključa za oporavak", "Na mobaweb.net je upravo prikazan deo 3 ključa za oporavak sajta "+label+".\n\nAko si to bio ti, ovo je samo potvrda.\nAko nisi: odmah promeni lozinku naloga (ili se odjavi sa svih uređaja) i u Mobi napravi nov ključ za oporavak. Samo ovaj deo nije dovoljan da se sajt preuzme; za to treba još papir ili telefon.\n")
 	g.userPage(w, http.StatusOK, "Ključ za oporavak, deo 3", "", `<div class="box narrow"><h2>Deo 3: `+esc(label)+`</h2>
 <p class="key">`+esc(sh)+`</p>
-<p>Na novom računaru, u Mobi: „Ovaj računar“ → „Rezervna kopija“ → „Vrati iz rezervne kopije“. Upiši ovaj deo i deo sa papira ili sa telefona, pa „Vrati sa kapije“.</p>
+<p>Na novom računaru, u Mobi: „Vrati sajt sa drugog računara“ (na prvom ekranu nove Mobe ili u „Ovaj računar“). Upiši ovaj deo i deo sa papira ili sa telefona, pa „Vrati sa kapije“.</p>
 <p class="muted">Ovaj deo sam ne otvara ništa. Ne šalji ga mejlom zajedno sa drugim delom.</p>
 <p><a href="/nalog/">Nazad na nalog</a></p></div>`)
 }

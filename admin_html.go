@@ -34,6 +34,7 @@ button.s{padding:5px 11px;font-size:13px;border-radius:8px}
 .top{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}.top .sp{margin-left:auto}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.live i{width:8px;height:8px;border-radius:50%;background:#2fa866}
 
+.hl{display:grid;grid-template-columns:18px minmax(150px,230px) 1fr auto;gap:4px 12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.hl:first-child{border-top:0}.hl .d{width:10px;height:10px;border-radius:50%;display:inline-block;transform:translateY(1px)}.hl .d.ok{background:var(--ok)}.hl .d.warn{background:#e19a2b}.hl .d.bad{background:var(--bad)}.hl b{font-weight:600}.hl .t{color:var(--ink2)}.hl .a{color:var(--muted);font-size:12.5px;white-space:nowrap}.hl ul{grid-column:2/-1;margin:4px 0 0;padding-left:18px;color:var(--ink2);font-size:13px}.hl.bad .t{color:var(--bad)}@media(max-width:700px){.hl{grid-template-columns:18px 1fr}.hl .t,.hl .a,.hl ul{grid-column:2}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 2px rgba(23,22,46,.04)}
 .card>header{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap}.card>header .sub{font-size:13px;color:var(--muted)}.card>header .sp{margin-left:auto}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px}
@@ -109,6 +110,8 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 
 <div id="mtBar" hidden style="margin:0 0 16px;padding:14px 18px;border-radius:14px;background:#fff4e0;border:1px solid #f1c27a;color:#6b4300;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><b>Održavanje servera je uključeno.</b><span id="mtBarTxt"></span><span class="sp" style="flex:1"></span><button id="mtBarOff">Isključi održavanje</button></div>
 <section id="v-home">
+ <div class="card" id="hlCard" style="margin-bottom:16px"><header><h2>Zdravlje servera</h2><span class="sub" id="hlSum"></span><span class="sp"></span><button class="ghost" id="hlRe" type="button">Osveži</button></header><div id="hlRows"></div>
+  <div class="muted" style="font-size:12.5px;margin-top:10px">Proveru servera (DNS, sertifikati, kopije, proba oporavka) radi dnevni nadzor svakog jutra; disk, odbijene posete i verzija su trenutni. Ceo izveštaj na serveru: <code>sudo moba-provera --brzo</code></div></div>
  <div class="card" id="mtCard" style="margin-bottom:16px"><header><h2>Održavanje servera</h2><span class="sub">svi sajtovi tada pokazuju stranicu „Održavanje servera u toku“ sa očekivanim vremenom povratka</span></header>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="muted">Procena trajanja</label>
    <select id="mtDur"><option value="15">15 minuta</option><option value="30">30 minuta</option><option value="60" selected>1 sat</option><option value="120">2 sata</option><option value="240">4 sata</option><option value="480">8 sati</option><option value="1440">1 dan</option><option value="x">do tačnog vremena…</option></select>
@@ -316,7 +319,7 @@ function render(){
    f.appendChild(sb);td.appendChild(f);er.appendChild(td);t.appendChild(er)}
  });
 }
-async function load(){try{S=await api('state');show(true);render();loadMaint();if(view==='sec'||!SEC)loadSec()}catch(e){}}
+async function load(){try{S=await api('state');show(true);render();loadMaint();loadHealth();if(view==='sec'||!SEC)loadSec()}catch(e){}}
 $('go').onclick=async()=>{try{const r=await fetch('/_moba/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('key').value,code:$('code').value})});
  if(r.headers.get('X-Moba-Need')==='code'){const first=$('codeRow').hidden;$('codeRow').hidden=false;$('code').focus();if(first){$('lerr').textContent='';return}}
  if(!r.ok)throw new Error((await r.text()).trim());$('key').value='';$('code').value='';$('codeRow').hidden=true;$('lerr').textContent='';load()}catch(e){$('lerr').textContent=e.message}};
@@ -345,6 +348,14 @@ function drawUsers(){const t=$('usrTbl'),q=($('usrQ').value||'').trim().toLowerC
    else{d.appendChild(mk('span','muted',x.site.slice(0,12)+'…'));d.appendChild(mk('span','b pending','nije objavljen'))}
    c4.appendChild(d)});tr.appendChild(c4);t.appendChild(tr)})}
 $('usrQ').oninput=drawUsers;
+const HLW={ok:'u redu',warn:'pažnja',bad:'problem'};
+function hlAgo(t,now){const d=Math.max(0,now-t);return d<90?'upravo':d<5400?'pre '+Math.round(d/60)+' min':d<129600?'pre '+Math.round(d/3600)+' h':'pre '+Math.round(d/86400)+' d'}
+async function loadHealth(){try{const h=await api('zdravlje'),box=$('hlRows');box.textContent='';const n={ok:0,warn:0,bad:0};
+ h.rows.forEach(r=>{n[r.state]++;const d=mk('div','hl '+r.state),dot=mk('span','d '+r.state);dot.title=HLW[r.state];dot.setAttribute('role','img');dot.setAttribute('aria-label',HLW[r.state]);
+  d.append(dot,mk('b','',r.label),mk('span','t',r.text),mk('span','a',r.at?(r.key==='verzija'?'pokrenuta '+hlAgo(r.at,h.now):hlAgo(r.at,h.now)):''));
+  if(r.lines&&r.lines.length){const u=mk('ul');r.lines.slice(0,12).forEach(l=>u.appendChild(mk('li','',l)));if(r.lines.length>12)u.appendChild(mk('li','','… još '+(r.lines.length-12)));d.appendChild(u)}box.appendChild(d)});
+ $('hlSum').textContent=h.overall==='ok'?'sve je u redu':(n.bad?n.bad+(n.bad===1?' problem':' problema'):'')+(n.bad&&n.warn?', ':'')+(n.warn?n.warn+(n.warn===1?' stavka traži pažnju':n.warn<5?' stavke traže pažnju':' stavki traži pažnju'):'');$('hlSum').style.color=h.overall==='bad'?'var(--bad)':h.overall==='warn'?'var(--warn)':'var(--ok)'}catch(e){$('hlSum').textContent=e.message}}
+$('hlRe').onclick=loadHealth;
 let MT=null;
 function mtWhen(u){const d=new Date(u*1000);return d.toLocaleDateString('sr-Latn-RS')+' u '+d.toLocaleTimeString('sr-Latn-RS',{hour:'2-digit',minute:'2-digit'})}
 function drawMaint(){const m=MT||{},bar=$('mtBar');bar.hidden=!m.on;if(m.on){const late=m.until&&m.until<Date.now()/1000;$('mtBarTxt').textContent='Od '+mtWhen(m.since)+', očekivani kraj '+mtWhen(m.until)+(late?' (prošlo je; posetioci vide da traje duže)':'')+(m.note?'. Napomena: '+m.note.replace(/[.!?]$/,''):'')+'.'}

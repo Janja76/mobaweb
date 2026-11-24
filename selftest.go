@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,18 +54,25 @@ type selfTest struct {
 	admin     *http.Client
 	stopped   bool
 	firstVer  int64
+	quick     bool // -brzo: only the core functions (after an upgrade, on the server)
 }
 
 func cliSelfTest(args []string) {
 	fs := flag.NewFlagSet("selftest", flag.ExitOnError)
 	keep := fs.Bool("keep", false, "ne briši privremene fajlove (za pregled)")
 	verbose := fs.Bool("v", false, "prikaži i dnevnik kapije i Mobe")
+	quick := fs.Bool("brzo", false, "samo osnovne funkcije: objava, prikaz, istorija, forma, rezervacija, nalog (posle nadogradnje servera)")
 	fs.Parse(args)
-	os.Exit(runSelfTest(*keep, *verbose))
+	os.Exit(runSelfTest(*keep, *verbose, *quick))
 }
 
-func runSelfTest(keep, verbose bool) int {
-	t := &selfTest{verbose: verbose, domain: "moba.test"}
+// quickSteps: what `selftest -brzo` checks after an upgrade, next to the live
+// gateway: what a visitor and an owner do every day (by the start of the step name).
+var quickSteps = []string{"kapija se pokreće", "Moba vlasnika se povezuje", "objava sajta", "sajt se prikazuje na svom",
+	"nepostojeća stranica", "nepostojeći sajt", "nalog na sajtu kapije:", "forma: poruka", "istorija objava", "rezervacije: bez duplih"}
+
+func runSelfTest(keep, verbose bool, quick ...bool) int {
+	t := &selfTest{verbose: verbose, domain: "moba.test", quick: len(quick) > 0 && quick[0]}
 	scheduleMinAhead, scheduleTick = 2, 300*time.Millisecond
 	if !verbose {
 		log.SetOutput(io.Discard)
@@ -163,6 +171,8 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove, brisanje naloga sa svim sajtovima", t.userGate)
 	t.step("nalozi i oporavak: izmena čiji upis nije uspeo ne ostaje u memoriji, kopija i indeks idu zajedno", t.rollbackOnFailedSave)
 	t.step("spisak obrisanih: obnova iz starije kopije ne vraća obrisane naloge i sajtove, a ponovo otvoreni ostaju", t.deletionLedger)
+	t.step("provera posle nadogradnje: ugašen veb server i sajt koji se ne prikazuje se primećuju; održavanje ne smeta", t.smokeAfterUpgrade)
+	t.step("zdravlje servera u upravljanju: dnevna provera, kopija, proba oporavka, DNS, sertifikati, disk i verzija na jednom mestu; najgora stavka daje boju", t.healthCard)
 	t.step("vraćanje kopije čeka novu Mobu: zauzet folder se pokušava ponovo, neuspeh vraća stare podatke, panel prepoznaje novu Mobu i nudi ponovno pokretanje", t.restoreRestart)
 	t.step("održavanje servera: svi sajtovi pokazuju stranicu održavanja (503) sa očekivanim povratkom, kapija radi, Moba vlasnika zna", t.maintenanceMode)
 	t.step("prijava preko Google-a i GitHub-a: povezivanje iz Mobe bez mejla za potvrdu, prijava na sajtu, brisanje naloga bez lozinke", t.oauthLogin)
@@ -174,6 +184,9 @@ func runSelfTest(keep, verbose bool) int {
 }
 
 func (t *selfTest) step(name string, f func() error) bool {
+	if t.quick && !slices.ContainsFunc(quickSteps, func(p string) bool { return strings.HasPrefix(name, p) }) {
+		return true
+	}
 	s := time.Now()
 	err := func() (err error) {
 		defer func() {

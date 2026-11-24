@@ -23,6 +23,7 @@ Važi od Mobe 0.13.8. Vremena su procena za jednog operatera i server kakav je s
 - **Spoljni nadzor (UptimeRobot):** proverava `https://mobaweb.net/_moba/api/public` svakih 5 minuta. Jedini javlja i kad je ceo server ugašen.
 - **Dnevni nadzor na serveru** (`moba-nadzor`, svako jutro, i mejlom): disk, sertifikati, kopije (i da li je ova kopija iz oblaka glavna), firewall, nepoznate promene.
 - **Mesečna proba oporavka** (`moba-proba-kopije`): poslednja nedeljna kopija iz oblaka se otvori i proveri.
+- **Upravljanje → Pregled → „Zdravlje servera“** (od 0.13.29): sve ovo na jednom mestu, uz disk, odbijene posete i verziju; zelena, žuta ili crvena tačka po stavci. Podaci sa servera stižu jednom dnevno (dnevni nadzor) i odmah posle nadogradnje.
 
 ## Ugašen računar vlasnika sajta
 
@@ -37,7 +38,7 @@ Važi od Mobe 0.13.8. Vremena su procena za jednog operatera i server kakav je s
 
 ## Loša nadogradnja
 
-`moba-paket nadogradi` posle nadogradnje proveri da li kapija radi. Ako ne radi, sama vraća prethodni program, sajt i podešavanja, i ispiše zašto. Ručno vraćanje je opisano u UPUTSTVO.md, odeljak „Nadogradnja i vraćanje“.
+`moba-paket nadogradi` posle nadogradnje proveri da li kapija radi, a od 0.13.29 i više: da li kapiju pokreće novi program, da li njegove funkcije rade na ovom serveru (`moba selftest -brzo`: objava, prikaz, istorija, forma, rezervacija i nalog, u privremenom folderu, pravu kapiju ne dira) i da li prava kapija odgovara spolja kroz Caddy sa pravim sertifikatima (`moba gateway-smoke`: sajt o Mobi, stranica naloga, upravljanje, nepostojeći i stvarni objavljeni sajtovi). Ako bilo šta od toga ne prođe, sama vraća prethodni program, sajt i podešavanja, i ispiše zašto. U nuždi (npr. ispravka koja mora odmah, a provera pada zbog nečeg drugog) proveru preskače `MOBA_BEZ_PROVERE=1 sudo -E moba-paket nadogradi FOLDER`. Ručno vraćanje je opisano u UPUTSTVO.md, odeljak „Nadogradnja i vraćanje“.
 
 ## Nagli saobraćaj ili napad
 

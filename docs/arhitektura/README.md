@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.28, 24. 11. 2026.
+Stanje: Moba 0.13.29, 24. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -164,6 +164,8 @@ flowchart TB
 | Sef za oporavak | `recovery_gw.go` | Čuva jednu šifrovanu kopiju po sajtu; otvara se samo ključem za oporavak, koji kapija nema. |
 | Spisak obrisanih | `obrisano.go` | Posle brisanja naloga ili sajta beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme; pri pokretanju ponovo briše ono što se vratilo iz starije kopije, a ne dira ono što je ponovo otvoreno posle brisanja. |
 | Održavanje servera | `maint.go` | Kad operater uključi održavanje, svi sajtovi (poddomeni, sopstveni domeni, linkovi za pregled) odgovaraju 503 sa stranicom „Održavanje servera u toku“ i očekivanim povratkom; upravljanje, nalozi i veze sa Mobama rade; Moba vlasnika to vidi preko stanja naloga. |
+| Zdravlje servera | `health.go` | Jedna kartica u upravljanju: dnevna provera servera (zbir koji ostavlja `moba-nadzor` preko `moba gateway-health` u `zdravlje.json`), noćna kopija, mesečna proba oporavka, DNS, sertifikati, disk, odbijene posete i verzija; najgora stavka daje boju. |
+| Provera posle nadogradnje | `smoke.go` | `moba gateway-smoke`: posle nadogradnje kroz Caddy i sa pravim sertifikatima pita kapiju, sajt o Mobi, stranicu naloga, upravljanje, nepostojeći i stvarne objavljene sajtove; ništa ne upisuje. Uz `moba selftest -brzo` (novi program, privremeni folder) odlučuje da li `instaliraj.sh` vraća prethodnu verziju. |
 | Opterećenje | `loadshed.go`, `limits.go` | Token-kofe po adresi i sajtu, gornja granica istovremenih poseta, ograničene objave; pun disk odbija objave (507), a sajtovi rade. |
 
 ## Nivo 3: komponente Mobe (čvor)
@@ -317,7 +319,7 @@ flowchart LR
 | `moba-gateway.service` | kapija, korisnik `moba`, `127.0.0.1:8080` |
 | `moba-kopija.timer` → `moba-kopija.service` | noćna šifrovana kopija u R2 |
 | `moba-obrisano.path` → `moba-obrisano.service` | odmah posle brisanja naloga ili sajta: šifrovan spisak obrisanih u R2 (`obrisano.mobakapija`) |
-| `moba-nadzor.timer` → `moba-nadzor.service` | dnevna provera (`moba-provera`) i mejl operateru |
+| `moba-nadzor.timer` → `moba-nadzor.service` | dnevna provera (`moba-provera`), mejl operateru i zbir za „Zdravlje servera“ u upravljanju (`zdravlje.json`) |
 | `moba-proba-kopije.timer` → `moba-proba-kopije.service` | mesečna proba vraćanja kopije |
 
 DNS (Cloudflare, sivi oblak), zapisan kao kod u `server/infra/cloudflare` (OpenTofu, `instaliraj.sh dns`):

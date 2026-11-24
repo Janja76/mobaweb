@@ -630,6 +630,8 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminMaint(w, r)
 		case "/backup":
 			g.adminBackup(w, r)
+		case "/zdravlje":
+			g.adminHealth(w, r)
 		case "/security":
 			g.adminSecurity(w, r)
 		case "/logout-all":
