@@ -69,7 +69,7 @@ func (t *selfTest) maintenanceMode() error {
 		return errors.New("nova procena je pomerila početak održavanja")
 	}
 	// survives a restart of the gateway
-	if openMaint(g.dataDir).get().On != true {
+	if !openMaint(g.dataDir).get().On {
 		return errors.New("održavanje nije sačuvano na disku")
 	}
 	if code, _ := admin(`{"on":false}`); code != 200 {
