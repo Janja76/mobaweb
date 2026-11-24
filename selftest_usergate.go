@@ -264,6 +264,13 @@ func (t *selfTest) userGate() error {
 			return fmt.Errorf("posle brisanja naloga nema oznake ključa %s", s)
 		}
 	}
+	led := map[string]bool{}
+	for _, e := range g.ledger.entries() {
+		led[e.Kind+"|"+e.ID] = true
+	}
+	if !led["nalog|"+mailMarker("brisanje@primer.rs")] || !led["sajt|"+xs] || !led["sajt|"+ys] {
+		return errors.New("brisanje naloga nije upisano u spisak obrisanih")
+	}
 	g.bookings.mu.Lock()
 	_, bk := g.bookings.sites[xs]
 	g.bookings.mu.Unlock()

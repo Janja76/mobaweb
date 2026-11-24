@@ -86,9 +86,10 @@ var archiveReadFile = os.ReadFile
 
 // What a gateway backup holds.
 const (
-	archiveData  = iota // data without the sites' files (daily copy in the cloud)
-	archiveSites        // + files of the approved accounts' sites (weekly copy in the cloud)
-	archiveAll          // everything, also the operator's key and 2FA secret (the local copy that stays on the server)
+	archiveData   = iota // data without the sites' files (daily copy in the cloud)
+	archiveSites         // + files of the approved accounts' sites (weekly copy in the cloud)
+	archiveAll           // everything, also the operator's key and 2FA secret (the local copy that stays on the server)
+	archiveLedger        // only the list of deletions (uploaded to the cloud right after a deletion; obrisano.go)
 )
 
 func archiveDataDir(root string, full bool) ([]byte, error) {
@@ -100,6 +101,9 @@ func archiveDataDir(root string, full bool) ([]byte, error) {
 }
 
 func archiveDataDirMode(root string, mode int) ([]byte, error) {
+	if mode == archiveLedger {
+		return archiveOnly(root, ledgerFile)
+	}
 	full := mode >= archiveSites
 	var keep map[string]bool
 	if mode != archiveAll {
@@ -197,6 +201,109 @@ func (g *Gateway) adminBackup(w http.ResponseWriter, r *http.Request) {
 // restoreGatewayBackup: `moba gateway-restore -in file -data dir`. Unpacks an
 // encrypted backup into the data folder (files in the backup replace the ones
 // there; the admin key on the server is kept).
+// archiveOnly: a tar.gz with just these files of the folder (missing ones are skipped).
+func archiveOnly(root string, names ...string) ([]byte, error) {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	for _, n := range names {
+		b, err := os.ReadFile(filepath.Join(root, n)) // #nosec G304 -- fajlovi u folderu kapije
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err := tw.WriteHeader(&tar.Header{Name: n, Mode: 0o600, Size: int64(len(b)), ModTime: time.Now()}); err != nil {
+			return nil, err
+		}
+		if _, err := tw.Write(b); err != nil {
+			return nil, err
+		}
+	}
+	if err := tw.Close(); err != nil {
+		return nil, err
+	}
+	if err := gz.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// ledgerFromArchive: the list of deletions inside a backup's tar.gz.
+func ledgerFromArchive(plain []byte) []ledgerEntry {
+	gz, err := gzip.NewReader(bytes.NewReader(plain))
+	if err != nil {
+		return nil
+	}
+	tr := tar.NewReader(gz)
+	for {
+		h, err := tr.Next()
+		if err != nil {
+			return nil
+		}
+		if strings.TrimPrefix(h.Name, "./") == ledgerFile {
+			b, _ := io.ReadAll(io.LimitReader(tr, 16<<20))
+			var f struct {
+				E []ledgerEntry `json:"e"`
+			}
+			json.Unmarshal(b, &f)
+			return f.E
+		}
+	}
+}
+
+// mergeLedgerAfterRestore: a restore must not make the list of deletions
+// older. The list on the server before the restore, the one from the backup and
+// (moving to a new server) the newest one from the cloud are merged.
+func mergeLedgerAfterRestore(dataDir string, before []ledgerEntry, extraFile, password string) (int, error) {
+	lists := [][]ledgerEntry{before, readLedger(filepath.Join(dataDir, ledgerFile))}
+	if extraFile != "" {
+		plain, _, err := openGatewayBackup(extraFile, password)
+		if err != nil {
+			return 0, fmt.Errorf("spisak obrisanih iz oblaka: %w", err)
+		}
+		lists = append(lists, ledgerFromArchive(plain))
+	}
+	all := mergeLedger(lists...)
+	if len(all) == 0 {
+		return 0, nil
+	}
+	return len(all), writeLedger(filepath.Join(dataDir, ledgerFile), all)
+}
+
+// gatewayRestore: "moba gateway-restore". The list of deletions on the server
+// before the restore is kept and merged (with the one from the cloud, if given).
+func gatewayRestore(file, dataDir, password, ledgerIn string, sitesOnly bool) (string, error) {
+	before := readLedger(filepath.Join(dataDir, ledgerFile))
+	var msg string
+	if sitesOnly {
+		n, skipped, err := restoreGatewaySites(file, dataDir, password)
+		if err != nil {
+			return "", err
+		}
+		msg = fmt.Sprintf("vraćeno %d sajtova u %s", n, dataDir)
+		if len(skipped) > 0 {
+			msg += fmt.Sprintf(" (preskočeno %d: uklonjeni ili nisu odobreni posle te kopije)", len(skipped))
+		}
+		msg += "\n"
+	} else {
+		n, err := restoreGatewayBackup(file, dataDir, password)
+		if err != nil {
+			return "", err
+		}
+		msg = fmt.Sprintf("vraćeno %d fajlova u %s\n", n, dataDir)
+	}
+	n, err := mergeLedgerAfterRestore(dataDir, before, ledgerIn, password)
+	if err != nil {
+		return msg, err
+	}
+	if n > 0 {
+		msg += fmt.Sprintf("spisak obrisanih: %d (kapija ih pri pokretanju ponovo briše ako su se vratili iz kopije)\n", n)
+	}
+	return msg, nil
+}
+
 func restoreGatewayBackup(file, dataDir, password string) (int, error) {
 	plain, _, err := openGatewayBackup(file, password)
 	if err != nil {

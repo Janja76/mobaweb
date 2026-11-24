@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 23. 11. 2026, uz verziju **0.13.25**
+Poslednja izmena: 24. 11. 2026, uz verziju **0.13.26**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,7 +12,6 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su proverene u kodu. Redosled je njegov predlog, sa kojim se slažemo: prvo popravke i probe, pa tek onda nove funkcije.
 
-- [ ] **Obnova iz kopije i obrisani nalozi** (uočeno pri ispravci politike privatnosti): ako se kapija obnovi iz kopije napravljene pre nego što je neko obrisao nalog, taj nalog se vraća. Predlog: kapija vodi kratak spisak obrisanih naloga i sajtova (samo oznake, bez mejla), čuva ga i van kopija (npr. u R2 posebno), i posle obnove ih ponovo briše. Politika privatnosti sada ne obećava ništa više od roka kopija.
 - [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) (proba oporavka korisnika ključem je uspela 23. 11.). Probaj i ključ u tri dela (0.13.24): Ovaj računar → „Ključ za oporavak“ → „Ključ u tri dela“, pa na drugom računaru vraćanje sa dva dela (npr. papir + deo 3 sa mobaweb.net/nalog). Vidi tačku 4.
 - [ ] **Predlozi iz revizije, kasnije [C]:**
   - provera posle nadogradnje: osim da kapija radi, probna objava, istorija, probna rezervacija i prijava na probnom sajtu; ako padne, jasan uzrok i vraćanje stare verzije;
@@ -98,6 +97,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.26** Spisak obrisanih: posle brisanja naloga ili sajta kapija beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme u `obrisano.json`, a server ga odmah šalje šifrovanog u R2 (`moba-obrisano.path`, i svake noći uz kopiju). Obnova iz kopije (`gateway-restore`, prelazak na novi server) spaja spisak sa servera, iz kopije i iz oblaka, a kapija pri pokretanju ponovo briše ono što se vratilo; ono što je posle brisanja ponovo otvoreno ostaje. Politika privatnosti to sada kaže. Selftest + 11 namernih grešaka, sve uhvaćene.
 - **0.13.25** Upravljanje: kartica „Nalozi“ sa svim nalozima na sajtu kapije, i onima čiji sajt još nije objavljen (mejl, potvrda, način prijave, prijavljeni uređaji, otvoren, poslednja prijava, sajtovi sa stanjem ili „nije objavljen“), sa pretragom. Kapija od sada pamti poslednju prijavu naloga.
 - **23. 11.** MJ: proba oporavka sajta ključem za oporavak na drugom računaru uspela.
 - **0.13.24** Ključ za oporavak u tri dela, dva od tri (Šamirova šema nad GF(256)): deo 1 na papiru, deo 2 na telefonu (QR u menadžer lozinki), deo 3 na kapiji, vidljiv samo posle prijave na nalog („Prikaži deo 3“, uz obaveštenje mejlom). Bilo koja dva vraćaju sajt, jedan ne otvara ništa. Delovi imaju svoju proveru (greška u prepisu, deo drugog ključa). Uključuje se potvrdom poslednja 4 znaka dela 1 i dela 2; deo 3 tek tada ide na kapiju. Ključ u jednom delu ostaje; prelazak na njega briše deo 3. Politika privatnosti sada opisuje i kopiju za oporavak. Selftest + 11 namernih grešaka, sve uhvaćene.

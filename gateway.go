@@ -31,6 +31,7 @@ import (
 
 type Gateway struct {
 	oauth         *oauthStore
+	ledger        *Ledger // deleted accounts and sites (obrisano.go)
 	store         *Store
 	names         *NameRegistry
 	baseMu        sync.RWMutex
@@ -179,6 +180,8 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	if n := cleanInterruptedWrites(cfg.dataDir); n > 0 {
 		log.Printf("kapija: obrisano %d nedovršenih upisa (prekid pre pokretanja)", n)
 	}
+	g.ledger = openLedger(cfg.dataDir)
+	g.applyLedger()
 	return g, nil
 }
 

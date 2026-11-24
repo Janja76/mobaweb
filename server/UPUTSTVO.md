@@ -340,6 +340,14 @@ Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statis
 - Kad obrišeš sajt u upravljanju, skida se i sa naloga; nalog bez sajtova se briše.
 - **Korisnik sam briše nalog (od 0.13.18)** u Mobi, karticom „Nalog na sajtu kapije“, lozinkom naloga. Kapija tada briše nalog i sve sajtove na njemu, isto kao brisanje u upravljanju, i kad ima plaćeno vreme (novac se ne vraća, to piše u upozorenju). U dnevniku kapije ostaje red „nalog obrisan na zahtev vlasnika (N sajtova)“, bez mejla. Ostaju samo oznake ključeva i jednosmerni otisak mejla, pa isti mejl posle toga stiže kao nalog na čekanju.
 
+### Spisak obrisanih (od 0.13.26)
+
+Kad korisnik obriše nalog ili ti obrišeš sajt, kapija to zapiše u `/var/lib/moba/obrisano.json`: samo oznaku sajta, a za nalog jednosmerni otisak mejla (adresa se iz njega ne čita), i vreme. Odmah posle toga server šalje taj spisak, šifrovan lozinkom kopija, u R2 kao `obrisano.mobakapija` (`moba-obrisano.path` → `moba-kopija obrisano`), a i svake noći uz kopiju.
+
+Zašto: ako se kapija ikad vrati iz kopije napravljene pre nekog brisanja, obrisani nalog bi se vratio. Pri obnovi (`moba gateway-restore`, i pri prelasku na novi server) spisak se zato ne vraća na stariji: spajaju se spisak sa servera, onaj iz kopije i najnoviji iz oblaka, a kapija pri pokretanju ponovo briše sve što je na spisku. Ono što je posle brisanja ponovo otvoreno (isti mejl kao nov nalog, isti sajt ponovo objavljen) ostaje. U dnevniku kapije tada stoji „spisak obrisanih: ponovo obrisano naloga N, sajtova M“.
+
+Ručna obnova na istom serveru: isto kao do sada; spisak sa servera ostaje. Ručna obnova na drugom serveru: preuzmi i `obrisano.mobakapija` iz R2 i dodaj `-obrisano obrisano.mobakapija` komandi `moba gateway-restore` (prelazak to radi sam).
+
 ### Kartica „Nalozi“ u upravljanju (od 0.13.25)
 
 Spisak svih naloga na sajtu kapije, i onih čiji sajt još nije objavljen: mejl, da li je potvrđen, način prijave (lozinka, Google, GitHub), na koliko uređaja je prijavljen, kad je otvoren i kad se poslednji put prijavio na mobaweb.net, i sajtovi naloga sa stanjem (Aktivan, Probni, Ističe, Ugašen, Čeka odobrenje) ili „nije objavljen“. Pretraga po mejlu ili adresi sajta. Kartica samo prikazuje: nalog briše vlasnik u Mobi, a brisanje sajta u kartici „Sajtovi“ briše i nalog bez sajtova. Lozinke se ne prikazuju (kapija ih i ne zna, čuva samo otisak).

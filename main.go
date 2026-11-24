@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.13.25"
+const version = "0.13.26"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -91,6 +91,7 @@ func main() {
 		out := fs.String("out", "", "fajl koji se pravi (.mobakapija)")
 		full := fs.Bool("full", false, "i kopije sajtova odobrenih naloga")
 		all := fs.Bool("all", false, "sve, i ključ za upravljanje i tajnu za dva koraka (samo za kopiju koja ostaje na serveru)")
+		onlyLedger := fs.Bool("obrisano", false, "samo spisak obrisanih naloga i sajtova (šalje se u oblak odmah posle brisanja)")
 		pwFile := fs.String("password-file", "", "fajl sa lozinkom (umesto MOBA_BACKUP_PASSWORD)")
 		fs.Parse(os.Args[2:])
 		pw := os.Getenv("MOBA_BACKUP_PASSWORD")
@@ -110,6 +111,9 @@ func main() {
 		}
 		if *all {
 			mode = archiveAll
+		}
+		if *onlyLedger {
+			mode = archiveLedger
 		}
 		plain, err := archiveDataDirMode(*data, mode)
 		if err != nil {
@@ -213,6 +217,7 @@ func main() {
 		fs := flag.NewFlagSet("gateway-restore", flag.ExitOnError)
 		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija)")
 		data := fs.String("data", "/var/lib/moba", "folder za podatke kapije")
+		ledgerIn := fs.String("obrisano", "", "najnoviji spisak obrisanih iz oblaka (obrisano.mobakapija, ista lozinka); spaja se sa spiskom iz kopije")
 		sitesOnly := fs.Bool("sites-only", false, "samo fajlovi sajtova (nedeljna kopija preko novije dnevne): sajtovi odobrenih naloga, bez onih uklonjenih posle te kopije")
 		fs.Parse(os.Args[2:])
 		if *in == "" {
@@ -224,23 +229,11 @@ func main() {
 			line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 			pw = strings.TrimRight(line, "\r\n")
 		}
-		if *sitesOnly {
-			n, skipped, err := restoreGatewaySites(*in, *data, pw)
-			if err != nil {
-				fatal(err.Error())
-			}
-			fmt.Printf("vraćeno %d sajtova u %s", n, *data)
-			if len(skipped) > 0 {
-				fmt.Printf(" (preskočeno %d: uklonjeni ili nisu odobreni posle te kopije)", len(skipped))
-			}
-			fmt.Println()
-			return
-		}
-		n, err := restoreGatewayBackup(*in, *data, pw)
+		msg, err := gatewayRestore(*in, *data, pw, *ledgerIn, *sitesOnly)
 		if err != nil {
 			fatal(err.Error())
 		}
-		fmt.Printf("vraćeno %d fajlova u %s\n", n, *data)
+		fmt.Print(msg)
 	case "gateway":
 		fs := flag.NewFlagSet("gateway", flag.ExitOnError)
 		listen := fs.String("listen", ":8080", "adresa na kojoj kapija sluša")
