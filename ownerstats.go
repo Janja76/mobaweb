@@ -40,24 +40,28 @@ type siteDay struct {
 	Pages map[string]int `json:"p,omitempty"`
 	Miss  map[string]int `json:"m,omitempty"`
 	Refs  map[string]int `json:"r,omitempty"`
+	On    int64          `json:"on,omitempty"` // seconds the owner's Moba was connected
 }
 
 type OwnerStats struct {
-	mu    sync.Mutex
-	path  string
-	data  map[string]map[string]*siteDay // site → day → counts
-	seen  map[string]map[string]int64    // site → neighbour holding a copy → last seen (unix)
-	dirty bool
+	mu     sync.Mutex
+	path   string
+	data   map[string]map[string]*siteDay // site → day → counts
+	seen   map[string]map[string]int64    // site → neighbour holding a copy → last seen (unix)
+	live   map[string]int64               // site → owner connected, counted up to (unix)
+	onFrom int64                          // since when connections are counted (0.13.31)
+	dirty  bool
 }
 
 type ownerStatsFile struct {
-	Data map[string]map[string]*siteDay `json:"data"`
-	Seen map[string]map[string]int64    `json:"seen"`
+	Data   map[string]map[string]*siteDay `json:"data"`
+	Seen   map[string]map[string]int64    `json:"seen"`
+	OnFrom int64                          `json:"on_from,omitempty"`
 }
 
 func openOwnerStats(dataDir string) *OwnerStats {
 	s := &OwnerStats{path: filepath.Join(dataDir, "owner-stats.json"),
-		data: map[string]map[string]*siteDay{}, seen: map[string]map[string]int64{}}
+		data: map[string]map[string]*siteDay{}, seen: map[string]map[string]int64{}, live: map[string]int64{}}
 	if b, err := os.ReadFile(s.path); err == nil {
 		var f ownerStatsFile
 		if json.Unmarshal(b, &f) == nil {
@@ -67,14 +71,71 @@ func openOwnerStats(dataDir string) *OwnerStats {
 			if f.Seen != nil {
 				s.seen = f.Seen
 			}
+			s.onFrom = f.OnFrom
 		}
+	}
+	if s.onFrom == 0 {
+		s.onFrom = time.Now().Unix()
+		s.dirty = true
 	}
 	go func() {
 		for range time.Tick(time.Minute) {
+			s.tickOnline(time.Now())
 			s.save()
 		}
 	}()
 	return s
+}
+
+// Online: the owner's Moba connected (true) or went away (false).
+func (s *OwnerStats) Online(site string, on bool, now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t := now.Unix()
+	if from, ok := s.live[site]; ok {
+		s.addOnline(site, from, t)
+	}
+	if on {
+		s.live[site] = t
+	} else {
+		delete(s.live, site)
+	}
+	s.dirty = true
+}
+
+// tickOnline counts the time of connected owners up to now, so that a
+// restart of the gateway loses at most a minute.
+func (s *OwnerStats) tickOnline(now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t := now.Unix()
+	for site, from := range s.live {
+		s.addOnline(site, from, t)
+		s.live[site] = t
+		s.dirty = true
+	}
+}
+
+// addOnline adds [from, to) to the days it falls on (local days, like the visits).
+func (s *OwnerStats) addOnline(site string, from, to int64) {
+	for from < to {
+		f := time.Unix(from, 0)
+		next := time.Date(f.Year(), f.Month(), f.Day()+1, 0, 0, 0, 0, f.Location()).Unix()
+		end := min(next, to)
+		day := f.Format("2006-01-02")
+		days := s.data[site]
+		if days == nil {
+			days = map[string]*siteDay{}
+			s.data[site] = days
+		}
+		d := days[day]
+		if d == nil {
+			d = &siteDay{}
+			days[day] = d
+		}
+		d.On += end - from
+		from = end
+	}
 }
 
 func (s *OwnerStats) save() {
@@ -105,7 +166,7 @@ func (s *OwnerStats) save() {
 			delete(s.seen, site)
 		}
 	}
-	b, _ := json.Marshal(ownerStatsFile{s.data, s.seen})
+	b, _ := json.Marshal(ownerStatsFile{s.data, s.seen, s.onFrom})
 	s.dirty = false
 	s.mu.Unlock()
 	tmp := s.path + ".tmp"
@@ -165,6 +226,7 @@ func (s *OwnerStats) Forget(site string) {
 	s.mu.Lock()
 	delete(s.data, site)
 	delete(s.seen, site)
+	delete(s.live, site)
 	s.dirty = true
 	s.mu.Unlock()
 }
@@ -300,6 +362,7 @@ type StatDay struct {
 	Views int    `json:"views"`
 	NF    int    `json:"nf"`
 	Bytes int64  `json:"bytes"`
+	On    int64  `json:"on"` // seconds the owner's Moba was connected
 }
 
 type CopyState struct {
@@ -318,6 +381,10 @@ type OwnerReport struct {
 	Want    int         `json:"want"`    // copy goal (0 = none)
 	Version int64       `json:"version"` // the version the gateway accepted
 	Since   string      `json:"since"`   // first day with data
+	// the owner's Moba connected in the last 30 days: seconds online of the
+	// seconds counted (from when the gateway started counting, or the site's first day)
+	OnlineSec int64 `json:"online_sec"`
+	WindowSec int64 `json:"window_sec"`
 }
 
 func topN(m map[string]int, n int) []kv {
@@ -338,16 +405,19 @@ func topN(m map[string]int, n int) []kv {
 }
 
 func (s *OwnerStats) Report(site string, days int) *OwnerReport {
+	return s.reportAt(site, days, time.Now())
+}
+
+func (s *OwnerStats) reportAt(site string, days int, now time.Time) *OwnerReport {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rep := &OwnerReport{Days: []StatDay{}}
 	pages, refs, miss := map[string]int{}, map[string]int{}, map[string]int{}
-	now := time.Now()
 	for i := days - 1; i >= 0; i-- {
 		day := now.AddDate(0, 0, -i).Format("2006-01-02")
 		sd := StatDay{Day: day}
 		if d := s.data[site][day]; d != nil {
-			sd.Views, sd.NF, sd.Bytes = d.Views, d.NF, d.Bytes
+			sd.Views, sd.NF, sd.Bytes, sd.On = d.Views, d.NF, d.Bytes, d.On
 			for k, v := range d.Pages {
 				pages[k] += v
 			}
@@ -366,6 +436,24 @@ func (s *OwnerStats) Report(site string, days int) *OwnerReport {
 		}
 	}
 	rep.Pages, rep.Refs, rep.Missing = topN(pages, 15), topN(refs, 10), topN(miss, 15)
+	// online: the part of today still running is counted too
+	if from, ok := s.live[site]; ok && now.Unix() > from && len(rep.Days) > 0 {
+		rep.Days[len(rep.Days)-1].On += now.Unix() - from
+	}
+	first := time.Date(now.Year(), now.Month(), now.Day()-(days-1), 0, 0, 0, 0, now.Location()).Unix()
+	start := max(first, s.onFrom)
+	if rep.Since != "" {
+		if t, err := time.ParseInLocation("2006-01-02", rep.Since, now.Location()); err == nil {
+			start = max(start, t.Unix())
+		}
+	}
+	for _, d := range rep.Days {
+		rep.OnlineSec += d.On
+	}
+	if w := now.Unix() - start; w > 0 {
+		rep.WindowSec = w
+		rep.OnlineSec = min(rep.OnlineSec, w)
+	}
 	return rep
 }
 

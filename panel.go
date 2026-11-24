@@ -532,7 +532,7 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 .hv .ch{color:var(--muted);margin-top:2px}.hv .act{margin-left:auto;display:flex;gap:6px;flex:none}
 .pl{color:var(--ok)}.mn{color:#b3261e}.hv details{margin-top:4px}.hv summary{cursor:pointer;color:var(--fire);font-size:13px}
 .hv .fl{font:12px/1.6 ui-monospace,Menlo,monospace;color:#46526f;margin-top:4px;word-break:break-all}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 18px}.tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 18px}.tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.onstrip{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin:-6px 0 12px}.onstrip i{height:14px;border-radius:3px;background:var(--line)}.onstrip i.h{background:#9cc0f5}.onstrip i.f{background:var(--fire)}
 .tile .n{font:700 26px/1.1 var(--head);color:var(--ink);font-variant-numeric:tabular-nums}.tile .l{font-size:13px;color:var(--muted);margin-top:4px}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}}
 .chart{position:relative}.chart svg{width:100%;height:auto;display:block}.chart .bar{fill:var(--fire)}.chart .bar.z{fill:var(--line)}.chart .hit{fill:transparent;cursor:default}
@@ -679,6 +679,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:8px;b
 
 </section>
 <section id="t-stats" hidden>
+<div class="card" id="stHealthCard"><h2>Stanje sajta</h2>
+<div class="tiles" id="stHealth" style="grid-template-columns:repeat(3,1fr)"></div><div class="onstrip" id="stOnStrip" aria-hidden="true"></div>
+<div class="muted" style="font-size:14px" id="stHealthNote">Moba na mreži: koliko je vremena tvoja Moba bila povezana sa kapijom u poslednjih 30 dana. Kad nije, sajt i dalje prikazuju komšije koje čuvaju kopiju ili kapija iz svoje kopije. Trake su dani: tamnoplava je ceo dan na mreži, svetla deo dana.</div></div>
 <div class="card"><div style="display:flex;gap:10px;align-items:center"><h2 style="margin:0">Posete u poslednjih 30 dana</h2><button id="stReload" class="ghost sm" style="margin-left:auto">Osveži</button></div>
 <div class="muted" style="font-size:14px;margin-top:6px">Broje se prikazane stranice, bez robota pretraživača. Kapija ne pamti adrese, kolačiće ni bilo šta o posetiocu; od stranice sa koje je neko došao pamti se samo domen.</div>
 <div class="msg" id="stMsg"></div>
@@ -879,6 +882,10 @@ var stBusy=false;
 async function loadStats(){if(stBusy)return;stBusy=true;const m=$('stMsg');m.className='msg';txt(m,T('Učitavam sa kapije…','Loading from the gateway…'));
  try{const resp=await fetch('/api/stats');if(!resp.ok)throw new Error((await resp.text()).trim());const r=await resp.json();txt(m,'');
   const days=r.days||[],sum=days.reduce((a,d)=>a+d.views,0),nf=days.reduce((a,d)=>a+d.nf,0),by=days.reduce((a,d)=>a+d.bytes,0),today=days.length?days[days.length-1].views:0;
+  {const h=$('stHealth');h.textContent='';const cps=r.copies||[],okc=cps.filter(c=>c.state==='ok').length,pct=r.window_sec>=3600?Math.round(100*r.online_sec/r.window_sec):null,
+   pub=r.version?new Date(r.version/1e6).toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS'):'–';
+   [[pct===null?'–':pct+'%',T('Moba na mreži (30 dana)','Moba online (30 days)')],[pub,T('poslednja objava','last publish')],[String(okc),T('ispravnih kopija kod komšija','correct copies at neighbours')]].forEach(t=>{const d=mk('div','tile');d.append(mk('div','n',t[0]),mk('div','l',t[1]));h.appendChild(d)});
+   const st=$('stOnStrip');st.textContent='';days.forEach(d=>{const i=document.createElement('i'),f=Math.min(1,(d.on||0)/86400);if(f>=0.9)i.className='f';else if(f>0)i.className='h';i.title=d.day+': '+(d.on>=3600?Math.round(d.on/360)/10+' h':Math.round((d.on||0)/60)+' min');st.appendChild(i)})}
   const tiles=$('stTiles');tiles.textContent='';[[sum,T('poseta za 30 dana','visits in 30 days')],[today,T('danas','today')],[fmtB(by),T('preneto za 30 dana','transferred in 30 days')],[nf,T('grešaka 404','404 errors')]].forEach(t=>{const d=document.createElement('div');d.className='tile';const a=document.createElement('div');a.className='n';a.textContent=t[0];const b=document.createElement('div');b.className='l';b.textContent=t[1];d.append(a,b);tiles.appendChild(d)});
   drawChart(days);
   kvList($('stPages'),r.pages,T('Još nema poseta.','No visits yet.'));kvList($('stRefs'),r.refs,T('Svi su došli direktno ili sa pretrage bez domena.','Everyone came directly or without a referring site.'));kvList($('stMiss'),r.missing,T('Nema. Svi linkovi koje su posetioci otvorili rade.','None. Every link visitors opened works.'));
@@ -1120,7 +1127,7 @@ const ICONS={
  msg:'<path d="M4 5h16v11H8l-4 4z"/>',
  dot:'<circle cx="12" cy="12" r="4"/>'};
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[k]||ICONS.dot)+'</svg>'}
-const ICON_FOR=[['vrati sajt','restore'],['restore a site','restore'],['oporavak','shield'],['recovery','shield'],['prijava na panel','lock'],['panel login','lock'],['rezervna','box'],['backup','box'],['kapij','server'],['gateway','server'],['imena','tag'],['name','tag'],['tvoj sajt','up'],['your site','up'],['pristup','lock'],['access','lock'],['istorij','hist'],['history','hist'],['domen','globe'],['domain','globe'],['statist','chart'],['visit','chart'],['poset','chart'],['kopij','server'],['cop','server'],['komšij','users'],['neighbour','users'],['rezervac','cal'],['booking','cal'],['predlo','eye'],['suggest','eye'],['uređivač','form'],['editor','form'],['pravila','shield'],['rules','shield'],['obavešten','mail'],['notification','mail'],['poruk','msg'],['message','msg'],['podac','db'],['data','db'],['kolekc','db'],['dnevnik','list'],['log','list'],['pomoć','help'],['help','help'],['zakaz','clock'],['schedul','clock'],['istič','clock'],['expir','clock']];
+const ICON_FOR=[['stanje sajta','chart'],['site status','chart'],['vrati sajt','restore'],['restore a site','restore'],['oporavak','shield'],['recovery','shield'],['prijava na panel','lock'],['panel login','lock'],['rezervna','box'],['backup','box'],['kapij','server'],['gateway','server'],['imena','tag'],['name','tag'],['tvoj sajt','up'],['your site','up'],['pristup','lock'],['access','lock'],['istorij','hist'],['history','hist'],['domen','globe'],['domain','globe'],['statist','chart'],['visit','chart'],['poset','chart'],['kopij','server'],['cop','server'],['komšij','users'],['neighbour','users'],['rezervac','cal'],['booking','cal'],['predlo','eye'],['suggest','eye'],['uređivač','form'],['editor','form'],['pravila','shield'],['rules','shield'],['obavešten','mail'],['notification','mail'],['poruk','msg'],['message','msg'],['podac','db'],['data','db'],['kolekc','db'],['dnevnik','list'],['log','list'],['pomoć','help'],['help','help'],['zakaz','clock'],['schedul','clock'],['istič','clock'],['expir','clock']];
 function decorate(root){(root||document).querySelectorAll('.card>h2:first-child').forEach(h=>{if(h.querySelector('.ico')||h.closest('.helphd'))return;const t=h.textContent.toLowerCase();const m=ICON_FOR.find(([k])=>t.includes(k));
  const s=document.createElement('span');s.className='ico';s.innerHTML=icon(m?m[1]:'dot');h.prepend(s)})}
 new MutationObserver(()=>decorate()).observe(document.querySelector('main'),{childList:true,subtree:true});

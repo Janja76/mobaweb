@@ -495,6 +495,8 @@ func (g *Gateway) register(s *session) {
 	defer g.mu.Unlock()
 	if old := g.owners[s.site]; old != nil {
 		old.fc.Close() // newest connection of the same identity wins
+	} else if g.ownerStats != nil {
+		g.ownerStats.Online(s.site, true, time.Now())
 	}
 	g.owners[s.site] = s
 	g.sessions[s] = struct{}{}
@@ -509,6 +511,9 @@ func (g *Gateway) unregister(s *session) {
 	defer g.mu.Unlock()
 	if g.owners[s.site] == s {
 		delete(g.owners, s.site)
+		if g.ownerStats != nil {
+			g.ownerStats.Online(s.site, false, time.Now())
+		}
 	}
 	delete(g.sessions, s)
 }

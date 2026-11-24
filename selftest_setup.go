@@ -121,6 +121,12 @@ func (t *selfTest) setupWindows() error {
 	// install with the defaults
 	code, res := post("/s/"+s.token+"/instaliraj", `{"autostart":true,"desktop":true,"launch":true}`, s.token)
 	exe := filepath.Join(f.InstallDir(), "Moba.exe")
+	if l, _ := res["links"].([]any); len(l) != 2 {
+		return fmt.Errorf("stranica ne kaže gde su prečice: %v", res["links"])
+	}
+	if b, _ := os.ReadFile(filepath.Join(f.InstallDir(), "instalacija.log")); !strings.Contains(string(b), "radna površina true") {
+		return errors.New("nema dnevnika instalacije")
+	}
 	if code != 200 || res["ok"] != true || res["exe"] != exe {
 		return fmt.Errorf("instalacija: %d %v", code, res)
 	}
