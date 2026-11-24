@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 24. 11. 2026, uz verziju **0.13.28**
+Poslednja izmena: 24. 11. 2026, uz verziju **0.13.29**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,10 +12,8 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su proverene u kodu. Redosled je njegov predlog, sa kojim se slažemo: prvo popravke i probe, pa tek onda nove funkcije.
 
-- [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) (proba oporavka korisnika ključem je uspela 23. 11.). Ponovi probu ključa u tri dela sa 0.13.28 (24. 11. vraćanje je prošlo, ali se Moba nije sama ponovo pokrenula): posle vraćanja panel treba sam da se osveži i pokaže vraćeni sajt sa povezanim nalogom, bez nove prijave. Vidi tačku 4.
+- [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) (probe oporavka korisnika ključem i ključem u tri dela su uspele 23. i 24. 11.). Vidi tačku 4.
 - [ ] **Predlozi iz revizije, kasnije [C]:**
-  - provera posle nadogradnje: osim da kapija radi, probna objava, istorija, probna rezervacija i prijava na probnom sajtu; ako padne, jasan uzrok i vraćanje stare verzije;
-  - jedan izveštaj o zdravlju u upravljanju: poslednja kopija i proba oporavka, DNS, dostupnost spolja, odbijeni zahtevi, prostor, instalirana verzija (podaci već postoje, samo su razbacani);
   - za vlasnika: dostupnost sajta u poslednjih 30 dana, poslednja objava, broj ispravnih kopija kod komšija.
 - Revizor preporučuje da se **Public Suffix List** ne odlaže do prvih problema (odobrenje traje nedeljama). Vidi tačku 6. **[MJ odlučuje]**
 - Revizor savetuje da se Microsoft prijava i nove veće funkcije ne rade dok se postojeće ne isprobaju u stvarnom radu (tačka 6).
@@ -39,7 +37,6 @@ Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su prove
 
 ## 3. Izgled i sadržaj sajta
 
-- [ ] Na sajtu (mogućnosti, cene ili uslovi) napomenuti kao prednost odobrenih naloga: **samo sajtovi odobrenih naloga imaju rezervnu kopiju** u oblaku (nedeljno). Sajtovi probnih naloga se ne kopiraju (odluka MJ, 18. 11.: ne trošiti R2 na probne naloge); vrate se tek kad se vlasnik poveže. **[C]**
 - [ ] Linkovi ka društvenim mrežama kad otvoriš naloge (ikonice već stoje, bez linkova). **[MJ → C]**
 
 ## 4. Probe i održavanje [MJ]
@@ -51,6 +48,7 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 
 
+- [ ] Posle nadogradnje na 0.13.29: na kraju ispisa treba „==> Provera posle nadogradnje“ sa tri ✓ (novi program, `selftest -brzo`, prava kapija spolja). U upravljanju, Pregled → „Zdravlje servera“: koje su stavke žute ili crvene (proba oporavka je žuta dok ne prođe prvi put; odmah: `sudo moba-proba-kopije`, pa `sudo moba-nadzor`).
 - [ ] **Tajne u menadžer lozinki** (Bitwarden ili KeePassXC): spisak za štikliranje je u `TAJNE.md`, „Šta mora da bude u menadžeru lozinki“. Najvažnije: lozinka kopija, R2 podaci i ključ za upravljanje. Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
 - [ ] Posle nadogradnje: `sudo bash instaliraj.sh tajne` (sve treba da bude ✓) i `sudo moba-provera`, deo „Tajne“. Proveri u Cloudflare-u da token i R2 ključ imaju samo prava iz `TAJNE.md` („Koliko prava daje koji ključ“); ako imaju više, napravi nove i zameni ih komandama iz istog fajla.
 - [ ] Proba prelaska (preporuka, jednom u 3 do 6 meseci): privremeni server (naplata po satu), `bash instaliraj.sh prelazak`, na pitanje o DNS-u „N“, proveri da kapija radi (`curl -sk --resolve mobaweb.net:443:127.0.0.1 https://mobaweb.net/_moba/api/public`), pa obriši server. Uputstvo: `STA-KAD.md`.
@@ -97,6 +95,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.29** Vraćanje sajta je uočljivije: na prvom ekranu nove Mobe (ispod otvaranja naloga) dugme „Vrati sajt sa drugog računara“ sa napomenom da ne otvara nov nalog, isto dugme u levoj kartici početne i u brzim linkovima, a u „Ovaj računar“ posebna kartica sa fajlom i ključem za oporavak jedno pored drugog (kod nove Mobe prva na kartici); vodič na prvom pokretanju to pominje. Upravljanje: kartica „Zdravlje servera“ na Pregledu (dnevna provera servera, kopija, proba oporavka, DNS, sertifikati, disk, odbijene posete, verzija; tačka po stavci), podatke sa servera ostavlja dnevni nadzor (`moba gateway-health`) i nadogradnja odmah. Provera posle nadogradnje: radi li novi program, `moba selftest -brzo` (objava, prikaz, istorija, forma, rezervacija, nalog) i `moba gateway-smoke` (prava kapija kroz Caddy, sa pravim sertifikatima); ako nešto padne, sama vraća prethodnu verziju i kaže zašto. Na sajtu: napomena da nedeljnu kopiju u oblaku imaju odobreni nalozi, i ispravljeno uputstvo za rezervnu kopiju i vraćanje. Selftest + proba-posle.sh + namerne greške.
+- **24. 11.** Proba ključa za oporavak u tri dela uspela (MJ, sa 0.13.28): sajt vraćen sa dva dela, nalog povezan bez nove prijave.
 - **0.13.28** Vraćanje kopije (fajl ili ključ za oporavak) se sada završava pouzdano: Moba pokrenuta sa ikonicom u traci nije mogla sama da se ponovo pokrene (Windows odbija nov proces sa ugašenim izlazom konzole), pa je panel ostajao prazan. Ispravljeno; panel osvežava stranu tek kad se javi nova Moba, a ako se ne javi, kaže šta da se uradi i nudi „Pokreni ponovo“; dok kopija čeka, na Početnoj stoji traka sa istim dugmetom. Premeštanje foldera se ponavlja dok ga antivirus drži, a neuspeh vraća stare podatke na mesto (kopija čeka sledeće pokretanje). Selftest sada proverava i da vraćena Moba vidi svoj nalog bez prijave. Selftest + 6 namernih grešaka, sve uhvaćene.
 - **0.13.27** Održavanje servera: u upravljanju (Pregled) uključuje se sa procenom trajanja i napomenom; svi sajtovi tada pokazuju stranicu „Održavanje servera u toku“ sa očekivanim povratkom (503 + Retry-After, forme takođe 503), a kapija, nalozi i Mobe rade; vlasnici u Mobi vide da je održavanje i do kada; žuta traka sa „Isključi“ na vrhu upravljanja; ne isključuje se samo. Selftest + 7 namernih grešaka (6 uhvaćeno, jedna je ista provera dvaput).
 - **0.13.26** Spisak obrisanih: posle brisanja naloga ili sajta kapija beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme u `obrisano.json`, a server ga odmah šalje šifrovanog u R2 (`moba-obrisano.path`, i svake noći uz kopiju). Obnova iz kopije (`gateway-restore`, prelazak na novi server) spaja spisak sa servera, iz kopije i iz oblaka, a kapija pri pokretanju ponovo briše ono što se vratilo; ono što je posle brisanja ponovo otvoreno ostaje. Politika privatnosti to sada kaže. Selftest + 11 namernih grešaka, sve uhvaćene.

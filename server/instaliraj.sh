@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.28"
+VERSION="0.13.29"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -217,6 +217,8 @@ else
 fi
 printf '%s\n' "$UPZ" | sed '/^$/d' > "$UP"
 date +%s > "$SP/nadzor.poslednji"
+# zbir za upravljanje kapijom (Pregled → Zdravlje servera, od 0.13.29), sa mesečnom probom oporavka
+printf '%s\n' "$OUT" | /usr/local/bin/moba gateway-health -data /var/lib/moba -probe "$SP/proba-kopije.json" 2>/dev/null || true
 printf '%s\n' "$OUT"
 exit $rc
 NADZOR
@@ -243,6 +245,34 @@ WantedBy=timers.target
 UNIT
   systemctl daemon-reload
   systemctl enable --now moba-nadzor.timer >/dev/null 2>&1 || true
+}
+# Provera posle nadogradnje (0.13.29): radi li novi program, rade li njegove
+# funkcije na ovom serveru i odgovara li prava kapija spolja. Ako ne, nadogradnja
+# vraća prethodnu verziju (MOBA_BEZ_PROVERE=1 preskače proveru, samo u nuždi).
+provera_posle_nadogradnje() {
+  local pid exe T out rc=0 bin=${MOBA_BIN:-/usr/local/bin/moba}
+  korak "Provera posle nadogradnje"
+  pid=$(systemctl show -p MainPID --value moba-gateway 2>/dev/null)
+  exe=$(readlink "/proc/${pid:-0}/exe" 2>/dev/null || true)
+  if [[ "$exe" == "$bin" ]]; then echo "  ✓ radi novi program (Moba $VERSION)"
+  else echo "  ✗ kapiju ne pokreće novi program (${exe:-nepoznat proces})"; rc=1; fi
+  # funkcije novim programom, u privremenom folderu i kao nobody: prava kapija se ne dira
+  T=$(mktemp -d /tmp/moba-posle.XXXXXX); chmod 711 "$T"; chown nobody "$T"
+  if out=$(cd "$T" && TMPDIR="$T" timeout 300 runuser -u nobody -- "$bin" selftest -brzo 2>&1); then
+    echo "  ✓ objava, prikaz, istorija, forma, rezervacija i nalog rade (moba selftest -brzo)"
+  else
+    echo "  ✗ moba selftest -brzo nije prošao:"; grep -E -A1 '^✗' <<<"$out" | sed 's/^/      /'; rc=1
+  fi
+  rm -rf "$T"
+  # prava kapija kroz Caddy, sa pravim sertifikatima; samo čita
+  out=$("$bin" gateway-smoke -data /var/lib/moba -main "$GL" -sites "$DOMAIN" 2>&1) || rc=1
+  printf '%s\n' "$out"
+  return $rc
+}
+# Izveštaj o zdravlju u upravljanju odmah posle nadogradnje, ne tek sledećeg jutra.
+zdravlje_odmah() {
+  [[ -x /usr/local/bin/moba-provera ]] || return 0
+  /usr/local/bin/moba-provera --brzo 2>&1 | /usr/local/bin/moba gateway-health -data /var/lib/moba -probe /var/lib/moba-provera/proba-kopije.json >/dev/null 2>&1 || true
 }
 # Da li kapija stvarno odgovara (ne samo da li je servis pokrenut).
 kapija_radi() {
@@ -1468,11 +1498,8 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   postavi_link_za_preuzimanje
   systemctl daemon-reload
   systemctl restart moba-gateway
-  if kapija_radi; then
-    echo "kapija:  radi (Moba $VERSION)"
-  elif [[ -f /usr/local/bin/moba.prethodna ]]; then
-    echo "kapija:  nova verzija NE RADI, vraćam prethodnu…"
-    journalctl -u moba-gateway -n 15 --no-pager 2>/dev/null | tail -15 || true
+  vrati_prethodnu() { # $1: zašto
+    echo "kapija:  $1, vraćam prethodnu verziju…"
     cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
     sha256sum /usr/local/bin/moba | cut -d' ' -f1 > /etc/moba/program.sha256
     cp -p /etc/systemd/system/moba-gateway.service.prethodna /etc/systemd/system/moba-gateway.service
@@ -1482,8 +1509,20 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
     if kapija_radi; then echo "kapija:  prethodna verzija je vraćena i radi. Pošalji poruke iznad da vidimo šta nije u redu."
     else echo "kapija:  NE RADI ni prethodna verzija   (journalctl -u moba-gateway -n 30 --no-pager)"; fi
     exit 1
+  }
+  if kapija_radi; then
+    echo "kapija:  radi (Moba $VERSION)"
+  elif [[ -f /usr/local/bin/moba.prethodna ]]; then
+    journalctl -u moba-gateway -n 15 --no-pager 2>/dev/null | tail -15 || true
+    vrati_prethodnu "nova verzija NE RADI"
   else
     echo "kapija:  NE RADI   (journalctl -u moba-gateway -n 30 --no-pager)"; exit 1
+  fi
+  if [[ ${MOBA_BEZ_PROVERE:-} == 1 ]]; then
+    echo "provera: preskočena (MOBA_BEZ_PROVERE=1)"
+  elif ! provera_posle_nadogradnje; then
+    if [[ -f /usr/local/bin/moba.prethodna ]]; then vrati_prethodnu "provera posle nadogradnje nije prošla (uzrok je iznad)"
+    else echo "provera: nije prošla (uzrok je iznad); prethodne verzije nema, kapija ostaje na novoj"; fi
   fi
   zaboravi_prethodni_sajt
   if [[ "$GL" == "$MAIN" ]]; then
@@ -1494,6 +1533,7 @@ if [[ "$MODE" == "program" || "$MODE" == "nadogradnja" ]]; then
   [[ -x /usr/local/bin/caddy ]] && ! proveri_caddy /usr/local/bin/caddy >/dev/null && echo "caddy:   nije proverena verzija; zameni je (sa vraćanjem ako ne radi):  sudo bash instaliraj.sh caddy-program"
   command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active" || echo "ufw:     firewall nije uključen; uključi ga:  sudo bash instaliraj.sh firewall"
   /usr/local/bin/moba-provera --posle-instalacije >/dev/null 2>&1 || true   # Mobine izmene (cron, tajmeri, portovi) nisu „nepoznate promene“
+  zdravlje_odmah
   kljuc_info; exit 0
 fi
 # ======================= Cloudflare kao kod (OpenTofu) =======================

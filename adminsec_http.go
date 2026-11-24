@@ -138,7 +138,7 @@ func archiveDataDirMode(root string, mode int) ([]byte, error) {
 			return nil
 		}
 		secret := rel == "admin.key" || rel == "admin-2fa.json" || rel == "notify.json" || rel == "oauth.json"
-		if (secret && mode != archiveAll) || rel == "backup-status.json" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
+		if (secret && mode != archiveAll) || rel == "backup-status.json" || rel == healthFile || rel == healthFile+".tmp" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
 			return nil
 		}
 		b, err := archiveReadFile(p)

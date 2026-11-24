@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.13.28"
+const version = "0.13.29"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -213,6 +213,17 @@ func main() {
 			fatal("mejl nije poslat: " + err.Error())
 		}
 		fmt.Println("mejl poslat")
+	case "gateway-smoke":
+		cliGatewaySmoke(os.Args[2:])
+	case "gateway-health":
+		// the daily server check (moba-nadzor, root) leaves its summary for the admin page
+		fs := flag.NewFlagSet("gateway-health", flag.ExitOnError)
+		data := fs.String("data", "/var/lib/moba", "folder za podatke kapije")
+		probe := fs.String("probe", "", "rezultat mesečne probe oporavka (proba-kopije.json)")
+		fs.Parse(os.Args[2:])
+		if err := writeServerCheck(*data, os.Stdin, *probe, time.Now()); err != nil {
+			fatal("izveštaj o zdravlju nije zapisan: " + err.Error())
+		}
 	case "gateway-restore":
 		fs := flag.NewFlagSet("gateway-restore", flag.ExitOnError)
 		in := fs.String("in", "", "fajl rezervne kopije (.mobakapija)")

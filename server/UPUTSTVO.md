@@ -420,12 +420,21 @@ systemctl restart moba-gateway
 
 ## Nadogradnja i vraćanje
 
-Nadogradnja prvo proveri ceo paket (potpis, otisak svakog fajla iz `SHA256SUMS.txt` i da novi program može da se pokrene) i tek onda menja bilo šta. Prethodni program čuva kao `/usr/local/bin/moba.prethodna`, a prethodni sajt kao `/var/www/mobaweb.prethodni`. Posle zamene proverava da kapija odgovara; ako ne odgovara, sama vraća prethodni program, njegov servis i prethodni sajt (sa otiscima) i ispisuje poruke o grešci. Dopune Caddy-ja (stranica 404, HSTS, domeni) svaka za sebe proveravaju podešavanje i vraćaju se ako Caddy ne prihvati izmenu. Ako je vraćen stariji program, noćna kopija se pravi njegovim načinom (`.tar.gz.enc`) dok ponovo ne prođe nadogradnja. Ručno vraćanje:
+Nadogradnja prvo proveri ceo paket (potpis, otisak svakog fajla iz `SHA256SUMS.txt` i da novi program može da se pokrene) i tek onda menja bilo šta. Prethodni program čuva kao `/usr/local/bin/moba.prethodna`, a prethodni sajt kao `/var/www/mobaweb.prethodni`. Posle zamene proverava da kapija odgovara, da je pokreće novi program, da njegove funkcije rade na ovom serveru (`moba selftest -brzo`, u privremenom folderu, kao korisnik `nobody`) i da prava kapija odgovara kroz Caddy sa pravim sertifikatima (`moba gateway-smoke`; samo čita). Ako bilo šta ne prođe, sama vraća prethodni program, njegov servis i prethodni sajt (sa otiscima) i ispisuje poruke o grešci. Dopune Caddy-ja (stranica 404, HSTS, domeni) svaka za sebe proveravaju podešavanje i vraćaju se ako Caddy ne prihvati izmenu. Ako je vraćen stariji program, noćna kopija se pravi njegovim načinom (`.tar.gz.enc`) dok ponovo ne prođe nadogradnja. Ručno vraćanje:
 
 ```
 cp -p /usr/local/bin/moba.prethodna /usr/local/bin/moba
 systemctl restart moba-gateway
 ```
+
+Iste provere ručno, kad god zatreba:
+
+```
+sudo moba gateway-smoke -main mobaweb.net -sites mobaweb.rs
+cd /tmp && moba selftest -brzo
+```
+
+U nuždi proveru preskače `MOBA_BEZ_PROVERE=1 sudo -E moba-paket nadogradi FOLDER` (vraća se samo ako kapija uopšte ne odgovara).
 
 ## Caddy: proverena verzija
 

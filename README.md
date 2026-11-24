@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.28
+# 🤝 Moba 0.13.29
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -316,7 +316,7 @@ moba selftest              samo funkcije (radi i na računaru, bez servera)
 - Najviše 3 objave se proveravaju odjednom (najviše 2 sa jedne adrese); ostale posle 10 s čekanja dobiju 503 sa `Retry-After`, a Moba kaže „pokušaj ponovo za minut“.
 - Svaki sajt ima najviše 48 istovremenih zahteva; preko toga posetioci tog sajta čekaju do 3 s, pa dobiju 503. Drugi sajtovi i kapija rade normalno.
 - Rokovi: zaglavlje zahteva za 15 s, telo za minut (paket objave za 10 minuta), neaktivna veza se zatvara posle 2 minuta. Tuneli računara i dugačka preuzimanja nemaju opšti rok.
-- Na serveru: `moba-nadzor` (tajmer svakog jutra) pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem (✗) ili novo upozorenje (npr. nov SSH ključ), i kad se sve popravi. Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“ (`moba gateway-notify`, `-check` samo proverava podešavanje). Za slučaj da je ceo server ugašen preporuka je spoljni nadzor (npr. provera adrese `/_moba/api/public` na 5 minuta).
+- Na serveru: `moba-nadzor` (tajmer svakog jutra) pokrene `moba-provera --brzo` i pošalje mejl operateru kad nađe problem (✗) ili novo upozorenje (npr. nov SSH ključ), i kad se sve popravi. Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“ (`moba gateway-notify`, `-check` samo proverava podešavanje). Za slučaj da je ceo server ugašen preporuka je spoljni nadzor (npr. provera adrese `/_moba/api/public` na 5 minuta). Isti izveštaj (`moba gateway-health`) ostaje i za upravljanje: Pregled → „Zdravlje servera“, uz noćnu kopiju, mesečnu probu oporavka, disk, odbijene posete i verziju. Posle nadogradnje servera `instaliraj.sh` pokreće `moba selftest -brzo` i `moba gateway-smoke` i vraća prethodnu verziju ako nešto ne radi.
 
 ## Nalog na sajtu kapije (0.12.0)
 
@@ -358,7 +358,7 @@ Na Početnoj je kartica **Rezervna kopija**: upišeš lozinku (bar 8 znakova) i 
 
 Fajl je šifrovan (PBKDF2-SHA256, 600.000 rundi + AES-256-GCM). Bez lozinke je neupotrebljiv, a zaboravljena lozinka se ne može vratiti. Čuvaj ga van računara (USB, oblak, mejl sebi). Dok kopija ne postoji, panel upozorava.
 
-**Vraćanje** (npr. na novom računaru): „Vrati iz rezervne kopije“, pa izabereš fajl i upišeš lozinku. Postojeći podaci se ne brišu, nego ostaju u folderu `node-pre-restore-<datum>`. Moba se sama ponovo pokrene sa vraćenim identitetom, podacima i porukama. Ako originalni folder sajta ne postoji na novom računaru, sajt i dalje radi, a izmene podataka se objavljuju iz sačuvane verzije. Za izmenu samog sajta ponovo izabereš folder.
+**Vraćanje** (npr. na novom računaru): „Vrati sajt sa drugog računara“ (na prvom ekranu nove Mobe i uvek u „Ovaj računar“), pa izabereš fajl i upišeš lozinku. Postojeći podaci se ne brišu, nego ostaju u folderu `node-pre-restore-<datum>`. Moba se sama ponovo pokrene sa vraćenim identitetom, podacima i porukama. Ako originalni folder sajta ne postoji na novom računaru, sajt i dalje radi, a izmene podataka se objavljuju iz sačuvane verzije. Za izmenu samog sajta ponovo izabereš folder.
 
 ### Ključ za oporavak (kopija na kapiji, od 0.13.0)
 
@@ -367,7 +367,7 @@ Kartica **Ključ za oporavak** (Ovaj računar) uključuje šifrovanu kopiju na k
 - **Šta je u kopiji:** ključ sajta, ključ za poruke, podešavanja, podaci i poruke (kao u fajlu rezervne kopije, bez fajlova sajta: objavljenu verziju kapija već ima). Najviše 20 MB.
 - **Šifrovanje:** iz ključa nastaju X25519 par ključeva i adresa kopije na kapiji (128 bita). Moba čuva samo javni deo i adresu (`recovery.json`), pa ni ovaj računar ni kapija ne mogu da otvore kopiju (X25519 + HKDF-SHA256 + AES-256-GCM, nov privremeni ključ za svako slanje).
 - **Slanje:** odmah po uključivanju, posle svake objave i na 10 minuta ako se nešto promenilo (bar jednom nedeljno i bez promena). Kapija prima kopiju samo uz potpis ključem sajta i samo za sajt koji ima nalog; čuva jednu, najnoviju (`oporavak/<sajt>.moba`). U kopiji kapije u oblaku su samo kopije odobrenih naloga, kao i fajlovi sajtova.
-- **Vraćanje:** na novom računaru, „Rezervna kopija“ → „Vrati iz rezervne kopije“ → „Vrati sa kapije ključem za oporavak“. Moba ključem nađe i otvori kopiju, ponovo se pokrene sa identitetom sajta, a objavljenu verziju sajta preuzme sa kapije (potpisanim zahtevom, i za privatan ili ugašen sajt). Postojeći podaci ostaju u `node-pre-restore-<datum>`.
+- **Vraćanje:** na novom računaru, „Vrati sajt sa drugog računara“ → „Nemaš fajl? Vrati sa kapije ključem za oporavak“. Moba ključem nađe i otvori kopiju, ponovo se pokrene sa identitetom sajta, a objavljenu verziju sajta preuzme sa kapije (potpisanim zahtevom, i za privatan ili ugašen sajt). Postojeći podaci ostaju u `node-pre-restore-<datum>`.
 - **Novi ključ** zamenjuje kopiju na kapiji, pa stari odštampani ključ više ništa ne otvara. **Isključi** briše kopiju sa kapije. Brisanje naloga u upravljanju briše i kopiju.
 - Ko ima odštampani ključ, može da preuzme sajt: čuva se kao ključ od kuće.
 
