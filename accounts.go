@@ -353,11 +353,18 @@ type AccountInfo struct {
 	// UserBy: do kada stari sajt može da objavljuje bez naloga (0 = ne može / ne treba)
 	NeedUser bool  `json:"need_user,omitempty"`
 	UserBy   int64 `json:"user_by,omitempty"`
+	// the gateway is under maintenance (0.13.27): sites show a maintenance page
+	Maint      bool   `json:"maint,omitempty"`
+	MaintUntil int64  `json:"maint_until,omitempty"`
+	MaintNote  string `json:"maint_note,omitempty"`
 }
 
 func (g *Gateway) accountInfo(site string) AccountInfo {
 	p := g.accounts.Policy()
 	info := AccountInfo{TrialDays: p.TrialDays, TrialMB: p.TrialMB, Trial: p.Trial, Contact: p.Contact}
+	if m := g.maint.get(); m.On {
+		info.Maint, info.MaintUntil, info.MaintNote = true, m.Until, m.Note
+	}
 	info.NeedUser, info.UserBy = g.userGate(site)
 	x, ok := g.accounts.Get(site)
 	if !ok {
@@ -619,6 +626,8 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			g.adminOAuth(w, r)
 		case "/nalozi":
 			g.adminUsers(w, r)
+		case "/odrzavanje":
+			g.adminMaint(w, r)
 		case "/backup":
 			g.adminBackup(w, r)
 		case "/security":

@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 24. 11. 2026, uz verziju **0.13.26**
+Poslednja izmena: 24. 11. 2026, uz verziju **0.13.27**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -97,6 +97,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.27** Održavanje servera: u upravljanju (Pregled) uključuje se sa procenom trajanja i napomenom; svi sajtovi tada pokazuju stranicu „Održavanje servera u toku“ sa očekivanim povratkom (503 + Retry-After, forme takođe 503), a kapija, nalozi i Mobe rade; vlasnici u Mobi vide da je održavanje i do kada; žuta traka sa „Isključi“ na vrhu upravljanja; ne isključuje se samo. Selftest + 7 namernih grešaka (6 uhvaćeno, jedna je ista provera dvaput).
 - **0.13.26** Spisak obrisanih: posle brisanja naloga ili sajta kapija beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme u `obrisano.json`, a server ga odmah šalje šifrovanog u R2 (`moba-obrisano.path`, i svake noći uz kopiju). Obnova iz kopije (`gateway-restore`, prelazak na novi server) spaja spisak sa servera, iz kopije i iz oblaka, a kapija pri pokretanju ponovo briše ono što se vratilo; ono što je posle brisanja ponovo otvoreno ostaje. Politika privatnosti to sada kaže. Selftest + 11 namernih grešaka, sve uhvaćene.
 - **0.13.25** Upravljanje: kartica „Nalozi“ sa svim nalozima na sajtu kapije, i onima čiji sajt još nije objavljen (mejl, potvrda, način prijave, prijavljeni uređaji, otvoren, poslednja prijava, sajtovi sa stanjem ili „nije objavljen“), sa pretragom. Kapija od sada pamti poslednju prijavu naloga.
 - **23. 11.** MJ: proba oporavka sajta ključem za oporavak na drugom računaru uspela.

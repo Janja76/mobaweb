@@ -107,7 +107,16 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <div class="top"><h1 id="ttl">Pregled</h1><span class="live"><i></i><span id="upd"></span></span><span class="sp"></span>
  <span class="row" id="siteTools" hidden><input type="search" id="q" placeholder="Traži po imenu ili napomeni"><label class="muted row" style="gap:6px"><input type="checkbox" id="onlyAtt"> samo oni koji traže pažnju</label></span></div>
 
+<div id="mtBar" hidden style="margin:0 0 16px;padding:14px 18px;border-radius:14px;background:#fff4e0;border:1px solid #f1c27a;color:#6b4300;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><b>Održavanje servera je uključeno.</b><span id="mtBarTxt"></span><span class="sp" style="flex:1"></span><button id="mtBarOff">Isključi održavanje</button></div>
 <section id="v-home">
+ <div class="card" id="mtCard" style="margin-bottom:16px"><header><h2>Održavanje servera</h2><span class="sub">svi sajtovi tada pokazuju stranicu „Održavanje servera u toku“ sa očekivanim vremenom povratka</span></header>
+  <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="muted">Procena trajanja</label>
+   <select id="mtDur"><option value="15">15 minuta</option><option value="30">30 minuta</option><option value="60" selected>1 sat</option><option value="120">2 sata</option><option value="240">4 sata</option><option value="480">8 sati</option><option value="1440">1 dan</option><option value="x">do tačnog vremena…</option></select>
+   <input type="datetime-local" id="mtEnd" hidden>
+   <input type="text" id="mtNote" maxlength="300" placeholder="Napomena za posetioce (nije obavezna), npr. nadogradnja servera" style="flex:1;min-width:240px">
+   <button id="mtOn">Uključi održavanje</button></div>
+  <div class="muted" style="font-size:13px;margin-top:10px">Sajtovi i forme na njima odgovaraju „503, održavanje“ (pretraživači to razumeju i ne brišu sajt), a upravljanje, nalozi i veze sa Mobama rade normalno; vlasnici u Mobi vide da je kapija na održavanju. Održavanje se ne isključuje samo: kad prođe procenjeno vreme, stranica kaže da traje duže od očekivanog. Ako je već uključeno, „Uključi“ samo menja procenu i napomenu.</div>
+  <div id="mtMsg" style="margin-top:8px;font-size:14px"></div></div>
  <div class="kpis" id="kpis"></div>
  <div class="grid">
   <div class="card"><header><h2>Prikazi stranica</h2><span class="sub">po danima, poslednjih 30 dana</span><span class="sp"></span><span class="sub" id="vTot"></span></header>
@@ -307,7 +316,7 @@ function render(){
    f.appendChild(sb);td.appendChild(f);er.appendChild(td);t.appendChild(er)}
  });
 }
-async function load(){try{S=await api('state');show(true);render();if(view==='sec'||!SEC)loadSec()}catch(e){}}
+async function load(){try{S=await api('state');show(true);render();loadMaint();if(view==='sec'||!SEC)loadSec()}catch(e){}}
 $('go').onclick=async()=>{try{const r=await fetch('/_moba/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('key').value,code:$('code').value})});
  if(r.headers.get('X-Moba-Need')==='code'){const first=$('codeRow').hidden;$('codeRow').hidden=false;$('code').focus();if(first){$('lerr').textContent='';return}}
  if(!r.ok)throw new Error((await r.text()).trim());$('key').value='';$('code').value='';$('codeRow').hidden=true;$('lerr').textContent='';load()}catch(e){$('lerr').textContent=e.message}};
@@ -336,6 +345,16 @@ function drawUsers(){const t=$('usrTbl'),q=($('usrQ').value||'').trim().toLowerC
    else{d.appendChild(mk('span','muted',x.site.slice(0,12)+'…'));d.appendChild(mk('span','b pending','nije objavljen'))}
    c4.appendChild(d)});tr.appendChild(c4);t.appendChild(tr)})}
 $('usrQ').oninput=drawUsers;
+let MT=null;
+function mtWhen(u){const d=new Date(u*1000);return d.toLocaleDateString('sr-Latn-RS')+' u '+d.toLocaleTimeString('sr-Latn-RS',{hour:'2-digit',minute:'2-digit'})}
+function drawMaint(){const m=MT||{},bar=$('mtBar');bar.hidden=!m.on;if(m.on){const late=m.until&&m.until<Date.now()/1000;$('mtBarTxt').textContent='Od '+mtWhen(m.since)+', očekivani kraj '+mtWhen(m.until)+(late?' (prošlo je; posetioci vide da traje duže)':'')+(m.note?'. Napomena: '+m.note.replace(/[.!?]$/,''):'')+'.'}
+ $('mtOn').textContent=m.on?'Promeni procenu':'Uključi održavanje'}
+async function loadMaint(){try{MT=await api('odrzavanje');drawMaint()}catch(e){}}
+$('mtDur').onchange=()=>{$('mtEnd').hidden=$('mtDur').value!=='x'};
+$('mtOn').onclick=async()=>{const m=$('mtMsg');let min;if($('mtDur').value==='x'){const v=$('mtEnd').value;if(!v){m.className='err';m.textContent='Izaberi vreme završetka.';return}min=Math.ceil((new Date(v).getTime()-Date.now())/60000)}else min=+$('mtDur').value;
+ if(!(MT&&MT.on)&&!confirm('Uključiti održavanje? Svi sajtovi na kapiji odmah počinju da pokazuju stranicu „Održavanje servera u toku“.'))return;
+ try{MT=await api('odrzavanje',{on:true,minutes:min,note:$('mtNote').value});m.className='muted';m.textContent='Održavanje je uključeno.';drawMaint()}catch(e){m.className='err';m.textContent=e.message}};
+$('mtBarOff').onclick=async()=>{if(!confirm('Isključiti održavanje? Sajtovi odmah ponovo rade.'))return;try{MT=await api('odrzavanje',{on:false});$('mtMsg').textContent='';drawMaint()}catch(e){alert(e.message)}};
 let NF=null;async function loadNotify(){try{const r=await api('notify');NF=r;const c=r.conf;$('nOn').checked=c.enabled;$('nC').checked=c.on_contact;$('nA').checked=c.on_account;$('nHost').value=c.host||'';$('nPort').value=c.port||587;$('nUser').value=c.user||'';$('nTo').value=c.to||'';$('nPass').placeholder=r.has_pass?'Lozinka je sačuvana (ostavi prazno)':'Lozinka aplikacije'}catch(e){}}
 const nConf=()=>({enabled:$('nOn').checked,on_contact:$('nC').checked,on_account:$('nA').checked,host:$('nHost').value,port:parseInt($('nPort').value,10)||587,user:$('nUser').value,pass:$('nPass').value,to:$('nTo').value});
 $('nSave').onclick=async()=>{try{await api('notify',nConf());$('nPass').value='';$('nMsg').textContent='Sačuvano.';loadNotify()}catch(e){$('nMsg').textContent=e.message}};
