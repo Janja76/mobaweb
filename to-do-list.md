@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 24. 11. 2026, uz verziju **0.13.31**
+Poslednja izmena: 24. 11. 2026, uz verziju **0.13.32**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -47,7 +47,6 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 
 
-- [ ] **Prečica na radnoj površini (0.13.31):** u 0.13.30 se nije pojavila (MJ, dva puta), ostalo radi. Pokreni MobaSetup.exe 0.13.31 → „Instaliraj ponovo“. Sada prečicu proverava i, ako ne uspe, kaže zašto; posle instalacije pogledaj `%LOCALAPPDATA%\Programs\Moba\instalacija.log` i javi šta piše za radnu površinu.
 - [ ] **Tajne u menadžer lozinki** (Bitwarden ili KeePassXC): spisak za štikliranje je u `TAJNE.md`, „Šta mora da bude u menadžeru lozinki“. Najvažnije: lozinka kopija, R2 podaci i ključ za upravljanje. Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
 - [ ] Posle nadogradnje: `sudo bash instaliraj.sh tajne` (sve treba da bude ✓) i `sudo moba-provera`, deo „Tajne“. Proveri u Cloudflare-u da token i R2 ključ imaju samo prava iz `TAJNE.md` („Koliko prava daje koji ključ“); ako imaju više, napravi nove i zameni ih komandama iz istog fajla.
 - [ ] Proba prelaska (preporuka, jednom u 3 do 6 meseci): privremeni server (naplata po satu), `bash instaliraj.sh prelazak`, na pitanje o DNS-u „N“, proveri da kapija radi (`curl -sk --resolve mobaweb.net:443:127.0.0.1 https://mobaweb.net/_moba/api/public`), pa obriši server. Uputstvo: `STA-KAD.md`.
@@ -96,6 +95,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## Urađeno po verzijama
 
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.13.32** Nalog na mobaweb.net, kartica „Program Moba“: „Preuzmi za Windows (MobaSetup.exe)“ i „macOS i Linux“ (stranica Preuzimanje) umesto jednog linka koji je vodio na Windows program; tačan tekst o novim verzijama (Moba javi u panelu i ponudi preuzimanje). Proba instalacije na Windowsu sa 0.13.31 prošla, i prečica na radnoj površini (MJ).
 - **0.13.31** Statistika → „Stanje sajta“: Moba na mreži u poslednjih 30 dana (procenat i traka po danima; kapija broji vreme povezane Mobe, od ove verzije), poslednja objava i broj ispravnih kopija kod komšija. Sajt: Instagram link (moba.web), ostale ikonice skinute dok ne otvoriš naloge. Instalacija: prečica na radnoj površini se proverava (radna površina i iz OneDrive-a / PowerShell-a), greška se kaže, a `instalacija.log` beleži šta je urađeno; stranica pokaže gde su prečice. Proba instalacije na Windowsu prošla (MJ), osim prečice na radnoj površini.
 - **0.13.30** Instalacija na Windowsu: `MobaSetup.exe` (isti program kao Moba.exe) otvara stranicu za instalaciju u pretraživaču (srpski/engleski), instalira samo za korisnika bez administratora u `%LOCALAPPDATA%\Programs\Moba`, prečica u Start meniju i na radnoj površini, „Pokreni sa Windowsom“ podrazumevano uključeno, upis u Aplikacije za uklanjanje (pita da li da obriše podatke). Ponovo pokrenut nadograđuje i pamti izbore. Obaveštenje o novoj verziji: kapija daje link na MobaSetup.exe, pa starije (portabl) Mobe dobiju stranicu sa izborom „Instaliraj“ / „Pokreni bez instalacije“; od 0.13.30 instalirana Moba nudi MobaSetup.exe, a portabl Moba.exe uz link „Ili instaliraj Mobu“. Portabl Moba.exe ostaje. Sajt: Preuzimanje nudi MobaSetup.exe, portabl kao link. Usput: `nov-cloudflare-token` prihvata i token naloga (cfat_), bez lažne poruke curl dok se Caddy pokreće; kartica „Zdravlje servera“ sklopljena sa zbirom u naslovu; „1 sajt / 2 sajta“. Selftest + proba-token.sh + namerne greške.
 - **24. 11.** Cloudflare token zamenjen (MJ): izloženi token naloga treba obrisati u Cloudflare-u; novi korisnički token radi (Zone: Read, DNS: Edit, samo mobaweb.net i mobaweb.rs).

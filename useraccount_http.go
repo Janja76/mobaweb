@@ -714,15 +714,14 @@ func (g *Gateway) userDashboard(w http.ResponseWriter, a *UserAccount, linked bo
 		b.WriteString(`<div class="box"><p>Na ovom nalogu trenutno nema sajtova.</p></div>`)
 	}
 	g.mu.RLock()
-	latest, download := g.latest, g.download
+	latest := g.latest
 	g.mu.RUnlock()
 	b.WriteString(`<div class="box"><h2>Program Moba</h2>`)
 	if latest != "" {
-		fmt.Fprintf(&b, `<p>Najnovija verzija: <b>%s</b>.`, esc(latest))
-		if download != "" {
-			fmt.Fprintf(&b, ` <a href="%s">Preuzmi</a>.`, esc(download))
-		}
-		b.WriteString(` Moba se i sama nadograđuje kad je pokrenuta.</p>`)
+		// the public download addresses (0.13.32): for Windows the setup, for
+		// macOS and Linux the download page; earlier this was the panels' link to Moba.exe
+		fmt.Fprintf(&b, `<p>Najnovija verzija: <b>%s</b>. <a href="/preuzmi/MobaSetup.exe" download>Preuzmi za Windows</a> (MobaSetup.exe) · <a href="/pristup.html#preuzimanje">macOS i Linux</a>.`, esc(latest))
+		b.WriteString(` Kad stigne nova verzija, Moba to javi u panelu i ponudi preuzimanje.</p>`)
 	}
 	b.WriteString(`<p class="muted">Sva podešavanja sajta, poruke i objave su u Mobi na tvom računaru. Ovaj nalog služi samo za pregled.</p></div>`)
 	sec := `<p>Lozinku menjaš u Mobi (kartica „Nalog na sajtu“) ili preko <a href="/nalog/zaboravljena">zaboravljene lozinke</a>. Posle promene odjavljuješ se svuda.</p>`

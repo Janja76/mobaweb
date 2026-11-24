@@ -143,6 +143,18 @@ func (t *selfTest) userAccounts() error {
 	if a, _ := t.visit("GET", "", "/nalog/ja", nil, map[string]string{"Cookie": "moba_nalog=lazni; moba_prijava=1"}); a.code != 401 || !strings.Contains(strings.Join(a.hdr.Values("Set-Cookie"), ";"), "moba_prijava=;") {
 		return fmt.Errorf("/nalog/ja bez prijave: %d (treba 401 i brisanje oznake)", a.code)
 	}
+	// the program box: the public setup for Windows and the download page for the rest, never the panels' link
+	g.mu.Lock()
+	oldLatest, oldDL := g.latest, g.download
+	g.latest, g.download = "9.9.9", "https://kapija.test/preuzmi/tajni-kljuc/9.9.9/MobaSetup.exe"
+	g.mu.Unlock()
+	pd, _ := dash(cookie)
+	g.mu.Lock()
+	g.latest, g.download = oldLatest, oldDL
+	g.mu.Unlock()
+	if !strings.Contains(pd.body, `href="/preuzmi/MobaSetup.exe"`) || !strings.Contains(pd.body, "Preuzmi za Windows") || !strings.Contains(pd.body, `href="/pristup.html#preuzimanje">macOS i Linux`) || strings.Contains(pd.body, "tajni-kljuc") {
+		return errors.New("nalog: preuzimanje Mobe nije za Windows i ostale sisteme posebno, ili pokazuje link panela")
+	}
 	d, _ := dash(cookie)
 	label := strings.TrimSuffix(strings.TrimPrefix(g.siteURL(t.site()), "http://"), "/")
 	// visits of the home page, so the list of pages has something to show
