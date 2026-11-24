@@ -163,6 +163,7 @@ func runSelfTest(keep, verbose bool) int {
 	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove, brisanje naloga sa svim sajtovima", t.userGate)
 	t.step("nalozi i oporavak: izmena čiji upis nije uspeo ne ostaje u memoriji, kopija i indeks idu zajedno", t.rollbackOnFailedSave)
 	t.step("spisak obrisanih: obnova iz starije kopije ne vraća obrisane naloge i sajtove, a ponovo otvoreni ostaju", t.deletionLedger)
+	t.step("održavanje servera: svi sajtovi pokazuju stranicu održavanja (503) sa očekivanim povratkom, kapija radi, Moba vlasnika zna", t.maintenanceMode)
 	t.step("prijava preko Google-a i GitHub-a: povezivanje iz Mobe bez mejla za potvrdu, prijava na sajtu, brisanje naloga bez lozinke", t.oauthLogin)
 	t.step("rezervna kopija kapije: šifrovanje, lozinka, bez tajnih fajlova", t.gatewayBackup)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)

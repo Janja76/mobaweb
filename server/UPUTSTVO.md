@@ -340,6 +340,18 @@ Korisnik u Mobi otvori nalog (mejl i lozinka) i posle vidi stanje sajta i statis
 - Kad obrišeš sajt u upravljanju, skida se i sa naloga; nalog bez sajtova se briše.
 - **Korisnik sam briše nalog (od 0.13.18)** u Mobi, karticom „Nalog na sajtu kapije“, lozinkom naloga. Kapija tada briše nalog i sve sajtove na njemu, isto kao brisanje u upravljanju, i kad ima plaćeno vreme (novac se ne vraća, to piše u upozorenju). U dnevniku kapije ostaje red „nalog obrisan na zahtev vlasnika (N sajtova)“, bez mejla. Ostaju samo oznake ključeva i jednosmerni otisak mejla, pa isti mejl posle toga stiže kao nalog na čekanju.
 
+### Održavanje servera (od 0.13.27)
+
+U upravljanju, na „Pregledu“, kartica „Održavanje servera“: izaberi procenu trajanja (15 minuta do 1 dan, ili tačno vreme završetka), po želji napiši napomenu za posetioce i klikni „Uključi održavanje“. Od tada:
+- svi sajtovi na kapiji (poddomeni, sopstveni domeni, `/s/…`, linkovi za pregled) pokazuju stranicu „Održavanje servera u toku“ sa očekivanim vremenom povratka (po beogradskom vremenu) i napomenom, na srpskom i engleskom; odgovor je 503 sa `Retry-After`, pa pretraživači ne brišu sajtove iz rezultata;
+- forme, rezervacije i porudžbine na sajtovima odgovaraju „server je na održavanju“;
+- upravljanje, `mobaweb.net/nalog`, objave i veze sa Mobama rade normalno; vlasnici u Mobi (kartica „Tvoj sajt“) vide da je kapija na održavanju i do kada;
+- na vrhu upravljanja stoji žuta traka sa dugmetom „Isključi održavanje“.
+
+Održavanje se **ne isključuje samo**: kad prođe procenjeno vreme, stranica kaže da traje duže od očekivanog. Nova procena (isto dugme, sada „Promeni procenu“) menja kraj, a početak ostaje. Stanje je u `/var/lib/moba/odrzavanje.json`, pa ostaje i posle ponovnog pokretanja kapije. Uključivanje i isključivanje se beleže u dnevnik upravljanja.
+
+Napomena: spoljni nadzor (UptimeRobot) za to vreme javlja da sajtovi ne rade; to je očekivano.
+
 ### Spisak obrisanih (od 0.13.26)
 
 Kad korisnik obriše nalog ili ti obrišeš sajt, kapija to zapiše u `/var/lib/moba/obrisano.json`: samo oznaku sajta, a za nalog jednosmerni otisak mejla (adresa se iz njega ne čita), i vreme. Odmah posle toga server šalje taj spisak, šifrovan lozinkom kopija, u R2 kao `obrisano.mobakapija` (`moba-obrisano.path` → `moba-kopija obrisano`), a i svake noći uz kopiju.

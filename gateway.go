@@ -31,7 +31,8 @@ import (
 
 type Gateway struct {
 	oauth         *oauthStore
-	ledger        *Ledger // deleted accounts and sites (obrisano.go)
+	ledger        *Ledger     // deleted accounts and sites (obrisano.go)
+	maint         *maintStore // server maintenance (maint.go)
 	store         *Store
 	names         *NameRegistry
 	baseMu        sync.RWMutex
@@ -180,6 +181,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	if n := cleanInterruptedWrites(cfg.dataDir); n > 0 {
 		log.Printf("kapija: obrisano %d nedovršenih upisa (prekid pre pokretanja)", n)
 	}
+	g.maint = openMaint(cfg.dataDir)
 	g.ledger = openLedger(cfg.dataDir)
 	g.applyLedger()
 	return g, nil
@@ -985,6 +987,9 @@ func (g *Gateway) handleHave(w http.ResponseWriter, site string) {
 // serveSiteHost: one site's address (subdomain, own domain or /s/<site>/):
 // password page of private sites, forms, data and the files.
 func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base, p string) {
+	if g.maintenanceServe(w, r, p) {
+		return
+	}
 	if p == "/_moba/pristup" {
 		g.handlePrivateLogin(w, r, id, base)
 		return

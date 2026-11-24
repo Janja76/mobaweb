@@ -194,6 +194,9 @@ func (g *Gateway) handlePreviewStop(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *Gateway) servePreview(w http.ResponseWriter, r *http.Request, token, urlPath string) {
+	if g.maintenanceServe(w, r, urlPath) {
+		return
+	}
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	site, ok := g.previews.Site(token)
 	if !ok || g.blocked(site) || g.offline(site) {

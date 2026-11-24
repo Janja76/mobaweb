@@ -1309,7 +1309,8 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
  {const a=s.account,box=$('accInfo');box.textContent='';box.className='';
   const d=u=>new Date(u*1000).toLocaleDateString('sr-Latn-RS'),left=u=>Math.max(0,Math.ceil((u-Date.now()/1000)/86400)),kon=a&&a.contact?(' Kontakt: '+a.contact):'';
   let t='',cls='muted';
-  if(a){
+  if(a&&a.maint){const u=a.maint_until,late=u&&u<Date.now()/1000;t=T('Kapija je trenutno na održavanju. Posetioci tvog sajta vide stranicu „Održavanje servera u toku“','The gateway is under maintenance right now. Visitors to your site see a “Server maintenance in progress” page')+(u&&!late?T(', a povratak se očekuje '+new Date(u*1000).toLocaleString('sr-Latn-RS',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'.',', and it is expected back '+new Date(u*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.'):'.')+(a.maint_note?' '+a.maint_note:'')+T(' Ništa ne treba da radiš: sajt se vraća sam, a izmene objavljuješ normalno kad održavanje završi.',' You need to do nothing: the site comes back by itself; publish changes as usual when the maintenance is over.');cls='warn'}
+  else if(a){
    if(a.state==='blocked'){t='Sajt je uklonjen sa kapije.'+kon;cls='warn'}
    else if(a.state==='pending'){t='Nalog čeka odobrenje operatera kapije. Do tada sajt nije objavljen.'+kon;cls='warn'}
    else if(a.state==='suspended'){t='Period korišćenja je istekao i sajt je ugašen. Javi se operateru da ga produži.'+kon;cls='warn'}
