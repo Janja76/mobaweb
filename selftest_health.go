@@ -58,7 +58,7 @@ func (t *selfTest) healthCard() error {
 	if err := writeServerCheck(dir, strings.NewReader(out), probe, now.Add(-2*time.Hour)); err != nil {
 		return err
 	}
-	os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":true,"remote_size":"12 MiB","remote_error":""}`, now.Add(-3*time.Hour).Unix())), 0o644)
+	os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":true,"remote_size":"12 MiB","remote_error":""}`, now.Add(-3*time.Hour).Unix())), 0o600)
 	if r, _ := row("provera"); r.State != "bad" || len(r.Lines) != 2 || !strings.Contains(r.Lines[0], "Program i servisi: ! stara verzija") {
 		return fmt.Errorf("izveštaj provere sa problemom: %+v", r)
 	}
@@ -90,16 +90,16 @@ func (t *selfTest) healthCard() error {
 	}{
 		{"stara provera", "provera", "warn", func() { writeServerCheck(dir, strings.NewReader(good), probe, now.Add(-40*time.Hour)) }},
 		{"kopija stara 2 dana", "kopija", "bad", func() {
-			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":true}`, now.Add(-48*time.Hour).Unix())), 0o644)
+			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":true}`, now.Add(-48*time.Hour).Unix())), 0o600)
 		}},
 		{"kopija na serveru pala", "kopija", "bad", func() {
-			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":false,"remote":"off","remote_ok":false}`, now.Unix())), 0o644)
+			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":false,"remote":"off","remote_ok":false}`, now.Unix())), 0o600)
 		}},
 		{"oblak nije podešen", "kopija", "warn", func() {
-			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"off","remote_ok":false}`, now.Unix())), 0o644)
+			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"off","remote_ok":false}`, now.Unix())), 0o600)
 		}},
 		{"oblak odbio", "kopija", "bad", func() {
-			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":false,"remote_error":"NotImplemented"}`, now.Unix())), 0o644)
+			os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":false,"remote_error":"NotImplemented"}`, now.Unix())), 0o600)
 		}},
 		{"proba pala", "proba", "bad", func() {
 			b, _ := json.Marshal(backupReport{Checked: now.Unix(), Problems: []string{"sajt x: oštećen paket"}})
@@ -122,7 +122,7 @@ func (t *selfTest) healthCard() error {
 		}
 	}
 	// the cloud error of the backup is shown (set by "oblak odbio" above)
-	os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":false,"remote_error":"NotImplemented"}`, now.Unix())), 0o644)
+	os.WriteFile(bs, []byte(fmt.Sprintf(`{"time":%d,"local_ok":true,"remote":"r2","remote_ok":false,"remote_error":"NotImplemented"}`, now.Unix())), 0o600)
 	if r, _ := row("kopija"); len(r.Lines) != 1 || r.Lines[0] != "NotImplemented" {
 		return fmt.Errorf("greška oblaka se ne vidi: %+v", r)
 	}
