@@ -84,6 +84,9 @@ postavi_link_za_preuzimanje() {
   if [[ -f "$HERE/preuzimanje/Moba.exe" ]]; then
     local url k
     k=$(kljuc_preuzimanja); url="https://$GL/preuzmi/$k/$VERSION/Moba.exe"
+    # od 0.13.30 link vodi na MobaSetup.exe: starije (portabl) Mobe tako dobiju stranicu sa izborom
+    # „Instaliraj“ ili „Pokreni bez instalacije“; nova Moba sama bira Moba.exe ili MobaSetup.exe
+    [[ -f "$HERE/preuzimanje/MobaSetup.exe" ]] && url="https://$GL/preuzmi/$k/$VERSION/MobaSetup.exe"
     sed -i -E "s#(-latest [0-9][0-9.]*)#\1 -download $url#" "$svc"
     echo "preuzimanje: Moba $VERSION za korisnike (link je u panelu starijih verzija)"
   fi

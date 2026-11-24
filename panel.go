@@ -169,9 +169,10 @@ func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	dlMain, dlSetup := setupDownload(n.download, installedHere())
 	writeJSON(w, map[string]any{
 		"unread": unread,
-		"latest": n.latest, "download": setupDownload(n.download, installedHere()), "installed": installedHere(), "os": runtime.GOOS, "refused": n.refused,
+		"latest": n.latest, "download": dlMain, "download_setup": dlSetup, "installed": installedHere(), "os": runtime.GOOS, "refused": n.refused,
 		"account": n.account, "publish_warn": n.publishWarn,
 		"local_gw": local,
 		"site":     own, "gateway": n.settings.Gateway, "connected": n.connected, "url": n.publicURL,
@@ -1351,7 +1352,7 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
    r.appendChild(mk('span','muted',T('Izaberi verziju za svoj sistem, zaustavi ovu Mobu (Ctrl+C u terminalu) i pokreni novu: sajt, podaci i podešavanja ostaju.','Pick the version for your system, stop this Moba (Ctrl+C in the terminal) and start the new one: the site, data and settings stay.')));u.appendChild(r)}
   else if(s.download&&/^https?:\/\//.test(s.download)){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
    const a=mk('a','btn',T('Preuzmi novu verziju','Download the new version'));a.href=s.download;a.rel='noopener';a.setAttribute('download','');r.appendChild(a);
-   r.appendChild(mk('span','muted',s.installed?T('Pokreni preuzeti MobaSetup.exe i klikni „Nadogradi“: stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju.','Run the downloaded MobaSetup.exe and click “Upgrade”: the old Moba closes by itself, and the site, data and settings stay.'):T('Pokreni preuzeti Moba.exe: stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju.','Run the downloaded Moba.exe: the old Moba closes by itself, and the site, data and settings stay.')));u.appendChild(r)}
+   r.appendChild(mk('span','muted',s.installed?T('Pokreni preuzeti MobaSetup.exe i klikni „Nadogradi“: stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju.','Run the downloaded MobaSetup.exe and click “Upgrade”: the old Moba closes by itself, and the site, data and settings stay.'):T('Pokreni preuzeti Moba.exe: stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju.','Run the downloaded Moba.exe: the old Moba closes by itself, and the site, data and settings stay.')));u.appendChild(r);if(s.download_setup&&/^https?:\/\//.test(s.download_setup)){const q=mk('div','');q.style.cssText='margin-top:8px;font-size:14px';q.appendChild(document.createTextNode(T('Ili instaliraj Mobu: ','Or install Moba: ')));const b=mk('a','',T('preuzmi MobaSetup.exe','download MobaSetup.exe'));b.href=s.download_setup;b.rel='noopener';b.setAttribute('download','');q.appendChild(b);q.appendChild(document.createTextNode(T(' (Start meni, pokretanje sa Windowsom, uklanjanje kao kod drugih programa; sajt i podaci ostaju).',' (Start menu, starting with Windows, removing like other programs; the site and data stay).')));u.appendChild(q)}}
   else u.appendChild(document.createTextNode(T('Novu verziju dobijaš od operatera kapije.','You get the new version from the gateway operator.')))}else u.hidden=true}
  $('lanBox').hidden=!s.local_gw;if(s.local_gw){$('lanOn').checked=s.local_gw.lan;
   const ips=s.local_gw.ips||[],sel=$('lanIp'),cur=(s.local_gw.url.match(/\/\/([0-9.]+):/)||[])[1]||'';

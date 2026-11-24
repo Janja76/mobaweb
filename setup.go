@@ -396,11 +396,20 @@ $('port').onclick=async()=>{lock(true);say(M.portBusy,'',true);
  try{const r=await post('portabl');if(!r.ok){say(r.error||M.portFail,'err');lock(false);return}say(M.portDone,'ok')}catch(err){say(err.message,'err');lock(false)}};
 </script></body></html>`
 
-// setupDownload: an installed Moba is updated with MobaSetup.exe (next to
-// Moba.exe on the server), so the new version lands in the installed folder.
-func setupDownload(download string, installed bool) string {
-	if installed && strings.HasSuffix(download, "/Moba.exe") {
-		return strings.TrimSuffix(download, "Moba.exe") + "MobaSetup.exe"
+// setupDownload: the gateway links to MobaSetup.exe (since 0.13.30, so that
+// older, portable Mobas get the page with both choices). An installed Moba is
+// updated with MobaSetup.exe, a portable one with Moba.exe from the same folder,
+// and is offered MobaSetup.exe as the second choice ("install Moba").
+func setupDownload(download string, installed bool) (main, setup string) {
+	dir, file := download[:strings.LastIndex(download, "/")+1], download[strings.LastIndex(download, "/")+1:]
+	if file != "Moba.exe" && file != "MobaSetup.exe" {
+		return download, "" // another platform or an unknown link: as given
 	}
-	return download
+	if installed {
+		return dir + "MobaSetup.exe", ""
+	}
+	if file == "MobaSetup.exe" {
+		return dir + "Moba.exe", download
+	}
+	return download, "" // an older gateway: only Moba.exe is there
 }
