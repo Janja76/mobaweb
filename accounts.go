@@ -760,8 +760,13 @@ func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {
 		}
 		g.tellOwner(req.Site)
 	case "delete":
+		email := g.users.Status(req.Site).Email
 		g.users.RemoveSite(req.Site)
 		err = g.purgeSite(req.Site)
+		g.ledger.add("sajt", req.Site)
+		if email != "" && !g.users.hasAccount(email) { // the account had no other site
+			g.ledger.add("nalog", mailMarker(email))
+		}
 	default:
 		http.Error(w, "nepoznata akcija", http.StatusBadRequest)
 		return

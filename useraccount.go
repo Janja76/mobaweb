@@ -626,3 +626,40 @@ func (u *Users) AdminList() []AdminUser {
 	})
 	return out
 }
+
+// deleteByMarker deletes the accounts whose e-mail has this one-way marker and
+// that were opened by time t (the list of deletions, obrisano.go).
+func (u *Users) deleteByMarker(marker string, t int64) int {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	gone := map[*UserAccount]bool{}
+	for e, a := range u.Accounts {
+		if e == a.Email && a.Created <= t && mailMarker(a.Email) == marker {
+			gone[a] = true
+		}
+	}
+	for e, a := range u.Accounts {
+		if gone[a] {
+			delete(u.Accounts, e)
+		}
+	}
+	n := len(gone)
+	if n > 0 {
+		u.saveKeepLocked()
+	}
+	return n
+}
+
+// siteCreatedBefore: the site is on an account opened by time t.
+func (u *Users) siteCreatedBefore(site string, t int64) bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	a := u.ownerLocked(site)
+	return a != nil && a.Created <= t
+}
+
+func (u *Users) hasAccount(email string) bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.Accounts[email] != nil
+}

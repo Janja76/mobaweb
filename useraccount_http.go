@@ -189,6 +189,8 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.accounts.MarkTrialUsed(mailMarker(email))
+		g.ledger.add("nalog", mailMarker(email))
+		g.ledger.add("sajt", sites...)
 		for _, s := range sites {
 			g.accounts.MarkTrialUsed(s)
 			if err := g.purgeSite(s); err != nil {

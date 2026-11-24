@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.25"
+VERSION="0.13.26"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -538,6 +538,9 @@ postavi_kopiju() {
 #  - u oblaku (ako je podešeno: instaliraj.sh kopija-r2): šifrovano, na Cloudflare R2
 #      dnevno/    kopija podataka, čuva se 30 dana
 #      nedeljno/  kopija sa sajtovima odobrenih naloga, jednom nedeljno, čuvaju se poslednje 4
+#      obrisano.mobakapija  spisak obrisanih naloga i sajtova (samo oznake), šifrovan; šalje se i odmah posle
+#                 svakog brisanja (moba-obrisano.path → moba-kopija obrisano), da obnova iz starije kopije
+#                 ne vrati obrisano (od 0.13.26)
 # Ključ za upravljanje i tajna za prijavu u dva koraka ne idu u oblak.
 set -uo pipefail
 D=/var/backups/moba; DATA=/var/lib/moba; STATUS=$DATA/backup-status.json
@@ -545,6 +548,24 @@ R2ENV=/etc/moba/r2.env; RC=/etc/moba/rclone.conf; PW=/etc/moba/kopija.lozinka
 mkdir -p "$D"; chmod 700 "$D"
 KAD=$(date +%F_%H-%M-%S); NOW=$(date +%s)
 local_ok=false; remote=off; remote_ok=false; remote_size=""; remote_err=""
+
+# spisak obrisanih u oblak: samo glavni server, samo ako je R2 podešen; $1 = privremeni folder
+posalji_obrisano() {
+  local t=$1 sid g
+  [[ -f $R2ENV && -f $RC && -s $PW && -s $DATA/obrisano.json ]] || return 0
+  # shellcheck disable=SC1090
+  . "$R2ENV"
+  sid=$(cat /etc/moba/server-id 2>/dev/null | tr -d '[:space:]')
+  g=$(rclone --config "$RC" cat "r2:$BUCKET/glavni-server" 2>/dev/null | tr -d '[:space:]')
+  [[ -z $sid || -z $g || $g == "$sid" ]] || return 0
+  /usr/local/bin/moba gateway-backup -obrisano -data "$DATA" -password-file "$PW" -out "$t/obrisano.mobakapija" >/dev/null \
+    && rclone --config "$RC" --retries 3 --low-level-retries 5 copyto "$t/obrisano.mobakapija" "r2:$BUCKET/obrisano.mobakapija"
+}
+if [[ ${1:-} == obrisano ]]; then # posle brisanja naloga ili sajta (moba-obrisano.path)
+  T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+  if posalji_obrisano "$T"; then echo "oblak:   spisak obrisanih poslat"; exit 0; fi
+  echo "oblak:   GREŠKA: spisak obrisanih nije poslat (ponovo noćas)"; exit 1
+fi
 
 F="$D/moba-kapija-$KAD.mobakapija"
 napravi_lokalnu() { # Moba format (AES-256-GCM); program bez -all (vraćena starija verzija): stari način
@@ -604,6 +625,7 @@ if [[ -f $R2ENV && -f $RC && -s $PW ]]; then
     fi
     # stare se brišu tek posle uspešnog slanja nove
     rcl delete --min-age 30d "r2:$BUCKET/dnevno/" || true
+    posalji_obrisano "$T" 2>>"$T/err" || echo "oblak:   spisak obrisanih NIJE poslat"
   fi
   # R2 ponekad prvi put odbije (npr. 501), a rclone uspe iz ponovljenog pokušaja; to se beleži u dnevnik
   # (journalctl -u moba-kopija), da se vidi ako postane često
@@ -638,6 +660,25 @@ Description=Moba: rezervna kopija podataka kapije
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/moba-kopija
+UNIT
+  cat > /etc/systemd/system/moba-obrisano.service <<'UNIT'
+[Unit]
+Description=Moba: spisak obrisanih naloga i sajtova u oblak
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/moba-kopija obrisano
+UNIT
+  cat > /etc/systemd/system/moba-obrisano.path <<'UNIT'
+[Unit]
+Description=Moba: posle brisanja naloga ili sajta, spisak obrisanih odmah u oblak
+
+[Path]
+PathChanged=/var/lib/moba/obrisano.json
+Unit=moba-obrisano.service
+
+[Install]
+WantedBy=paths.target
 UNIT
   cat > /etc/systemd/system/moba-kopija.timer <<'UNIT'
 [Unit]
@@ -704,6 +745,7 @@ UNIT
   systemctl daemon-reload
   systemctl enable --now moba-proba-kopije.timer >/dev/null 2>&1
   systemctl enable --now moba-kopija.timer >/dev/null 2>&1
+  systemctl enable --now moba-obrisano.path >/dev/null 2>&1
   /usr/local/bin/moba-kopija || echo "kopija:  prva kopija nije uspela, proveri: journalctl -u moba-kopija"
   if [[ $NOVA_PW == 1 ]]; then
     echo
@@ -1122,6 +1164,9 @@ prelazak_priprema() {
   [[ -n $d || -n $w ]] || die "u bucket-u $BUCKET nema kopija (dnevno/ ni nedeljno/)"
   if [[ -n $d ]]; then rclone --config "$PREL/rclone.conf" copyto "r2:$BUCKET/dnevno/$d" "$PRDIR/dnevna.mobakapija" || die "dnevna kopija nije preuzeta"; fi
   if [[ -n $w ]]; then rclone --config "$PREL/rclone.conf" copyto "r2:$BUCKET/nedeljno/$w" "$PRDIR/nedeljna.mobakapija" || die "nedeljna kopija nije preuzeta"; fi
+  # najnoviji spisak obrisanih (posle kopije mogli su da budu obrisani nalozi; kapija ih ponovo briše)
+  rm -f "$PRDIR/obrisano.kopija"
+  rclone --config "$PREL/rclone.conf" copyto "r2:$BUCKET/obrisano.mobakapija" "$PRDIR/obrisano.kopija" 2>/dev/null || true
   for a in "$PRDIR"/*.mobakapija; do proba_oporavka "$a" || die "kopija $(basename "$a") se ne otvara (pogrešna lozinka ili oštećena kopija)"; done
   echo
   echo "Vraća se:"
@@ -1135,15 +1180,16 @@ prelazak_priprema() {
 
 vrati_podatke() {
   korak "Podaci kapije iz kopija"
-  local pwf=/etc/moba/kopija.lozinka
+  local pwf=/etc/moba/kopija.lozinka obr=()
+  [[ -s $PRDIR/obrisano.kopija ]] && obr=(-obrisano "$PRDIR/obrisano.kopija")
   systemctl stop moba-gateway 2>/dev/null || true
   if [[ -s $PRDIR/dnevna.mobakapija ]]; then
-    MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -in "$PRDIR/dnevna.mobakapija" -data /var/lib/moba || die "dnevna kopija nije vraćena"
+    MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -in "$PRDIR/dnevna.mobakapija" -data /var/lib/moba "${obr[@]}" || die "dnevna kopija nije vraćena"
     if [[ -s $PRDIR/nedeljna.mobakapija ]]; then
       MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -sites-only -in "$PRDIR/nedeljna.mobakapija" -data /var/lib/moba || die "sajtovi iz nedeljne kopije nisu vraćeni"
     fi
   else
-    MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -in "$PRDIR/nedeljna.mobakapija" -data /var/lib/moba || die "nedeljna kopija nije vraćena"
+    MOBA_BACKUP_PASSWORD="$(cat "$pwf")" /usr/local/bin/moba gateway-restore -in "$PRDIR/nedeljna.mobakapija" -data /var/lib/moba "${obr[@]}" || die "nedeljna kopija nije vraćena"
   fi
   chown -R moba:moba /var/lib/moba; chmod 700 /var/lib/moba
 }
@@ -1246,7 +1292,7 @@ prelazak_zavrsi() {
   echo " - Upravljanje: https://$MAIN/_moba/admin, ključ je nov:  sudo cat /var/lib/moba/admin.key"
   echo "   Ponovo podesi prijavu u dva koraka i „Obaveštenja mejlom“ (oni se namerno ne čuvaju u oblaku)."
   echo " - Stari server, ako se ikad ponovo upali, ugasi:"
-  echo "     sudo systemctl disable --now moba-gateway moba-caddy moba-kopija.timer moba-proba-kopije.timer"
+  echo "     sudo systemctl disable --now moba-gateway moba-caddy moba-kopija.timer moba-proba-kopije.timer moba-obrisano.path"
   echo " - Spoljni nadzor (UptimeRobot) i link za preuzimanje Mobe ostaju isti."
 }
 # ---------- tajne (TAJNE.md) ----------

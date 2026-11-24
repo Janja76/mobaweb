@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.25, 23. 11. 2026.
+Stanje: Moba 0.13.26, 24. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -162,6 +162,7 @@ flowchart TB
 | Mreža kopija | `mesh.go`, `ownerstats.go` | Koje Mobe čuvaju čije kopije; cilj za broj kopija. |
 | Privatni sajtovi | `private.go` | Lozinka (u manifestu samo PBKDF2 otisak), kolačić posle tačne lozinke, linkovi za ulaz koji ističu. |
 | Sef za oporavak | `recovery_gw.go` | Čuva jednu šifrovanu kopiju po sajtu; otvara se samo ključem za oporavak, koji kapija nema. |
+| Spisak obrisanih | `obrisano.go` | Posle brisanja naloga ili sajta beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme; pri pokretanju ponovo briše ono što se vratilo iz starije kopije, a ne dira ono što je ponovo otvoreno posle brisanja. |
 | Opterećenje | `loadshed.go`, `limits.go` | Token-kofe po adresi i sajtu, gornja granica istovremenih poseta, ograničene objave; pun disk odbija objave (507), a sajtovi rade. |
 
 ## Nivo 3: komponente Mobe (čvor)
@@ -314,6 +315,7 @@ flowchart LR
 | `moba-caddy.service` | Caddy (HTTPS, statički sajt, prosleđivanje kapiji) |
 | `moba-gateway.service` | kapija, korisnik `moba`, `127.0.0.1:8080` |
 | `moba-kopija.timer` → `moba-kopija.service` | noćna šifrovana kopija u R2 |
+| `moba-obrisano.path` → `moba-obrisano.service` | odmah posle brisanja naloga ili sajta: šifrovan spisak obrisanih u R2 (`obrisano.mobakapija`) |
 | `moba-nadzor.timer` → `moba-nadzor.service` | dnevna provera (`moba-provera`) i mejl operateru |
 | `moba-proba-kopije.timer` → `moba-proba-kopije.service` | mesečna proba vraćanja kopije |
 
