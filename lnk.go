@@ -37,7 +37,7 @@ func ansiz(s string) []byte {
 	b := make([]byte, 0, len(s)+1)
 	for _, r := range s {
 		if r < 0x80 {
-			b = append(b, byte(r))
+			b = append(b, byte(r)) // #nosec G115 -- r < 0x80
 		} else {
 			b = append(b, '?') // the Unicode path below is the one Windows uses
 		}
@@ -70,11 +70,11 @@ func shellLink(target, workDir, name string, size uint32) []byte {
 	pathA, suffA := ansiz(target), []byte{0}
 	pathU, suffU := utf16z(target), []byte{0, 0}
 	offVol := uint32(hdr)
-	offPathA := offVol + uint32(len(volume))
-	offSuffA := offPathA + uint32(len(pathA))
-	offPathU := offSuffA + uint32(len(suffA))
-	offSuffU := offPathU + uint32(len(pathU))
-	total := offSuffU + uint32(len(suffU))
+	offPathA := offVol + uint32(len(volume))  // #nosec G115 -- delovi su putanje, daleko ispod 4 GB
+	offSuffA := offPathA + uint32(len(pathA)) // #nosec G115 -- delovi su putanje, daleko ispod 4 GB
+	offPathU := offSuffA + uint32(len(suffA)) // #nosec G115 -- delovi su putanje, daleko ispod 4 GB
+	offSuffU := offPathU + uint32(len(pathU)) // #nosec G115 -- delovi su putanje, daleko ispod 4 GB
+	total := offSuffU + uint32(len(suffU))    // #nosec G115 -- delovi su putanje, daleko ispod 4 GB
 	for _, v := range []uint32{total, hdr, 1, offVol, offPathA, 0, offSuffA, offPathU, offSuffU} {
 		le(v)
 	}
@@ -86,7 +86,7 @@ func shellLink(target, workDir, name string, size uint32) []byte {
 	// StringData: name, working folder, icon (counted UTF-16, no terminator)
 	for _, s := range []string{name, workDir, target} {
 		u := utf16.Encode([]rune(s))
-		le(uint16(len(u)))
+		le(uint16(len(u))) // #nosec G115 -- ime, folder i putanja, kraći od 32767 znakova
 		for _, c := range u {
 			le(c)
 		}
@@ -98,7 +98,7 @@ func shellLink(target, workDir, name string, size uint32) []byte {
 func writeShellLink(path, target, workDir, name string) error {
 	var size uint32
 	if fi, err := os.Stat(target); err == nil && fi.Size() < 1<<32 {
-		size = uint32(fi.Size())
+		size = uint32(fi.Size()) // #nosec G115 -- proveren je opseg iznad
 	}
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, shellLink(target, workDir, name, size), 0o644); err != nil { // #nosec G306 -- prečica, kao što ih pravi i Windows
