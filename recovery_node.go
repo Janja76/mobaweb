@@ -397,12 +397,6 @@ func (n *Node) apiRecoveryRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	n.logf("kopija za oporavak sa kapije je spremna (%s), Moba se ponovo pokreće", meta.Site)
-	writeJSON(w, map[string]any{"ok": true, "site": meta.Site, "name": meta.Name, "created": meta.Created})
-	if n.noRestart {
-		return
-	}
-	go func() {
-		time.Sleep(800 * time.Millisecond)
-		restartSelf()
-	}()
+	writeJSON(w, map[string]any{"ok": true, "site": meta.Site, "name": meta.Name, "created": meta.Created, "boot": bootID})
+	n.restartAfterRestore()
 }

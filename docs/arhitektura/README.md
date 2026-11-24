@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.27, 24. 11. 2026.
+Stanje: Moba 0.13.28, 24. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 

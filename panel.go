@@ -86,6 +86,7 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/scan", n.apiScan)
 	mux.HandleFunc("/api/backup", n.apiBackup)
 	mux.HandleFunc("/api/restore", n.apiRestore)
+	mux.HandleFunc("/api/restart", n.apiRestart)
 	mux.HandleFunc("/api/recovery", n.apiRecovery)
 	mux.HandleFunc("/api/recovery/restore", n.apiRecoveryRestore)
 	mux.HandleFunc("/api/formlink", n.apiFormLink)
@@ -175,7 +176,8 @@ func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"local_gw": local,
 		"site":     own, "gateway": n.settings.Gateway, "connected": n.connected, "url": n.publicURL,
 		"last_error": n.lastErr, "settings": n.publicSettings(), "own": ownInfo, "replicas": reps,
-		"log": n.log, "version": version,
+		"log": n.log, "version": version, "boot": bootID,
+		"restore_pending": restorePending(n.dataDir), "restart_err": n.restartErr,
 		"brand": map[string]any{"product": brand.Product, "support": brand.Support, "managed": brand.Gateway != "", "gateway": brand.Gateway},
 	})
 }
@@ -622,6 +624,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:8px;b
 
 
 <section id="t-home">
+<div class="warn" id="rsPend" hidden></div>
 <div class="card reg" id="regBox" hidden></div>
 <div class="card"><h2>Kapija</h2><div id="gw"></div><div class="muted" id="gwErr"></div>
 <div id="lanBox" hidden style="margin-top:12px"><label class="row"><input type="checkbox" id="lanOn"> Dostupno u kućnoj mreži (telefon i drugi računari na istom WiFi-ju)</label>
@@ -1159,6 +1162,11 @@ let REGKEY='',REGPOLL=0,ACC=null;
 // on the first step: moving to a new computer does not start over
 function regRest(box){const d=mk('div','muted');d.style.cssText='font-size:13px;margin-top:12px';d.appendChild(document.createTextNode(T('Vraćaš sajt sa drugog računara? ','Moving the site from another computer? ')));const a=document.createElement('a');a.href='#';a.textContent=T('Vrati ga iz rezervne kopije ili ključem za oporavak','Restore it from a backup or with the recovery key');a.onclick=e=>{e.preventDefault();goCard('pc','bkCard')};d.appendChild(a);box.appendChild(d)}
 // the account box (Računar) and, while the gateway requires it, the same form as the first step on the home tab
+// after a restore: reload only when a new Moba answers (another boot id); if the
+// same one keeps answering, the restart failed and the panel says what to do
+function waitRestart(m,b0){window.RSWAIT=1;let n=0;const t=setInterval(async()=>{n++;try{const x=await fetch('/api/status');if(x.ok){const s=await x.json();if(s.boot&&s.boot!==b0){clearInterval(t);location.reload();return}if(s.restart_err||n>=40){clearInterval(t);restartFail(m)}}}catch(e){}if(n>120)clearInterval(t)},1000)}
+function restartFail(m){m.className='msg err';m.hidden=false;m.textContent='';m.appendChild(document.createTextNode(T('Moba se nije sama ponovo pokrenula, pa sajt još nije vraćen. Kopija je spremna i čeka: zatvori Mobu (ikonica pored sata → Zatvori) i pokreni je ponovo, ili pokušaj ovde. ','Moba did not restart by itself, so the site is not restored yet. The backup is ready and waiting: close Moba (the icon next to the clock → Quit) and start it again, or try here. ')));
+ const b=mk('button','sm',T('Pokreni ponovo','Restart'));b.onclick=async()=>{b.disabled=true;try{const r=await post('/api/restart',{});m.className='msg';txt(m,T('Moba se ponovo pokreće…','Moba is restarting…'));waitRestart(m,r.boot)}catch(e){b.disabled=false;txt(m,e.message)}};m.appendChild(b)}
 function drawNaloge(){drawNalog();if(ACC&&(ACC.need_user||ACC.user_by)){$('regBox').hidden=false;$('regBox').dataset.k=''}drawNalog('regBox')}
 async function drawNalog(id){const reg=id==='regBox',box=$(id||'nalogBox');if(!box||(reg&&box.hidden))return;
  let st;try{const r=await fetch('/api/nalog');if(!r.ok)throw new Error(await r.text());st=await r.json()}catch(e){if(!reg){box.textContent='';box.appendChild(mk('h2','',T('Nalog na sajtu kapije','Account on the gateway site')));box.appendChild(mk('p','',T('Stanje naloga trenutno nije dostupno: ','The account state is not available right now: ')+e.message))}return}
@@ -1321,6 +1329,7 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
    else if(!a.exists)t='Na ovoj kapiji sajt mora da odobri operater.'+kon;
   }
   if(t){box.hidden=false;box.className=cls==='warn'?'warn':'muted';if(cls==='warn')box.style.marginTop='10px';txt(box,t)}else box.hidden=true}
+ {const p=$('rsPend');if(s.restore_pending&&!window.RSWAIT){if(p.hidden){p.hidden=false;p.textContent='';p.appendChild(document.createTextNode(T('Vraćeni sajt čeka da se Moba ponovo pokrene. ','A restored site is waiting for Moba to restart. ')));const b=mk('button','sm',T('Pokreni ponovo','Restart'));b.onclick=async()=>{b.disabled=true;try{const r=await post('/api/restart',{});txt(p,T('Moba se ponovo pokreće…','Moba is restarting…'));waitRestart(p,r.boot)}catch(e){b.disabled=false;txt(p,e.message)}};p.appendChild(b)}}else if(!window.RSWAIT)p.hidden=true}
  {ACC=s.account||null;const rb=$('regBox'),k=ACC&&(ACC.need_user||ACC.user_by)?('n'+ACC.need_user+'|'+(ACC.user_by||0)):'';if(k!==REGKEY){REGKEY=k;rb.hidden=!k;rb.dataset.k='';if(k)drawNalog('regBox')}}
  {const b=s.brand||{};if(b.product){$('prod').dataset.product=b.product;txt($('prod'),wordmark(b.product));document.title=b.product}
   if(!b.managed){$('gwAdv').open=true;$('gwAdvSum').hidden=true}
@@ -1826,7 +1835,7 @@ $('rsGo').onclick=async()=>{const m=$('rsMsg'),f=$('rsFile').files[0];if(!f){m.c
  const fr=new FileReader();fr.onload=async()=>{m.className='msg muted';txt(m,'Proveravam kopiju…');$('rsGo').disabled=true;
   try{const r=await post('/api/restore',{content:String(fr.result).split(',')[1]||'',password:$('rsPass').value});
    m.className='msg';txt(m,'Kopija sajta '+(r.name||r.site)+' je vraćena. Moba se ponovo pokreće…');
-   let n=0,down=false;const t=setInterval(async()=>{n++;try{const x=await fetch('/api/status');if(x.ok&&(down||n>8)){clearInterval(t);location.reload()}}catch(e){down=true}if(n>60)clearInterval(t)},1000)}
+   waitRestart(m,r.boot)}
   catch(e){m.className='msg err';txt(m,e.message);$('rsGo').disabled=false}};fr.readAsDataURL(f)};
 $('readAll').onclick=async()=>{await post('/api/messages',{action:'read_all'});loadMsgs()};
 let lastUnread=-1;
@@ -1883,7 +1892,7 @@ $('rkGo').onclick=async()=>{const m=$('rkMsg'),k=$('rkKey').value.trim(),k2=$('r
  if(!await mAsk(T('Vratiti sajt sa kapije ovim ključem? Trenutni podaci ostaju sačuvani sa strane, a Moba se ponovo pokreće.','Restore the site from the gateway with this key? The current data is kept aside and Moba restarts.'),T('Vrati sa kapije','Restore from the gateway')))return;
  $('rkGo').disabled=true;m.className='msg muted';txt(m,T('Preuzimam i otvaram kopiju…','Fetching and opening the copy…'));
  try{const r=await post('/api/recovery/restore',{key:k,key2:k2});m.className='msg';txt(m,T('Sajt ','The site ')+(r.name||r.site)+T(' je vraćen. Moba se ponovo pokreće…',' is restored. Moba is restarting…'));$('rkKey').value='';$('rkKey2').value='';
-  let n=0,down=false;const t=setInterval(async()=>{n++;try{const x=await fetch('/api/status');if(x.ok&&(down||n>8)){clearInterval(t);location.reload()}}catch(e){down=true}if(n>60)clearInterval(t)},1000)}
+  waitRestart(m,r.boot)}
  catch(e){m.className='msg err';txt(m,e.message);$('rkGo').disabled=false}};
 decorate();drawAuth();drawNalog();drawRec();setInterval(()=>{if(AUTH.enabled&&Date.now()-lastAct<60000)post('/api/auth',{action:'ping'}).catch(()=>{})},60000);if(RECOVERED)setTimeout(()=>goCard('pc','authBox'),300);refresh();loadMsgs();drawBiz();drawFE();setInterval(async()=>{await refresh();try{const s=await (await fetch('/api/status')).json();if(s.unread!==lastUnread){lastUnread=s.unread;loadMsgs()}}catch(e){}},3000);
 </script>` + pwToggleJS + `</body></html>`

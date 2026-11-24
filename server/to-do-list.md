@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 24. 11. 2026, uz verziju **0.13.27**
+Poslednja izmena: 24. 11. 2026, uz verziju **0.13.28**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,7 +12,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su proverene u kodu. Redosled je njegov predlog, sa kojim se slažemo: prvo popravke i probe, pa tek onda nove funkcije.
 
-- [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) (proba oporavka korisnika ključem je uspela 23. 11.). Probaj i ključ u tri dela (0.13.24): Ovaj računar → „Ključ za oporavak“ → „Ključ u tri dela“, pa na drugom računaru vraćanje sa dva dela (npr. papir + deo 3 sa mobaweb.net/nalog). Vidi tačku 4.
+- [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) (proba oporavka korisnika ključem je uspela 23. 11.). Ponovi probu ključa u tri dela sa 0.13.28 (24. 11. vraćanje je prošlo, ali se Moba nije sama ponovo pokrenula): posle vraćanja panel treba sam da se osveži i pokaže vraćeni sajt sa povezanim nalogom, bez nove prijave. Vidi tačku 4.
 - [ ] **Predlozi iz revizije, kasnije [C]:**
   - provera posle nadogradnje: osim da kapija radi, probna objava, istorija, probna rezervacija i prijava na probnom sajtu; ako padne, jasan uzrok i vraćanje stare verzije;
   - jedan izveštaj o zdravlju u upravljanju: poslednja kopija i proba oporavka, DNS, dostupnost spolja, odbijeni zahtevi, prostor, instalirana verzija (podaci već postoje, samo su razbacani);
@@ -97,6 +97,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.13.28** Vraćanje kopije (fajl ili ključ za oporavak) se sada završava pouzdano: Moba pokrenuta sa ikonicom u traci nije mogla sama da se ponovo pokrene (Windows odbija nov proces sa ugašenim izlazom konzole), pa je panel ostajao prazan. Ispravljeno; panel osvežava stranu tek kad se javi nova Moba, a ako se ne javi, kaže šta da se uradi i nudi „Pokreni ponovo“; dok kopija čeka, na Početnoj stoji traka sa istim dugmetom. Premeštanje foldera se ponavlja dok ga antivirus drži, a neuspeh vraća stare podatke na mesto (kopija čeka sledeće pokretanje). Selftest sada proverava i da vraćena Moba vidi svoj nalog bez prijave. Selftest + 6 namernih grešaka, sve uhvaćene.
 - **0.13.27** Održavanje servera: u upravljanju (Pregled) uključuje se sa procenom trajanja i napomenom; svi sajtovi tada pokazuju stranicu „Održavanje servera u toku“ sa očekivanim povratkom (503 + Retry-After, forme takođe 503), a kapija, nalozi i Mobe rade; vlasnici u Mobi vide da je održavanje i do kada; žuta traka sa „Isključi“ na vrhu upravljanja; ne isključuje se samo. Selftest + 7 namernih grešaka (6 uhvaćeno, jedna je ista provera dvaput).
 - **0.13.26** Spisak obrisanih: posle brisanja naloga ili sajta kapija beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme u `obrisano.json`, a server ga odmah šalje šifrovanog u R2 (`moba-obrisano.path`, i svake noći uz kopiju). Obnova iz kopije (`gateway-restore`, prelazak na novi server) spaja spisak sa servera, iz kopije i iz oblaka, a kapija pri pokretanju ponovo briše ono što se vratilo; ono što je posle brisanja ponovo otvoreno ostaje. Politika privatnosti to sada kaže. Selftest + 11 namernih grešaka, sve uhvaćene.
 - **0.13.25** Upravljanje: kartica „Nalozi“ sa svim nalozima na sajtu kapije, i onima čiji sajt još nije objavljen (mejl, potvrda, način prijave, prijavljeni uređaji, otvoren, poslednja prijava, sajtovi sa stanjem ili „nije objavljen“), sa pretragom. Kapija od sada pamti poslednju prijavu naloga.

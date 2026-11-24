@@ -239,35 +239,87 @@ func stageRestorePlain(dataDir string, plain []byte) (BackupMeta, error) {
 // is kept as "<data>-pre-restore-<time>" and the restored one takes its place.
 func applyPendingRestore(dataDir string) (bool, error) {
 	stage := dataDir + restoreDir
-	if _, err := os.Stat(filepath.Join(stage, "identity.key")); err != nil {
+	if !restorePending(dataDir) {
 		return false, nil
 	}
+	old := ""
 	if _, err := os.Stat(dataDir); err == nil {
-		old := dataDir + "-pre-restore-" + time.Now().Format("2006-01-02-150405")
-		if err := os.Rename(dataDir, old); err != nil {
+		old = dataDir + "-pre-restore-" + time.Now().Format("2006-01-02-150405")
+		if err := renameRetry(dataDir, old); err != nil {
 			return false, fmt.Errorf("vraćanje kopije: %v", err)
 		}
 	}
-	if err := os.Rename(stage, dataDir); err != nil {
+	if err := renameRetry(stage, dataDir); err != nil {
+		if old != "" {
+			renameRetry(old, dataDir) // the old data back in place; the restore waits for the next start
+		}
 		return false, fmt.Errorf("vraćanje kopije: %v", err)
 	}
 	return true, nil
 }
 
+// restorePending: a checked backup waits next to the data folder for a restart.
+func restorePending(dataDir string) bool {
+	_, err := os.Stat(filepath.Join(dataDir+restoreDir, "identity.key"))
+	return err == nil
+}
+
+// renameDir is replaceable in the self-test (a folder held by another program).
+var renameDir = os.Rename
+
+// renameRetry: on Windows an antivirus or the indexer often holds a freshly
+// written file for a moment, and the folder cannot be moved until it lets go.
+func renameRetry(from, to string) error {
+	var err error
+	for i := 0; i < 20; i++ {
+		if err = renameDir(from, to); err == nil {
+			return nil
+		}
+		time.Sleep(restoreRetryWait)
+	}
+	return err
+}
+
+var restoreRetryWait = 300 * time.Millisecond
+
 // restartSelf starts a fresh Moba and ends this one (after a restore).
-func restartSelf() {
+func restartSelf() error {
 	exe, err := os.Executable()
 	if err != nil {
-		return
+		return err
 	}
 	cmd := exec.Command(exe, os.Args[1:]...) // #nosec G204 G702 -- pokreće se sama Moba ili pregledač/izbor foldera sa fiksnim argumentima; pokreće se sama Moba (os.Executable) radi ponovnog pokretanja
 	cmd.Env = append(os.Environ(), "MOBA_RESTART=1")
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	hideChildWindow(cmd)
-	if cmd.Start() == nil {
-		trayCleanup()
-		os.Exit(0)
+	if !guiMode {
+		// with the console freed (tray mode) these handles are dead and
+		// Windows refuses to start the new Moba with them
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	}
+	hideChildWindow(cmd)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { trayCleanup() }() // the tray must not keep this Moba alive
+	time.Sleep(300 * time.Millisecond)
+	os.Exit(0)
+	return nil
+}
+
+// restartAfterRestore: the panel waits for a new Moba (another boot id); when
+// the restart fails it says so instead of reloading the same, empty Moba.
+func (n *Node) restartAfterRestore() {
+	if n.noRestart {
+		return
+	}
+	go func() {
+		time.Sleep(800 * time.Millisecond)
+		if err := restartSelf(); err != nil {
+			n.logf("Moba nije mogla sama da se ponovo pokrene (%v): zatvori je i pokreni ponovo, sajt se vraća pri pokretanju", err)
+			n.mu.Lock()
+			n.restartErr = err.Error()
+			n.mu.Unlock()
+		}
+	}()
 }
 
 // waitForPort is used by a restarted Moba: the old one needs a moment to exit.
@@ -345,9 +397,26 @@ func (n *Node) apiRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	n.logf("rezervna kopija je spremna (%s), Moba se ponovo pokreće", meta.Site)
-	writeJSON(w, map[string]any{"ok": true, "site": meta.Site, "name": meta.Name, "created": meta.Created})
-	go func() {
-		time.Sleep(800 * time.Millisecond)
-		restartSelf()
-	}()
+	writeJSON(w, map[string]any{"ok": true, "site": meta.Site, "name": meta.Name, "created": meta.Created, "boot": bootID})
+	n.restartAfterRestore()
 }
+
+// apiRestart: "Pokreni ponovo" when a restored backup waits for a restart.
+func (n *Node) apiRestart(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	if !restorePending(n.dataDir) {
+		http.Error(w, tr("nema vraćanja koje čeka", "no restore is waiting"), http.StatusBadRequest)
+		return
+	}
+	n.mu.Lock()
+	n.restartErr = ""
+	n.mu.Unlock()
+	writeJSON(w, map[string]any{"ok": true, "boot": bootID})
+	n.restartAfterRestore()
+}
+
+// bootID tells the panel whether the Moba answering is a new one (after a restart).
+var bootID = randHex(8)

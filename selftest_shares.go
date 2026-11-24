@@ -191,6 +191,18 @@ func (t *selfTest) recoveryShares() error {
 	if code, _, _ := t.recCall(fresh, fresh.apiRecoveryRestore, "POST", `{"key":"`+k1+`"}`); code == 200 {
 		return errors.New("jedan deo je vratio sajt")
 	}
+	// what the restarted Moba sees: the site and its account, without a new login
+	back, err := newNode(nodeConfig{dataDir: newDir, gateway: t.gwURL, gatewayExplicit: true})
+	if err != nil {
+		return fmt.Errorf("pokretanje posle vraćanja: %v", err)
+	}
+	back.client = stClient
+	if back.id.SiteID() != site {
+		return fmt.Errorf("posle vraćanja sajt je %s, a ne %s", back.id.SiteID(), site)
+	}
+	if st, err := back.nalogCall("status", "", ""); err != nil || st.Email != "oporavak@primer.rs" || !st.Confirmed {
+		return fmt.Errorf("posle vraćanja nalog nije tu: %+v %v", st, err)
+	}
 	if code, _, _ := t.recCall(fresh, fresh.apiRecoveryRestore, "POST", `{"key":"`+k1+`","key2":"`+formatShare(2, other[1])+`"}`); code == 200 {
 		return errors.New("delovi dva različita ključa su vratili sajt")
 	}

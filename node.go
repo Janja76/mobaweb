@@ -80,6 +80,7 @@ type Node struct {
 	recPendMode  string    // "" = one key, "delovi" = three parts (0.13.24)
 	recPendParts [3][]byte // the parts of recPending, for "delovi"
 	noRestart    bool      // selftest: a restore does not restart the program
+	restartErr   string    // the restart after a restore failed
 	// OnMessage is called for every new form submission (tray notification).
 	OnMessage func(Submission)
 	// OnAlert is called for problems the owner should know about (tray notification).
