@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.13.29"
+const version = "0.13.30"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -65,6 +65,14 @@ func main() {
 	log.SetFlags(log.Ltime)
 	loadBrand()
 	if len(os.Args) < 2 {
+		if setupMode() { // MobaSetup.exe: install for this user (Windows)
+			runSetup()
+			return
+		}
+		runStart(false)
+		return
+	}
+	if os.Args[1] == "--portabl" { // from setup: "run without installing"
 		runStart(false)
 		return
 	}
@@ -74,6 +82,10 @@ func main() {
 	}
 	cmd, args := os.Args[1], os.Args[2:]
 	switch cmd {
+	case "setup":
+		runSetup()
+	case "uninstall":
+		runUninstall()
 	case "help", "-h", "--help", "/?":
 		fmt.Print(usage)
 	case "make-icon":

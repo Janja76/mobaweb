@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.29"
+VERSION="0.13.30"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -108,11 +108,16 @@ postavi_sajt() {
     install -m 0644 "$HERE/preuzimanje/Moba.exe" "$d/Moba.exe"
     install -d -m 0755 /etc/moba
     (umask 077; echo "$(sha256sum "$d/Moba.exe" | cut -d' ' -f1) preuzmi/$(kljuc_preuzimanja)/$VERSION/Moba.exe" > /etc/moba/preuzimanje.sha256.novo)
+    # instalirana Moba (0.13.30) se nadograđuje sa MobaSetup.exe iz istog foldera
+    if [[ -f "$HERE/preuzimanje/MobaSetup.exe" ]]; then
+      install -m 0644 "$HERE/preuzimanje/MobaSetup.exe" "$d/MobaSetup.exe"
+      (umask 077; echo "$(sha256sum "$d/MobaSetup.exe" | cut -d' ' -f1) preuzmi/$(kljuc_preuzimanja)/$VERSION/MobaSetup.exe" >> /etc/moba/preuzimanje.sha256.novo)
+    fi
   fi
   # javno preuzimanje (od 0.13.16, stranica Preuzimanje): sve verzije i otisci na
   # stalnim adresama /preuzmi/<fajl>; tajni link iznad ostaje za panele starijih Moba
   local f
-  for f in Moba.exe moba-macos-apple moba-macos-intel moba-linux-x64 moba-linux-arm64 moba-sha256.txt; do
+  for f in MobaSetup.exe Moba.exe moba-macos-apple moba-macos-intel moba-linux-x64 moba-linux-arm64 moba-sha256.txt; do
     if [[ -f "$HERE/preuzimanje/$f" ]]; then install -D -m 0644 "$HERE/preuzimanje/$f" "/var/www/mobaweb.novi/preuzmi/$f"; fi
   done
   # prethodni sajt i njegovi otisci ostaju dok nadogradnja ne uspe (vrati_sajt)
@@ -1356,16 +1361,25 @@ tajne_pregled() {
   echo "Spisak, šta raditi kad tajna procuri i šta ako se izgubi: TAJNE.md"
 }
 
-# cf_token_proveri TOKEN: token je aktivan i vidi obe zone (0) ili ispiše šta ne valja (1)
+# cf_token_proveri TOKEN: token je aktivan i vidi obe zone (0) ili ispiše šta ne valja (1).
+# Korisnički token (My Profile) se proverava na /user/tokens/verify, a token naloga
+# (Manage Account → Account API Tokens, „cfat_…“) na /accounts/ID/tokens/verify.
 cf_token_proveri() {
-  local t=$1 z zid st
+  local t=$1 z zid st acc="" r
   command -v jq >/dev/null || apt-get install -y -qq jq >/dev/null || return 1
-  st=$(curl -fsS --max-time 20 -H "Authorization: Bearer $t" "$CF_API/user/tokens/verify" 2>/dev/null | jq -r '.result.status // empty')
-  [[ $st == active ]] || { echo "token:   Cloudflare ga ne prihvata (${st:-nema odgovora})"; return 1; }
   for z in "$MAIN" "$DOMAIN"; do
-    zid=$(curl -fsS --max-time 20 -H "Authorization: Bearer $t" "$CF_API/zones?name=$z" 2>/dev/null | jq -r '.result[0].id // empty')
+    r=$(curl -sS --max-time 20 -H "Authorization: Bearer $t" "$CF_API/zones?name=$z" 2>/dev/null)
+    zid=$(jq -r '.result[0].id // empty' <<<"$r" 2>/dev/null)
     [[ -n $zid ]] || { echo "token:   ne vidi zonu $z (treba mu Zone: Read i DNS: Edit za oba domena)"; return 1; }
+    acc=$(jq -r '.result[0].account.id // empty' <<<"$r" 2>/dev/null)
+    curl -fsS --max-time 20 -o /dev/null -H "Authorization: Bearer $t" "$CF_API/zones/$zid/dns_records?per_page=1" 2>/dev/null \
+      || { echo "token:   ne može da čita DNS zapise zone $z (treba mu DNS: Edit)"; return 1; }
   done
+  st=$(curl -sS --max-time 20 -H "Authorization: Bearer $t" "$CF_API/user/tokens/verify" 2>/dev/null | jq -r '.result.status // empty' 2>/dev/null)
+  if [[ $st != active && -n $acc ]]; then
+    st=$(curl -sS --max-time 20 -H "Authorization: Bearer $t" "$CF_API/accounts/$acc/tokens/verify" 2>/dev/null | jq -r '.result.status // empty' 2>/dev/null)
+  fi
+  [[ $st == active ]] || { echo "token:   Cloudflare kaže da nije aktivan (${st:-nema odgovora})"; return 1; }
   echo "token:   aktivan, vidi $MAIN i $DOMAIN"
 }
 
@@ -1380,7 +1394,7 @@ nov_cloudflare_token() {
   korak "Nov Cloudflare token"
   local f=/etc/moba/cloudflare.env t ok=""
   [[ -s $f ]] || die "nema $f (kapija nije instalirana)"
-  echo "Napravi nov token u Cloudflare-u (My Profile → API Tokens → Create Token → „Edit zone DNS“),"
+  echo "Napravi nov token u Cloudflare-u (My Profile → API Tokens, ili Manage Account → Account API Tokens),"
   echo "dozvole Zone: Read i DNS: Edit, samo za zone $MAIN i $DOMAIN."
   read -r -s -p "Nov token (ne vidi se dok kucaš): " t; echo
   t=$(echo "$t" | tr -d '[:space:]')
@@ -1391,7 +1405,7 @@ nov_cloudflare_token() {
   if ( set -a; . "$f"; set +a; /usr/local/bin/caddy validate --config /etc/moba/Caddyfile --adapter caddyfile ) >/tmp/moba-caddy-provera.txt 2>&1 \
      && systemctl restart moba-caddy; then
     for _ in $(seq 1 20); do
-      if curl -fsS -o /dev/null --max-time 5 --resolve "$MAIN:443:127.0.0.1" "https://$MAIN/_moba/api/public"; then ok=1; break; fi
+      if curl -fsS -o /dev/null --max-time 5 --resolve "$MAIN:443:127.0.0.1" "https://$MAIN/_moba/api/public" 2>/dev/null; then ok=1; break; fi  # Caddy se upravo pokreće: prvi pokušaji smeju da ne uspeju
       sleep 1
     done
   fi

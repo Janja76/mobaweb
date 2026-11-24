@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 24. 11. 2026, uz verziju **0.13.29**
+Poslednja izmena: 24. 11. 2026, uz verziju **0.13.30**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -48,7 +48,7 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 - [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 
 
-- [ ] Posle nadogradnje na 0.13.29: na kraju ispisa treba „==> Provera posle nadogradnje“ sa tri ✓ (novi program, `selftest -brzo`, prava kapija spolja). U upravljanju, Pregled → „Zdravlje servera“: koje su stavke žute ili crvene (proba oporavka je žuta dok ne prođe prvi put; odmah: `sudo moba-proba-kopije`, pa `sudo moba-nadzor`).
+- [ ] **Proba instalacije (0.13.30, na Windowsu):** preuzmi `MobaSetup.exe` sa stranice Preuzimanje i pokreni ga. Stranica za instalaciju se otvori u pretraživaču, „Pokreni sa Windowsom“ i prečica su već čekirani; „Instaliraj“ treba da zatvori portabl Mobu koja radi, instalira i otvori panel sa istim sajtom. Proveri: Moba u Start meniju i na radnoj površini, posle restarta računara sama pokrenuta, u Podešavanja → Aplikacije stoji „Moba“ (uklanjanje: prvo pita, podaci ostaju ako kažeš „Ne“). Javi ako prečica ili pokretanje sa Windowsom ne radi.
 - [ ] **Tajne u menadžer lozinki** (Bitwarden ili KeePassXC): spisak za štikliranje je u `TAJNE.md`, „Šta mora da bude u menadžeru lozinki“. Najvažnije: lozinka kopija, R2 podaci i ključ za upravljanje. Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
 - [ ] Posle nadogradnje: `sudo bash instaliraj.sh tajne` (sve treba da bude ✓) i `sudo moba-provera`, deo „Tajne“. Proveri u Cloudflare-u da token i R2 ključ imaju samo prava iz `TAJNE.md` („Koliko prava daje koji ključ“); ako imaju više, napravi nove i zameni ih komandama iz istog fajla.
 - [ ] Proba prelaska (preporuka, jednom u 3 do 6 meseci): privremeni server (naplata po satu), `bash instaliraj.sh prelazak`, na pitanje o DNS-u „N“, proveri da kapija radi (`curl -sk --resolve mobaweb.net:443:127.0.0.1 https://mobaweb.net/_moba/api/public`), pa obriši server. Uputstvo: `STA-KAD.md`.
@@ -77,6 +77,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] Ograničenja po paketu: broj fajlova (sada 20.000 za sve) i protok po nalogu. Posete po adresi i po sajtu su ograničene od 0.13.8, objave od 0.10.37. Vezano za cene (tačka 2). *(revizija)*
 - [ ] Nadzor češći od dnevnog za disk i sertifikat (da li kapija odgovara, UptimeRobot već proverava na 5 minuta), ako dnevna provera ne bude dovoljna. *(revizija)*
 - [ ] Automatsko, potpisano ažuriranje programa kod korisnika. *(revizija)*
+- [ ] Instalacija i za macOS (`.app` u `.dmg`, bez Apple potpisa i dalje sa upozorenjem) i Linux (`.deb`, servis za korisnika), kao `MobaSetup.exe` na Windowsu (0.13.30).
 - [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
 - [ ] Kapija bez pune kopije svih sajtova (za veliki broj korisnika).
 - [ ] SQLite umesto JSON fajlova na kapiji, kad bude više korisnika.
@@ -95,6 +96,9 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.13.30** Instalacija na Windowsu: `MobaSetup.exe` (isti program kao Moba.exe) otvara stranicu za instalaciju u pretraživaču (srpski/engleski), instalira samo za korisnika bez administratora u `%LOCALAPPDATA%\Programs\Moba`, prečica u Start meniju i na radnoj površini, „Pokreni sa Windowsom“ podrazumevano uključeno, upis u Aplikacije za uklanjanje (pita da li da obriše podatke). Ponovo pokrenut nadograđuje i pamti izbore; instalirana Moba za novu verziju nudi MobaSetup.exe. Portabl Moba.exe ostaje. Sajt: Preuzimanje nudi MobaSetup.exe, portabl kao link. Usput: `nov-cloudflare-token` prihvata i token naloga (cfat_), bez lažne poruke curl dok se Caddy pokreće; kartica „Zdravlje servera“ sklopljena sa zbirom u naslovu; „1 sajt / 2 sajta“. Selftest + proba-token.sh + namerne greške.
+- **24. 11.** Cloudflare token zamenjen (MJ): izloženi token naloga treba obrisati u Cloudflare-u; novi korisnički token radi (Zone: Read, DNS: Edit, samo mobaweb.net i mobaweb.rs).
 - **0.13.29** Vraćanje sajta je uočljivije: na prvom ekranu nove Mobe (ispod otvaranja naloga) dugme „Vrati sajt sa drugog računara“ sa napomenom da ne otvara nov nalog, isto dugme u levoj kartici početne i u brzim linkovima, a u „Ovaj računar“ posebna kartica sa fajlom i ključem za oporavak jedno pored drugog (kod nove Mobe prva na kartici); vodič na prvom pokretanju to pominje. Upravljanje: kartica „Zdravlje servera“ na Pregledu (dnevna provera servera, kopija, proba oporavka, DNS, sertifikati, disk, odbijene posete, verzija; tačka po stavci), podatke sa servera ostavlja dnevni nadzor (`moba gateway-health`) i nadogradnja odmah. Provera posle nadogradnje: radi li novi program, `moba selftest -brzo` (objava, prikaz, istorija, forma, rezervacija, nalog) i `moba gateway-smoke` (prava kapija kroz Caddy, sa pravim sertifikatima); ako nešto padne, sama vraća prethodnu verziju i kaže zašto. Na sajtu: napomena da nedeljnu kopiju u oblaku imaju odobreni nalozi, i ispravljeno uputstvo za rezervnu kopiju i vraćanje. Selftest + proba-posle.sh + namerne greške.
 - **24. 11.** Proba ključa za oporavak u tri dela uspela (MJ, sa 0.13.28): sajt vraćen sa dva dela, nalog povezan bez nove prijave.
 - **0.13.28** Vraćanje kopije (fajl ili ključ za oporavak) se sada završava pouzdano: Moba pokrenuta sa ikonicom u traci nije mogla sama da se ponovo pokrene (Windows odbija nov proces sa ugašenim izlazom konzole), pa je panel ostajao prazan. Ispravljeno; panel osvežava stranu tek kad se javi nova Moba, a ako se ne javi, kaže šta da se uradi i nudi „Pokreni ponovo“; dok kopija čeka, na Početnoj stoji traka sa istim dugmetom. Premeštanje foldera se ponavlja dok ga antivirus drži, a neuspeh vraća stare podatke na mesto (kopija čeka sledeće pokretanje). Selftest sada proverava i da vraćena Moba vidi svoj nalog bez prijave. Selftest + 6 namernih grešaka, sve uhvaćene.

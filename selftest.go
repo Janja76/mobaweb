@@ -171,6 +171,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove, brisanje naloga sa svim sajtovima", t.userGate)
 	t.step("nalozi i oporavak: izmena čiji upis nije uspeo ne ostaje u memoriji, kopija i indeks idu zajedno", t.rollbackOnFailedSave)
 	t.step("spisak obrisanih: obnova iz starije kopije ne vraća obrisane naloge i sajtove, a ponovo otvoreni ostaju", t.deletionLedger)
+	t.step("MobaSetup.exe: instalacija za korisnika (prečice, pokretanje sa Windowsom po difoltu, upis za uklanjanje), nadogradnja preko sebe, zaštićena stranica, uklanjanje čuva podatke", t.setupWindows)
 	t.step("provera posle nadogradnje: ugašen veb server i sajt koji se ne prikazuje se primećuju; održavanje ne smeta", t.smokeAfterUpgrade)
 	t.step("zdravlje servera u upravljanju: dnevna provera, kopija, proba oporavka, DNS, sertifikati, disk i verzija na jednom mestu; najgora stavka daje boju", t.healthCard)
 	t.step("vraćanje kopije čeka novu Mobu: zauzet folder se pokušava ponovo, neuspeh vraća stare podatke, panel prepoznaje novu Mobu i nudi ponovno pokretanje", t.restoreRestart)
