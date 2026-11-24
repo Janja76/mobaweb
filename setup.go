@@ -61,6 +61,22 @@ type installOS interface {
 	StopRunning() // a running Moba (installed or portable) closes, so its program can be replaced
 }
 
+// setupLog: what setup did, in instalacija.log next to the program (for help
+// when something is missing, e.g. a shortcut).
+var setupLogPath string
+
+func setupLog(format string, a ...any) {
+	if setupLogPath == "" {
+		return
+	}
+	f, err := os.OpenFile(setupLogPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644) // #nosec G302 G304 -- dnevnik instalacije u folderu programa
+	if err != nil {
+		return
+	}
+	fmt.Fprintf(f, "%s "+format+"\n", append([]any{time.Now().Format("2006-01-02 15:04:05")}, a...)...)
+	f.Close()
+}
+
 // isSetupName: MobaSetup.exe, also as the browser saves a second copy ("MobaSetup (1).exe").
 func isSetupName(exe string) bool {
 	return strings.Contains(strings.ToLower(filepath.Base(exe)), "setup")
@@ -118,6 +134,9 @@ func copyProgram(self, dst string) (int64, error) {
 	return n, nil
 }
 
+// links: the shortcuts the last install made (shown on the page).
+var links []string
+
 // doInstall installs self and returns the installed program.
 func doInstall(o installOS, self string, opt setupOpts) (string, error) {
 	dir := o.InstallDir()
@@ -127,6 +146,8 @@ func doInstall(o installOS, self string, opt setupOpts) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil { // #nosec G301 -- folder programa, kao kod drugih programa
 		return "", err
 	}
+	setupLogPath = filepath.Join(dir, "instalacija.log")
+	setupLog("Moba %s: instalacija iz %s (radna površina %v, sa Windowsom %v)", version, self, opt.Desktop, opt.Autostart)
 	o.StopRunning()
 	dst := filepath.Join(dir, installedExe)
 	size := int64(0)
@@ -139,21 +160,33 @@ func doInstall(o installOS, self string, opt setupOpts) (string, error) {
 	} else if fi, err := os.Stat(dst); err == nil {
 		size = fi.Size()
 	}
+	links = nil
 	if sm := o.StartMenuDir(); sm != "" {
 		os.MkdirAll(sm, 0o755) // #nosec G301 -- Start meni korisnika
 		if err := o.Shortcut(filepath.Join(sm, "Moba.lnk"), dst, dir); err != nil {
 			return "", fmt.Errorf("prečica u Start meniju: %v", err)
 		}
+		links = append(links, filepath.Join(sm, "Moba.lnk"))
+	} else {
+		setupLog("Windows nije dao folder Start menija")
 	}
-	if d := o.DesktopDir(); d != "" {
+	switch d := o.DesktopDir(); {
+	case d == "" && opt.Desktop:
+		setupLog("Windows nije dao folder radne površine")
+		return "", errors.New("prečica na radnoj površini: Windows nije dao folder radne površine")
+	case d == "":
+	case opt.Desktop:
 		lnk := filepath.Join(d, "Moba.lnk")
-		if opt.Desktop {
-			if err := o.Shortcut(lnk, dst, dir); err != nil {
-				return "", fmt.Errorf("prečica na radnoj površini: %v", err)
-			}
-		} else {
-			os.Remove(lnk)
+		if err := o.Shortcut(lnk, dst, dir); err != nil {
+			setupLog("prečica na radnoj površini %s: %v", lnk, err)
+			return "", fmt.Errorf("prečica na radnoj površini (%s): %v", lnk, err)
 		}
+		if _, err := os.Stat(lnk); err != nil {
+			return "", fmt.Errorf("prečica na radnoj površini (%s) nije napravljena: %v", lnk, err)
+		}
+		links = append(links, lnk)
+	default:
+		os.Remove(filepath.Join(d, "Moba.lnk"))
 	}
 	if err := o.SetRun(dst, opt.Autostart); err != nil {
 		return "", fmt.Errorf("pokretanje sa Windowsom: %v", err)
@@ -267,7 +300,7 @@ func (s *setupServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"ok": false, "error": err.Error(), "installed": exe != ""})
 			return
 		}
-		writeJSON(w, map[string]any{"ok": true, "exe": exe, "panel": panelHome, "launch": opt.Launch})
+		writeJSON(w, map[string]any{"ok": true, "exe": exe, "panel": panelHome, "launch": opt.Launch, "links": links})
 		s.finish(90 * time.Second) // the page waits for the new Moba's panel
 	case "/s/" + s.token + "/portabl":
 		s.o.StopRunning()
@@ -335,6 +368,7 @@ func (s *setupServer) page(en bool) string {
 		"portBusy": t("Pokrećem Mobu bez instalacije…", "Starting Moba without installing…"),
 		"portDone": t("Moba je pokrenuta bez instalacije; panel se otvara u novoj kartici. Ovaj prozor možeš da zatvoriš.", "Moba is running without installing; the panel opens in a new tab. You can close this window."),
 		"portFail": t("Moba se nije pokrenula.", "Moba did not start."),
+		"links":    t("Prečice:", "Shortcuts:"),
 	})
 	icon := "data:image/png;base64," + base64.StdEncoding.EncodeToString(iconPNG(64))
 	r := strings.NewReplacer("{{LANG}}", t("sr", "en"), "{{TITLE}}", html.EscapeString(title), "{{LEAD}}", html.EscapeString(lead), "{{BTN}}", html.EscapeString(btn),
@@ -390,7 +424,8 @@ function waitPanel(){let n=0;const t=setInterval(async()=>{n++;try{await fetch(P
 $('f').onsubmit=async e=>{e.preventDefault();lock(true);say(M.busy,'',true);
  try{const r=await post('instaliraj',{autostart:$('auto').checked,desktop:$('desk').checked,launch:$('run').checked});
   if(!r.ok){say(r.error||M.failed,'err');lock(false);return}
-  if(r.launch){say(M.opening,'ok',true);waitPanel()}else say(M.done,'ok')}
+  const ln=(r.links||[]).length?' '+M.links+' '+r.links.join(' · '):'';
+  if(r.launch){say(M.opening+ln,'ok',true);waitPanel()}else say(M.done+ln,'ok')}
  catch(err){say(err.message,'err');lock(false)}};
 $('port').onclick=async()=>{lock(true);say(M.portBusy,'',true);
  try{const r=await post('portabl');if(!r.ok){say(r.error||M.portFail,'err');lock(false);return}say(M.portDone,'ok')}catch(err){say(err.message,'err');lock(false)}};

@@ -65,8 +65,10 @@ SOC = {  # filled brand-neutral glyphs
  "YouTube": '<rect x="3" y="6" width="18" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m10.5 9.5 4.5 2.5-4.5 2.500z"/>',
  "LinkedIn": '<path fill="currentColor" d="M5 9.500h3V19H5zM6.5 5a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.400zM10.5 9.500h2.900v1.300c.5-.9 1.6-1.6 3.1-1.6 2.6 0 3.5 1.6 3.5 4.200V19h-3v-5c0-1.2-.4-2-1.6-2s-1.9.9-1.9 2v5h-3z"/>',
 }
+# open profiles only; the other glyphs stay in SOC until MJ opens those accounts (to-do)
+SOC_LINKS = {"Instagram": "https://www.instagram.com/moba.web/"}
 def social(t):
-    return '<div class="soc">' + "".join(f'<a href="#" aria-label="{n} ({t["soc"]})" title="{n} ({t["soc"]})"><svg viewBox="0 0 24 24" aria-hidden="true">{p}</svg></a>' for n, p in SOC.items()) + '</div>'
+    return '<div class="soc">' + "".join(f'<a href="{SOC_LINKS[n]}" target="_blank" rel="noopener" aria-label="Moba: {n}" title="Moba: {n}"><svg viewBox="0 0 24 24" aria-hidden="true">{p}</svg></a>' for n, p in SOC.items() if n in SOC_LINKS) + '</div>'
 
 def page(lang, key, title, desc, body, hero_canvas=False):
     t = T[lang]; other = "en" if lang == "sr" else "sr"

@@ -48,7 +48,25 @@ func (winInstall) InstallDir() string {
 	return ""
 }
 func (winInstall) StartMenuDir() string { return knownFolder(&folderPrograms) }
-func (winInstall) DesktopDir() string   { return knownFolder(&folderDesktop) }
+
+// DesktopDir: the desktop the user sees (it may be moved to OneDrive, with a
+// translated name); if Windows does not say, the usual places.
+func (winInstall) DesktopDir() string {
+	if d := knownFolder(&folderDesktop); d != "" {
+		return d
+	}
+	if out, err := hiddenCmd("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "[Environment]::GetFolderPath('Desktop')").Output(); err == nil {
+		if d := strings.TrimSpace(string(out)); d != "" {
+			return d
+		}
+	}
+	for _, d := range []string{filepath.Join(os.Getenv("OneDrive"), "Desktop"), filepath.Join(os.Getenv("USERPROFILE"), "Desktop")} {
+		if fi, err := os.Stat(d); err == nil && fi.IsDir() && filepath.IsAbs(d) {
+			return d
+		}
+	}
+	return ""
+}
 
 // Shortcut: through the Windows shell (PowerShell, the paths in the
 // environment, not in the command); if that is blocked, written directly.
@@ -56,12 +74,17 @@ func (winInstall) Shortcut(lnk, target, dir string) error {
 	ps := `$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:MOBA_LNK);$s.TargetPath=$env:MOBA_EXE;$s.WorkingDirectory=$env:MOBA_DIR;$s.IconLocation=$env:MOBA_EXE+',0';$s.Description='Moba: sajt sa tvog računara';$s.Save()`
 	c := hiddenCmd("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps)
 	c.Env = append(os.Environ(), "MOBA_LNK="+lnk, "MOBA_EXE="+target, "MOBA_DIR="+dir)
-	if err := c.Run(); err == nil {
-		if fi, err := os.Stat(lnk); err == nil && fi.Size() > 0 {
-			return nil
-		}
+	out, err := c.CombinedOutput()
+	if fi, serr := os.Stat(lnk); err == nil && serr == nil && fi.Size() > 0 {
+		setupLog("prečica (PowerShell): %s", lnk)
+		return nil
 	}
-	return writeShellLink(lnk, target, dir, "Moba")
+	setupLog("PowerShell nije napravio prečicu %s: %v %s", lnk, err, strings.TrimSpace(string(out)))
+	if err := writeShellLink(lnk, target, dir, "Moba"); err != nil {
+		return err
+	}
+	setupLog("prečica (Moba): %s", lnk)
+	return nil
 }
 
 func (winInstall) SetRun(exe string, on bool) error { return setAutostartPath(exe, on) }
