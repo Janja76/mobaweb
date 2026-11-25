@@ -154,7 +154,7 @@ func (s *siteSet) add() (*Node, error) {
 }
 
 func choose(w http.ResponseWriter, site string) {
-	http.SetCookie(w, &http.Cookie{Name: siteCookie, Value: site, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 10 * 365 * 86400})
+	http.SetCookie(w, &http.Cookie{Name: siteCookie, Value: site, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 10 * 365 * 86400}) // #nosec G124 -- izbor sajta u panelu na 127.0.0.1 (http, bez Secure), HttpOnly i SameSite su postavljeni
 }
 
 // serve: /api/sajtovi (the list), /api/sajtovi/izaberi and /api/sajtovi/novi.
