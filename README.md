@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.32
+# 🤝 Moba 0.13.33
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -335,6 +335,12 @@ Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `htt
 - **Spisak obrisanih (0.13.26, `obrisano.go`):** brisanje naloga ili sajta se beleži (oznaka sajta ili jednosmerni otisak mejla, i vreme) u `obrisano.json`; server ga odmah šalje šifrovanog u R2. Obnova iz kopije spaja spisak sa servera, iz kopije i iz oblaka (`gateway-restore -obrisano`), a kapija pri pokretanju ponovo briše ono što se vratilo, ali ne i ono što je otvoreno posle brisanja.
 - **Kartica „Nalozi“ u upravljanju (0.13.25):** svi nalozi, i bez objavljenog sajta (`GET /_moba/admin/nalozi`): mejl, potvrda, način prijave, aktivne prijave, otvoren, poslednja prijava na sajtu (`last`, upisuje se pri svakoj prijavi), sajtovi sa stanjem na kapiji ili „nije objavljen“. Samo prikaz, bez lozinki.
 - **Brisanje naloga (0.13.18):** u kartici „Nalog na sajtu kapije“, posle upozorenja, lozinke naloga, kvačice „Razumem“ i poslednje potvrde. Briše nalog i sve sajtove na njemu sa kapije i mreže (ime, kopije kod kapije i komšija, poruke na čekanju, zakazani termini, rok, statistika), i kad postoji plaćeno vreme; novac se ne vraća. Fajlovi na računaru ostaju, a Moba pamti da je sajt skinut i briše svoje ime. Ostaju samo oznake ključeva i jednosmerni otisak mejla, da isti mejl ne dobije nov probni period. Dugme „Ukloni ovaj sajt sa naloga“ više ne postoji (radnja `unlink` na kapiji ostaje za starije Mobe i za „Odustani“ dok mejl nije potvrđen); sajt se skida sa mreže iz kartice „Tvoj sajt“.
+
+## Više sajtova (0.13.33)
+
+**U jednoj Mobi** može do 5 sajtova. U meniju naloga (gore desno) je spisak „Sajtovi u ovoj Mobi“ i „Dodaj sajt“. Nov sajt dobija svoj ključ, ime, folder sa fajlovima, istoriju, poruke i rezervacije, u `%AppData%\moba\sajtovi\2` … `5`; prvi sajt ostaje u `node`. Svi sajtovi su na mreži istovremeno (svaki ima svoju vezu sa kapijom), a panel pokazuje izabrani (kolačić ovog pregledača). Prijava na panel, zatvaranje programa, jezik i prostor za komšije pripadaju računaru, pa važe za sve sajtove (prostor za komšije nudi samo prvi sajt). Rezervna kopija i ključ za oporavak su po sajtu.
+
+**Na jednom nalogu** (mejlu) na mobaweb.net može najviše 5 sajtova; broj se menja u upravljanju (Pravila → „Najviše sajtova na jednom nalogu“). Šesti se odbija i kod prijave lozinkom i preko Google-a i GitHub-a. Svaki sajt se i dalje posebno odobrava (i plaća). Probni period ima samo prvi sajt na nalogu; ostali čekaju odobrenje operatera.
 
 ## Nagli prekid i proba opterećenja (0.11.1)
 

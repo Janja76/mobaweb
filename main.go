@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.13.32"
+const version = "0.13.33"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -431,6 +431,17 @@ func runStart(quiet bool) {
 			}
 			notify(tr("Nova poruka sa sajta", "New message from your site"), tr("Forma „"+s.Form+"“ — klikni da otvoriš panel.", "Form “"+s.Form+"” — click to open the panel."))
 		}
+	}
+	// the other sites of this Moba (0.13.33), online together with the first one
+	if _, err := openSites(n, filepath.Join(filepath.Dir(defaultDataDir("node")), "sajtovi"), func(dir string, first *Node) (*Node, error) {
+		x, err := newNode(nodeConfig{dataDir: dir, gateway: "http://127.0.0.1:8080", panel: panel, maxSiteMB: defaultMaxSiteMB, primary: first})
+		if err != nil {
+			return nil, err
+		}
+		x.OnAlert, x.OnMessage = first.OnAlert, first.OnMessage
+		return x, nil
+	}); err != nil {
+		fatal(err)
 	}
 	if !guiMode {
 		fmt.Println("🤝 " + brand.Product + " " + version)

@@ -67,6 +67,19 @@ type Policy struct {
 	// bez naloga još userGraceDays dana.
 	RequireUser      bool  `json:"require_user"`
 	RequireUserSince int64 `json:"require_user_since,omitempty"`
+	// SitesPerUser (0.13.33): najviše sajtova na jednom nalogu (mejlu); svaki se
+	// i dalje posebno odobrava. 0 = podrazumevano (defaultSitesPerUser).
+	SitesPerUser int `json:"sites_per_user,omitempty"`
+}
+
+const defaultSitesPerUser = 5
+
+// sitesPerUser: the limit in force.
+func (p Policy) sitesPerUser() int {
+	if p.SitesPerUser > 0 {
+		return p.SitesPerUser
+	}
+	return defaultSitesPerUser
 }
 
 // userGraceDays: how long sites that existed before "Nalog obavezan" was switched
@@ -166,6 +179,9 @@ func (a *Accounts) SetPolicy(p Policy) error {
 	}
 	if len(p.Contact) > 200 {
 		return errors.New("kontakt je predugačak")
+	}
+	if p.SitesPerUser < 0 || p.SitesPerUser > 100 {
+		return errors.New("broj sajtova po nalogu mora biti od 1 do 100")
 	}
 	if len(p.IPLimits) > 500 {
 		return errors.New("previše izuzetaka")

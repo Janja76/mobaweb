@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -98,7 +99,7 @@ func (t *selfTest) recoveryShares() error {
 	if x, _, ok := shareOf(k2); !ok || x != 2 || !strings.Contains(fmt.Sprint(k["qr2"]), "<svg") {
 		return fmt.Errorf("deo 2 i QR kod za telefon: %q", k2)
 	}
-	if strings.Contains(body, "D3-") {
+	if share3Re.MatchString(body) {
 		return errors.New("deo 3 je stigao u panel (treba samo na kapiju)")
 	}
 	if code, _, _ = t.recCall(n, n.apiRecovery, "POST", `{"action":"confirm","last":"`+k1[len(k1)-4:]+`","last2":"ZZZZ"}`); code == 200 {
@@ -164,7 +165,7 @@ func (t *selfTest) recoveryShares() error {
 	if a := post(site, ""); strings.Contains(a.body, k3[3:12]) {
 		return errors.New("deo 3 se vidi bez prijave")
 	}
-	if a := post("tudji-sajt", cookie); strings.Contains(a.body, "D3-") {
+	if a := post("tudji-sajt", cookie); share3Re.MatchString(a.body) {
 		return errors.New("deo 3 tuđeg sajta se vidi")
 	}
 	if a := post(site, cookie); !strings.Contains(a.body, k3) {
@@ -231,3 +232,7 @@ func (t *selfTest) recoveryShares() error {
 	}
 	return nil
 }
+
+// share3Re: part 3 of a key begins with "D3-"; inside the random text of
+// another part the same letters may stand after a letter or digit.
+var share3Re = regexp.MustCompile(`(^|[^A-Za-z0-9])D3-`)

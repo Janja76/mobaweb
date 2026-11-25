@@ -70,8 +70,8 @@ Kapija je jedina tačka otkaza: kad ona ne radi, ne radi nijedan sajt. Zato je p
 
 **Šta ti treba (čuvaj u menadžeru lozinki, ne na serveru):**
 
-- Cloudflare API token (isti kao za instalaciju: DNS Edit i Zone Read za oba domena);
-- R2: Account ID, ime bucket-a, Access Key ID i Secret Access Key;
+- rezervni Cloudflare API token (DNS Edit i Zone Read za oba domena; `PROBA-PRELASKA.md`, A3);
+- R2: Account ID, ime bucket-a i rezervni R2 ključ (Access Key ID i Secret Access Key);
 - lozinka rezervnih kopija (`sudo cat /etc/moba/kopija.lozinka` na sadašnjem serveru);
 - poslednji `mobaweb-server.zip`.
 
@@ -90,7 +90,7 @@ Kapija je jedina tačka otkaza: kad ona ne radi, ne radi nijedan sajt. Zato je p
    ```
    sudo systemctl disable --now moba-gateway moba-caddy moba-kopija.timer moba-proba-kopije.timer
    ```
-6. Na novom serveru ponovo podesi prijavu u dva koraka i „Obaveštenja mejlom“ u upravljanju. Oni se namerno ne čuvaju u oblaku. Ključ za upravljanje je nov: `sudo cat /var/lib/moba/admin.key`.
+6. Na novom serveru ponovo podesi prijavu u dva koraka i „Obaveštenja mejlom“ u upravljanju. Oni se namerno ne čuvaju u oblaku. Ključ za upravljanje je nov: `sudo cat /var/lib/moba/admin.key`. Rezervni tokeni su sada u upotrebi na ovom serveru: napravi nove rezervne i sačuvaj ih u menadžeru lozinki.
 
 **Šta se gubi (RPO):**
 
@@ -101,7 +101,7 @@ Kapija je jedina tačka otkaza: kad ona ne radi, ne radi nijedan sajt. Zato je p
 
 **Koliko traje (RTO):** kupovina servera (od par minuta do sat, zavisi od provajdera), instalacija oko 10 minuta, DNS par minuta. Ukupno oko sat vremena.
 
-**Proba (preporuka: jednom u 3 do 6 meseci):** isti koraci na privremenom serveru (npr. kod provajdera koji naplaćuje po satu), ali na pitanje o DNS-u odgovori „N“. Korisnici ništa ne primete, a vidiš da sve radi. Dok se DNS ne prebaci, privremeni server ne šalje kopije u oblak. Posle probe obriši server.
+**Proba (preporuka: jednom u 3 do 6 meseci):** isti koraci na privremenom serveru (npr. kod provajdera koji naplaćuje po satu), ali na pitanje o DNS-u odgovori „N“. Korisnici ništa ne primete, a vidiš da sve radi. Dok se DNS ne prebaci, privremeni server ne šalje kopije u oblak. Posle probe obriši server. Detaljno, korak po korak, sa očekivanim ishodima: `PROBA-PRELASKA.md`.
 
 ## Server provaljen
 

@@ -22,6 +22,15 @@ import (
 // Host check blocks DNS-rebinding attacks.
 
 func (n *Node) servePanel(addr string) error {
+	log.Printf("panel: http://%s/", addr)
+	writePanelFile(n.dataDir, addr)
+	waitForPort(addr)
+	srv := &http.Server{Addr: addr, Handler: n.panelHandler(), ReadHeaderTimeout: 20 * time.Second, IdleTimeout: 2 * time.Minute}
+	return srv.ListenAndServe()
+}
+
+// panelMux: the routes of one site (every site of this Moba has its own).
+func (n *Node) panelMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -94,6 +103,13 @@ func (n *Node) servePanel(addr string) error {
 	mux.HandleFunc("/api/data", n.apiData)
 	mux.HandleFunc("/api/data/", n.apiData)
 	mux.HandleFunc("/api/mail", n.apiMail)
+	return mux
+}
+
+// panelHandler: the guard of the panel (local only, the page's token, the
+// panel login of this computer), then the routes of the chosen site.
+func (n *Node) panelHandler() http.Handler {
+	own := n.panelMux()
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil {
@@ -125,13 +141,24 @@ func (n *Node) servePanel(addr string) error {
 			http.Error(w, tr("prijavi se na panel", "log in to the panel"), http.StatusUnauthorized)
 			return
 		}
-		mux.ServeHTTP(w, r)
+		if n.sites != nil && n.sites.serve(w, r) {
+			return
+		}
+		if n.sites != nil && !panelGlobal(r.URL.Path) {
+			if x := n.sites.pick(r); x != n {
+				x.mux().ServeHTTP(w, r)
+				return
+			}
+		}
+		own.ServeHTTP(w, r)
 	})
-	log.Printf("panel: http://%s/", addr)
-	writePanelFile(n.dataDir, addr)
-	waitForPort(addr)
-	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 20 * time.Second, IdleTimeout: 2 * time.Minute}
-	return srv.ListenAndServe()
+	return h
+}
+
+// panelGlobal: what belongs to this computer, not to one site: the panel
+// login, quitting the program.
+func panelGlobal(p string) bool {
+	return p == "/api/login" || p == "/api/auth" || p == "/api/quit"
 }
 
 // linkToPanel: the browser opens the panel page itself by a link from another
@@ -172,7 +199,7 @@ func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
 	dlMain, dlSetup := setupDownload(n.download, installedHere())
 	writeJSON(w, map[string]any{
 		"unread": unread,
-		"latest": n.latest, "download": dlMain, "download_setup": dlSetup, "installed": installedHere(), "os": runtime.GOOS, "refused": n.refused,
+		"first":  n.primary == nil, "latest": n.latest, "download": dlMain, "download_setup": dlSetup, "installed": installedHere(), "os": runtime.GOOS, "refused": n.refused,
 		"account": n.account, "publish_warn": n.publishWarn,
 		"local_gw": local,
 		"site":     own, "gateway": n.settings.Gateway, "connected": n.connected, "url": n.publicURL,
@@ -426,6 +453,18 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
+	if n.primary != nil {
+		// another site: space for neighbours belongs to the computer (the first site);
+		// the language is the computer's too
+		req.Replicate, req.ReplicaMB = nil, nil
+		if req.Lang != nil && (*req.Lang == "sr" || *req.Lang == "en") {
+			p := n.primary
+			p.mu.Lock()
+			p.settings.Lang = *req.Lang
+			p.saveSettings()
+			p.mu.Unlock()
+		}
+	}
 	n.mu.Lock()
 	if req.Replicate != nil {
 		n.settings.Replicate = *req.Replicate
@@ -589,7 +628,7 @@ header .nav{margin:0 0 0 auto;border:0;gap:2px;flex-wrap:wrap;justify-content:fl
 .acctMenu .ah{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}.acctMenu .ah b{display:block;font-size:15px;color:#fff}.acctMenu .ah span{font-size:12px;color:#9fb0d8}
 .acctMenu button{display:flex;gap:12px;align-items:center;width:100%;background:none;color:#e6ecfb;border-radius:0;padding:10px 16px;font-weight:500;text-align:left}.acctMenu button:hover,.acctMenu button:focus-visible{background:rgba(255,255,255,.07)}
 .acctMenu button svg{width:17px;height:17px;flex:none;opacity:.85}.acctMenu hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:4px 0}.acctMenu .out{color:#ff8a80}
-.acctMenu .sw{background:rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.08);padding:12px 16px}.acctMenu .sw small{display:block;color:#9fb0d8;font-weight:400;font-size:12px}.acctMenu .sw .ic{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--fire)}
+.acctMenu .sitesH{padding:8px 16px 2px;color:#9fb0d8;font-size:12px}.acctMenu .site{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acctMenu .site.cur{font-weight:700}.acctMenu .sw{background:rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.08);padding:12px 16px}.acctMenu .sw small{display:block;color:#9fb0d8;font-weight:400;font-size:12px}.acctMenu .sw .ic{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--fire)}
 .card{border-radius:12px;border-color:var(--line);padding:20px 22px;box-shadow:0 1px 2px rgba(16,27,59,.04)}
 .card>h2:first-child{display:flex;align-items:center;gap:12px;margin:-20px -22px 18px;padding:14px 22px;border-bottom:1px solid var(--line);font:600 17px/1.25 var(--head)}
 .card>h2:first-child .badge{margin-left:2px}.helphd h2{margin:0!important;padding:0!important;border:0!important}
@@ -800,7 +839,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <div class="msg" id="mMsg"></div>
 <div class="muted" style="font-size:13px;margin-top:6px">Za Gmail: smtp.gmail.com, port 587, a umesto obične lozinke napravi „App password“ u Google nalogu. Lozinka se čuva samo na ovom računaru.</div></div>
 
-<div class="card"><h2>Komšije</h2>
+<div class="card" id="nbCard"><h2>Komšije</h2>
 <label class="row"><input type="checkbox" id="rep"> Čuvaj kopije tuđih sajtova</label>
 <div class="row" style="margin-top:10px"><span class="muted">Prostor (MB)</span><input type="number" id="mb" min="10" style="max-width:120px"><button id="save">Sačuvaj</button></div>
 <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><div class="muted" style="font-size:14px;margin-bottom:6px">Grad za mapu mreže (nije obavezno)</div>
@@ -942,7 +981,7 @@ function helpData(){return [
  {tab:null,h:['Početak','Getting started'],items:[
   ['Kako Moba radi','How Moba works','Moba objavljuje sajt iz foldera na tvom računaru. Sajt potpiše tvojim ključem i pošalje kapiji, serveru sa javnom adresom, koja ga prikazuje posetiocima. Kopije čuvaju i komšije, drugi računari sa Mobom, pa sajt radi i kad je tvoj računar ugašen.\nTvoj računar ništa ne otvara prema internetu: Moba sama zove kapiju. Kapija i komšije proveravaju potpis svakog fajla, pa niko usput ne može da izmeni tvoj sajt.','Moba publishes a site from a folder on your computer. It signs the site with your key and sends it to the gateway, a server with a public address that shows it to visitors. Neighbours, other computers running Moba, keep copies too, so the site works even when your computer is off.\nYour computer opens nothing towards the internet: Moba calls the gateway itself. The gateway and the neighbours check the signature of every file, so nobody along the way can change your site.'],
   ['Najbrža objava: tri klika','Fastest publishing: three clicks','Pre objave izaberi ime sajta (poddomen) i klikni „Zauzmi“; to nije obavezno. Zatim:\n1. „Izaberi…“ i folder u kome je index.html.\n2. „Objavi“.\n3. Klikni adresu sajta iznad polja sa folderom i pošalji je kome hoćeš.\nVodič kroz ove korake pokrećeš dugmetom „Pokreni vodič“ na vrhu ove kartice.','Before publishing, choose a site name (subdomain) and click “Claim”; this is optional. Then:\n1. “Browse…” and the folder with index.html in it.\n2. “Publish”.\n3. Click the site address above the folder field and send it to anyone.\nThe guide through these steps starts with the “Start the guide” button at the top of this tab.'],
-  ['Ikonica pored sata','The icon by the clock','Moba radi u pozadini, kao ikonica pored sata. Klik otvara ovaj panel, a desni klik daje meni: Otvori panel, Pokreni sa Windowsom, Izlaz. Kad stigne poruka sa sajta, pojavi se obaveštenje.\nSa uključenim „Pokreni sa Windowsom“ Moba se posle paljenja računara tiho pokreće, bez otvaranja panela. Novi dupli klik na Mobu samo otvori panel.\nNova verzija: kad je dostupna, panel to javi i ponudi „Preuzmi novu verziju“. Pokreni preuzeti fajl (MobaSetup.exe kod instalirane Mobe, Moba.exe kod one bez instalacije): stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju.\nInstalirana Moba je u Start meniju, a uklanja se u Podešavanja → Aplikacije; podaci se brišu samo ako to izabereš.','Moba runs in the background, as an icon by the clock. A click opens this panel, and a right-click gives a menu: Open panel, Start with Windows, Exit. When a message arrives from your site, a notification appears.\nWith “Start with Windows” on, Moba starts quietly after the computer is turned on, without opening the panel. Another double-click on Moba just opens the panel.\nA new version: when one is available, the panel says so and offers “Download the new version”. Run the downloaded file (MobaSetup.exe for an installed Moba, Moba.exe for one without installing): the old Moba closes by itself, and the site, data and settings stay.\nAn installed Moba is in the Start menu and is removed in Settings → Apps; the data is deleted only if you choose so.']]},
+  ['Ikonica pored sata','The icon by the clock','Moba radi u pozadini, kao ikonica pored sata. Klik otvara ovaj panel, a desni klik daje meni: Otvori panel, Pokreni sa Windowsom, Izlaz. Kad stigne poruka sa sajta, pojavi se obaveštenje.\nSa uključenim „Pokreni sa Windowsom“ Moba se posle paljenja računara tiho pokreće, bez otvaranja panela. Novi dupli klik na Mobu samo otvori panel.\nNova verzija: kad je dostupna, panel to javi i ponudi „Preuzmi novu verziju“. Pokreni preuzeti fajl (MobaSetup.exe kod instalirane Mobe, Moba.exe kod one bez instalacije): stara Moba se sama zatvori, a sajt, podaci i podešavanja ostaju.\nInstalirana Moba je u Start meniju, a uklanja se u Podešavanja → Aplikacije; podaci se brišu samo ako to izabereš.\nViše sajtova: meni gore desno → „Dodaj sajt“ (do 5 u jednoj Mobi, svi rade istovremeno); „Sajtovi u ovoj Mobi“ bira koji sajt panel pokazuje. Svaki sajt poveži sa istim nalogom.','Moba runs in the background, as an icon by the clock. A click opens this panel, and a right-click gives a menu: Open panel, Start with Windows, Exit. When a message arrives from your site, a notification appears.\nWith “Start with Windows” on, Moba starts quietly after the computer is turned on, without opening the panel. Another double-click on Moba just opens the panel.\nA new version: when one is available, the panel says so and offers “Download the new version”. Run the downloaded file (MobaSetup.exe for an installed Moba, Moba.exe for one without installing): the old Moba closes by itself, and the site, data and settings stay.\nAn installed Moba is in the Start menu and is removed in Settings → Apps; the data is deleted only if you choose so.\nMore sites: the menu at the top right → “Add a site” (up to 5 in one Moba, all running at once); “Sites in this Moba” picks which site the panel shows. Link every site to the same account.']]},
  {tab:'home',h:['Sajt','Site'],items:[
   ['Kapija','Gateway','Zelena tačka znači da je Moba povezana sa kapijom i da se sajt prikazuje. Kad veza pukne, Moba se sama ponovo povezuje.\n„Dostupno u kućnoj mreži“ (samo sa probnom kapijom na računaru) otvara sajt telefonu i drugim računarima na istom WiFi-ju.\n„Napredno: druga kapija“ menjaj samo ako ti je operater dao drugu adresu. Ime sajta važi na kapiji na kojoj je zauzeto.','A green dot means Moba is connected to the gateway and the site is being shown. When the connection drops, Moba reconnects by itself.\n“Available on the home network” (only with the test gateway on this computer) opens the site to your phone and other computers on the same WiFi.\nChange “Advanced: another gateway” only if your operator gave you another address. A site name is valid on the gateway where it was claimed.'],
   ['Objava sajta','Publishing the site','Upiši ili izaberi folder sa sajtom (u njemu treba da bude index.html) i klikni „Objavi“. Moba proveri sajt, potpiše svaki fajl i pošalje kapiji samo ono što se promenilo. Sajt odmah radi na adresi iznad, a za minut ga preuzmu i komšije. Fajlovi u folderu se ne menjaju.','Type or choose the folder with your site (it should contain index.html) and click “Publish”. Moba checks the site, signs every file and sends the gateway only what changed. The site works at the address above right away, and the neighbours pick it up within a minute. The files in the folder are not changed.'],
@@ -1155,8 +1194,11 @@ function homeUpd(s){buildHome();const nm=s.settings.name||'';HOME.hero.querySele
  HOME.addr.textContent='';if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=s.url.replace(/^https?:\/\//,'').replace(/\/$/,'');HOME.addr.appendChild(a)}
  HOME.st.textContent='';const dt=mk('span','tb-dot'+(s.connected?'':' down'));HOME.st.append(dt,document.createTextNode(s.connected?T('Povezano sa kapijom','Connected to the gateway'):T('Nije povezano sa kapijom','Not connected to the gateway')));
  setTile('msgs',s.unread||0);drawAcct(s)}
-let ACCT_K='';
-function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabled+'|'+LANG;if(k===ACCT_K)return;ACCT_K=k;const box=$('acct');const wasOpen=!!box.querySelector('.acctMenu:not([hidden])');box.textContent='';
+let ACCT_K='',SITES=[],SMAX=5;
+async function loadSites(){try{const r=await (await fetch('/api/sajtovi')).json();SITES=r.sites||[];SMAX=r.max||5}catch(e){}}
+async function addSite(){if(!confirm(T('Napraviti nov sajt u ovoj Mobi?\n\nNov sajt dobija svoj ključ, svoje ime i svoj folder sa fajlovima, i radi zajedno sa ostalima. Poveži ga sa istim nalogom (isti mejl i lozinka): na nalogu može do 5 sajtova. Probni period ima samo prvi sajt na nalogu; ostale odobrava operater kapije.','Make a new site in this Moba?\n\nA new site gets its own key, its own name and its own folder of files, and runs together with the others. Link it to the same account (same e-mail and password): an account holds up to 5 sites. Only the first site on an account has a trial; the operator of the gateway approves the others.')))return;
+ try{await post('/api/sajtovi/novi',{});location.reload()}catch(e){alert(e.message)}}
+function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabled+'|'+LANG+'|'+JSON.stringify(SITES);if(k===ACCT_K)return;ACCT_K=k;const box=$('acct');const wasOpen=!!box.querySelector('.acctMenu:not([hidden])');box.textContent='';
  const b=mk('button','');b.type='button';b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false');b.append(mk('span','av',initials(nm||'Moba')),mk('span','',nm||'Moba'),mk('span','','▾'));
  const m=mk('div','acctMenu');m.setAttribute('role','menu');m.hidden=true;
  const ah=mk('div','ah');const t=mk('div','');t.append(mk('b','',nm||T('Tvoj sajt','Your site')),mk('span','','ID: '+s.site));ah.append(mk('span','av lg',initials(nm||'Moba')),t);m.appendChild(ah);
@@ -1165,7 +1207,10 @@ function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabl
  m.appendChild(document.createElement('hr'));
  item('lock',T('Prijava na panel','Panel login'),()=>goCard('pc','authBox'));item('box',T('Rezervna kopija','Backup'),()=>goCard('pc','bkCard'));item('help',T('Pomoć','Help'),()=>showTab('help'));
  if(AUTH.enabled){m.appendChild(document.createElement('hr'));item('out',T('Zaključaj panel (odjava)','Lock the panel (log out)'),async()=>{try{await post('/api/auth',{action:'logout'})}catch(e){}location.reload()},'out')}
- const sw=mk('button','sw');sw.type='button';sw.setAttribute('role','menuitem');sw.disabled=true;const ic=mk('span','ic');ic.innerHTML=icon('swap');const sx=mk('span','');sx.append(document.createTextNode(T('Promeni nalog','Switch account')),mk('small','',T('Uskoro: nalog na mobaweb.rs i više sajtova','Soon: an account on mobaweb.rs and more sites')));sw.append(ic,sx);m.appendChild(sw);
+ // more sites in one Moba (0.13.33): each is online; this switches which one the panel shows
+ if(SITES.length){m.appendChild(document.createElement('hr'));m.appendChild(mk('div','sitesH',T('Sajtovi u ovoj Mobi','Sites in this Moba')));
+  SITES.forEach((x,i)=>{const it=item(x.current?'dot':'globe',(x.name||T('Sajt '+(i+1)+' (još bez imena)','Site '+(i+1)+' (no name yet)'))+(x.online?'':T(' · van mreže',' · offline')),async()=>{if(x.current)return;try{await post('/api/sajtovi/izaberi',{site:x.site});location.reload()}catch(e){alert(e.message)}},'site'+(x.current?' cur':''));if(x.current)it.setAttribute('aria-current','true')})}
+ if(SITES.length<SMAX){const sw=mk('button','sw');sw.type='button';sw.setAttribute('role','menuitem');const ic=mk('span','ic');ic.innerHTML=icon('swap');const sx=mk('span','');sx.append(document.createTextNode(T('Dodaj sajt','Add a site')),mk('small','',T('Do '+SMAX+' sajtova u jednoj Mobi, svi na mreži','Up to '+SMAX+' sites in one Moba, all online')));sw.append(ic,sx);sw.onclick=()=>{close();addSite()};m.appendChild(sw)}
  function close(){m.hidden=true;b.setAttribute('aria-expanded','false')}
  b.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden){const f=m.querySelector('button[role=menuitem]');if(f)f.focus()}};
  m.addEventListener('keydown',e=>{const it=[...m.querySelectorAll('button[role=menuitem]:not([disabled])')],i=it.indexOf(document.activeElement);if(e.key==='Escape'){close();b.focus()}else if(e.key==='ArrowDown'){e.preventDefault();it[(i+1)%it.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();it[(i-1+it.length)%it.length].focus()}});
@@ -1306,10 +1351,13 @@ $('city').onchange=()=>saveCity($('city').value);
 $('cityGeo').onclick=()=>{const m=$('cityMsg');if(!navigator.geolocation||!CITIES.length){txt(m,'Lokacija nije dostupna. Izaberi grad sa spiska.');return}txt(m,'Tražim lokaciju…');
  navigator.geolocation.getCurrentPosition(p=>{let best=null,bd=1e9;const k=Math.cos(p.coords.latitude*Math.PI/180);CITIES.forEach(c=>{const d=Math.hypot((c.lon-p.coords.longitude)*k,c.lat-p.coords.latitude);if(d<bd){bd=d;best=c}});
   if(best&&bd<1.2){$('city').value=best.id;saveCity(best.id)}else txt(m,'Nema grada sa spiska u tvojoj blizini. Izaberi najbliži ručno.')},()=>txt(m,'Lokacija nije dozvoljena ili nije dostupna. Izaberi grad sa spiska.'),{timeout:10000,maximumAge:600000})};
+let SITEN=0;
 async function refresh(){
+ if(SITEN++%10===0)await loadSites();
  try{const s=await (await fetch('/api/status')).json();
  if(window._ver&&s.version!==window._ver){location.reload();return}window._ver=s.version; // a newer Moba took over: its own panel
  homeUpd(s);
+ {const nb=$('nbCard');if(nb)nb.hidden=s.first===false} // space for neighbours belongs to the computer: the first site
  txt($('sub'),'identitet '+s.site+' · v'+s.version);markState(s.connected?'':'nogw');
  const u=$('url');u.textContent='';
  if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.textContent=s.url;u.appendChild(a)}else txt(u,'Adresa će se pojaviti kad se poveže sa kapijom');

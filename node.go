@@ -63,6 +63,10 @@ type Settings struct {
 }
 
 type Node struct {
+	primary  *Node    // another site of this Moba (0.13.33): the first site, which holds the panel; nil for the first
+	sites    *siteSet // the first site only: every site of this Moba
+	muxOnce  sync.Once
+	muxH     *http.ServeMux
 	id       *Identity
 	inbox    *ecdh.PrivateKey
 	msgs     *MessageStore
@@ -112,6 +116,7 @@ type nodeConfig struct {
 	gatewayExplicit         bool // -gateway was given on the command line
 	replicate               bool
 	maxSiteMB               int64
+	primary                 *Node // another site of the same Moba
 }
 
 func newNode(cfg nodeConfig) (*Node, error) {
@@ -158,10 +163,25 @@ func newNode(cfg nodeConfig) (*Node, error) {
 		n.settings.Gateway = trimSlash(cfg.gateway)
 		n.saveSettings()
 	}
+	if cfg.primary != nil {
+		// another site of this Moba: the computer offers space to neighbours once,
+		// through the first site; the panel language is the computer's
+		n.primary = cfg.primary
+		n.settings.Replicate = false
+		cfg.primary.mu.Lock()
+		n.settings.Lang = cfg.primary.settings.Lang
+		cfg.primary.mu.Unlock()
+	}
 	if restored {
 		n.logf("vraćeno iz rezervne kopije: %s", id.SiteID())
 	}
 	return n, nil
+}
+
+// mux: the panel routes of this site, made once.
+func (n *Node) mux() *http.ServeMux {
+	n.muxOnce.Do(func() { n.muxH = n.panelMux() })
+	return n.muxH
 }
 
 func trimSlash(s string) string {
@@ -201,13 +221,27 @@ func (n *Node) Run(panel string) error {
 	} else if brand.Lang == "en" {
 		setUILang("en")
 	}
+	n.start()
+	if n.sites != nil {
+		n.sites.mu.Lock()
+		n.sites.started = true
+		n.sites.mu.Unlock()
+	}
+	for _, x := range n.sites.others() {
+		x.start()
+	}
+	return n.servePanel(panel)
+}
+
+// start: the work of one site in the background (connection, copies,
+// automatic publishing, scheduled publishing, recovery key).
+func (n *Node) start() {
 	n.logf("identitet: %s, kapija: %s", n.id.SiteID(), n.gw())
 	go n.tunnelLoop()
 	go n.replicationLoop()
 	go n.autoPublishLoop()
 	go n.scheduleLoop()
 	go n.recoveryLoop()
-	return n.servePanel(panel)
 }
 
 // gw is the current gateway address (it can be changed from the panel).
@@ -809,7 +843,7 @@ func (n *Node) replicateOnce() error {
 	s := n.settings
 	n.mu.Unlock()
 	own := n.id.SiteID()
-	if !s.Replicate {
+	if !s.Replicate || n.primary != nil {
 		changed := false
 		for _, site := range n.replicaList() {
 			n.store.Remove(site)

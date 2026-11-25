@@ -238,6 +238,9 @@ func (n *Node) panelAuth() *PanelAuth {
 
 // authorized: whether a panel request may go on (no password, a session, or a local program).
 func (n *Node) authorized(r *http.Request) bool {
+	if n.primary != nil { // another site of this Moba: the computer's panel login decides
+		return n.primary.authorized(r)
+	}
 	a := n.panelAuth()
 	if a == nil {
 		return true
