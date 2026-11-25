@@ -88,6 +88,7 @@ type userSession struct {
 type Users struct {
 	mu       sync.Mutex
 	path     string
+	maxSites func() int              // sites on one account (the gateway's rule); nil = no limit
 	Accounts map[string]*UserAccount `json:"accounts"` // e-mail →
 	Sessions map[string]*userSession `json:"sessions"` // hash of the token →
 }
@@ -97,6 +98,7 @@ var (
 	errUserNotYet    = errors.New("mejl još nije potvrđen: otvori link iz mejla koji ti je kapija poslala (ili ga ponovo pošalji iz Mobe)")
 	errUserOtherPass = errors.New("za ovaj mejl već postoji nalog sa drugom lozinkom; upiši tu lozinku (zaboravljena lozinka: mobaweb.net/nalog/zaboravljena)")
 	errUserToken     = errors.New("link nije ispravan ili je istekao")
+	errUserTooMany   = errors.New("na ovom nalogu je već najveći dozvoljeni broj sajtova; za još jedan sajt otvori nalog sa drugim mejlom ili se javi operateru kapije")
 	errUserNoAccount = errors.New("ovaj sajt nema nalog na sajtu kapije")
 	errUserNoMail    = errors.New("za ovaj mejl još nema naloga")
 	errUserNoPass    = errors.New("ovaj mejl ima nalog bez lozinke (prijava preko Google-a ili GitHub-a); poveži sajt istim dugmetom, ili dodaj lozinku linkom mobaweb.net/nalog/zaboravljena")
@@ -254,6 +256,9 @@ func (u *Users) Link(site, email, pw string) (confirm string, err error) {
 	if a != nil && !a.checkPassword(pw) {
 		return "", errUserOtherPass
 	}
+	if u.fullLocked(a, site) {
+		return "", errUserTooMany
+	}
 	u.dropSiteLocked(site, a)
 	if a == nil {
 		a = &UserAccount{Email: email, Created: time.Now().Unix()}
@@ -276,6 +281,20 @@ func (u *Users) Link(site, email, pw string) (confirm string, err error) {
 	return confirm, u.saveLocked()
 }
 
+// fullLocked: the account already holds as many sites as the rule allows, and
+// this site is not one of them.
+func (u *Users) fullLocked(a *UserAccount, site string) bool {
+	if a == nil || u.maxSites == nil {
+		return false
+	}
+	for _, x := range a.Sites {
+		if x == site {
+			return false
+		}
+	}
+	return len(a.Sites) >= u.maxSites()
+}
+
 // LinkVerified: the owner came back from Google or GitHub with a verified
 // e-mail (the one-time link came from Moba, signed with the site key). The
 // account is confirmed at once; an existing account on that e-mail gets the
@@ -288,6 +307,9 @@ func (u *Users) LinkVerified(site, email, provider, sub string) (string, error) 
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	a := u.Accounts[email]
+	if u.fullLocked(a, site) {
+		return "", errUserTooMany
+	}
 	u.dropSiteLocked(site, a)
 	if a == nil {
 		a = &UserAccount{Email: email, Created: time.Now().Unix()}

@@ -17,6 +17,7 @@ Ceo posao traje oko 15 minuta. Radi redom, ne preskači korake.
 | `UPUTSTVO.md` | ovaj fajl |
 | `STA-KAD.md` | šta raditi kad nešto otkaže, i prelazak na novi server |
 | `TAJNE.md` | spisak tajni servera, šta čuvati u menadžeru lozinki, kako se menjaju |
+| `PROBA-PRELASKA.md` | proba prelaska na drugi server, korak po korak, sa očekivanim ishodima |
 | `infra/cloudflare/` | DNS zapisi u Cloudflare-u kao kod (OpenTofu), za `instaliraj.sh dns` |
 | `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` | otisak svakog fajla paketa i potpis izdavača (Ed25519) |
 | `paket.sh`, `paket.pub` | provera potpisa i javni ključ izdavača |

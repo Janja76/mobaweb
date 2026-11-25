@@ -171,6 +171,8 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("nalog obavezan: objava i ime tek posle potvrde mejla, jedan probni sajt po mejlu, rok za stare sajtove, brisanje naloga sa svim sajtovima", t.userGate)
 	t.step("nalozi i oporavak: izmena čiji upis nije uspeo ne ostaje u memoriji, kopija i indeks idu zajedno", t.rollbackOnFailedSave)
 	t.step("spisak obrisanih: obnova iz starije kopije ne vraća obrisane naloge i sajtove, a ponovo otvoreni ostaju", t.deletionLedger)
+	t.step("sajtova po nalogu: najviše po pravilu (podrazumevano 5), i preko Google-a; sajt koji je već na nalogu uvek može ponovo", t.sitesPerAccount)
+	t.step("više sajtova u jednoj Mobi: do 5, svaki svoj ključ i folder, panel pokazuje izabrani, prijava na panel važi za sve, samo prvi nudi prostor komšijama", t.moreSitesInOneMoba)
 	t.step("na mreži za vlasnika: vreme povezane Mobe po danima (i preko ponoći), veza koja traje se broji, prozor od početka brojanja", t.ownerOnline)
 	t.step("MobaSetup.exe: instalacija za korisnika (prečice, pokretanje sa Windowsom po difoltu, upis za uklanjanje), nadogradnja preko sebe, zaštićena stranica, uklanjanje čuva podatke", t.setupWindows)
 	t.step("provera posle nadogradnje: ugašen veb server i sajt koji se ne prikazuje se primećuju; održavanje ne smeta", t.smokeAfterUpgrade)

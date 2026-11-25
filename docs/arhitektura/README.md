@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.13.32, 24. 11. 2026.
+Stanje: Moba 0.13.33, 25. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -164,6 +164,7 @@ flowchart TB
 | Sef za oporavak | `recovery_gw.go` | Čuva jednu šifrovanu kopiju po sajtu; otvara se samo ključem za oporavak, koji kapija nema. |
 | Spisak obrisanih | `obrisano.go` | Posle brisanja naloga ili sajta beleži oznaku (sajt, ili jednosmerni otisak mejla) i vreme; pri pokretanju ponovo briše ono što se vratilo iz starije kopije, a ne dira ono što je ponovo otvoreno posle brisanja. |
 | Održavanje servera | `maint.go` | Kad operater uključi održavanje, svi sajtovi (poddomeni, sopstveni domeni, linkovi za pregled) odgovaraju 503 sa stranicom „Održavanje servera u toku“ i očekivanim povratkom; upravljanje, nalozi i veze sa Mobama rade; Moba vlasnika to vidi preko stanja naloga. |
+| Više sajtova u jednoj Mobi | `multisite.go` | Do 5 sajtova: prvi u `node`, ostali u `sajtovi/2…5`, svaki sa svojim ključem i vezom sa kapijom. Panel (jedan, na 7777) pokazuje sajt iz kolačića `moba_sajt`; prijava na panel, zatvaranje i jezik su računarski (prvi sajt), prostor za komšije nudi samo prvi. Na kapiji `Policy.SitesPerUser` (podrazumevano 5) ograničava sajtove na jednom nalogu. |
 | Instalacija na Windowsu | `setup.go`, `setup_windows.go`, `setup_other.go`, `lnk.go` | `MobaSetup.exe` (isti program kao `Moba.exe`) otvara stranicu za instalaciju na 127.0.0.1 sa jednokratnim ključem; instalira za korisnika u `%LOCALAPPDATA%\Programs\Moba`, prečice (PowerShell, ili `lnk.go` bez ljuske), „Pokreni sa Windowsom“, upis u Aplikacije; `Moba.exe uninstall` uklanja. Na macOS-u i Linuxu ostaje jedan program. |
 | Zdravlje servera | `health.go` | Jedna kartica u upravljanju: dnevna provera servera (zbir koji ostavlja `moba-nadzor` preko `moba gateway-health` u `zdravlje.json`), noćna kopija, mesečna proba oporavka, DNS, sertifikati, disk, odbijene posete i verzija; najgora stavka daje boju. |
 | Provera posle nadogradnje | `smoke.go` | `moba gateway-smoke`: posle nadogradnje kroz Caddy i sa pravim sertifikatima pita kapiju, sajt o Mobi, stranicu naloga, upravljanje, nepostojeći i stvarne objavljene sajtove; ništa ne upisuje. Uz `moba selftest -brzo` (novi program, privremeni folder) odlučuje da li `instaliraj.sh` vraća prethodnu verziju. |

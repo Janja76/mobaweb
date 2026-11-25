@@ -172,6 +172,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.loginLimit = newRateLimiter(8, 10*time.Minute)
 	g.limits = newLoadLimits()
 	g.users = openUsers(cfg.dataDir)
+	g.users.maxSites = func() int { return g.accounts.Policy().sitesPerUser() }
 	g.oauth = openOAuth(cfg.dataDir)
 	g.recovery = openRecoveryVault(cfg.dataDir)
 	g.visits = newVisitLimits()

@@ -1,10 +1,18 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 24. 11. 2026, uz verziju **0.13.32**
+Poslednja izmena: 24. 11. 2026, uz verziju **0.13.33**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
+
+---
+
+## Za proveru posle sledeće nadogradnje [MJ]
+
+Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije (**0.13.32** na serveru) i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
+
+- [ ] **0.13.33, više sajtova u jednoj Mobi:** meni naloga (gore desno) → „Dodaj sajt“. Nov sajt poveži sa istim nalogom (isti mejl i lozinka), izaberi ime, objavi. Proveri: oba sajta rade istovremeno (i posle restarta Mobe), „Sajtovi u ovoj Mobi“ prebacuje panel, drugi sajt u upravljanju čeka odobrenje (probni period ima samo prvi), a na nalogu na mobaweb.net su oba sajta. U upravljanju, Pravila: „Najviše sajtova na jednom nalogu“ = 5.
 
 ---
 
@@ -49,10 +57,14 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 
 - [ ] **Tajne u menadžer lozinki** (Bitwarden ili KeePassXC): spisak za štikliranje je u `TAJNE.md`, „Šta mora da bude u menadžeru lozinki“. Najvažnije: lozinka kopija, R2 podaci i ključ za upravljanje. Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
 - [ ] Posle nadogradnje: `sudo bash instaliraj.sh tajne` (sve treba da bude ✓) i `sudo moba-provera`, deo „Tajne“. Proveri u Cloudflare-u da token i R2 ključ imaju samo prava iz `TAJNE.md` („Koliko prava daje koji ključ“); ako imaju više, napravi nove i zameni ih komandama iz istog fajla.
-- [ ] Proba prelaska (preporuka, jednom u 3 do 6 meseci): privremeni server (naplata po satu), `bash instaliraj.sh prelazak`, na pitanje o DNS-u „N“, proveri da kapija radi (`curl -sk --resolve mobaweb.net:443:127.0.0.1 https://mobaweb.net/_moba/api/public`), pa obriši server. Uputstvo: `STA-KAD.md`.
+- [ ] **Rezervni tokeni u menadžeru lozinki:** R2 (`moba-rezerva-r2`) i DNS (`moba-rezerva-dns`), napravljeni posebno, ne isti kao na serveru; postupak je u `PROBA-PRELASKA.md`, A3. Jednom godišnje ih zameni novim.
+- [ ] **Proba prelaska na drugi VPS** (posle tajni i provere iznad; zatim jednom u 3 do 6 meseci): detaljno uputstvo, očekivani ishodi i kraj probe su u `PROBA-PRELASKA.md` (u serverskom paketu). Javi mi vreme, datume kopija i ispis provera.
 
 
 ## 4a. Moba: manje stvari za kasnije [C]
+
+- [ ] Probni period za svaki sajt na nalogu, kao izbor u Pravilima (sada ga ima samo prvi sajt na nalogu; MJ: „možda u budućnosti“). **[MJ odlučuje]**
+- [ ] „Ukloni sajt iz ove Mobe“ za dodatne sajtove (sada se sajt dodaje, a uklanja samo brisanjem naloga ili foldera `sajtovi\N`), uz upozorenje i predlog rezervne kopije pre toga.
 
 - [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
 - [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
@@ -95,6 +107,8 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## Urađeno po verzijama
 
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.13.33** Više sajtova: do 5 sajtova u jednoj Mobi (meni naloga → „Sajtovi u ovoj Mobi“ / „Dodaj sajt“), svaki sa svojim ključem i folderom, svi na mreži istovremeno; prijava na panel, jezik i prostor za komšije su zajednički (prostor nudi samo prvi). Na kapiji najviše 5 sajtova na jednom nalogu (Pravila u upravljanju), i preko Google-a/GitHub-a; svaki sajt se posebno odobrava, probni period samo prvi. Selftest + namerne greške.
+- **24. 11.** Provereno posle nadogradnje na 0.13.32 (MJ): linkovi za preuzimanje na nalogu, „Stanje sajta“ u Statistici, Instagram na sajtu.
 - **0.13.32** Nalog na mobaweb.net, kartica „Program Moba“: „Preuzmi za Windows (MobaSetup.exe)“ i „macOS i Linux“ (stranica Preuzimanje) umesto jednog linka koji je vodio na Windows program; tačan tekst o novim verzijama (Moba javi u panelu i ponudi preuzimanje). Proba instalacije na Windowsu sa 0.13.31 prošla, i prečica na radnoj površini (MJ).
 - **0.13.31** Statistika → „Stanje sajta“: Moba na mreži u poslednjih 30 dana (procenat i traka po danima; kapija broji vreme povezane Mobe, od ove verzije), poslednja objava i broj ispravnih kopija kod komšija. Sajt: Instagram link (moba.web), ostale ikonice skinute dok ne otvoriš naloge. Instalacija: prečica na radnoj površini se proverava (radna površina i iz OneDrive-a / PowerShell-a), greška se kaže, a `instalacija.log` beleži šta je urađeno; stranica pokaže gde su prečice. Proba instalacije na Windowsu prošla (MJ), osim prečice na radnoj površini.
 - **0.13.30** Instalacija na Windowsu: `MobaSetup.exe` (isti program kao Moba.exe) otvara stranicu za instalaciju u pretraživaču (srpski/engleski), instalira samo za korisnika bez administratora u `%LOCALAPPDATA%\Programs\Moba`, prečica u Start meniju i na radnoj površini, „Pokreni sa Windowsom“ podrazumevano uključeno, upis u Aplikacije za uklanjanje (pita da li da obriše podatke). Ponovo pokrenut nadograđuje i pamti izbore. Obaveštenje o novoj verziji: kapija daje link na MobaSetup.exe, pa starije (portabl) Mobe dobiju stranicu sa izborom „Instaliraj“ / „Pokreni bez instalacije“; od 0.13.30 instalirana Moba nudi MobaSetup.exe, a portabl Moba.exe uz link „Ili instaliraj Mobu“. Portabl Moba.exe ostaje. Sajt: Preuzimanje nudi MobaSetup.exe, portabl kao link. Usput: `nov-cloudflare-token` prihvata i token naloga (cfat_), bez lažne poruke curl dok se Caddy pokreće; kartica „Zdravlje servera“ sklopljena sa zbirom u naslovu; „1 sajt / 2 sajta“. Selftest + proba-token.sh + namerne greške.

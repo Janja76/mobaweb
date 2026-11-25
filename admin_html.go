@@ -164,6 +164,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
    <label><span>Najveći sajt u probnom periodu (MB)</span><input type="number" id="pMB" min="1"></label>
    <label><span>Poček posle isteka (dana)</span><input type="number" id="pGrace" min="0"></label>
    <label><span>Probnih naloga sa iste adrese</span><input type="number" id="pIP" min="1"></label>
+   <label><span>Najviše sajtova na jednom nalogu</span><input type="number" id="pSites" min="1" max="100"></label>
   </div>
   <div class="muted" id="pUserNote" style="font-size:13px;margin-top:10px"></div>
   <label style="display:block;margin-top:16px">Izuzeci po adresi <span class="muted" style="font-size:13px">(npr. škola: svi učenici dele jednu adresu; po jedan red „adresa = broj probnih naloga za 30 dana“)</span>
@@ -285,7 +286,7 @@ function render(){
   const b1=mk('button','s g',c.read?'Označi kao nepročitano':'Označi kao pročitano');b1.onclick=()=>act(c.read?'unread':'read');
   const b2=mk('button','s d','Obriši');b2.onclick=async()=>{if(await mAsk('Obrisati ovu poruku?','Obriši'))act('delete')};h.append(b1,b2);
   d.appendChild(h);if(c.contact)d.appendChild(mk('div','ct','Kontakt: '+c.contact));if(c.message)d.appendChild(mk('p','',c.message));mb.appendChild(d)});
- if(!polTouched){const p=S.policy;$('pUser').checked=!!p.require_user;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pContact').value=p.contact||'';$('pIPs').value=Object.entries(p.ip_limits||{}).map(e=>e[0]+' = '+e[1]).join('\n')}
+ if(!polTouched){const p=S.policy;$('pUser').checked=!!p.require_user;$('pTrial').checked=p.trial;$('pDays').value=p.trial_days;$('pMB').value=p.trial_mb;$('pGrace').value=p.grace_days;$('pIP').value=p.trials_per_ip;$('pSites').value=p.sites_per_user||5;$('pContact').value=p.contact||'';$('pIPs').value=Object.entries(p.ip_limits||{}).map(e=>e[0]+' = '+e[1]).join('\n')}
  {const p=S.policy,n=$('pUserNote');n.textContent=p.require_user?('Novi sajt objavljuje tek kad je vezan za nalog na mobaweb.net sa potvrđenim mejlom; jedan probni sajt po mejlu, drugi čeka odobrenje.'+(p.require_user_since&&S.now<p.require_user_since+30*86400?' Sajtovi otvoreni pre '+dt(p.require_user_since)+' mogu bez naloga do '+dt(p.require_user_since+30*86400)+'.':'')):'Objava ne traži nalog na mobaweb.net (kao pre 0.13.15).'}
  const t=$('tbl');t.textContent='';const h=mk('tr');['Sajt','Stanje','Važi do','Veličina','Prikaza (7 d)','Napomena',''].forEach(x=>h.appendChild(mk('th','',x)));t.appendChild(h);
  const q=$('q').value.trim().toLowerCase();
@@ -325,7 +326,7 @@ $('go').onclick=async()=>{try{const r=await fetch('/_moba/admin/login',{method:'
  if(!r.ok)throw new Error((await r.text()).trim());$('key').value='';$('code').value='';$('codeRow').hidden=true;$('lerr').textContent='';load()}catch(e){$('lerr').textContent=e.message}};
 $('key').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 $('out').onclick=async()=>{await fetch('/_moba/admin/logout',{method:'POST'});S=null;show(false)};
-$('pSave').onclick=async()=>{try{await api('policy',{require_user:$('pUser').checked,trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),contact:$('pContact').value,ip_limits:parseIPs()});
+$('pSave').onclick=async()=>{try{await api('policy',{require_user:$('pUser').checked,trial:$('pTrial').checked,trial_days:parseInt($('pDays').value,10),trial_mb:parseInt($('pMB').value,10),grace_days:parseInt($('pGrace').value,10),trials_per_ip:parseInt($('pIP').value,10),sites_per_user:parseInt($('pSites').value,10)||5,contact:$('pContact').value,ip_limits:parseIPs()});
  polTouched=false;$('pMsg').textContent='Sačuvano.';setTimeout(()=>$('pMsg').textContent='',2000);load()}catch(e){$('pMsg').textContent=e.message}};
 function parseIPs(){const o={};$('pIPs').value.split('\n').forEach(l=>{l=l.trim();if(!l)return;const m=l.match(/^([0-9a-fA-F:.]+)\s*[=:\s]\s*(\d+)$/);if(!m)throw new Error('Red nije ispravan: '+l);o[m[1]]=parseInt(m[2],10)});return o}
 async function loadOAuth(){try{const r=await api('oauth');$('oGId').value=r.google_id||'';$('oHId').value=r.github_id||'';$('oGSec').value='';$('oHSec').value='';$('oGClr').checked=false;$('oHClr').checked=false;$('oGSec').placeholder=r.google_secret?'Tajna je sačuvana (ostavi prazno)':'Client secret';$('oHSec').placeholder=r.github_secret?'Tajna je sačuvana (ostavi prazno)':'Client secret';$('oGRed').textContent=r.google_redirect;$('oHRed').textContent=r.github_redirect;$('oState').textContent=(r.enabled&&r.enabled.length)?'Uključeno: '+r.enabled.map(x=>x==='google'?'Google':'GitHub').join(', '):'Isključeno: nijedan servis nema upisan ID i tajnu.';const ee=Object.values(r.errors||{});$('oErr').textContent=ee.length?'Poslednja greška: '+ee.join(' | '):'';$('oErr').hidden=!ee.length}catch(e){}}
