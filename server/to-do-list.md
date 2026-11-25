@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 24. 11. 2026, uz verziju **0.13.33**
+Poslednja izmena: 25. 11. 2026, uz verziju **0.13.34**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,7 +12,8 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije (**0.13.32** na serveru) i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
-- [ ] **0.13.33, više sajtova u jednoj Mobi:** meni naloga (gore desno) → „Dodaj sajt“. Nov sajt poveži sa istim nalogom (isti mejl i lozinka), izaberi ime, objavi. Proveri: oba sajta rade istovremeno (i posle restarta Mobe), „Sajtovi u ovoj Mobi“ prebacuje panel, drugi sajt u upravljanju čeka odobrenje (probni period ima samo prvi), a na nalogu na mobaweb.net su oba sajta. U upravljanju, Pravila: „Najviše sajtova na jednom nalogu“ = 5.
+- [ ] **0.13.33, više sajtova u jednoj Mobi:** meni naloga (gore desno) → „Dodaj sajt“. Nov sajt poveži sa istim nalogom (isti mejl i lozinka), izaberi ime, objavi. Proveri: oba sajta rade istovremeno (i posle restarta Mobe), „Sajtovi u ovoj Mobi“ prebacuje panel, drugi sajt dobija probni period ako su Pravila već podešena kao u 0.13.34 (2 probna), a inače čeka odobrenje, a na nalogu na mobaweb.net su oba sajta. U upravljanju, Pravila: „Najviše sajtova na jednom nalogu“ = 5.
+- [ ] **0.13.34, besplatno do 31. 12. 2027.** Postavi zajedno sa objavom na Instagramu. Posle nadogradnje, u upravljanju → Pravila upiši i sačuvaj: „Probni period traje do“ = 31. 12. 2027, „Najveći sajt u probnom periodu (MB)“ = 15, „Probnih sajtova na jednom nalogu“ = 2, „Kontakt koji korisnici vide“ = mobaweb.admin@gmail.com. Proveri: (1) u Nalozima probni nalozi sada imaju rok 31. 12. 2027 i 15 MB (odobreni nalozi ostaju kako su bili); (2) u Mobi, kartica naloga piše „Besplatno do 31. 12. 2027, za sajt do 15 MB“; (3) na sajtu nova stranica **Cene** (meni), na Početnoj i Pristupu nema više „30 dana / 10 MB“, a operater u politici privatnosti je Miloje Janjić sa mejlom; (4) brojači na Početnoj se ne vide dok nema bar 20 sajtova. Pročitaj stranicu Cene i javi ako nešto hoćeš drugačije.
 
 ---
 
@@ -28,11 +29,10 @@ Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su prove
 ## 2. Pravno i poslovno [MJ]
 
 
-- [ ] **Podaci operatera** za politiku privatnosti: ime ili naziv, adresa, kontakt. Pošalji mi ih, ja ih upisujem na sajt (sada piše samo „njegov operater“).
-- [ ] **Kontakt za korisnike** u upravljanju (Pravila → „Kontakt koji korisnici vide"). Prikazuje se u Mobi kad korisniku ističe rok.
+- [ ] **Registracija pre naplate:** do 31. 12. 2027. Moba je besplatna i vodiš je kao fizičko lice. Pre prve naplate: preduzetnik ili firma, knjigovođa, uslovi korišćenja. Cenu objaviti na stranici Cene najkasnije 30. 9. 2027. (3 meseca ranije, kako piše na sajtu).
 - [ ] **Pravnik:** uslovi korišćenja (nacrt postoji: `Moba-uslovi-koriscenja-NACRT.docx`) i pregled politike privatnosti. Pitati i kako se tretiraju delovi koda i tekstova koje je pisao AI.
 - [ ] Objaviti uslove korišćenja na sajtu kad ih pravnik odobri (stranica sada kaže „U pripremi"). **[C]**
-- [ ] **Cene i naplata.** Predlog: probni 30 dana/10 MB besplatno · osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
+- [ ] **Cene i naplata od 2028.** Odlučeno (25. 11.): besplatno do 31. 12. 2027, 15 MB, 2 sajta bez odobrenja i do 5 uz odobrenje. Ostaje cena posle toga. Raniji predlog: osnovni 1.200 din/god do 25 MB · veći 2.000 din/god do 100 MB · škole besplatno ili simbolično.
 - [ ] **Kupovina domena kroz Mobu** (dugme „Kupi domen“ sada samo kaže „U pripremi…“): izbor registra ili prodavca sa API-jem (npr. preko partnera za .rs domene), cena, plaćanje, ko je vlasnik domena (mora biti kupac). Poslovna odluka pre programiranja.
 - [ ] **Sopstveni domen u paketima?** Da li je sopstveni domen samo u plaćenom paketu (predlog „MOBA Advanced“: najveći izvor zarade).
 - [ ] **Cilj za broj kopija u paketima?** Sada svako može da traži 2–5 kopija. Odluka: da li veći cilj (npr. 4–5) bude samo u plaćenom paketu.
@@ -107,6 +107,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## Urađeno po verzijama
 
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.13.34** Besplatno do 31. 12. 2027: u Pravilima „Probni period traje do“ (datum; čuvanje produžava i probne naloge koji već rade i diže im veličinu) i „Probnih sajtova na jednom nalogu“ (ostali čekaju odobrenje); panel piše „Besplatno do …“. Sajt: nova stranica Cene i ograničenja (šta je besplatno, šta posle, probno izdanje, šta radi bez računara, šta je javno a šta ne), svuda 15 MB i „besplatno do 31. 12. 2027.“ umesto 30 dana, operater Miloje Janjić i mejl u politici privatnosti, brojači na Početnoj tek od 20 sajtova. Selftest + namerne greške.
 - **0.13.33** Više sajtova: do 5 sajtova u jednoj Mobi (meni naloga → „Sajtovi u ovoj Mobi“ / „Dodaj sajt“), svaki sa svojim ključem i folderom, svi na mreži istovremeno; prijava na panel, jezik i prostor za komšije su zajednički (prostor nudi samo prvi). Na kapiji najviše 5 sajtova na jednom nalogu (Pravila u upravljanju), i preko Google-a/GitHub-a; svaki sajt se posebno odobrava, probni period samo prvi. Selftest + namerne greške.
 - **24. 11.** Provereno posle nadogradnje na 0.13.32 (MJ): linkovi za preuzimanje na nalogu, „Stanje sajta“ u Statistici, Instagram na sajtu.
 - **0.13.32** Nalog na mobaweb.net, kartica „Program Moba“: „Preuzmi za Windows (MobaSetup.exe)“ i „macOS i Linux“ (stranica Preuzimanje) umesto jednog linka koji je vodio na Windows program; tačan tekst o novim verzijama (Moba javi u panelu i ponudi preuzimanje). Proba instalacije na Windowsu sa 0.13.31 prošla, i prečica na radnoj površini (MJ).

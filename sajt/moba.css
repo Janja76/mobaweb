@@ -183,3 +183,15 @@ footer .bot .wrap>span:last-child{grid-column:3}
 .lead-p{color:var(--ink2);font-size:17px;line-height:1.6;max-width:56ch}
 /* telefon: niža traka sa logom i menijem (pola visine) */
 @media (max-width:980px){.bar .wrap{min-height:36px;gap:12px}.logo{font-size:19px;gap:6px}.bar .mark{width:26px;height:26px}.burger{padding:2px 4px}.burger svg{width:24px;height:24px}html{scroll-padding-top:50px}}
+
+/* tables (pricing page) */
+.narrow{max-width:860px}
+.tbl{width:100%;border-collapse:collapse;margin:6px 0 26px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:16px}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:13px 18px;border-top:1px solid var(--line)}
+.tbl tr:first-child th,.tbl tr:first-child td{border-top:0}
+.tbl tbody th{font-weight:620;color:var(--ink);width:34%}
+.tbl td{color:var(--ink2)}
+.tbl thead th{background:var(--bg);font:650 15px var(--head);color:var(--ink)}
+@media (max-width:680px){.tbl{font-size:15px}.tbl th,.tbl td{padding:10px 12px}.tbl tbody th{width:auto}}
+/* counters are shown only once there are enough sites */
+.counters[hidden]{display:none}

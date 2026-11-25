@@ -70,6 +70,29 @@ type Policy struct {
 	// SitesPerUser (0.13.33): najviše sajtova na jednom nalogu (mejlu); svaki se
 	// i dalje posebno odobrava. 0 = podrazumevano (defaultSitesPerUser).
 	SitesPerUser int `json:"sites_per_user,omitempty"`
+	// TrialUntil (0.13.34): probni period traje do ovog trenutka (unix), umesto
+	// TrialDays dana, dok je u budućnosti. Čuvanje pravila produžava i postojeće
+	// probne naloge do tog dana. 0 = ne važi.
+	TrialUntil int64 `json:"trial_until,omitempty"`
+	// TrialsPerUser (0.13.34): koliko sajtova jednog naloga (mejla) dobija probni
+	// period bez odobrenja; sledeći čekaju operatera. 0 = 1 (ranije ponašanje).
+	TrialsPerUser int `json:"trials_per_user,omitempty"`
+}
+
+// trialsPerUser: the limit in force.
+func (p Policy) trialsPerUser() int {
+	if p.TrialsPerUser > 0 {
+		return p.TrialsPerUser
+	}
+	return 1
+}
+
+// trialEnd: when a trial opened now ends.
+func (p Policy) trialEnd(now int64) int64 {
+	if p.TrialUntil > now {
+		return p.TrialUntil
+	}
+	return now + int64(p.TrialDays)*86400
 }
 
 const defaultSitesPerUser = 5
@@ -183,6 +206,12 @@ func (a *Accounts) SetPolicy(p Policy) error {
 	if p.SitesPerUser < 0 || p.SitesPerUser > 100 {
 		return errors.New("broj sajtova po nalogu mora biti od 1 do 100")
 	}
+	if p.TrialsPerUser < 0 || p.TrialsPerUser > 100 {
+		return errors.New("broj probnih sajtova po nalogu mora biti od 1 do 100")
+	}
+	if p.TrialUntil < 0 || p.TrialUntil > time.Now().Unix()+10*366*86400 {
+		return errors.New("kraj probnog perioda nije ispravan")
+	}
 	if len(p.IPLimits) > 500 {
 		return errors.New("previše izuzetaka")
 	}
@@ -201,8 +230,29 @@ func (a *Accounts) SetPolicy(p Policy) error {
 	default:
 		p.RequireUserSince = time.Now().Unix()
 	}
+	old := a.pol
 	a.pol = p
-	return writeJSONFile(filepath.Join(a.dir, "policy.json"), p)
+	if err := writeJSONFile(filepath.Join(a.dir, "policy.json"), p); err != nil {
+		return err
+	}
+	// a free period until a date, or a bigger trial size, also reaches the trials
+	// already running (an operator's own limit on one account stays)
+	now, changed := time.Now().Unix(), false
+	for _, x := range a.acc {
+		if x.Status != accTrial {
+			continue
+		}
+		if p.TrialUntil > now && x.Until != 0 && x.Until < p.TrialUntil {
+			x.Until, changed = p.TrialUntil, true
+		}
+		if x.MaxMB == old.TrialMB && p.TrialMB > x.MaxMB {
+			x.MaxMB, changed = p.TrialMB, true
+		}
+	}
+	if changed {
+		return a.saveLocked()
+	}
+	return nil
 }
 
 func (a *Accounts) Get(site string) (Account, bool) {
@@ -255,10 +305,18 @@ func (a *Accounts) Open(site, ip, mailKey string, others []string) (Account, boo
 	}
 	now := time.Now().Unix()
 	x := &Account{Site: site, Created: now, IP: ip}
-	otherTrial := mailKey != "" && a.used[mailKey] != 0
+	// sites of the same account that already had an account (a trial or not);
+	// a used e-mail with none of them left still counts as one
+	had := 0
 	for _, o := range others {
-		otherTrial = otherTrial || (o != site && a.used[o] != 0)
+		if o != site && a.used[o] != 0 {
+			had++
+		}
 	}
+	if had == 0 && mailKey != "" && a.used[mailKey] != 0 {
+		had = 1
+	}
+	otherTrial := had >= a.pol.trialsPerUser()
 	if a.used[site] != 0 {
 		// this key already had an account that was deleted: no second trial
 		x.Status = accPending
@@ -280,7 +338,7 @@ func (a *Accounts) Open(site, ip, mailKey string, others []string) (Account, boo
 		if n >= limit {
 			return Account{}, false, &ipLimitError{ip: ip, n: n}
 		}
-		x.Status, x.Until, x.MaxMB = accTrial, now+int64(a.pol.TrialDays)*86400, a.pol.TrialMB
+		x.Status, x.Until, x.MaxMB = accTrial, a.pol.trialEnd(now), a.pol.TrialMB
 	} else {
 		x.Status = accPending
 	}
@@ -363,8 +421,10 @@ type AccountInfo struct {
 	MaxMB     int64  `json:"max_mb"`     // 0 = ograničenje kapije
 	TrialDays int    `json:"trial_days"` // šta dobija novi korisnik
 	TrialMB   int64  `json:"trial_mb"`
-	Trial     bool   `json:"trial"`
-	Contact   string `json:"contact"`
+	// TrialUntil: probni period traje do ovog dana (0 = TrialDays dana)
+	TrialUntil int64  `json:"trial_until,omitempty"`
+	Trial      bool   `json:"trial"`
+	Contact    string `json:"contact"`
 	// NeedUser: objava čeka nalog na sajtu kapije sa potvrđenim mejlom;
 	// UserBy: do kada stari sajt može da objavljuje bez naloga (0 = ne može / ne treba)
 	NeedUser bool  `json:"need_user,omitempty"`
@@ -378,6 +438,9 @@ type AccountInfo struct {
 func (g *Gateway) accountInfo(site string) AccountInfo {
 	p := g.accounts.Policy()
 	info := AccountInfo{TrialDays: p.TrialDays, TrialMB: p.TrialMB, Trial: p.Trial, Contact: p.Contact}
+	if p.TrialUntil > time.Now().Unix() {
+		info.TrialUntil = p.TrialUntil
+	}
 	if m := g.maint.get(); m.On {
 		info.Maint, info.MaintUntil, info.MaintNote = true, m.Until, m.Note
 	}
@@ -521,7 +584,7 @@ func (g *Gateway) checkPublish(m *Manifest, ip string) (int, error) {
 		return http.StatusForbidden, errors.New("ovaj sajt je uklonjen sa kapije")
 	case stPending:
 		if x.Note == otherTrialNote {
-			return http.StatusForbidden, errors.New("na tvom nalogu već postoji probni sajt, pa ovaj čeka odobrenje operatera kapije." + contact)
+			return http.StatusForbidden, fmt.Errorf("na tvom nalogu već postoji probni sajt (bez odobrenja ih može biti %d), pa ovaj čeka odobrenje operatera kapije.%s", p.trialsPerUser(), contact)
 		}
 		return http.StatusForbidden, errors.New("nalog čeka odobrenje operatera kapije." + contact)
 	case stSuspended:

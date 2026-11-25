@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.33
+# 🤝 Moba 0.13.34
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -340,7 +340,7 @@ Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `htt
 
 **U jednoj Mobi** može do 5 sajtova. U meniju naloga (gore desno) je spisak „Sajtovi u ovoj Mobi“ i „Dodaj sajt“. Nov sajt dobija svoj ključ, ime, folder sa fajlovima, istoriju, poruke i rezervacije, u `%AppData%\moba\sajtovi\2` … `5`; prvi sajt ostaje u `node`. Svi sajtovi su na mreži istovremeno (svaki ima svoju vezu sa kapijom), a panel pokazuje izabrani (kolačić ovog pregledača). Prijava na panel, zatvaranje programa, jezik i prostor za komšije pripadaju računaru, pa važe za sve sajtove (prostor za komšije nudi samo prvi sajt). Rezervna kopija i ključ za oporavak su po sajtu.
 
-**Na jednom nalogu** (mejlu) na mobaweb.net može najviše 5 sajtova; broj se menja u upravljanju (Pravila → „Najviše sajtova na jednom nalogu“). Šesti se odbija i kod prijave lozinkom i preko Google-a i GitHub-a. Svaki sajt se i dalje posebno odobrava (i plaća). Probni period ima samo prvi sajt na nalogu; ostali čekaju odobrenje operatera.
+**Na jednom nalogu** (mejlu) na mobaweb.net može najviše 5 sajtova; broj se menja u upravljanju (Pravila → „Najviše sajtova na jednom nalogu“). Šesti se odbija i kod prijave lozinkom i preko Google-a i GitHub-a. Svaki sajt se i dalje posebno odobrava (i plaća). Koliko sajtova jednog naloga dobija probni period bez odobrenja određuje „Probnih sajtova na jednom nalogu“ u Pravilima (podrazumevano 1; od 0.13.34 na mobaweb.net 2); ostali čekaju odobrenje operatera.
 
 ## Nagli prekid i proba opterećenja (0.11.1)
 
@@ -422,8 +422,8 @@ Program se od 0.13.16 preuzima javno sa `mobaweb.net/pristup.html` (Windows, mac
 
 Program može da ima svako. Pravo na objavu vodi **kapija**, po identitetu (ključu) korisnika, pa prosleđen instalacioni fajl ne donosi ništa.
 
-- **Nalog obavezan (od 0.13.15).** Objava i izbor imena tek kad je sajt vezan za nalog na mobaweb.net sa potvrđenim mejlom. Moba to pokazuje kao prvi korak na početnoj (mejl, lozinka, čekanje potvrde; „Vrati iz kopije ili ključem“ ostaje dostupno), a sajt se i bez naloga pregleda na računaru. Jedan probni sajt po mejlu; drugi sajt na istom mejlu (i isti mejl posle brisanja naloga) čeka odobrenje. Sajtovi koji su postojali pre uključivanja objavljuju bez naloga još 30 dana, uz upozorenje u panelu. Prekidač je u upravljanju, „Pravila“; lokalna kapija za probu ga nema.
-- **Probni period.** Novi korisnik prvom objavom (posle potvrde mejla) dobija probni nalog: podrazumevano 30 dana i sajt do 10 MB.
+- **Nalog obavezan (od 0.13.15).** Objava i izbor imena tek kad je sajt vezan za nalog na mobaweb.net sa potvrđenim mejlom. Moba to pokazuje kao prvi korak na početnoj (mejl, lozinka, čekanje potvrde; „Vrati iz kopije ili ključem“ ostaje dostupno), a sajt se i bez naloga pregleda na računaru. Probni sajtovi po mejlu: koliko piše u Pravilima (podrazumevano 1); sledeći sajt na istom mejlu čeka odobrenje, a mejl čiji je nalog obrisan računa se kao da već ima jedan. Sajtovi koji su postojali pre uključivanja objavljuju bez naloga još 30 dana, uz upozorenje u panelu. Prekidač je u upravljanju, „Pravila“; lokalna kapija za probu ga nema.
+- **Probni period.** Novi korisnik prvom objavom (posle potvrde mejla) dobija probni nalog: podrazumevano 30 dana i sajt do 10 MB. Od 0.13.34 Pravila imaju i „Probni period traje do“ (datum): dok je u budućnosti, probni nalozi traju do tog dana umesto broja dana, a čuvanje pravila produžava i probne naloge koji već rade (i podiže im veličinu na novu, osim kad je operater nekom posebno podesio veličinu). Odobreni nalozi se ne menjaju. Panel tada piše „Besplatno do …“.
 - **Istek.** Kad rok prođe, sajt radi još 5 dana (poček), a zatim se gasi dok ga operater ne produži. Ugašen sajt posetiocima prikazuje „Sajt je trenutno ugašen“, a objava i forme se odbijaju.
 - **Korisnik sve vidi u panelu:** koliko je dana ostalo, upozorenje poslednjih 7 dana, kada se sajt gasi i kontakt operatera. Odbijena objava (prevelik sajt, istekao rok) ispiše razlog.
 - **Zaštita od ponavljanja probe:** sa iste IP adrese najviše 3 nova probna naloga za 30 dana (podesivo). Za pojedine adrese (škola, firma iza jedne adrese) operater upisuje izuzetak u Pravila → „Izuzeci po adresi“, npr. `93.87.12.34 = 40`. Odbijen probni nalog stiže operateru kao poruka u upravljanju (i mejlom, ako je uključen).
