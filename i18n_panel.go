@@ -195,6 +195,7 @@ const RX=[
 [/^Probni period: još (\d+) dana? \(do ([^)]+)\), za sajt do (\d+) MB\.(?: Za nastavak se javi operateru\.)?(.*)$/,'Trial: $1 day(s) left (until $2), for a site up to $3 MB.$4'],
 [/^Nalog važi do (.+?)\.(?: Još (\d+) dana?\.)?(.*)$/,(m,a,b,c)=>'The account is valid until '+a+'.'+(b?' '+b+' day(s) left.':'')+c],
 [/^Prvom objavom počinje probni period od (\d+) dana, za sajt do (\d+) MB\.$/,'Your first publication starts a trial of $1 days, for a site up to $2 MB.'],
+[/^Besplatno do (.+), za sajt do (\d+) MB\.$/,'Free until $1, for a site up to $2 MB.'],[/^Objava je besplatna do (.+), za sajt do (\d+) MB\.$/,'Publishing is free until $1, for a site up to $2 MB.'],[/^Posle potvrde mejla, objava je besplatna do (.+), za sajt do (\d+) MB\.$/,'After the e-mail is confirmed, publishing is free until $1, for a site up to $2 MB.'],
 [/^✓ Poslednja kopija: (.+)$/,'✓ Last backup: $1'],[/^Dostupna je Moba (.+)\. $/,'Moba $1 is available. '],[/^Na telefonu otvori (.+)$/,'On your phone open $1'],
 [/^Povezano · (.+)$/,'Connected · $1'],[/^Nije povezano · (.+)$/,'Not connected · $1'],[/^Kapija nije prihvatila objavu: (.+)$/,'The gateway did not accept the publication: $1'],
 [/^Pronađeno (\d+) redova\. Izaberi u koje polje ide svaka kolona:$/,'Found $1 rows. Choose the field for each column:'],[/^Uvezi (\d+) stavki$/,'Import $1 items'],[/^Uvezeno (\d+) stavki\. Objavljujem…$/,'Imported $1 items. Publishing…'],

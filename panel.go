@@ -1385,8 +1385,10 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
    else if(a.state==='pending'){t='Nalog čeka odobrenje operatera kapije. Do tada sajt nije objavljen.'+kon;cls='warn'}
    else if(a.state==='suspended'){t='Period korišćenja je istekao i sajt je ugašen. Javi se operateru da ga produži.'+kon;cls='warn'}
    else if(a.state==='grace'){t='Period je istekao '+d(a.until)+'. Sajt radi još do '+d(a.off_at)+', a onda se gasi ako ga operater ne produži.'+kon;cls='warn'}
+   else if(a.exists&&a.status==='trial'&&a.trial_until&&a.until>=a.trial_until&&left(a.until)>7)t='Besplatno do '+d(a.until)+', za sajt do '+a.max_mb+' MB.';
    else if(a.exists&&a.status==='trial'){const n=left(a.until);t='Probni period: još '+n+(n===1?' dan':' dana')+' (do '+d(a.until)+'), za sajt do '+a.max_mb+' MB.'+(n<=7?(' Za nastavak se javi operateru.'+kon):'');if(n<=7)cls='warn'}
    else if(a.exists&&a.until){const n=left(a.until);t='Nalog važi do '+d(a.until)+'.'+(n<=7?(' Još '+n+(n===1?' dan.':' dana.')+kon):'');if(n<=7)cls='warn'}
+   else if(!a.exists&&a.trial&&a.trial_until)t=(a.need_user?'Posle potvrde mejla, objava je besplatna do ':'Objava je besplatna do ')+d(a.trial_until)+', za sajt do '+a.trial_mb+' MB.';
    else if(!a.exists&&a.trial)t=(a.need_user?'Posle potvrde mejla, prvom objavom počinje probni period od ':'Prvom objavom počinje probni period od ')+a.trial_days+' dana, za sajt do '+a.trial_mb+' MB.';
    else if(!a.exists)t='Na ovoj kapiji sajt mora da odobri operater.'+kon;
   }

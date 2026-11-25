@@ -46,7 +46,9 @@ if(mp){fetch('/_moba/api/map').then(function(r){if(!r.ok)throw 0;return r.json()
 
 /* counters */
 var cs=document.querySelectorAll('[data-count]');
-if(cs.length){fetch('/_moba/api/public').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+if(cs.length){var cbox=document.querySelector('section.counters');if(cbox)cbox.hidden=true;
+ fetch('/_moba/api/public').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+ if((d.sites||0)<20)return;if(cbox)cbox.hidden=false;
  cs.forEach(function(el){var to=d[el.dataset.count]||0,t0=null,red=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function fmt(n){return Math.round(n).toLocaleString(L==='en'?'en-GB':'sr-RS')}
   if(red||!to){el.textContent=fmt(to);return}
