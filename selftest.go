@@ -177,6 +177,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("nov sajt u istoj Mobi sam ulazi u nalog prvog sajta (potpis oba ključa), tek posle potvrde mejla i u granici naloga", t.siblingAccount)
 	t.step("jedan ključ za oporavak za celu Mobu: ostali sajtovi ga preuzimaju (svaki svoja adresa), novi ključ i isključivanje važe za sve, oporavak vraća sve sajtove na svoja mesta", t.recoveryWholeMoba)
 	t.step("uklanjanje sajta iz Mobe: kapija ga zaboravlja (ime slobodno, van naloga), podaci se pri pokretanju sklanjaju, nov sajt na tom mestu je nov; prvi sajt i tuđ ključ ne", t.siteRemove)
+	t.step("demo na kapiji: sajt Mrvica i pravi panel ove verzije, sa skriptom koji sve drži u pregledaču; kapija ništa ne upisuje", t.demoPages)
 	t.step("na mreži za vlasnika: vreme povezane Mobe po danima (i preko ponoći), veza koja traje se broji, prozor od početka brojanja", t.ownerOnline)
 	t.step("MobaSetup.exe: instalacija za korisnika (prečice, pokretanje sa Windowsom po difoltu, upis za uklanjanje), nadogradnja preko sebe, zaštićena stranica, uklanjanje čuva podatke", t.setupWindows)
 	t.step("provera posle nadogradnje: ugašen veb server i sajt koji se ne prikazuje se primećuju; održavanje ne smeta", t.smokeAfterUpgrade)

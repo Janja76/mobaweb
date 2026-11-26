@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Početna · Pekara Mrvica (demo)</title>
+<meta name="description" content="Pekara Mrvica: hleb, kifle i torte iz kraja. Demo sajt koji radi preko Mobe.">
+<link rel="icon" href="ikonica.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: pekara je izmišljena, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/">Pogledaj kako to vidi vlasnik, u Mobi</a></div></div>
+<header class="top"><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="19" rx="14" ry="9" fill="#9a5a24"/><ellipse cx="16" cy="17.5" rx="12.5" ry="7" fill="#c07a3a"/><path d="M9 14.5c1.5 2 1.5 4 0 6M14 13.5c1.5 2.3 1.5 4.6 0 7M19 13.5c1.5 2.3 1.5 4.6 0 7M24 14.5c1.5 2 1.5 4 0 6" stroke="#f6dfb4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Pekara Mrvica</a><nav class="menu" aria-label="Meni"><a href="index.html">Početna</a><a href="poruci.html">Poruči</a><a href="zakazi.html">Zakaži</a><a href="radionica.html">Radionica</a><a href="recenzije.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav></div></header>
+<main>
+
+<section class="hero"><div class="wrap">
+ <div>
+  <h1>Hleb iz kraja, pečen pre sedam.</h1>
+  <p class="lead">Poruči za preuzimanje, zakaži degustaciju torti ili se prijavi na radionicu kvasa. Sve ide pravo na računar pekara, a sajt radi i kad je računar ugašen.</p>
+  <div class="row"><a class="btn" href="poruci.html">Poruči za preuzimanje</a><a class="btn ghost" href="zakazi.html">Zakaži degustaciju</a></div>
+ </div>
+ <img src="slike/hleb.jpg" width="1800" height="1200" alt="Tri vekne domaćeg hleba sa zarezanom korom">
+</div></section>
+
+<section class="s"><div class="wrap">
+ <h2>Danas u ponudi</h2>
+ <p class="note" id="ponudaIzvor" hidden>Ponuda dolazi iz Mobe (Podaci → proizvodi): pekar promeni cenu ili „nema danas“ u Mobi, i sajt se osveži za par sekundi, bez nove objave.</p>
+ <div class="grid" id="ponuda">
+  <div class="item"><h3>Raženi hleb</h3><div class="price">220 din</div><p>Kiselo testo, 24 sata fermentacije.</p></div>
+  <div class="item"><h3>Kifle sa sirom</h3><div class="price">60 din</div><p>Mlade, mekane, sa domaćim sirom.</p></div>
+  <div class="item"><h3>Bela vekna</h3><div class="price">90 din</div><p>Klasična, za svaki dan.</p></div>
+ </div>
+</div></section>
+
+<section class="s"><div class="wrap">
+ <h2>Iz pekare</h2>
+ <div class="gal">
+  <img src="slike/kifle.jpg" width="1800" height="1200" alt="Kifle na plehu" loading="lazy">
+  <img src="slike/torta.jpg" width="1800" height="1200" alt="Dve čokoladne torte" loading="lazy">
+  <img src="slike/hleb.jpg" width="1800" height="1200" alt="Hleb sa zarezanom korom" loading="lazy">
+ </div>
+ <p class="note" style="margin-top:12px">Slike su na računaru pekara velike (1800 px). Moba pri objavi sama napravi i manje kopije, pa telefon preuzme onu koja mu treba.</p>
+</div></section>
+
+<section class="s dark"><div class="wrap">
+ <h2>Akcija do kraja godine</h2>
+ <p>Svakog petka posle 18 h, sav preostali hleb upola cene. <a href="akcija.html">Pogledaj akciju</a> (stranica sama nestaje posle 31. decembra).</p>
+</div></section>
+
+</main>
+<footer><div class="wrap"><span>Pekara Mrvica je izmišljena. U ovom demou ništa ne napušta tvoj pregledač: poruke i porudžbine stižu u <a href="moba/">demo Mobu</a>.</span><span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span></div></footer>
+<script src="demo.js" defer></script>
+<script src="ponuda.js" defer></script>
+</body>
+</html>

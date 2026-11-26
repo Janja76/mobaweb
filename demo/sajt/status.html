@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status porudžbine · Pekara Mrvica (demo)</title>
+<meta name="description" content="Proveri status porudžbine kodom.">
+<link rel="icon" href="ikonica.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: pekara je izmišljena, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/">Pogledaj kako to vidi vlasnik, u Mobi</a></div></div>
+<header class="top"><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="19" rx="14" ry="9" fill="#9a5a24"/><ellipse cx="16" cy="17.5" rx="12.5" ry="7" fill="#c07a3a"/><path d="M9 14.5c1.5 2 1.5 4 0 6M14 13.5c1.5 2.3 1.5 4.6 0 7M19 13.5c1.5 2.3 1.5 4.6 0 7M24 14.5c1.5 2 1.5 4 0 6" stroke="#f6dfb4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Pekara Mrvica</a><nav class="menu" aria-label="Meni"><a href="index.html">Početna</a><a href="poruci.html">Poruči</a><a href="zakazi.html">Zakaži</a><a href="radionica.html">Radionica</a><a href="recenzije.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav></div></header>
+<main>
+
+<section class="s" style="border:0"><div class="wrap">
+ <h1>Gde je moja porudžbina?</h1>
+ <p class="lead">Upiši kod koji si dobio posle slanja porudžbine.</p>
+ <form class="f" id="statusForma" action="_status" method="get">
+  <label>Kod porudžbine<input name="k" required autocomplete="off" placeholder="npr. K7QX-2M4P" style="text-transform:uppercase"></label>
+  <button class="btn" type="submit">Proveri</button>
+  <div id="statusOdgovor" class="msg" hidden role="status"></div>
+ </form>
+ <div class="how"><div><b>Posetilac</b>Upisuje kod i vidi status, i kad je računar pekara ugašen.</div><div><b>Vlasnik, u Mobi</b>Status menja kod porudžbine u Porukama, uz kratku napomenu („spremno od 15 h“). Kapija čuva samo otisak koda i status, ne i porudžbinu. <a href="moba/">Pogledaj u demo Mobi</a></div></div>
+</div></section>
+
+</main>
+<footer><div class="wrap"><span>Pekara Mrvica je izmišljena. U ovom demou ništa ne napušta tvoj pregledač: poruke i porudžbine stižu u <a href="moba/">demo Mobu</a>.</span><span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span></div></footer>
+<script src="demo.js" defer></script>
+</body>
+</html>

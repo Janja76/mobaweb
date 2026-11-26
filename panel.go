@@ -618,7 +618,7 @@ body{overflow-x:hidden}.topbar{position:relative;z-index:30;display:flex;align-i
 header{display:flex;align-items:center;gap:12px;margin:0 0 24px;padding:14px 0;background:#fff;color:var(--ink);box-shadow:0 0 0 100vmax #fff,0 1px 0 100vmax var(--line);clip-path:inset(0 -100vmax -1px)}
 header{position:sticky;top:var(--tbh);z-index:25}
 :root{--tbh:40px}.topbar{position:sticky;top:0;transition:height .2s,font-size .2s}header{transition:padding .2s}header .mark{transition:width .2s,height .2s,filter .4s}
-html.sc{--tbh:30px}html.sc .topbar{height:30px;font-size:12px}html.sc #lang button{padding-top:2px;padding-bottom:2px}html.sc header{padding:6px 0}html.sc header .mark{width:30px;height:30px}html.sc .acct>button{padding:1px 8px 1px 1px;font-size:12px}html.sc .acct>button .av{width:22px;height:22px;font-size:10px}
+@media(max-width:560px){.topbar .tb-st #sub{display:none}.acct>button>span:nth-child(2){max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}html.sc{--tbh:30px}html.sc .topbar{height:30px;font-size:12px}html.sc #lang button{padding-top:2px;padding-bottom:2px}html.sc header{padding:6px 0}html.sc header .mark{width:30px;height:30px}html.sc .acct>button{padding:1px 8px 1px 1px;font-size:12px}html.sc .acct>button .av{width:22px;height:22px;font-size:10px}
 section>.card{scroll-margin-top:var(--scm,120px)}html{scrollbar-gutter:stable}
 header h1{font:italic 800 25px/1 var(--head);letter-spacing:-.03em;color:var(--ink);margin:0 8px 0 0}.mark{width:40px;height:40px}
 header .nav{margin:0 0 0 auto;border:0;gap:2px;flex-wrap:wrap;justify-content:flex-end}

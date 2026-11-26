@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radionica kiselog testa · Pekara Mrvica (demo)</title>
+<meta name="description" content="Prijava na radionicu kiselog testa.">
+<link rel="icon" href="ikonica.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: pekara je izmišljena, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/">Pogledaj kako to vidi vlasnik, u Mobi</a></div></div>
+<header class="top"><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="19" rx="14" ry="9" fill="#9a5a24"/><ellipse cx="16" cy="17.5" rx="12.5" ry="7" fill="#c07a3a"/><path d="M9 14.5c1.5 2 1.5 4 0 6M14 13.5c1.5 2.3 1.5 4.6 0 7M19 13.5c1.5 2.3 1.5 4.6 0 7M24 14.5c1.5 2 1.5 4 0 6" stroke="#f6dfb4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Pekara Mrvica</a><nav class="menu" aria-label="Meni"><a href="index.html">Početna</a><a href="poruci.html">Poruči</a><a href="zakazi.html">Zakaži</a><a href="radionica.html">Radionica</a><a href="recenzije.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav></div></header>
+<main>
+
+<section class="s" style="border:0"><div class="wrap">
+ <h1>Radionica: hleb od kiselog testa</h1>
+ <p class="lead">Subotom u 10 h, tri sata, do 8 polaznika. Nosiš kući svoj kvasac i veknu.</p>
+ <form class="f" action="_data/prijave" method="post" data-ajax="Prijava je primljena. Potvrdu šaljemo dan pre radionice.">
+  <div class="two"><label>Ime i prezime<input name="ime" required></label><label>Telefon<input name="telefon" type="tel" required></label></div>
+  <div class="two"><label>Datum<select name="datum"><option>6. decembar</option><option>13. decembar</option><option>20. decembar</option></select></label>
+  <label>Broj osoba<input name="broj_osoba" type="number" min="1" max="4" value="1"></label></div>
+  <label>Iskustvo sa kvascem<select name="iskustvo"><option>Nikad nisam pravio</option><option>Pravio sam par puta</option><option>Redovno pečem</option></select></label>
+  <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+  <button class="btn" type="submit">Prijavi se</button>
+  <div class="out msg" hidden role="status"></div>
+ </form>
+ <div class="how"><div><b>Posetilac</b>Šalje prijavu kao formu.</div><div><b>Vlasnik, u Mobi</b>Prijave stižu u <b>Podaci → prijave</b>, privatnu tabelu koju vidi samo vlasnik, sa izvozom u CSV (Excel). Dobro za spiskove, porudžbine i evidencije. <a href="moba/">Pogledaj u demo Mobi</a></div></div>
+</div></section>
+
+</main>
+<footer><div class="wrap"><span>Pekara Mrvica je izmišljena. U ovom demou ništa ne napušta tvoj pregledač: poruke i porudžbine stižu u <a href="moba/">demo Mobu</a>.</span><span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span></div></footer>
+<script src="demo.js" defer></script>
+</body>
+</html>
