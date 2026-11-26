@@ -54,12 +54,12 @@
     msg('upit', 'poruci.html', 3600, { ime: 'Nikola', kontakt: 'nikola@primer.rs', prilika: 'subota, rođendan za 20 osoba', poruka: 'Da li pravite slane rolate i za koliko dana unapred treba da poručim?' });
     msg('kontakt', 'kontakt.html', 7400, { ime: 'Milica', email: 'milica@primer.rs', poruka: 'Da li radite nedeljom pre podne?' });
     msg('kontakt', 'kontakt.html', 200000, { ime: 'Prodaja', email: 'akcija@reklame.example', poruka: 'Najjeftiniji krediti!!! http://a.example http://b.example http://c.example http://d.example' }, { spam: true, read: true });
-    var b1 = at(1, 10, 0), b2 = at(3, 9, 30);
-    [[b1, 'Sanja Đorđević', '062 444 5566', 2000], [b2, 'Ivan Jovanović', '060 555 6677', 30000]].forEach(function (x) {
+    var b1 = at(1, 10, 0), b2 = at(3, 9, 30), b0 = at(-2, 11, 0);
+    [[b1, 'Sanja Đorđević', '062 444 5566', 2000], [b2, 'Ivan Jovanović', '060 555 6677', 30000], [b0, 'Vesna Pavlović', '064 888 9900', 300000, true]].forEach(function (x) {
       var bid = id();
       S.bookings.push({ id: bid, cal: 'termini', slot: x[0], label: label(x[0]), name: x[1], phone: x[2], code: 'demo-' + rnd(10), received: now() - x[3] });
       var m = msg('rezervacija', 'zakazi.html', x[3], { ime: x[1], telefon: x[2], termin: label(x[0]) }, { booking: { cal: 'termini', slot: x[0], label: label(x[0]), code: 'demo' } });
-      m.id = bid;
+      m.id = bid; if (x[4]) m.read = true;
     });
     S.colls = [{ name: 'proizvodi', mode: 'public', fields: ['naziv', 'cena', 'opis', 'na_stanju'] },
       { name: 'recenzije', mode: 'moderated', fields: ['ime', 'tekst', 'ocena'] },
@@ -220,12 +220,20 @@
           else if (msg && b.action === 'status' && msg.order) { msg.order.status = b.status; msg.order.note = b.note || ''; msg.order.updated = now(); var o = S.orders[norm(msg._code)]; if (o) { o.status = b.status; o.note = b.note || ''; o.updated = now(); } }
           else if (msg && (b.action === 'spam' || b.action === 'not_spam')) msg.spam = b.action === 'spam';
           else if (b.action === 'read_bookings') S.msgs.forEach(function (x) { if (x.booking) x.read = true; });
+          else if (msg && b.action === 'reply') {
+            var to = '';
+            Object.keys(msg.fields).sort().forEach(function (k) { var v = (msg.fields[k][0] || '').trim(); if (!to && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) to = v; });
+            if (!to) return text('u poruci nema mejla na koji bi otišao odgovor');
+            if (!String(b.text || '').trim()) return text('upiši odgovor');
+            (msg.replies = msg.replies || []).push({ time: now(), to: to, text: String(b.text).trim() }); msg.read = true; save(S);
+            return json({ ok: true, to: to + (en() ? ' (in the demo nothing is sent)' : ' (u demou se ništa ne šalje)') });
+          }
           else if (msg) msg.read = true;
           save(S); return json({ ok: true });
         }
         var list = S.msgs.slice().sort(function (x, y) { return y.time - x.time; }).map(function (x) { var o = {}; for (var k in x) if (k[0] !== '_') o[k] = x[k]; return o; });
         var un2 = unreadOf(S);
-        return json({ messages: list, unread: un2[0], unread_book: un2[1] });
+        return json({ messages: list, unread: un2[0], unread_book: un2[1], mail_ready: true });
       case '/api/data':
         if (method === 'POST') {
           if (b.action === 'delete') { S.colls = S.colls.filter(function (c) { return c.name !== b.name; }); delete S.recs[b.name]; }
@@ -286,7 +294,9 @@
     var b = document.createElement('div');
     b.id = 'mobaDemoBar';
     b.setAttribute('role', 'note');
-    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#16224a;color:#e6ecfb;border-radius:14px;padding:10px 16px;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 12px 40px rgba(8,14,35,.35)';
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    b.style.cssText = 'position:fixed;z-index:2147483000;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#16224a;color:#e6ecfb;box-shadow:0 12px 40px rgba(8,14,35,.35);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;' +
+      (narrow ? 'left:6px;right:6px;bottom:6px;gap:2px 12px;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.25' : 'left:12px;right:12px;bottom:12px;gap:8px 14px;border-radius:14px;padding:10px 16px;font-size:14px;line-height:1.4');
     var t = document.createElement('span');
     t.textContent = en() ? 'Moba demo: sample data; what you change or send stays in this browser only.' : 'Demo Mobe: podaci su primer, a sve što menjaš ili pošalješ ostaje samo u ovom pregledaču.';
     var links = document.createElement('span'); links.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;align-items:center';
@@ -296,8 +306,24 @@
     a(en() ? 'Download Moba' : 'Preuzmi Mobu', '/pristup.html#preuzimanje');
     b.appendChild(t); b.appendChild(links);
     document.body.appendChild(b);
-    document.body.style.paddingBottom = '86px';
+    document.body.style.paddingBottom = narrow ? '64px' : '86px';
     if (inPanel) top();
+    if (inPanel && narrow) { var S0 = load(); if (!S0.phoneNoted) { S0.phoneNoted = true; save(S0); phoneNote(); } }
+  }
+  // the demo Moba on a phone: once, when the demo starts from the sample
+  function phoneNote() {
+    var o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(8,14,35,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    var c = document.createElement('div');
+    c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true');
+    c.style.cssText = 'background:#fff;color:#16224a;border-radius:16px;padding:20px 20px 16px;max-width:340px;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.35)';
+    var h = document.createElement('b'); h.style.cssText = 'display:block;font-size:17px;margin-bottom:8px'; h.textContent = en() ? 'Moba is made for a computer' : 'Moba je napravljena za računar';
+    var p = document.createElement('p'); p.style.margin = '0 0 14px';
+    p.textContent = en() ? 'Moba runs on a Windows, macOS or Linux computer, so this demo is best viewed on a computer, where you see all its features. You can still look around here.' : 'Moba radi na računaru (Windows, macOS ili Linux), pa je ovaj demo najbolje pogledati na računaru, gde se vide sve njene mogućnosti. Ovde možeš da ga razgledaš i na telefonu.';
+    var ok = document.createElement('button'); ok.textContent = en() ? 'Continue' : 'Nastavi';
+    ok.style.cssText = 'background:#1f6fe5;color:#fff;border:0;border-radius:10px;padding:10px 18px;font:600 15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;width:100%';
+    ok.onclick = function () { o.remove(); };
+    c.appendChild(h); c.appendChild(p); c.appendChild(ok); o.appendChild(c); document.body.appendChild(o); ok.focus();
   }
   // in the panel also a strip at the top, above the panel's own bars
   function top() {

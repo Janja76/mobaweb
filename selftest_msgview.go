@@ -55,3 +55,55 @@ func (t *selfTest) messagesApart() error {
 	}
 	return nil
 }
+
+// replyFromPanel (0.15.0): the owner answers a message from the panel. It goes
+// from the owner's mail account to the visitor's address (also one in a field
+// like "kontakt"), a reply comes back to the owner, and it is kept with the
+// message; without a mail account or an address, it says why.
+func (t *selfTest) replyFromPanel() error {
+	dir := filepath.Join(t.root, "odgovor")
+	n, err := newNode(nodeConfig{dataDir: dir, gateway: t.gwURL, gatewayExplicit: true, maxSiteMB: 50})
+	if err != nil {
+		return err
+	}
+	type sent struct{ to, subject, body, replyTo string }
+	var got []sent
+	old := sendBookingMail
+	sendBookingMail = func(m MailSettings, subject, body, replyTo string) error {
+		got = append(got, sent{m.To, subject, body, replyTo})
+		return nil
+	}
+	defer func() { sendBookingMail = old }()
+	n.msgs.Add(Submission{ID: "u1", Form: "upit", Time: 1700000000, Fields: map[string][]string{"ime": {"Pera"}, "kontakt": {"pera@primer.rs"}, "poruka": {"Da li radite nedeljom?"}}})
+	n.msgs.Add(Submission{ID: "u2", Form: "upit", Time: 1700000000, Fields: map[string][]string{"ime": {"Mika"}, "kontakt": {"060 123"}}})
+	if _, err := n.ReplyMessage("u1", "Radimo."); err == nil || !strings.Contains(err.Error(), "mejl nalog") {
+		return fmt.Errorf("bez mejl naloga: %v", err)
+	}
+	n.mu.Lock()
+	n.settings.Mail = MailSettings{Enabled: true, Host: "smtp.primer.rs", Port: 587, User: "vlasnik@primer.rs", To: "vlasnik@primer.rs"}
+	n.mu.Unlock()
+	if _, err := n.ReplyMessage("u2", "Radimo."); err == nil {
+		return errors.New("odgovor bez mejla posetioca je prošao")
+	}
+	if _, err := n.ReplyMessage("u1", "   "); err == nil {
+		return errors.New("prazan odgovor je prošao")
+	}
+	to, err := n.ReplyMessage("u1", "Radimo, od 8 do 12.")
+	if err != nil || to != "pera@primer.rs" || len(got) != 1 {
+		return fmt.Errorf("odgovor: %q %v %d", to, err, len(got))
+	}
+	g := got[0]
+	if g.to != "pera@primer.rs" || g.replyTo != "vlasnik@primer.rs" || !strings.HasPrefix(g.body, "Radimo, od 8 do 12.") || !strings.Contains(g.body, "> poruka: Da li radite nedeljom?") {
+		return fmt.Errorf("mejl odgovora: %+v", g)
+	}
+	s, _ := n.msgs.Get("u1")
+	if len(s.Replies) != 1 || s.Replies[0].To != "pera@primer.rs" || s.Replies[0].Text != "Radimo, od 8 do 12." || !s.Read {
+		return fmt.Errorf("odgovor nije sačuvan uz poruku: %+v", s)
+	}
+	for _, c := range []string{"action:'reply'", "replyBox(m,body)", "mailto:", "function dueOf(m)", "sortDue(groups[MSGF])", "bkpast", "function closeColl()"} {
+		if !strings.Contains(panelHTML, c) {
+			return fmt.Errorf("u panelu nema %q", c)
+		}
+	}
+	return nil
+}

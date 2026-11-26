@@ -280,15 +280,19 @@ func (n *Node) apiMessages(w http.ResponseWriter, r *http.Request) {
 		if list == nil {
 			list = []Submission{}
 		}
-		writeJSON(w, map[string]any{"messages": list, "unread": unread, "unread_book": book})
+		n.mu.Lock()
+		mailReady := n.settings.Mail.Enabled && n.settings.Mail.Host != ""
+		n.mu.Unlock()
+		writeJSON(w, map[string]any{"messages": list, "unread": unread, "unread_book": book, "mail_ready": mailReady})
 	case http.MethodPost:
 		var req struct {
 			Action string `json:"action"`
 			ID     string `json:"id"`
 			Status string `json:"status"`
 			Note   string `json:"note"`
+			Text   string `json:"text"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
 			http.Error(w, "loš zahtev", http.StatusBadRequest)
 			return
 		}
@@ -298,6 +302,14 @@ func (n *Node) apiMessages(w http.ResponseWriter, r *http.Request) {
 			err = n.msgs.MarkAllRead()
 		case "read":
 			err = n.msgs.MarkRead(req.ID, false)
+		case "reply":
+			to, rerr := n.ReplyMessage(req.ID, req.Text)
+			if rerr != nil {
+				http.Error(w, rerr.Error(), http.StatusBadRequest)
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "to": to})
+			return
 		case "read_bookings":
 			err = n.msgs.MarkRead("", true)
 		case "delete":
@@ -554,8 +566,11 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .mrow{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff;overflow:hidden}.mrow.unread{border-left:4px solid var(--fire)}
 .mrow>.mh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;background:none;color:var(--ink);border:0;border-radius:0;padding:10px 14px;text-align:left;font-weight:400;cursor:pointer}
 .mrow>.mh:hover{background:#f7faff}.mh .who{font-weight:650}.mrow.unread .mh .who::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fire);margin-right:7px;vertical-align:1px}
+.mh .due{font-size:12.5px;font-weight:650;color:#1d4fb8;margin-left:10px;white-space:nowrap}.mh .due.late{color:#a3221a}
 .mh .kind{font-size:12px;font-weight:600;color:var(--muted);margin-left:8px}.mh .pv{grid-column:1;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mh .when{grid-row:1;grid-column:2;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .mh .chip{grid-column:2;justify-self:end;font-size:12px;font-weight:650;border-radius:99px;padding:2px 9px;background:#eef2f8;color:#334}.chip.st-primljeno{background:#fff1e0;color:#9a4b00}.chip.st-u-pripremi{background:#e6f0ff;color:#1d4fb8}.chip.st-spremno{background:#e3f6ea;color:#1c6b3a}.chip.st-otkazano{background:#f3f3f3;color:#777;text-decoration:line-through}
+.bktag{display:inline-block;margin-left:8px;font-size:12px;font-weight:650;border-radius:99px;padding:1px 8px;background:#eef2f8;color:#334}.bktag.now{background:#e3f6ea;color:#1c6b3a}.bktag.late{background:#fff1e0;color:#9a4b00}.bkpast{margin:10px 0 14px}.bkpast summary{cursor:pointer;color:var(--muted);font-size:14.5px}
+.rep{background:#f5f8fd;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14.5px;white-space:pre-wrap}.repw{margin:10px 0}.repw textarea{width:100%;margin-bottom:8px}
 .mrow .mb{padding:4px 14px 14px;border-top:1px solid var(--line)}.mrow dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:12px 0;font-size:15px}.mrow dt{color:var(--muted)}.mrow dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.mrow .mb .meta{margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
 .m .ord{margin-top:8px;align-items:center}
@@ -1139,12 +1154,22 @@ function drawBookings(){const box=$('bkBox');box.textContent='';const c=JSON.par
   ar.append(dt,an,ap,ano,ab);ad.append(mk('div','muted',T('Termin se zauzima na kapiji, pa ga niko na sajtu ne može dobiti. Podaci o osobi ostaju samo na ovom računaru. Vreme mora biti početak termina u radnom vremenu.','The slot is taken on the gateway, so nobody on the site can get it. The person’s details stay only on this computer. The time must be the start of a slot within working hours.')),ar,am);top.appendChild(ad);
   const bs=BK.bookings||[];
   if(!bs.length){top.insertBefore(mk('div','muted',T('Još nema rezervacija.','No bookings yet.')),ad);return}
-  const tb=document.createElement('table');tb.className='bk';const hr=document.createElement('tr');[T('Termin','Slot'),T('Ime','Name'),T('Kontakt','Contact'),T('Napomena','Note'),''].forEach(x=>hr.appendChild(mk('th','',x)));tb.appendChild(hr);
-  bs.forEach(b=>{const tr=document.createElement('tr');if(b.state)tr.className='off';const when=new Date(b.slot*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
-   [when,b.name+(b.by_owner?T(' (upisao si ručno)',' (added by you)'):''),[b.phone,b.email].filter(Boolean).join(', '),b.note||''].forEach(x=>tr.appendChild(mk('td','',x)));const last=document.createElement('td');
-   if(b.state)last.appendChild(mk('span','muted',b.state==='kupac'?T('otkazao kupac','cancelled by the visitor'):T('otkazano','cancelled')));
-   else if(b.slot*1000>Date.now()){const x=mk('button','ghost sm',T('Otkaži','Cancel'));x.onclick=async()=>{if(!await mAsk(T('Otkazati termin '+when+' ('+b.name+')? Termin se oslobađa. Javi se osobi sam (telefon ili mejl).','Cancel the booking '+when+' ('+b.name+')? The slot becomes free. Let the person know yourself (phone or email).'),T('Otkaži termin','Cancel booking')))return;try{BK=await post('/api/bookings',{cancel:b.id});drawBookings()}catch(e){await modal(e.message,{cancel:false})}};last.appendChild(x)}
-   tr.appendChild(last);tb.appendChild(tr)});top.insertBefore(tb,ad)}}
+  // 0.15.0: upcoming first, by time; a slot stays there until an hour after it
+  // ends (someone may be late), then it goes to "Past slots", closed
+  const slotMin=(BK.cals&&BK.cals[0]&&BK.cals[0].slot_min)||30,GRACE=60*60,nowS=Date.now()/1000;
+  const endOf=b=>b.slot+slotMin*60,isPast=b=>endOf(b)+GRACE<nowS;
+  const up=bs.filter(b=>!isPast(b)).sort((x,y)=>x.slot-y.slot),past=bs.filter(isPast).sort((x,y)=>y.slot-x.slot);
+  const dayTag=t=>{const d=new Date(t*1000),n=new Date(),tm=new Date(n);tm.setDate(n.getDate()+1);return d.toDateString()===n.toDateString()?T('danas','today'):d.toDateString()===tm.toDateString()?T('sutra','tomorrow'):''};
+  const table=(list,withTags)=>{const tb=document.createElement('table');tb.className='bk';const hr=document.createElement('tr');[T('Termin','Slot'),T('Ime','Name'),T('Kontakt','Contact'),T('Napomena','Note'),''].forEach(x=>hr.appendChild(mk('th','',x)));tb.appendChild(hr);
+   list.forEach(b=>{const tr=document.createElement('tr');if(b.state)tr.className='off';const when=new Date(b.slot*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+    const wt=mk('td','');wt.appendChild(document.createTextNode(when));
+    if(withTags&&!b.state){let tag='',cls='';if(nowS>=b.slot&&nowS<endOf(b)){tag=T('u toku','now');cls='now'}else if(nowS>=endOf(b)){tag=T('prošao, čeka se do ','over, waiting until ')+new Date((endOf(b)+GRACE)*1000).toLocaleTimeString(LANG==='en'?'en-GB':'sr-Latn-RS',{hour:'2-digit',minute:'2-digit'});cls='late'}else tag=dayTag(b.slot);if(tag)wt.appendChild(mk('span','bktag '+cls,tag))}
+    tr.appendChild(wt);[b.name+(b.by_owner?T(' (upisao si ručno)',' (added by you)'):''),[b.phone,b.email].filter(Boolean).join(', '),b.note||''].forEach(x=>tr.appendChild(mk('td','',x)));const last=document.createElement('td');
+    if(b.state)last.appendChild(mk('span','muted',b.state==='kupac'?T('otkazao kupac','cancelled by the visitor'):T('otkazano','cancelled')));
+    else if(b.slot*1000>Date.now()){const x=mk('button','ghost sm',T('Otkaži','Cancel'));x.onclick=async()=>{if(!await mAsk(T('Otkazati termin '+when+' ('+b.name+')? Termin se oslobađa. Javi se osobi sam (telefon ili mejl).','Cancel the booking '+when+' ('+b.name+')? The slot becomes free. Let the person know yourself (phone or email).'),T('Otkaži termin','Cancel booking')))return;try{BK=await post('/api/bookings',{cancel:b.id});drawBookings()}catch(e){await modal(e.message,{cancel:false})}};last.appendChild(x)}
+    tr.appendChild(last);tb.appendChild(tr)});return tb};
+  if(up.length)top.insertBefore(table(up,true),ad);else top.insertBefore(mk('div','muted',T('Nema predstojećih termina.','No upcoming bookings.')),ad);
+  if(past.length){const dp=document.createElement('details');dp.className='bkpast';dp.appendChild(mk('summary','',T('Prošli termini ('+past.length+')','Past slots ('+past.length+')')));dp.appendChild(table(past,false));top.insertBefore(dp,ad)}}}
 // one panel tab: a newly opened tab (e.g. a click on the tray icon) asks the older ones to close
 (function(){if(!window.BroadcastChannel)return;const ch=new BroadcastChannel('moba-panel'),me=Math.random().toString(36).slice(2);
  const T2=(a,b)=>(document.documentElement.lang==='en'?b:a);
@@ -1637,7 +1662,23 @@ $('name').addEventListener('input',()=>{nameTouched=true;const v=$('name').value
 $('claim').onclick=async()=>{const m=$('nameMsg'),b=$('claim');b.disabled=true;
  try{const r=await post('/api/name',{name:$('name').value});m.className='msg';txt(m,'Ime je tvoje: '+r.url);nameTouched=false}catch(e){m.className='msg err';txt(m,e.message)}b.disabled=false;refresh()};
 let showSpam=false,BIZ=null;
-let MSGF='',OPENM=new Set();
+let MSGF='',OPENM=new Set(),MAILREADY=false,REPLYDRAFT={};
+// 0.15.0: the visitor's e-mail address in a message (a field with "mail", or any address)
+function visitorMail(m){const ks=Object.keys(m.fields).sort();const re=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+ for(const k of ks)if(/mail/i.test(k)){const v=(m.fields[k][0]||'').trim();if(re.test(v))return v}
+ for(const k of ks){const v=(m.fields[k][0]||'').trim();if(re.test(v))return v}return ''}
+function replyBox(m,body){const to=visitorMail(m);
+ (m.replies||[]).forEach(x=>{const d=mk('div','rep');d.appendChild(mk('div','muted',T('Odgovoreno ','Replied ')+new Date(x.time*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS')+T(' na ',' to ')+x.to));d.appendChild(mk('div','',x.text));body.appendChild(d)});
+ if(!to)return;const w=mk('div','repw');const b=mk('button','ghost sm',T('Odgovori','Reply'));w.appendChild(b);body.appendChild(w);
+ b.onclick=()=>{b.hidden=true;const ta=document.createElement('textarea');ta.rows=5;ta.maxLength=10000;ta.placeholder=T('Odgovor za '+to,'Reply to '+to);ta.value=REPLYDRAFT[m.id]||'';ta.oninput=()=>{REPLYDRAFT[m.id]=ta.value};
+  const row=mk('div','row');row.style.gap='8px';const msg=mk('div','msg');
+  if(MAILREADY){const go=mk('button','sm',T('Pošalji odgovor','Send the reply'));go.onclick=async()=>{go.disabled=true;msg.className='msg';txt(msg,T('Šaljem…','Sending…'));
+    try{const x=await post('/api/messages',{action:'reply',id:m.id,text:ta.value});delete REPLYDRAFT[m.id];msg.className='msg ok';txt(msg,T('Odgovor je poslat na '+x.to+'.','The reply was sent to '+x.to+'.'));setTimeout(loadMsgs,1200)}catch(e){msg.className='msg err';txt(msg,e.message);go.disabled=false}};row.appendChild(go)}
+  const sub=T('Odgovor: ','Reply: ')+formName(m.form),q='\n\n'+Object.keys(m.fields).filter(k=>m.fields[k].join('').trim()).map(k=>'> '+k+': '+m.fields[k].join(', ')).join('\n');
+  const ml=document.createElement('a');ml.className=MAILREADY?'muted':'btn sm';ml.textContent=MAILREADY?T('ili iz svog mejl programa','or from your mail program'):T('Otvori odgovor u mejl programu','Open the reply in your mail program');
+  const upd=()=>{ml.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(ta.value+q)};upd();ta.addEventListener('input',upd);row.appendChild(ml);
+  const cn=mk('button','x',T('Odustani','Cancel'));cn.onclick=()=>{w.textContent='';w.appendChild(b);b.hidden=false};row.appendChild(cn);
+  w.textContent='';w.append(ta,row,msg);if(!MAILREADY)w.appendChild(mk('div','muted hint',T('Da Moba šalje odgovor sama (sa tvog mejla), podesi mejl nalog: Ovaj računar → Mejl nalog i obaveštenja.','For Moba to send the reply itself (from your e-mail), set up the mail account: This computer → Mail account and notifications.')));ta.focus()}}
 // 0.14.0: one line per message (who, what, when, order status), opened with a click;
 // filters for what needs you; bookings live in their own tab, here only a note
 const FORMN={porudzbina:['Porudžbina','Order'],kontakt:['Kontakt','Contact'],upit:['Upit','Enquiry'],prijava:['Prijava','Sign-up'],rezervacija:['Rezervacija','Booking']};
@@ -1651,28 +1692,43 @@ function mWhen(t){const d=new Date(t*1000),n=new Date(),loc=LANG==='en'?'en-GB':
  if(d.toDateString()===n.toDateString())return T('danas ','today ')+hm;const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return T('juče ','yesterday ')+hm;
  return d.toLocaleDateString(loc,{day:'numeric',month:'numeric'})+' '+hm}
 const OPEN_ST=['primljeno','u-pripremi','spremno'];
+// 0.15.0: when the order is wanted (pickup or delivery), from fields like "dan"/"datum" and "vreme"
+const DUE_DATE=/^(dan|datum|date|rok|preuzimanje|dostava|isporuka|datum_.+|.+_datum|dan_.+)$/,DUE_TIME=/^(vreme|time|sat|termin|vreme_.+|.+_vreme)$/;
+function dueOf(m){if(!m.order)return null;let d=null,tt='',hh=null;
+ for(const k of Object.keys(m.fields)){const v=(m.fields[k]||[]).join(' ').trim();if(!v)continue;
+  if(!d&&DUE_DATE.test(k)){let x=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(x)d=new Date(+x[1],x[2]-1,+x[3]);else if((x=v.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})?/))){d=new Date(x[3]?+x[3]:new Date().getFullYear(),x[2]-1,+x[1])}}
+  if(!tt&&DUE_TIME.test(k)){tt=v;const y=v.match(/(\d{1,2})(?:[:.](\d{2}))?/);if(y)hh=[+y[1],y[2]?+y[2]:0]}}
+ if(!d)return null;const t=new Date(d);if(hh)t.setHours(hh[0],hh[1],0,0);else t.setHours(23,59,0,0);
+ const n=new Date(),tm=new Date(n);tm.setDate(n.getDate()+1);const loc=LANG==='en'?'en-GB':'sr-Latn-RS';
+ const dl=d.toDateString()===n.toDateString()?T('danas','today'):d.toDateString()===tm.toDateString()?T('sutra','tomorrow'):d.toLocaleDateString(loc,{weekday:'short',day:'numeric',month:'numeric'});
+ return{t:t.getTime()/1000,label:dl+(tt?' '+tt:''),late:t<n}}
+function sortDue(list){const open=m=>m.order&&OPEN_ST.includes(m.order.status||'primljeno')&&dueOf(m);
+ return list.slice().sort((a,b)=>{const da=open(a),db=open(b);if(da&&db)return da.t-db.t;if(da)return -1;if(db)return 1;return b.time-a.time})}
 function mTodo(m){return !m.spam&&(!m.read||(m.order&&OPEN_ST.includes(m.order.status||'primljeno')))}
 async function loadMsgs(){
+ {const ae=document.activeElement,mb=$('msgs');if(ae&&mb&&mb.contains(ae)&&/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName))return} // do not redraw under a reply or a note being typed
  try{const r=await (await fetch('/api/messages')).json();txt($('unread'),r.unread?String(r.unread):'');txt($('navMsgs'),r.unread?String(r.unread):'');txt($('navBook'),r.unread_book?String(r.unread_book):'');
  if(!BIZ){try{BIZ=await (await fetch('/api/biz')).json()}catch(e){}}
+ MAILREADY=!!r.mail_ready;
  const all=r.messages||[],books=all.filter(m=>m.booking),msgs=all.filter(m=>!m.booking),spam=msgs.filter(m=>m.spam),ok=msgs.filter(m=>!m.spam);
  // bookings: a note with a link, not the bookings themselves
  const bb=$('msgBook');bb.textContent='';const nb=r.unread_book||0;
  if(nb){const d=mk('div','bkban');const few=nb%10>=2&&nb%10<=4&&(nb%100<12||nb%100>14),one=nb%10===1&&nb%100!==11;d.appendChild(mk('span','',T(one?'Stigla je '+nb+' nova rezervacija termina.':few?'Stigle su '+nb+' nove rezervacije termina.':'Stiglo je '+nb+' novih rezervacija termina.',nb===1?'1 new booking has arrived.':nb+' new bookings have arrived.')));
   const g=mk('button','sm',T('Otvori Rezervacije','Open Bookings'));g.onclick=()=>showTab('book');d.appendChild(g);bb.appendChild(d)}
- const groups={todo:ok.filter(mTodo),orders:ok.filter(m=>m.order),plain:ok.filter(m=>!m.order),all:ok,spam:spam};
+ const groups={todo:ok.filter(m=>mTodo(m)||OPENM.has(m.id)),orders:ok.filter(m=>m.order),plain:ok.filter(m=>!m.order),all:ok,spam:spam};
  if(!MSGF||(MSGF==='spam'&&!spam.length))MSGF=groups.todo.length?'todo':'all';
  const ch=$('msgChips');ch.textContent='';
  [['todo',T('Za obradu','To do')],['orders',T('Porudžbine','Orders')],['plain',T('Poruke','Messages')],['all',T('Sve','All')],['spam',T('Neželjeno','Unwanted')]].forEach(([k,l])=>{
   if(k==='spam'&&!spam.length)return;if(k==='orders'&&!groups.orders.length)return;
-  const b=mk('button',MSGF===k?'on':'');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(MSGF===k));b.append(document.createTextNode(l),mk('b','',String(groups[k].length)));b.onclick=()=>{MSGF=k;loadMsgs()};ch.appendChild(b)});
+  const b=mk('button',MSGF===k?'on':'');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(MSGF===k));b.append(document.createTextNode(l),mk('b','',String(groups[k].length)));b.onclick=()=>{if(MSGF!==k)OPENM.clear();MSGF=k;loadMsgs()};ch.appendChild(b)}); // an opened message stays in its list until another filter is chosen
  $('spamSw').hidden=true;
  txt($('msgHint'),ok.length?(ok.length+T(' poruka',' messages')+(books.length?T(' (rezervacije su u kartici Rezervacije)',' (bookings are in the Bookings tab)'):'')):T('Još nema poruka.','No messages yet.'));
- const list=groups[MSGF]||ok,box=$('msgs');box.textContent='';
+ const list=(MSGF==='todo'||MSGF==='orders')?sortDue(groups[MSGF]):(groups[MSGF]||ok),box=$('msgs');box.textContent='';
  if(!list.length)box.appendChild(mk('div','muted',MSGF==='todo'?T('Sve je obrađeno.','Nothing to do.'):T('Nema poruka ovde.','No messages here.')));
  list.slice(0,200).forEach(m=>{const d=mk('div','mrow'+(m.read?'':' unread'));
   const h=mk('button','mh');h.type='button';h.setAttribute('aria-expanded',String(OPENM.has(m.id)));
   const who=mk('div','');who.append(mk('span','who',mField(m,WHO)||T('Bez imena','No name')),mk('span','kind',formName(m.form)));
+  {const du=dueOf(m),st=m.order&&(m.order.status||'primljeno');if(du){const open=OPEN_ST.includes(st);who.appendChild(mk('span','due'+(open&&du.late?' late':''),T('rok: ','due: ')+du.label+(open&&du.late?T(' (kasni)',' (late)'):'')))}}
   h.append(who,mk('span','when',mWhen(m.time)));
   const pv=mField(m,LONGF)||Object.keys(m.fields).filter(k=>!WHO.includes(k)).map(k=>m.fields[k].join(', ')).filter(Boolean).join(' · ');h.appendChild(mk('span','pv',pv));
   if(m.order&&BIZ){const st=m.order.status||'primljeno',sd=(BIZ.states||[]).find(x=>x.key===st);h.appendChild(mk('span','chip st-'+st,sd?(LANG==='en'?sd.en:sd.sr):st))}
@@ -1682,6 +1738,7 @@ async function loadMsgs(){
   const dl=document.createElement('dl');const keys=Object.keys(m.fields).filter(k=>m.fields[k].join('').trim());
   keys.sort((a,b)=>{const ia=WHO.indexOf(a),ib=WHO.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b)}).forEach(k=>dl.append(mk('dt','',fieldName(k)),mk('dd','',m.fields[k].join(', '))));
   body.appendChild(dl);
+  replyBox(m,body);
   if(m.order&&BIZ){const o=m.order,row=mk('div','autorow ord');const sel=document.createElement('select');sel.setAttribute('aria-label',T('Status porudžbine','Order status'));
    BIZ.states.forEach(s=>{const op=document.createElement('option');op.value=s.key;op.textContent=LANG==='en'?s.en:s.sr;if(s.key===(o.status||'primljeno'))op.selected=true;sel.appendChild(op)});
    const nt=document.createElement('input');nt.type='text';nt.maxLength=200;nt.placeholder=T('Napomena za kupca (nije obavezno)','Note for the customer (optional)');nt.value=o.note||'';nt.style.flex='1';
@@ -1795,7 +1852,8 @@ async function loadColls(){
  const box=$('colls');box.textContent='';collMeta={};let tot=0;
  r.collections.forEach(c=>{collMeta[c.name]=c;tot+=c.new+c.pending;const b=document.createElement('button');b.className='tab'+(c.name===curColl?' on':'');
   b.textContent=c.name+' ('+c.count+')';if(c.new||c.pending){const s=document.createElement('span');s.className='badge';s.textContent=String(c.new||c.pending);b.appendChild(s)}
-  b.onclick=()=>openColl(c.name);box.appendChild(b)});
+  b.setAttribute('aria-expanded',String(c.name===curColl&&!$('collView').hidden));b.title=c.name===curColl?T('Klikni ponovo da zatvoriš','Click again to close'):'';
+  b.onclick=()=>{if(c.name===curColl&&!$('collView').hidden){closeColl();return}openColl(c.name)};box.appendChild(b)});
  const add=document.createElement('button');add.className='tab';add.textContent='+ Nova kolekcija';add.onclick=()=>{$('newMenu').hidden=false;$('tplList').hidden=true;$('newColl').hidden=true;$('impBox').hidden=true};box.appendChild(add);
  txt($('dataBadge'),tot?String(tot):'');txt($('navData'),tot?String(tot):'');
  if(curColl&&!collMeta[curColl]){curColl=null;$('collView').hidden=true}
@@ -1807,6 +1865,8 @@ $('cSave').onclick=async()=>{const m=$('cMsg');const nm0=$('cName').value.trim()
  try{await post('/api/data',{action:'save',name:$('cName').value,mode:$('cMode').value,fields:$('cFields').value.split(',')});
  $('newColl').hidden=true;const nm=$('cName').value.trim().toLowerCase();await loadColls();openColl(nm)}catch(e){m.className='msg err';txt(m,e.message)}};
 function fieldsOf(c,recs){const f=(c.fields||[]).slice();recs.forEach(r=>Object.keys(r.data).forEach(k=>{if(!f.includes(k))f.push(k)}));return f}
+// 0.15.0: a click on the open collection closes it (back to the list of collections)
+function closeColl(){curColl='';editId='';$('collView').hidden=true;loadColls()}
 async function openColl(name){curColl=name;editId='';const c=collMeta[name];if(!c)return;$('collView').hidden=false;$('newColl').hidden=true;
  txt($('cvInfo'),modeTxt[c.mode]+name+(c.mode==='private'?' (nikad se ne objavljuje)':''));$('cvCsv').href='/api/data/'+encodeURIComponent(name)+'.csv';
  const r=await (await fetch('/api/data/'+encodeURIComponent(name))).json();const recs=r.records||[];const fields=fieldsOf(c,recs);

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.14.0
+# 🤝 Moba 0.15.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -364,6 +364,13 @@ Kapija radi na dva domena: `-public https://mobaweb.net` je njen domen (sajt o M
 ## Poruke sa sajta (0.14.0)
 
 Kartica Poruke pokazuje jedan red po poruci: ko je poslao, vrsta forme, kratak početak, vreme i, kod porudžbine, status u boji. Klik otvara poruku (polja u dva stuba, status porudžbine, Neželjeno, Obriši) i označava je pročitanom (`action: read`). Filteri na vrhu: **Za obradu** (nepročitane i porudžbine koje nisu poslate, isporučene ni otkazane), **Porudžbine**, **Poruke**, **Sve**, **Neželjeno**. Rezervacije termina se ne prikazuju među porukama: kartica Rezervacije ima svoj broj novih (`unread_book` u `/api/status` i `/api/messages`), u Porukama stoji traka „Stigle su N nove rezervacije“ sa dugmetom, a otvaranje Rezervacija ih označava pročitanim (`action: read_bookings`). Broj na kartici Poruke i na početnoj više ne broji rezervacije ni neželjene poruke. Polja za mejl nalog u kartici Ovaj računar imaju `autocomplete="off"`, da pregledač u njih ne upisuje zapamćen mejl.
+
+Od 0.15.0:
+- **Rok porudžbine:** iz polja kao `dan`/`datum` i `vreme` (npr. „2026-11-28“ i „7–9 h“) panel izračuna kada je porudžbina tražena i piše ga u zatvorenom redu („rok: sutra 7–9 h“; crveno „kasni“ kad je prošao, a porudžbina još nije poslata, isporučena ni otkazana). U „Za obradu“ i „Porudžbine“ porudžbine sa rokom idu prve, najskorija gore; ostale po vremenu prijema.
+- **Odgovor iz panela:** u otvorenoj poruci sa mejlom posetioca (polje sa „mail“ u imenu, ili bilo koje polje u kom je adresa, npr. „kontakt“) dugme **Odgovori**. Uz podešen mejl nalog (Ovaj računar) Moba šalje odgovor sama (`action: reply`): sa vlasnikovog naloga na mejl posetioca, sa Reply-To na vlasnika i citatom poruke; odgovor se čuva uz poruku („Odgovoreno … na …“). Bez mejl naloga, isto dugme otvara odgovor u mejl programu računara (mailto, sa popunjenim primaocem, naslovom i citatom).
+- Otvorena poruka ostaje u spisku dok se ne izabere drugi filter (ne nestaje iz „Za obradu“ čim postane pročitana), a panel je ne precrtava dok se kuca odgovor ili napomena.
+- **Rezervacije:** predstojeći termini po redu, sa oznakom „danas“, „sutra“, „u toku“, a posle kraja termina još sat vremena „prošao, čeka se do …“ (kašnjenje); tek onda prelaze u sklopljen deo „Prošli termini“.
+- **Podaci:** klik na otvorenu kolekciju je zatvara.
 
 ## Demo na kapiji (0.13.41)
 

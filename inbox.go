@@ -122,6 +122,14 @@ type Submission struct {
 	// Spam: the owner's rules moved it to "Neželjeno" (in Moba only).
 	Spam bool `json:"spam,omitempty"`
 	Read bool `json:"read"`
+	// Replies (0.15.0): answers the owner sent from the panel, by e-mail.
+	Replies []MsgReply `json:"replies,omitempty"`
+}
+
+type MsgReply struct {
+	Time int64  `json:"time"`
+	To   string `json:"to"`
+	Text string `json:"text"`
 }
 
 // InboxFrame is what the gateway sends over the tunnel (fInbox).
