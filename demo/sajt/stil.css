@@ -28,6 +28,8 @@ p{margin:0 0 1em}
 .demo .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-top:8px;padding-bottom:8px}
 .demo a{color:var(--wheat);font-weight:600}
 
+/* the demo strip and the menu stay at the top */
+.stick{position:sticky;top:0;z-index:30}
 header.top{border-bottom:1px solid var(--line);background:#fff}
 header.top .wrap{display:flex;align-items:center;gap:24px;min-height:68px;flex-wrap:wrap}
 .logo{font:700 24px var(--serif);color:var(--rye);text-decoration:none;display:flex;align-items:center;gap:10px}

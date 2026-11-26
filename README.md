@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.41
+# 🤝 Moba 0.14.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -361,9 +361,13 @@ Kapija radi na dva domena: `-public https://mobaweb.net` je njen domen (sajt o M
 - Caddy se pre postavljanja proveri iz `caddy build-info`: mora biti napravljen od proverenih verzija (0.10.39: Caddy v2.11.9, Cloudflare modul v0.2.4) (verzije i h1 otisci kao u go.sum, bez zamenjenih modula). `instaliraj.sh caddy-program` menja postojeći Caddy sa vraćanjem ako HTTPS ne radi.
 - Prva instalacija uključuje ufw: SSH na portu na kom stvarno radi, 80, 443 i 443/udp. Za postojeći server: `instaliraj.sh firewall`.
 
+## Poruke sa sajta (0.14.0)
+
+Kartica Poruke pokazuje jedan red po poruci: ko je poslao, vrsta forme, kratak početak, vreme i, kod porudžbine, status u boji. Klik otvara poruku (polja u dva stuba, status porudžbine, Neželjeno, Obriši) i označava je pročitanom (`action: read`). Filteri na vrhu: **Za obradu** (nepročitane i porudžbine koje nisu poslate, isporučene ni otkazane), **Porudžbine**, **Poruke**, **Sve**, **Neželjeno**. Rezervacije termina se ne prikazuju među porukama: kartica Rezervacije ima svoj broj novih (`unread_book` u `/api/status` i `/api/messages`), u Porukama stoji traka „Stigle su N nove rezervacije“ sa dugmetom, a otvaranje Rezervacija ih označava pročitanim (`action: read_bookings`). Broj na kartici Poruke i na početnoj više ne broji rezervacije ni neželjene poruke. Polja za mejl nalog u kartici Ovaj računar imaju `autocomplete="off"`, da pregledač u njih ne upisuje zapamćen mejl.
+
 ## Demo na kapiji (0.13.41)
 
-Na sajtu kapije, `/_moba/demo/` je izmišljena pekara „Pekara Mrvica“, a `/_moba/demo/moba/` pravi panel ove verzije Mobe sa primer podacima (nalog `demo@mobaweb.rs`, izmišljena statistika). Oba učitavaju prvo `demo/moba-demo.js`, koji u pregledaču posetioca glumi kapiju (forme, porudžbine sa kodom i statusom, termini, podaci, utisci uz odobrenje) i Mobu (`/api/...` panela). Sve se čuva u `localStorage` tog pregledača: poruka poslata sa sajta odmah je u demo panelu, status promenjen u panelu vidi se na stranici Status, a ništa ne ide na kapiju ni do vlasnika. Radnje koje bi menjale sajt, računar ili nalog (objava, ime, domen, mejl, ključ za oporavak, kopije, brisanje) daju poruku da u demonstraciji nisu omogućene. Traka na dnu ima „Vrati demo na početak“. Kapija za demo ništa ne upisuje; služi samo ugrađene fajlove (`demo/sajt`, izvor u `demo/build_demo.py`) i pregled forme iz uređivača (čista funkcija). Caddy ne treba menjati, jer `/_moba/*` već ide kapiji. Na mobaweb.net vode dugmad „Isprobaj demo“ (Početna, Mogućnosti).
+Na sajtu kapije, `/_moba/demo/` je izmišljena pekara „Pekara Mrvica“, a `/_moba/demo/moba/` pravi panel ove verzije Mobe sa primer podacima (nalog `demo@mobaweb.rs`, izmišljena statistika). Oba učitavaju prvo `demo/moba-demo.js`, koji u pregledaču posetioca glumi kapiju (forme, porudžbine sa kodom i statusom, termini, podaci, utisci uz odobrenje) i Mobu (`/api/...` panela). Sve se čuva u `localStorage` tog pregledača: poruka poslata sa sajta odmah je u demo panelu, status promenjen u panelu vidi se na stranici Status, a ništa ne ide na kapiju ni do vlasnika. Radnje koje bi menjale sajt, računar ili nalog (objava, ime, domen, mejl, ključ za oporavak, kopije, brisanje) daju poruku da u demonstraciji nisu omogućene. Traka na dnu ima „Vrati demo na početak“. Kapija za demo ništa ne upisuje; služi samo ugrađene fajlove (`demo/sajt`, izvor u `demo/build_demo.py`) i pregled forme iz uređivača (čista funkcija). Caddy ne treba menjati, jer `/_moba/*` već ide kapiji. Na mobaweb.net vode dugmad „Isprobaj demo“ (Početna, Mogućnosti), u novoj kartici. Od 0.14.0 i sajt i panel na vrhu imaju zalepljenu traku dema (u panelu žuta, sa linkom na sajt), naslov kartice u pregledaču počinje sa „Demo“, a linkovi između sajta i panela otvaraju svaki u svojoj kartici.
 
 ## Rezervna kopija
 
@@ -415,6 +419,13 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
 
 ## Verzije i ažuriranje
+
+**Brojevi verzija (od 26. 11. 2026):** VELIKI.SREDNJI.MALI.
+- **mali** (0.14.1, 0.14.2…): ispravke i sitnice, bez nove funkcije;
+- **srednji** (0.14.0, 0.15.0…; mali se vraća na 0): nova funkcija koju korisnik vidi, ili promena posle koje treba nadograditi i kapiju i Mobu;
+- **veliki**: promena posle koje stara verzija ne radi sa novom, ili izlazak iz probnog izdanja. 1.0.0 dolazi kad Moba izađe iz probnog izdanja (potpisan program, uslovi korišćenja, cena posle 2027, proba prelaska na drugi VPS).
+
+Verzije do 0.13.41 su numerisane samo malim brojem i ne prepravljaju se. Moba verzije poredi kao brojeve (`newerVersion`), pa je 0.14.0 novija od 0.13.41.
 
 - Čvor i kapija razmenjuju **verziju protokola**. Kapija sa `-min-protocol N` odbija starije čvorove, a panel tada jasno piše „Ova verzija Mobe je zastarela“ i daje link za preuzimanje, umesto da veza nestane bez objašnjenja.
 - Kapija sa `-latest 0.8.0 -download https://…` javlja novu verziju: panel kod starijih čvorova prikaže „Dostupna je Moba 0.8.0“ sa linkom.

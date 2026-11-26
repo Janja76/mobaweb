@@ -44,7 +44,7 @@ func (t *selfTest) demoPages() error {
 	if code != 200 || !strings.Contains(body, shim) || strings.Index(body, shim) > strings.Index(body, "<script>const") && strings.Index(body, "<script>const") > 0 {
 		return fmt.Errorf("panel dema: %d", code)
 	}
-	if !strings.Contains(body, `window.MOBA_DEMO_VERSION="`+version+`"`) || !strings.Contains(body, "url(/_moba/demo/fonts/") || strings.Contains(body, "url(/fonts/") || !strings.Contains(body, "<title>Demo · ") {
+	if !strings.Contains(body, `window.MOBA_DEMO_VERSION="`+version+`"`) || !strings.Contains(body, "url(/_moba/demo/fonts/") || strings.Contains(body, "url(/fonts/") || !strings.Contains(body, "<title>Demo ") {
 		return fmt.Errorf("panel dema nije prilagođen (verzija, slova, naslov)")
 	}
 	if !strings.Contains(body, `id="t-msgs"`) {
