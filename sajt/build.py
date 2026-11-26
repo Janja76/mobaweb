@@ -82,14 +82,14 @@ def page(lang, key, title, desc, body, hero_canvas=False):
     nav = "".join(f'<a href="{href(k)}"{" aria-current=\"page\"" if k == key else ""}>{t["nav"][k]}</a>' for k in NAV)
     langs = f'<div class="lang" role="group" aria-label="Jezik / Language"><a href="{href(key, "sr")}" lang="sr" hreflang="sr"{" aria-current=\"true\"" if lang == "sr" else ""}>SR</a><a href="{href(key, "en")}" lang="en" hreflang="en"{" aria-current=\"true\"" if lang == "en" else ""}>EN</a></div>'
     logo = f'<a class="logo" href="{href("home")}">{MARK}moba</a>'
-    url = f"https://{MAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1]
+    url = f"https://{MAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1].replace("index.html", "")
     acct = (f'<div class="acct"><a class="acct-btn" href="/nalog/" data-in="{t["myacc"]}" data-out="{t["logout"]}">{ic("lock")}<span>{t["login"]}</span></a>'
             f'<form class="acct-pop" method="post" action="/nalog/prijava" hidden><b>{t["l_title"]}</b>'
             f'<div class="acct-oa" hidden><a class="oa" data-p="google" href="/nalog/oauth/google" hidden>{t["l_google"]}</a><a class="oa" data-p="github" href="/nalog/oauth/github" hidden>{t["l_github"]}</a><span>{t["l_or"]}</span></div>'
             f'<label>{t["l_mail"]}<input name="email" type="email" autocomplete="username" required></label>'
             f'<label>{t["l_pw"]}<input name="lozinka" type="password" autocomplete="current-password" required></label>'
             f'<button class="btn" type="submit">{t["l_go"]}</button><a href="/nalog/zaboravljena">{t["l_forgot"]}</a><p>{t["l_note"]}</p></form></div>')
-    alt = f"https://{MAIN}/" + ("" if other == "sr" else "en/") + PAGES[key][0 if other == "sr" else 1]
+    alt = f"https://{MAIN}/" + ("" if other == "sr" else "en/") + PAGES[key][0 if other == "sr" else 1].replace("index.html", "")
     return f'''<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title>{"<meta name=\"robots\" content=\"noindex\">" if key in ("nf", "acct") else ""}<meta name="description" content="{html.escape(desc)}">
@@ -180,12 +180,13 @@ def flow(a, b, c, n):
 def faq(items): return "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in items)
 C["how"] = {
  "sr": ("Kako radi Moba", "Kako sajt sa tvog računara stiže do posetilaca i zašto radi i kad je računar ugašen.",
-  phero("Kako radi", "Tvoj računar objavljuje sajt, kapija ga prikazuje posetiocima, a drugi računari u mreži čuvaju kopiju.") +
-  f'''<section class="s"><div class="wrap">{hd("Put sajta", "Od tvog računara do posetilaca", "", True)}{flow(("Tvoj računar", "Moba spakuje i potpiše sajt"), ("Kapija " + MAIN, "daje adresu i HTTPS"), ("Posetioci", "otvaraju običan sajt"), "<b>Komšije.</b> Drugi računari sa Mobom čuvaju kopiju tvog sajta, pa stranice stižu do posetilaca i kad je tvoj računar ugašen.")}</div></section>
+  phero("Kako radi", "Tvoj računar objavljuje sajt, kapija ga proveri, čuva i prikazuje posetiocima, a drugi računari u mreži pomažu da stigne do njih.") +
+  f'''<section class="s"><div class="wrap">{hd("Put sajta", "Od tvog računara do posetilaca", "", True)}{flow(("Tvoj računar", "Moba spakuje i potpiše sajt"), ("Kapija " + MAIN, "proveri, čuva kopiju, daje adresu i HTTPS"), ("Posetioci", "otvaraju običan sajt"), "<b>Kopije.</b> Kapija uvek čuva celu proverenu kopiju poslednje objave, a i drugi računari sa Mobom (komšije) čuvaju kopiju tvog javnog sajta. Zato stranice stižu do posetilaca i kad je tvoj računar ugašen.")}</div></section>
 <section class="s alt"><div class="wrap">{hd("Sigurnost", "Zašto je ovo bezbedno")}<div class="g3">{card("gate", "Veza ide od tebe ka kapiji", "Moba sama otvara vezu ka kapiji. Zato ne podešavaš ruter i ne treba ti stalna IP adresa.")}{card("lock", "Svaka verzija je potpisana", "Ključ postoji samo na tvom računaru. Kapija odbacuje svaku stranicu koja se ne poklapa sa potpisom.")}{card("pc", "Komšije čuvaju kopiju", "Tvoj računar čuva tuđe sajtove, a tuđi čuvaju tvoj. Koliko prostora daješ, biraš sam.")}</div></div></section>
 <section class="s"><div class="wrap">{hd("Zašto „moba“", "Stari običaj, nova mreža", "Kad neko zida kuću ili kosi livadu, komšije dođu da pomognu. Sutra on pomaže njima. Tako radi i ova mreža.")}</div></section>
 <section class="s alt"><div class="wrap">{hd("Pitanja", "Šta ljudi najčešće pitaju")}{faq([
- ("Šta ako mi je računar ugašen?", "Sajt i dalje radi. Stranice šalje neki od računara koji čuvaju tvoju kopiju, a ako su i oni ugašeni, šalje ih kapija. Poruke sa formi čekaju te šifrovane i stižu čim upališ računar."),
+ ("Šta ako mi je računar ugašen?", "Sajt i dalje radi, u poslednjoj objavljenoj verziji. Stranice šalje neki od računara koji čuvaju tvoju kopiju ili sama kapija, koja uvek ima celu kopiju. Poruke sa formi čekaju te šifrovane i stižu čim upališ računar."),
+ ("Da li je Moba P2P mreža?", "Delom. Sajt se pravi i objavljuje sa tvog računara, a računari korisnika čuvaju kopije tuđih javnih sajtova i šalju ih posetiocima. Ali svaka poseta ide preko kapije, koja proverava svaki fajl i čuva celu kopiju svakog sajta. Tačnije je reći da je Moba mreža sa centralnom kapijom, kojoj komšije pomažu. Ako kapija ne radi, sajtovi se ne vide dok je ne vratimo."),
  ("Može li neko da izmeni moj sajt dok ga čuva?", "Ne može neprimećeno. Svaka verzija je potpisana ključem koji postoji samo na tvom računaru, a kapija proverava svaku stranicu pre nego što je pošalje posetiocu."),
  ("Da li Google vidi ovakav sajt?", "Vidi ga kao svaki drugi. Posetilac i pretraživač dobijaju običnu stranicu preko HTTPS-a, bez instaliranja ičega."),
  ("Šta moj računar čuva za druge?", "Samo javne stranice tuđih sajtova, u prostoru koji sam odrediš. Tuđe poruke i privatni podaci ne stižu do tebe. Čuvanje možeš da isključiš jednim klikom."),
@@ -193,12 +194,13 @@ C["how"] = {
  ("Šta ako izgubim računar?", "Zato postoji rezervna kopija. U njoj je ključ sajta, pa na novom računaru nastavljaš pod istim imenom. Bez kopije ime ne može da se povrati, pa je napravi čim objaviš sajt.")])}</div></section>
 {band("Budi online već danas!", "Moba je besplatna do 31. decembra 2027. Sajt do 15 MB, bez naplate i bez kartice.", "Preuzmi Mobu")}'''),
  "en": ("How Moba works", "How a site on your own computer reaches visitors, and why it stays up when the computer is off.",
-  phero("How it works", "Your computer publishes the site, the gateway shows it to visitors, and other computers in the network keep a copy.") +
-  f'''<section class="s"><div class="wrap">{hd("The path", "From your computer to your visitors", "", True)}{flow(("Your computer", "Moba packs and signs the site"), ("The " + MAIN + " gateway", "provides the address and HTTPS"), ("Visitors", "open an ordinary website"), "<b>Neighbours.</b> Other computers running Moba keep a copy of your site, so pages reach visitors even when your computer is off.")}</div></section>
+  phero("How it works", "Your computer publishes the site, the gateway checks it, keeps it and shows it to visitors, and other computers in the network help it reach them.") +
+  f'''<section class="s"><div class="wrap">{hd("The path", "From your computer to your visitors", "", True)}{flow(("Your computer", "Moba packs and signs the site"), ("The " + MAIN + " gateway", "checks it, keeps a copy, provides the address and HTTPS"), ("Visitors", "open an ordinary website"), "<b>Copies.</b> The gateway always keeps a whole verified copy of your latest publication, and other computers running Moba (neighbours) keep a copy of your public site too. That is why pages reach visitors even when your computer is off.")}</div></section>
 <section class="s alt"><div class="wrap">{hd("Security", "Why this is safe")}<div class="g3">{card("gate", "The connection goes from you to the gateway", "Moba opens the connection to the gateway by itself. You do not configure your router and you do not need a fixed IP address.")}{card("lock", "Every version is signed", "The key exists only on your computer. The gateway rejects any page that does not match the signature.")}{card("pc", "Neighbours keep a copy", "Your computer keeps other people's sites and theirs keep yours. You decide how much space you give.")}</div></div></section>
 <section class="s"><div class="wrap">{hd("Why “moba”", "An old custom, a new network", "In Serbian villages, a moba is when neighbours come to help someone build a house or mow a meadow. The next day he helps them. This network works the same way.")}</div></section>
 <section class="s alt"><div class="wrap">{hd("Questions", "What people ask most often")}{faq([
- ("What if my computer is switched off?", "The site keeps working. Pages are sent by one of the computers that keep your copy, and if those are off too, by the gateway. Form messages wait for you encrypted and arrive as soon as you switch the computer on."),
+ ("What if my computer is switched off?", "The site keeps working, in its last published version. Pages are sent by one of the computers that keep your copy, or by the gateway itself, which always has a whole copy. Form messages wait for you encrypted and arrive as soon as you switch the computer on."),
+ ("Is Moba a P2P network?", "In part. The site is made and published from your computer, and users' computers keep copies of other people's public sites and send them to visitors. But every visit goes through the gateway, which checks every file and keeps a whole copy of every site. It is more accurate to call Moba a network with a central gateway that neighbours help. If the gateway is down, sites cannot be seen until we bring it back."),
  ("Can someone change my site while keeping it?", "Not without being caught. Every version is signed with a key that exists only on your computer, and the gateway checks each page before sending it to a visitor."),
  ("Does Google see a site like this?", "Like any other site. Visitors and search engines get an ordinary page over HTTPS, with nothing to install."),
  ("What does my computer keep for others?", "Only the public pages of other sites, within the space you set. Other people's messages and private data never reach you. You can turn this off with one click."),
@@ -218,7 +220,7 @@ C["feat"] = {
 <div class="list-cards">{card("lock", "Privatan sajt", "Sajt za porodicu, razred ili tim: posetioci upisuju lozinku ili dobiju link za ulaz koji ističe. Lozinka ne napušta tvoj računar.")}{card("hour", "Stranica koja ističe", "Akcija do petka ili prijave do roka: stranica sama nestane u zadato vreme. Može i ceo sajt.")}{card("chart", "Statistika bez praćenja", "Posete po danima, najčitanije stranice i odakle ljudi dolaze. Bez kolačića i bez pamćenja adresa posetilaca.")}</div></div>{shot("Statistika u Mobi: posete u poslednjih 30 dana, sa probnim podacima", img="statistika")}</div></div></section>
 <section class="s alt"><div class="wrap">{hd("Sigurnost", "Sajt ne zavisi od jednog računara")}
 <div class="g3">{card("key", "Rezervna kopija", "Jedan fajl pod lozinkom, sa ključem, podacima i porukama. Sa njim seliš sajt na drugi računar za minut.")}{card("shield", "Ključ za oporavak", "Ključ od devet grupa slova i brojeva, odštampan i ostavljen u fioci, ili u tri dela: papir, telefon i nalog, od kojih bilo koja dva vraćaju sajt. Ako računar otkaže, a kopije nema, sa njim na novom računaru vraćaš sajt, poruke i podatke.")}{card("user", "Prijava na panel", "Ako računar koristi još neko: lozinka, po želji i kod iz aplikacije na telefonu. Panel se sam zaključa kad odeš.")}</div>
-<p class="note" style="margin-top:24px"><b>Kopija i u oblaku, za odobrene naloge.</b> Kapija jednom nedeljno čuva cele sajtove odobrenih naloga u šifrovanoj kopiji u oblaku, pa se sajt vraća i ako bi stradali i tvoj računar i server. Sajt u probnom periodu ulazi u tu kopiju kad operater odobri nalog. Do tada ga čuvaju tvoj računar i komšije.</p></div></section>
+<p class="note" style="margin-top:24px"><b>Kopija i u oblaku, za odobrene naloge.</b> Kapija jednom nedeljno čuva cele sajtove odobrenih naloga u šifrovanoj kopiji u oblaku, pa se sajt vraća i ako bi stradali i tvoj računar i server. Sajt u probnom periodu ulazi u tu kopiju kad operater odobri nalog. Do tada ga čuvaju tvoj računar, kapija i komšije, samo ne i kopija u oblaku.</p></div></section>
 <section class="s"><div class="wrap"><div class="g2">{shot("Panel programa Moba sa probnim podacima: posete danas, nove poruke, termini i kopije kod komšija")}<div>{hd("Panel", "Ovako izgleda Moba na tvom računaru", "Panel se otvara u pretraživaču i vidiš ga samo ti. Na slici su probni podaci.")}
 <ul class="ck"><li>Na početnoj: posete danas, nove poruke, predstojeći termini i kopije kod komšija</li><li>Kartice za sajt, domen, statistiku, poruke, forme, rezervacije i podatke</li><li>Na srpskom i engleskom</li><li>Za one koji prave sajtove: objava iz komandne linije i posle svakog git commit-a</li></ul><a class="btn line" href="{{GUIDE}}">Pročitaj uputstvo</a></div></div></div></section>
 {band("Budi online već danas!", "Preuzmi program, otvori nalog i objavi sajt.", "Preuzmi Mobu")}'''),
@@ -232,7 +234,7 @@ C["feat"] = {
 <div class="list-cards">{card("lock", "Private site", "A site for your family, class or team: visitors enter a password or get an entry link that expires. The password never leaves your computer.")}{card("hour", "Pages that expire", "A sale until Friday or sign-ups until a deadline: the page disappears by itself at the set time. The whole site can, too.")}{card("chart", "Statistics without tracking", "Visits per day, most read pages and where people come from. No cookies and no visitor addresses stored.")}</div></div>{shot("Statistics in Moba: visits over the last 30 days, with sample data", True, img="statistika")}</div></div></section>
 <section class="s alt"><div class="wrap">{hd("Safety", "Your site does not depend on one computer")}
 <div class="g3">{card("key", "Backup", "One password-protected file with the key, data and messages. It moves your site to another computer in a minute.")}{card("shield", "Recovery key", "A key of nine groups of letters and digits, printed and kept in a drawer, or in three parts: paper, phone and account, any two of which bring the site back. If your computer fails and there is no backup, it restores the site, messages and data on a new computer.")}{card("user", "Panel login", "If someone else uses the computer: a password and, if you like, a code from an app on your phone. The panel locks itself when you step away.")}</div>
-<p class="note" style="margin-top:24px"><b>A copy in the cloud too, for approved accounts.</b> Once a week the gateway keeps whole sites of approved accounts in an encrypted copy in the cloud, so a site comes back even if both your computer and the server were lost. A site on trial joins that copy when the operator approves the account. Until then it is kept by your computer and your neighbours.</p></div></section>
+<p class="note" style="margin-top:24px"><b>A copy in the cloud too, for approved accounts.</b> Once a week the gateway keeps whole sites of approved accounts in an encrypted copy in the cloud, so a site comes back even if both your computer and the server were lost. A site on trial joins that copy when the operator approves the account. Until then it is kept by your computer, the gateway and your neighbours, just not in the cloud copy.</p></div></section>
 <section class="s"><div class="wrap"><div class="g2">{shot("The Moba panel with sample data: visits today, new messages, bookings and copies at neighbours", True)}<div>{hd("The panel", "This is Moba on your computer", "The panel opens in your browser and only you can see it. The picture shows sample data.")}
 <ul class="ck"><li>On the home page: visits today, new messages, upcoming bookings and copies at neighbours</li><li>Tabs for the site, domain, statistics, messages, forms, bookings and data</li><li>In Serbian and English</li><li>For people who build websites: publish from the command line and after every git commit</li></ul><a class="btn line" href="{{GUIDE}}">Read the guide</a></div></div></div></section>
 {band("Get online today!", "Download the program, open an account and publish your site.", "Download Moba")}'''),
@@ -514,4 +516,21 @@ os.makedirs(os.path.join(HERE, "nalog"), exist_ok=True)
 open(os.path.join(HERE, "nalog", "index.html"), "w", encoding="utf-8").write(page("sr", "acct", "Moj nalog · Moba", "Nalog na Mobi: stanje sajta, rok i statistika.", "<!--NALOG-->"))
 os.makedirs(os.path.join(HERE, "preuzmi"), exist_ok=True)
 open(os.path.join(HERE, "preuzmi", "index.html"), "w").write('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../pristup.html"><link rel="canonical" href="../pristup.html"><title>Pristup</title><a href="../pristup.html">Pristup</a>')
+
+# ------------------------------------------------------------------ robots.txt + sitemap.xml (26. 11. 2026)
+# bez njih pretraživači teže nalaze sajt; nalog, kapija i 404 se ne indeksiraju
+SKIP_IDX = ("nf", "acct")
+urls = []
+for key in PAGES:
+    if key in SKIP_IDX:
+        continue
+    for i, lang in enumerate(("sr", "en")):
+        urls.append(f"https://{MAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][i].replace("index.html", ""))
+with open(os.path.join(HERE, "sitemap.xml"), "w") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+    for u in urls:
+        f.write(f"  <url><loc>{html.escape(u)}</loc></url>\n")
+    f.write("</urlset>\n")
+with open(os.path.join(HERE, "robots.txt"), "w") as f:
+    f.write(f"User-agent: *\nDisallow: /_moba/\nDisallow: /nalog\nDisallow: /s/\n\nSitemap: https://{MAIN}/sitemap.xml\n")
 print("ok")
