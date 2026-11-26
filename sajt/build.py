@@ -192,7 +192,7 @@ C["how"] = {
  ("Šta moj računar čuva za druge?", "Samo javne stranice tuđih sajtova, u prostoru koji sam odrediš. Tuđe poruke i privatni podaci ne stižu do tebe. Čuvanje možeš da isključiš jednim klikom."),
  ("Koje sajtove Moba može da objavi?", "Statičke: HTML, CSS, JavaScript i slike. Forme i podaci su ugrađeni. Sajtovi kojima treba PHP ili sopstvena baza na serveru nisu za Mobu."),
  ("Šta ako izgubim računar?", "Zato postoji rezervna kopija. U njoj je ključ sajta, pa na novom računaru nastavljaš pod istim imenom. Bez kopije ime ne može da se povrati, pa je napravi čim objaviš sajt.")])}</div></section>
-{band("Budi online već danas!", "Moba je besplatna do 31. decembra 2027. Sajt do 15 MB, bez naplate i bez kartice.", "Preuzmi Mobu")}'''),
+{band("Budi online već danas!", "Moba je besplatna do 31. decembra 2027. Sajt do 25 MB, bez naplate i bez kartice.", "Preuzmi Mobu")}'''),
  "en": ("How Moba works", "How a site on your own computer reaches visitors, and why it stays up when the computer is off.",
   phero("How it works", "Your computer publishes the site, the gateway checks it, keeps it and shows it to visitors, and other computers in the network help it reach them.") +
   f'''<section class="s"><div class="wrap">{hd("The path", "From your computer to your visitors", "", True)}{flow(("Your computer", "Moba packs and signs the site"), ("The " + MAIN + " gateway", "checks it, keeps a copy, provides the address and HTTPS"), ("Visitors", "open an ordinary website"), "<b>Copies.</b> The gateway always keeps a whole verified copy of your latest publication, and other computers running Moba (neighbours) keep a copy of your public site too. That is why pages reach visitors even when your computer is off.")}</div></section>
@@ -206,7 +206,7 @@ C["how"] = {
  ("What does my computer keep for others?", "Only the public pages of other sites, within the space you set. Other people's messages and private data never reach you. You can turn this off with one click."),
  ("Which sites can Moba publish?", "Static ones: HTML, CSS, JavaScript and images. Forms and data are built in. Sites that need PHP or their own server-side database are not a fit for Moba."),
  ("What if I lose my computer?", "That is what the backup is for. It holds the site key, so you continue under the same name on a new computer. Without a backup the name cannot be recovered, so make one as soon as you publish.")])}</div></section>
-{band("Get online today!", "Moba is free until 31 December 2027. A site of up to 15 MB, no payment and no card.", "Download Moba")}'''),
+{band("Get online today!", "Moba is free until 31 December 2027. A site of up to 25 MB, no payment and no card.", "Download Moba")}'''),
 }
 # ------------------------------------------------------------------ FEATURES
 C["feat"] = {
@@ -288,7 +288,7 @@ C["guide"] = {
 <h2>Vraćanje sajta na novom računaru</h2><p>Instaliraj Mobu i na prvom ekranu klikni „Vrati sajt sa drugog računara“ (isto dugme je uvek i u tabu „Ovaj računar“). Izaberi fajl rezervne kopije i upiši njenu lozinku, ili upiši ključ za oporavak (kod ključa u tri dela, bilo koja dva dela). Moba se sama ponovo pokrene sa vraćenim sajtom, a nalog na mobaweb.net ostaje povezan, bez nove prijave.</p>
 <p class="note">Ključ postoji samo na tvom računaru. Bez rezervne kopije niko ne može da vrati ime sajta ako računar otkaže, a zaboravljena lozinka kopije ne može da se povrati.</p>
 <h2>Uklanjanje sajta</h2><p>Dugme „Ukloni sajt sa mreže“ na kartici „Sajt“ briše kopije na kapiji i kod komšija. Fajlovi, podaci i ime ostaju kod tebe, pa sajt možeš ponovo da objaviš.</p>
-<h2>Na šta da paziš u sajtu</h2><ul><li>Folder mora da ima <code>index.html</code>.</li><li>Folder <code>_data</code> je rezervisan za podatke iz panela.</li><li>Tekst koji šalju posetioci prikazuj sa <code>textContent</code>, ne sa <code>innerHTML</code>.</li><li>Sajt može da ima do 15 MB (vidi <a href="{{PRICE}}">cene i ograničenja</a>).</li></ul>
+<h2>Na šta da paziš u sajtu</h2><ul><li>Folder mora da ima <code>index.html</code>.</li><li>Folder <code>_data</code> je rezervisan za podatke iz panela.</li><li>Tekst koji šalju posetioci prikazuj sa <code>textContent</code>, ne sa <code>innerHTML</code>.</li><li>Sajt može da ima do 25 MB (vidi <a href="{{PRICE}}">cene i ograničenja</a>).</li></ul>
 </div></div></section>'''),
  "en": ("Moba guide", "From a folder on your disk to a site with a form and a product list, step by step.",
   phero("Guide", "From a folder on your disk to a site with a form and a product list.") + f'''<section class="s"><div class="wrap">{hd("Step by step", "From a folder to a site with a form and products")}</div><div class="wrap doc"><div class="prose">
@@ -303,7 +303,7 @@ C["guide"] = {
 <h2>Restoring the site on a new computer</h2><p>Install Moba and on the first screen click “Restore a site from another computer” (the same button is always on the “This computer” tab). Choose the backup file and type its password, or enter the recovery key (with a key in three parts, any two parts). Moba restarts by itself with the restored site, and the account on mobaweb.net stays linked, without a new login.</p>
 <p class="note">The key exists only on your computer. Without a backup nobody can restore the site name if the computer fails, and a forgotten backup password cannot be recovered.</p>
 <h2>Taking the site down</h2><p>The “Take the site off the network” button on the “Site” tab deletes the copies on the gateway and on neighbours. Your files, data and name stay with you, so you can publish again.</p>
-<h2>Things to watch in your site</h2><ul><li>The folder must contain <code>index.html</code>.</li><li>The <code>_data</code> folder is reserved for data from the panel.</li><li>Show text sent by visitors with <code>textContent</code>, not <code>innerHTML</code>.</li><li>A site can be up to 15 MB (see <a href="{{PRICE}}">prices and limits</a>).</li></ul>
+<h2>Things to watch in your site</h2><ul><li>The folder must contain <code>index.html</code>.</li><li>The <code>_data</code> folder is reserved for data from the panel.</li><li>Show text sent by visitors with <code>textContent</code>, not <code>innerHTML</code>.</li><li>A site can be up to 25 MB (see <a href="{{PRICE}}">prices and limits</a>).</li></ul>
 </div></div></section>'''),
 }
 # ------------------------------------------------------------------ ACCESS + CONTACT
@@ -349,7 +349,7 @@ C["access"] = {
 <div class="card os"><div class="ic">{ic("os_lin")}</div><h3>Linux</h3><ol><li>U terminalu: <code>chmod +x moba-linux-x64</code> (ili <code>moba-linux-arm64</code>).</li><li>Pokreni: <code>./moba-linux-x64</code>. Panel se otvori u pretraživaču, ili ga otvori na <code>http://127.0.0.1:7777</code>.</li><li>Moba radi dok je terminal otvoren. Za stalni rad pokreni je kao servis (npr. systemd).</li></ol></div>
 </div>
 <div class="g2" style="margin-top:28px;align-items:start"><div class="prose"><h3>Zatim, na svim sistemima</h3><ol><li><b>Otvori nalog:</b> na početnoj u panelu nastavi preko Google-a ili GitHub-a, ili upiši mejl i lozinku i potvrdi mejl linkom koji stigne.</li><li><b>Izaberi folder</b> sa sajtom (mora da ima <code>index.html</code>) i klikni „Objavi“.</li><li><b>Izaberi ime</b> sajta i klikni „Zauzmi“: sajt je na <code>ime.{DOMAIN}</code>.</li><li><b>Napravi rezervnu kopiju</b> ili odštampaj ključ za oporavak (kartica „Ovaj računar“).</li></ol><p>Detaljnije, sa formama, porudžbinama i podacima: <a href="{{GUIDE}}">uputstvo</a>.</p></div>
-<div class="prose"><h3>Besplatno do 31. 12. 2027.</h3><ul><li>Moba je u probnom izdanju i besplatna je za sve do 31. decembra 2027, za sajt do 15 MB.</li><li>Na jednom nalogu: prva 2 sajta rade odmah, a do 5 sajtova uz odobrenje.</li><li>Ništa se ne naplaćuje automatski. Cenu za period posle toga objavljujemo najmanje 3 meseca ranije.</li><li>Sve o tome: <a href="{{PRICE}}">Cene i ograničenja</a>.</li></ul></div></div></div></section>
+<div class="prose"><h3>Besplatno do 31. 12. 2027.</h3><ul><li>Moba je u probnom izdanju i besplatna je za sve do 31. decembra 2027, za sajt do 25 MB.</li><li>Na jednom nalogu: prva 2 sajta rade odmah, a do 5 sajtova uz odobrenje.</li><li>Ništa se ne naplaćuje automatski. Cenu za period posle toga objavljujemo najmanje 3 meseca ranije.</li><li>Sve o tome: <a href="{{PRICE}}">Cene i ograničenja</a>.</li></ul></div></div></div></section>
 <section class="s" id="forma"><div class="wrap"><div class="g2" style="align-items:start"><div>{hd("Kontakt", "Pitanja i prijave")}<p class="lead-p">Zapelo je pri pokretanju, treba ti još sajtova, ili želiš da prijaviš lažan ili štetan sajt? Piši nam preko forme.</p></div>{form("sr")}</div></div></section>'''),
  "en": ("Download Moba", "Download the Moba program for Windows, macOS or Linux. Open an account, confirm your e-mail and publish your site. Moba is free until 31 December 2027.",
   phero("Download", "Moba is a single program: on Windows it installs in a few seconds, on Mac and Linux it just runs. Pick the version for your computer, open an account in the program and publish your site.") + f'''<section class="s" id="preuzimanje"><div class="wrap">{hd("Download", "Choose your system", "Moba is in a trial run: the program is updated regularly, and the panel tells you when a new version is out.")}
@@ -362,7 +362,7 @@ C["access"] = {
 <div class="card os"><div class="ic">{ic("os_lin")}</div><h3>Linux</h3><ol><li>In a terminal: <code>chmod +x moba-linux-x64</code> (or <code>moba-linux-arm64</code>).</li><li>Run: <code>./moba-linux-x64</code>. The panel opens in your browser, or open <code>http://127.0.0.1:7777</code>.</li><li>Moba runs while the terminal is open. To keep it running, start it as a service (e.g. systemd).</li></ol></div>
 </div>
 <div class="g2" style="margin-top:28px;align-items:start"><div class="prose"><h3>Then, on every system</h3><ol><li><b>Open an account:</b> on the panel's home page continue with Google or GitHub, or enter your e-mail and a password and confirm the e-mail with the link you receive.</li><li><b>Choose the folder</b> with your site (it needs an <code>index.html</code>) and click “Publish”.</li><li><b>Choose a name</b> and click “Claim”: your site is at <code>name.{DOMAIN}</code>.</li><li><b>Make a backup</b> or print the recovery key (the “This computer” tab).</li></ol><p>More detail, with forms, orders and data: the <a href="{{GUIDE}}">guide</a>.</p></div>
-<div class="prose"><h3>Free until 31 Dec 2027</h3><ul><li>Moba is a preview release and free for everyone until 31 December 2027, for a site of up to 15 MB.</li><li>On one account: the first 2 sites run at once, and up to 5 sites with approval.</li><li>Nothing is charged automatically. The price for the time after that is published at least 3 months in advance.</li><li>Everything about it: <a href="{{PRICE}}">Prices and limits</a>.</li></ul></div></div></div></section>
+<div class="prose"><h3>Free until 31 Dec 2027</h3><ul><li>Moba is a preview release and free for everyone until 31 December 2027, for a site of up to 25 MB.</li><li>On one account: the first 2 sites run at once, and up to 5 sites with approval.</li><li>Nothing is charged automatically. The price for the time after that is published at least 3 months in advance.</li><li>Everything about it: <a href="{{PRICE}}">Prices and limits</a>.</li></ul></div></div></div></section>
 <section class="s" id="forma"><div class="wrap"><div class="g2" style="align-items:start"><div>{hd("Contact", "Questions and reports")}<p class="lead-p">Stuck at the first run, need a second site or a longer trial, or want to report a fake or harmful site? Write to us through the form.</p></div>{form("en")}</div></div></section>'''),
 }
 C["terms"] = {
@@ -434,18 +434,18 @@ C["priv"] = {
 }
 
 # ------------------------------------------------------------------ PRICING (25. 11. 2026)
-# Free until 31 Dec 2027 (MJ). Limits as in the gateway rules: 15 MB, 2 sites at once, up to 5 with approval.
+# Free until 31 Dec 2027 (MJ). Limits as in the gateway rules: 25 MB, 2 sites at once, up to 5 with approval.
 FREE_UNTIL_SR, FREE_UNTIL_EN = "31. decembra 2027.", "31 December 2027"
 C["price"] = {
  "sr": ("Cene i ograničenja", "Moba je u probnom izdanju i besplatna do 31. decembra 2027. Šta dobijaš, koja su ograničenja i šta biva posle.",
   phero("Cene i ograničenja", "Moba je u probnom izdanju i besplatna za sve do " + FREE_UNTIL_SR + " Ovde je sve što treba da znaš pre preuzimanja.") + f'''<section class="s"><div class="wrap">{hd("Besplatno", "Šta dobijaš do " + FREE_UNTIL_SR)}<div class="prose narrow">
 <table class="tbl"><tbody>
 <tr><th>Cena</th><td>0 dinara do {FREE_UNTIL_SR} Bez kartice i bez naplate.</td></tr>
-<tr><th>Veličina sajta</th><td>do 15 MB (fotografije Moba sama smanji pri objavi). Treba ti više? Javi nam se.</td></tr>
+<tr><th>Veličina sajta</th><td>do 25 MB (fotografije Moba sama smanji pri objavi). Treba ti više? Javi nam se.</td></tr>
 <tr><th>Sajtova na jednom nalogu</th><td>prva 2 rade odmah, a do 5 uz odobrenje operatera</td></tr>
 <tr><th>Adresa</th><td><code>ime.{DOMAIN}</code> sa HTTPS-om, ili tvoj domen (npr. <code>www.mojafirma.rs</code>)</td></tr>
 <tr><th>Forme, porudžbine, rezervacije, statistika</th><td>sve uključeno</td></tr>
-<tr><th>Podrška</th><td>mejlom i preko <a href="{{ACCESS}}?k=q#forma">forme za pitanja</a>, kad stignemo (radi jedan čovek)</td></tr>
+<tr><th>Podrška</th><td>mejlom i preko <a href="{{ACCESS}}?k=q#forma">forme za pitanja</a></td></tr>
 </tbody></table>
 <h3>Posle {FREE_UNTIL_SR}</h3><ul><li>Cenu za period posle toga objavljujemo na ovoj stranici najmanje 3 meseca ranije, i javljamo je mejlom.</li><li>Ništa se ne naplaćuje automatski. Ako ne nastaviš, sajt se samo više ne prikazuje preko Mobe.</li><li>Sajt je uvek tvoj: originalni folder je na tvom računaru, a rezervnu kopiju sa porukama i podacima preuzimaš kad hoćeš.</li></ul>
 <h3>Probno izdanje</h3><p>Moba je nova i još se razvija. Program još nema digitalni potpis, pa Windows pri prvom pokretanju upozorava (vidi <a href="{{ACCESS}}#pokretanje">prvo pokretanje</a>). Može da se desi greška ili kraći prekid; zato čuvaj rezervnu kopiju ili ključ za oporavak.</p>
@@ -472,11 +472,11 @@ C["price"] = {
   phero("Prices and limits", "Moba is a preview release and free for everyone until " + FREE_UNTIL_EN + ". Everything you need to know before downloading.") + f'''<section class="s"><div class="wrap">{hd("Free", "What you get until " + FREE_UNTIL_EN)}<div class="prose narrow">
 <table class="tbl"><tbody>
 <tr><th>Price</th><td>nothing until {FREE_UNTIL_EN}. No card and no charge.</td></tr>
-<tr><th>Site size</th><td>up to 15 MB (Moba shrinks photos when publishing). Need more? Get in touch.</td></tr>
+<tr><th>Site size</th><td>up to 25 MB (Moba shrinks photos when publishing). Need more? Get in touch.</td></tr>
 <tr><th>Sites on one account</th><td>the first 2 run at once, up to 5 with the operator's approval</td></tr>
 <tr><th>Address</th><td><code>name.{DOMAIN}</code> with HTTPS, or your own domain (e.g. <code>www.mycompany.com</code>)</td></tr>
 <tr><th>Forms, orders, bookings, statistics</th><td>all included</td></tr>
-<tr><th>Support</th><td>by e-mail and through the <a href="{{ACCESS}}?k=q#forma">question form</a>, when we can (one person runs it)</td></tr>
+<tr><th>Support</th><td>by e-mail and through the <a href="{{ACCESS}}?k=q#forma">question form</a></td></tr>
 </tbody></table>
 <h3>After {FREE_UNTIL_EN}</h3><ul><li>The price for the time after that is published on this page at least 3 months in advance, and announced by e-mail.</li><li>Nothing is charged automatically. If you do not continue, the site is simply no longer shown through Moba.</li><li>The site is always yours: the original folder is on your computer, and you can download a backup with messages and data at any time.</li></ul>
 <h3>Preview release</h3><p>Moba is new and still being developed. The program has no digital signature yet, so Windows warns at the first run (see <a href="{{ACCESS}}#pokretanje">the first run</a>). An error or a short outage can happen; keep a backup or the recovery key.</p>
