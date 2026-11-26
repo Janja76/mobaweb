@@ -281,7 +281,8 @@ const nalogCSS = `.nalog{color:#141d38;font-size:16px;line-height:1.55}.nalog-s{
 .nalog ol.steps{padding-left:20px;line-height:1.6}.nalog ol.steps li{margin:4px 0}
 .nalog .or{text-align:center;color:#5b6684;font-size:14px;margin:14px 0 0}
 .nalog .note{font-size:14px;background:#f2f6fd;border-radius:10px;padding:10px 14px;margin-top:14px}
-@media (max-width:680px){.nalog .top h1{font-size:24px;flex-basis:100%}}`
+@media (max-width:680px){.nalog .top h1{font-size:24px;flex-basis:100%}}
+@media (hover:none) and (pointer:coarse){.nalog .pc-only{display:none}}`
 
 // siteTemplate: the website's page nalog/index.html (its header, menu and footer),
 // with <!--NALOG--> where the account goes; "" if there is none.
@@ -642,7 +643,8 @@ func (g *Gateway) userSiteView(site string) string {
 	if !online {
 		conn = `<span class="warn">Moba trenutno nije povezana</span>`
 	}
-	conn += `<br><a href="http://127.0.0.1:7777/" target="_blank" rel="noopener">Otvori Mobu</a> <span class="muted">(radi na računaru gde je Moba)</span>`
+	// only on a computer: on a phone (touch, no mouse) there is no Moba to open
+	conn += `<span class="pc-only"><br><a href="http://127.0.0.1:7777/" target="_blank" rel="noopener">Otvori Mobu</a> <span class="muted">(radi na računaru gde je Moba)</span></span>`
 	last := "—"
 	if st != nil {
 		last = time.Unix(0, st.Manifest.Version).Format("2.1.2006. u 15:04")

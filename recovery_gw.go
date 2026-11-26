@@ -280,13 +280,25 @@ func (g *Gateway) handleRecoverySite(w http.ResponseWriter, r *http.Request) {
 // address is 128 random bits that only the recovery key gives; the limit per
 // address of the visitor is only there against noise.
 func (g *Gateway) handleRecoveryGet(w http.ResponseWriter, r *http.Request, lookup string) {
-	if !g.recoveryLimit.Allow(g.clientIP(r)) {
+	ip := g.clientIP(r)
+	// one restore asks for the key's own address and then the addresses of the
+	// other sites of the Moba (0.13.39): only the first one counts
+	if !g.recoverySibling(ip, lookup) && !g.recoveryLimit.Allow(ip) {
 		http.Error(w, "previše pokušaja, probaj za sat vremena", http.StatusTooManyRequests)
 		return
 	}
 	if !lookupRe(lookup) {
 		http.NotFound(w, r)
 		return
+	}
+	if !g.recoverySibling(ip, lookup) {
+		g.recRecent.Range(func(k, v any) bool { // old entries go (few: the limit above holds them back)
+			if time.Since(v.(recentRecovery).at) > 2*time.Minute {
+				g.recRecent.Delete(k)
+			}
+			return true
+		})
+		g.recRecent.Store(ip, recentRecovery{base: lookup, at: time.Now()})
 	}
 	b, ok := g.recovery.Find(lookup)
 	if !ok {
@@ -296,4 +308,30 @@ func (g *Gateway) handleRecoveryGet(w http.ResponseWriter, r *http.Request, look
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Write(b)
+}
+
+// recentRecovery: the key address an address asked for last (0.13.39).
+type recentRecovery struct {
+	base string
+	at   time.Time
+}
+
+// recoverySibling: lookup is the address of another site of the key this
+// client just asked for (within two minutes).
+func (g *Gateway) recoverySibling(ip, lookup string) bool {
+	v, ok := g.recRecent.Load(ip)
+	if !ok {
+		return false
+	}
+	rr := v.(recentRecovery)
+	if time.Since(rr.at) > 2*time.Minute {
+		g.recRecent.Delete(ip)
+		return false
+	}
+	for _, s := range recoverySlots() {
+		if siblingLookup(rr.base, s) == lookup {
+			return true
+		}
+	}
+	return false
 }

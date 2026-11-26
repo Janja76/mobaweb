@@ -32,6 +32,10 @@ type RecoveryConf struct {
 	Lookup  string `json:"lookup"`
 	Created int64  `json:"created"`
 	Mode    string `json:"mode,omitempty"` // "delovi": the key is in three parts, any two open the copy
+	// 0.13.39: one key for every site of the Moba. Base: the key's own address
+	// (the other sites' addresses come from it); Slot: this site's place ("1" …)
+	Base string `json:"base,omitempty"`
+	Slot string `json:"slot,omitempty"`
 }
 
 type RecoveryStatus struct {
@@ -205,6 +209,7 @@ func (n *Node) recoveryLoop() {
 				n.logf("vraćanje sajta sa kapije: %v", err)
 			}
 		}
+		n.recoveryAdopt()
 		n.recoverySync(false)
 		time.Sleep(recoveryEvery)
 	}
@@ -243,12 +248,13 @@ func fetchRecovery(client *http.Client, gw, key, key2 string) ([]byte, error) {
 
 func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
+		n.recoveryAdopt()
 		conf, on := n.recoveryConf()
 		st := n.recoveryStatus()
 		n.mu.Lock()
 		pending := n.recPending != nil && time.Since(n.recPendingAt) < recoveryPendingFor
 		n.mu.Unlock()
-		writeJSON(w, map[string]any{"on": on, "mode": conf.Mode, "created": conf.Created, "sent": st.Sent, "size": st.Size, "err": st.Err, "err_time": st.ErrTime, "pending": pending})
+		writeJSON(w, map[string]any{"sites": len(n.mobaSites()), "on": on, "mode": conf.Mode, "created": conf.Created, "sent": st.Sent, "size": st.Size, "err": st.Err, "err_time": st.ErrTime, "pending": pending})
 		return
 	}
 	var req struct {
@@ -333,7 +339,7 @@ func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		conf := RecoveryConf{Pub: base64.StdEncoding.EncodeToString(priv.PublicKey().Bytes()), Lookup: lookup, Created: time.Now().Unix(), Mode: mode}
+		conf := RecoveryConf{Pub: base64.StdEncoding.EncodeToString(priv.PublicKey().Bytes()), Lookup: lookup, Created: time.Now().Unix(), Mode: mode, Base: lookup, Slot: n.recoverySlot()}
 		n.recMu.Lock()
 		err = writeJSONFile(filepath.Join(n.dataDir, recoveryFile), conf)
 		os.Remove(filepath.Join(n.dataDir, recoveryStatusFile))
@@ -347,7 +353,8 @@ func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 		} else {
 			n.logf("uključen ključ za oporavak")
 		}
-		err = n.recoverySync(true) // the old key's copy is replaced at once
+		n.recoveryForAll(conf, share) // the same key for every site of this Moba
+		err = n.recoverySync(true)    // the old key's copy is replaced at once
 		res := map[string]any{"ok": true}
 		if err != nil {
 			res["err"] = err.Error()
@@ -360,11 +367,11 @@ func (n *Node) apiRecovery(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, map[string]any{"ok": true})
 	case "off":
-		if err := n.recoveryOff(); err != nil {
+		if err := n.recoveryOffAll(); err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
-		n.logf("isključeno čuvanje kopije za oporavak (kopija na kapiji je obrisana)")
+		n.logf("isključeno čuvanje kopije za oporavak za sve sajtove u ovoj Mobi (kopije na kapiji su obrisane)")
 		writeJSON(w, map[string]any{"ok": true})
 	default:
 		http.Error(w, "nepoznata akcija", http.StatusBadRequest)
@@ -386,17 +393,36 @@ func (n *Node) apiRecoveryRestore(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
-	plain, err := fetchRecovery(n.client, n.gw(), req.Key, req.Key2)
+	copies, err := fetchRecoveryAll(n.client, n.gw(), req.Key, req.Key2)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	meta, err := stageRestorePlain(n.dataDir, plain)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	// every site made with this key goes back to its place in this Moba; the
+	// first site's copy (or the only one) answers for the page
+	var meta BackupMeta
+	got := 0
+	for _, c := range copies {
+		dir := n.recoveryTarget(c.slot)
+		if dir == "" {
+			continue
+		}
+		m, err := stageRestorePlain(dir, c.plain)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if got == 0 || c.slot == "1" {
+			meta = m
+		}
+		got++
+		n.logf("kopija za oporavak sa kapije je spremna (%s, mesto %s)", m.Site, c.slot)
+	}
+	if got == 0 {
+		http.Error(w, tr("kopija ne može da se vrati u ovu Mobu", "the copy cannot be restored into this Moba"), http.StatusBadRequest)
 		return
 	}
-	n.logf("kopija za oporavak sa kapije je spremna (%s), Moba se ponovo pokreće", meta.Site)
-	writeJSON(w, map[string]any{"ok": true, "site": meta.Site, "name": meta.Name, "created": meta.Created, "boot": bootID})
+	n.logf("vraćeno sajtova: %d; Moba se ponovo pokreće", got)
+	writeJSON(w, map[string]any{"ok": true, "site": meta.Site, "name": meta.Name, "created": meta.Created, "boot": bootID, "sites": got})
 	n.restartAfterRestore()
 }
