@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.40
+# 🤝 Moba 0.13.41
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -360,6 +360,10 @@ Kapija radi na dva domena: `-public https://mobaweb.net` je njen domen (sajt o M
 - `SHA256SUMS.txt` serverskog paketa navodi svaki fajl i potpisan je ključem Ed25519 (`SHA256SUMS.txt.sig`, javni ključ `paket.pub`). Na serveru `moba-paket` proverava paket ključem koji server već ima (`/etc/moba/paket.pub`): `sudo moba-paket nadogradi FOLDER`.
 - Caddy se pre postavljanja proveri iz `caddy build-info`: mora biti napravljen od proverenih verzija (0.10.39: Caddy v2.11.9, Cloudflare modul v0.2.4) (verzije i h1 otisci kao u go.sum, bez zamenjenih modula). `instaliraj.sh caddy-program` menja postojeći Caddy sa vraćanjem ako HTTPS ne radi.
 - Prva instalacija uključuje ufw: SSH na portu na kom stvarno radi, 80, 443 i 443/udp. Za postojeći server: `instaliraj.sh firewall`.
+
+## Demo na kapiji (0.13.41)
+
+Na sajtu kapije, `/_moba/demo/` je izmišljena pekara „Pekara Mrvica“, a `/_moba/demo/moba/` pravi panel ove verzije Mobe sa primer podacima (nalog `demo@mobaweb.rs`, izmišljena statistika). Oba učitavaju prvo `demo/moba-demo.js`, koji u pregledaču posetioca glumi kapiju (forme, porudžbine sa kodom i statusom, termini, podaci, utisci uz odobrenje) i Mobu (`/api/...` panela). Sve se čuva u `localStorage` tog pregledača: poruka poslata sa sajta odmah je u demo panelu, status promenjen u panelu vidi se na stranici Status, a ništa ne ide na kapiju ni do vlasnika. Radnje koje bi menjale sajt, računar ili nalog (objava, ime, domen, mejl, ključ za oporavak, kopije, brisanje) daju poruku da u demonstraciji nisu omogućene. Traka na dnu ima „Vrati demo na početak“. Kapija za demo ništa ne upisuje; služi samo ugrađene fajlove (`demo/sajt`, izvor u `demo/build_demo.py`) i pregled forme iz uređivača (čista funkcija). Caddy ne treba menjati, jer `/_moba/*` već ide kapiji. Na mobaweb.net vode dugmad „Isprobaj demo“ (Početna, Mogućnosti).
 
 ## Rezervna kopija
 

@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 26. 11. 2026, uz verziju **0.13.40**
+Poslednja izmena: 26. 11. 2026, uz verziju **0.13.41**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -12,6 +12,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije (**0.13.32** na serveru) i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
+- [ ] **0.13.41, demo u pregledaču.** Posle nadogradnje otvori https://mobaweb.net/_moba/demo/ (ili „Isprobaj demo“ na početnoj): pošalji porudžbinu, zakaži termin, ostavi utisak. Zatim „Otvori demo Mobu“ (traka na dnu): poruke, porudžbina i termin su tu; promeni status porudžbine pa ga proveri na stranici Status; odobri utisak pa ga vidi na sajtu. „Objavi“ treba da kaže da u demonstraciji nije omogućeno. Na drugom pregledaču ili telefonu demo počinje od primera (tvoje izmene vidiš samo ti). Javi ako hoćeš drugačije primer podatke ili tekst trake.
 - [ ] **0.13.40, uklanjanje sajta iz Mobe i traka na vrhu.** Posle nadogradnje kapije i Mobe: (1) skroluj panel: tamna traka sa identitetom, jezikom i menijem sajtova ostaje gore, samo niža, i vrati se pune visine kad se vratiš na vrh. (2) Na sajtu koji ne treba (ne prvi): meni gore desno → „Ukloni ovaj sajt iz Mobe“ → potvrdi. Moba se sama ponovo pokrene i otvori prvi sajt; uklonjenog nema u meniju. Proveri: na mobaweb.net/nalog sajta više nema, njegovo ime može ponovo da se zauzme, a u upravljanju (Nalozi) ga nema. Folder sa stranicama na računaru je netaknut, a podaci Mobe za taj sajt su u `sajtovi\uklonjeni` (u podacima Mobe). Zatim „Dodaj sajt“: nov sajt kreće od početka (ime, folder, objava). Ako ti stari sajt u „uklonjeni“ ne treba, taj folder možeš obrisati.
 - [ ] **0.13.35, noćna kopija u starom formatu.** Posle nadogradnje (26. 11.) su obe nove kopije `.mobakapija`, a `.tar.gz.enc` od 03:37 je poslednja pre ispravke. Ostaje još jedna provera: u petak ujutru `ls -t /var/backups/moba | head -3` treba da pokaže noćnu kopiju od 27. 11. kao `.mobakapija`, a mejl dnevne provere ne sme da ima upozorenje „stari format“. Onda skini ovu stavku.
 
@@ -43,6 +44,8 @@ Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su prove
 - [ ] **Digitalni potpis programa** (Authenticode sertifikat, plaća se godišnje). Uklanja upozorenje Windowsa; stranica Pristup sada savetuje „Run anyway". *(revizija)*
 
 ## 3. Izgled i sadržaj sajta
+
+- [ ] **Opciono: pravi demo sajt „Pekara Mrvica“ [MJ]** (26. 11., paket `Pekara-Mrvica-demo.zip`). Demo u pregledaču (0.13.41) već prikazuje sve; prava verzija dodatno pokazuje da sve radi i preko kapije, ali poruke posetilaca stižu tebi. Ako hoćeš i nju, podigni je kao drugi sajt u svojoj Mobi po `PODESAVANJE-DEMO.md` (kalendar `termini`, porudžbine sa kodom `porudzbina`, kolekcije iz „Predlozi sa sajta“, uvoz `proizvodi.csv`, ime `demo` dodeliš u upravljanju jer je rezervisano). Javi adresu kad radi.
 
 - [ ] Društvene mreže: na sajtu je sada samo Instagram (moba.web). Facebook, YouTube i LinkedIn se dodaju kad otvoriš naloge i pošalješ linkove (ikonice su spremne u build.py, `SOC_LINKS`). **[MJ → C]**
 
@@ -107,6 +110,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## Urađeno po verzijama
 
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.13.41** Demo na mobaweb.net/_moba/demo/: izmišljena „Pekara Mrvica“ i pravi panel Mobe sa primer podacima (demo@mobaweb.rs, izmišljena statistika); sve što posetilac pošalje ili promeni ostaje u njegovom pregledaču, a radnje koje menjaju sajt, računar ili nalog su zaključane uz jasnu poruku. Dugmad „Isprobaj demo“ na sajtu. Gornja traka panela na telefonu više ne gura jezik. Selftest + namerne greške.
 - **0.13.40** „Ukloni ovaj sajt iz Mobe“ (svi sajtovi osim prvog): kapija ga briše za stalno (ime slobodno, van naloga, bez kopija i statistike), podaci se sklanjaju u `sajtovi/uklonjeni` pri ponovnom pokretanju, Moba se sama ponovo pokrene. Traka sa identitetom, jezikom i menijem sajtova ostaje na vrhu pri skrolovanju (niža). Brisanje naloga jasno kaže da briše sve sajtove na nalogu. Pomoć o više sajtova dopunjena. Selftest + namerne greške.
 - **26. 11. 2026 (MJ):** na serveru i u Mobi provereno i radi: Pravila za besplatno do 31. 12. 2027 (25 MB, 2 probna sajta), stranica Cene, robots.txt i sitemap.xml uz prijavu u Google Search Console, više sajtova u jednoj Mobi, nov sajt sam na nalogu prvog, jedan ključ za oporavak za celu Mobu, „Moj nalog“ u zaglavlju, bez „Otvori Mobu“ na telefonu.
 - **0.13.39** Jedan ključ za oporavak za sve sajtove u Mobi (ostali sajtovi preuzimaju ključ, svaki svoja adresa; novi ključ i isključivanje važe za sve; oporavak vraća sve sajtove na svoja mesta; kapija broji samo prvi upit oporavka). Na sajtu, prijavljen korisnik vidi „Moj nalog“ i ispod sitno mejl. Na stranici naloga link „Otvori Mobu“ se ne prikazuje na telefonu. Selftest + namerne greške.
