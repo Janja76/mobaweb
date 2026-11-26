@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 25. 11. 2026, uz verziju **0.13.34**
+Poslednja izmena: 26. 11. 2026, uz verziju **0.13.35**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -13,6 +13,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije (**0.13.32** na serveru) i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
 - [ ] **0.13.33, više sajtova u jednoj Mobi:** meni naloga (gore desno) → „Dodaj sajt“. Nov sajt poveži sa istim nalogom (isti mejl i lozinka), izaberi ime, objavi. Proveri: oba sajta rade istovremeno (i posle restarta Mobe), „Sajtovi u ovoj Mobi“ prebacuje panel, drugi sajt dobija probni period ako su Pravila već podešena kao u 0.13.34 (2 probna), a inače čeka odobrenje, a na nalogu na mobaweb.net su oba sajta. U upravljanju, Pravila: „Najviše sajtova na jednom nalogu“ = 5.
+- [ ] **0.13.35, noćna kopija u starom formatu.** Upozorenje iz dnevne provere od 26. 11. („poslednja kopija je u starom formatu“) bila je greška u skripti, a ne tvoja promena; ne prihvataj ništa sa moba-provera --prihvati. Do nadogradnje može ponovo da se javi otprilike jednom u 10 noći, a kopija u oblaku nije pogođena. Posle nadogradnje proveri da `ls -t /var/backups/moba | head -3` pokazuje samo `.mobakapija` i da u dnevnoj proveri nema tog upozorenja.
 - [ ] **0.13.34, besplatno do 31. 12. 2027.** Postavi zajedno sa objavom na Instagramu. Posle nadogradnje, u upravljanju → Pravila upiši i sačuvaj: „Probni period traje do“ = 31. 12. 2027, „Najveći sajt u probnom periodu (MB)“ = 15, „Probnih sajtova na jednom nalogu“ = 2, „Kontakt koji korisnici vide“ = mobaweb.admin@gmail.com. Proveri: (1) u Nalozima probni nalozi sada imaju rok 31. 12. 2027 i 15 MB (odobreni nalozi ostaju kako su bili); (2) u Mobi, kartica naloga piše „Besplatno do 31. 12. 2027, za sajt do 15 MB“; (3) na sajtu nova stranica **Cene** (meni), na Početnoj i Pristupu nema više „30 dana / 10 MB“, a operater u politici privatnosti je Miloje Janjić sa mejlom; (4) brojači na Početnoj se ne vide dok nema bar 20 sajtova. Pročitaj stranicu Cene i javi ako nešto hoćeš drugačije.
 
 ---
@@ -107,6 +108,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## Urađeno po verzijama
 
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.13.35** Noćna kopija na serveru ponekad je pravljena u starom formatu .tar.gz.enc (oko 1 u 10 noći): provera „da li program zna -all“ išla je kroz cev `moba -h | grep -q` uz pipefail, pa je program ponekad dobio SIGPIPE. Sada se pomoć prvo pročita cela. Nova proba-kopija.sh (50 noći sa lažnim programom) u proverama pre izdanja.
 - **0.13.34** Besplatno do 31. 12. 2027: u Pravilima „Probni period traje do“ (datum; čuvanje produžava i probne naloge koji već rade i diže im veličinu) i „Probnih sajtova na jednom nalogu“ (ostali čekaju odobrenje); panel piše „Besplatno do …“. Sajt: nova stranica Cene i ograničenja (šta je besplatno, šta posle, probno izdanje, šta radi bez računara, šta je javno a šta ne), svuda 15 MB i „besplatno do 31. 12. 2027.“ umesto 30 dana, operater Miloje Janjić i mejl u politici privatnosti, brojači na Početnoj tek od 20 sajtova. Selftest + namerne greške.
 - **0.13.33** Više sajtova: do 5 sajtova u jednoj Mobi (meni naloga → „Sajtovi u ovoj Mobi“ / „Dodaj sajt“), svaki sa svojim ključem i folderom, svi na mreži istovremeno; prijava na panel, jezik i prostor za komšije su zajednički (prostor nudi samo prvi). Na kapiji najviše 5 sajtova na jednom nalogu (Pravila u upravljanju), i preko Google-a/GitHub-a; svaki sajt se posebno odobrava, probni period samo prvi. Selftest + namerne greške.
 - **24. 11.** Provereno posle nadogradnje na 0.13.32 (MJ): linkovi za preuzimanje na nalogu, „Stanje sajta“ u Statistici, Instagram na sajtu.

@@ -46,6 +46,9 @@ if [[ -f $SRV/instaliraj.sh && -f $SRC/proba-token.sh ]]; then
 fi
 
 # 3b. prva instalacija potpisanog paketa: otisak ključa mora da se potvrdi; README nosi tačan otisak
+if [[ -f $SRV/instaliraj.sh && -f $SRC/proba-kopija.sh ]]; then
+  out=$(bash "$SRC/proba-kopija.sh" "$SRV/instaliraj.sh" 2>&1) && ok "format noćne kopije (proba-kopija.sh)" || pada "format noćne kopije" "$out"
+fi
 if [[ -f $SRV/paket.sh && -f $SRC/proba-paket.sh ]]; then
   out=$(bash "$SRC/proba-paket.sh" "$SRV/paket.sh" 2>&1) && ok "prva instalacija paketa (proba-paket.sh)" || pada "prva instalacija paketa" "$out"
   if [[ -f $SRV/paket.pub ]]; then

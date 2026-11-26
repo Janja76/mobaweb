@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.13.34"
+VERSION="0.13.35"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -607,7 +607,11 @@ fi
 
 F="$D/moba-kapija-$KAD.mobakapija"
 napravi_lokalnu() { # Moba format (AES-256-GCM); program bez -all (vraćena starija verzija): stari način
-  if /usr/local/bin/moba gateway-backup -h 2>&1 | grep -q -- '-all'; then
+  # (0.13.35) pomoć se prvo pročita cela: uz pipefail je „moba -h | grep -q“ ponekad
+  # padala (grep se zatvori pre kraja ispisa, program dobije SIGPIPE), pa je noćna
+  # kopija otišla u stari format .tar.gz.enc
+  local pomoc; pomoc=$(/usr/local/bin/moba gateway-backup -h 2>&1)
+  if [[ $pomoc == *-all* ]]; then
     ( umask 077; /usr/local/bin/moba gateway-backup -all -data "$DATA" -password-file "$PW" -out "$F" >/dev/null )
   else
     F="${F%.mobakapija}.tar.gz.enc"
