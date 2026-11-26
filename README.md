@@ -1,4 +1,4 @@
-# 🤝 Moba 0.15.0
+# 🤝 Moba 0.16.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -170,8 +170,10 @@ Pažnja: komande koriste ključ sajta sa ovog računara. Ne kopiraj folder podat
 Kartica **Statistika** u Mobi (podaci dolaze sa kapije, na zahtev potpisan ključem sajta, pa ih vidi samo vlasnik):
 
 - posete po danima za 30 dana, danas, preneti podaci i broj grešaka 404;
-- najčitanije stranice, domeni sa kojih posetioci dolaze (samo domen, npr. `google.com`) i adrese koje ne postoje;
+- najčitanije stranice (`/` i `/index.html` su ista stranica), domeni sa kojih posetioci dolaze (samo domen, npr. `google.com`; vlasnikov računar i kućna mreža, npr. `127.0.0.1` ili `192.168.…`, se ne prikazuju), red **Direktno** (posete bez sajta odakle se došlo: upisana adresa, aplikacije, obeleživači) i adrese koje ne postoje;
 - **kopije kod komšija:** koliko računara čuva sajt (u poslednjih 30 dana), koji su sada na mreži i da li je kopija ispravna. Kapija pri otvaranju kartice traži od svake komšije jedan fajl i poredi ga sa prihvaćenom verzijom: „ispravna“, „stara verzija“ (osveži se sama), „ne poklapa se“ (kapija je ionako ne prikazuje) ili „ne odgovara“. Komšije su prikazane samo po gradu koji su same izabrale za mapu.
+
+**Google i pretraga (SEO)** (od 0.16.0), na vrhu kartice Statistika: Moba pregleda stranice iz foldera sajta (bez `404.html`) i za svaku daje ocenu od 0 do 100 i nalaze sa objašnjenjem šta je, zašto je važno i kako se popravlja: naslov (nema ga, kratak ispod 15, dugačak preko 65 znakova, isti na više stranica), opis (`meta description`: nema ga, ispod 50, preko 165 znakova, isti), glavni naslov H1 (nema ga ili ih je više), preskočen nivo podnaslova, podešavanje za telefon (`viewport`), jezik (`<html lang>`), slike bez `alt`, `noindex`, stranica do koje ne vodi nijedan link (osim početne i stranica posle forme, npr. `hvala.html`) i težina stranice sa slikama (preko 1,5 MB preporuka, preko 3 MB važno). Gore su najvažniji nalazi za ceo sajt, a po stranici i izgled u Google rezultatu (adresa, naslov, opis). **Podaci o firmi za Google** (naziv, delatnost, adresa, telefon, mejl, radno vreme) se čuvaju u podešavanjima Mobe. Pri objavi Moba u objavljenu kopiju (ne u fajlove u folderu) dodaje Open Graph oznake (naslov, opis, adresa, prva slika) stranicama koje nemaju `og:title`, a na početnu stranicu podatke o firmi kao schema.org JSON-LD, ako ih sajt nema sam. `sitemap.xml`, `robots.txt` i `canonical` kapija daje sama (od ranije). Pozicije u pretrazi zna samo Google (Search Console).
 
 Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje kao posete, ali se njihov saobraćaj računa u prenete podatke. Brojevi se čuvaju 90 dana (`owner-stats.json` u folderu kapije).
 

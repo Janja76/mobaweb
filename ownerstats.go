@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -189,7 +190,7 @@ func bump(m map[string]int, k string) map[string]int {
 // Record one answered request of a site.
 func (s *OwnerStats) Record(site, urlPath string, status int, n int64, page, bot bool, ref string) {
 	day := time.Now().Format("2006-01-02")
-	p := "/" + strings.TrimPrefix(urlPath, "/")
+	p := pageKey("/" + strings.TrimPrefix(urlPath, "/"))
 	if len(p) > 200 {
 		p = p[:200]
 	}
@@ -261,13 +262,32 @@ func refHost(referer, ownHost string) string {
 	}
 	h := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 	own := strings.TrimPrefix(strings.ToLower(hostOnly(ownHost)), "www.")
-	if h == own {
+	if h == own || localHost(h) {
 		return ""
 	}
 	if len(h) > 80 {
 		h = h[:80]
 	}
 	return h
+}
+
+// pageKey (0.16.0): a folder's index.html is the same page as the folder.
+func pageKey(p string) string {
+	if p == "/index.html" || strings.HasSuffix(p, "/index.html") {
+		return strings.TrimSuffix(p, "index.html")
+	}
+	return p
+}
+
+// localHost (0.16.0): the owner's own computer or home network (Moba's panel,
+// the preview, a phone on the same WiFi): not where visitors come from.
+func localHost(h string) bool {
+	h = strings.Trim(strings.ToLower(h), "[]")
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".local") || h == "0.0.0.0" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified())
 }
 
 func hostOnly(h string) string {
@@ -376,6 +396,7 @@ type OwnerReport struct {
 	Days    []StatDay   `json:"days"`
 	Pages   []kv        `json:"pages"`
 	Refs    []kv        `json:"refs"`
+	Direct  int         `json:"direct"` // 0.16.0: views without another site before them (typed, apps, bookmarks)
 	Missing []kv        `json:"missing"`
 	Copies  []CopyState `json:"copies"`
 	Want    int         `json:"want"`    // copy goal (0 = none)
@@ -419,10 +440,12 @@ func (s *OwnerStats) reportAt(site string, days int, now time.Time) *OwnerReport
 		if d := s.data[site][day]; d != nil {
 			sd.Views, sd.NF, sd.Bytes, sd.On = d.Views, d.NF, d.Bytes, d.On
 			for k, v := range d.Pages {
-				pages[k] += v
+				pages[pageKey(k)] += v
 			}
 			for k, v := range d.Refs {
-				refs[k] += v
+				if !localHost(k) { // older days may still have the owner's own computer
+					refs[k] += v
+				}
 			}
 			for k, v := range d.Miss {
 				miss[k] += v
@@ -436,6 +459,17 @@ func (s *OwnerStats) reportAt(site string, days int, now time.Time) *OwnerReport
 		}
 	}
 	rep.Pages, rep.Refs, rep.Missing = topN(pages, 15), topN(refs, 10), topN(miss, 15)
+	// direct visits: every page view that did not come from another site
+	rep.Direct = 0
+	for _, d := range rep.Days {
+		rep.Direct += d.Views
+	}
+	for _, v := range refs {
+		rep.Direct -= v
+	}
+	if rep.Direct < 0 {
+		rep.Direct = 0
+	}
 	// online: the part of today still running is counted too
 	if from, ok := s.live[site]; ok && now.Unix() > from && len(rep.Days) > 0 {
 		rep.Days[len(rep.Days)-1].On += now.Unix() - from

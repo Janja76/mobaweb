@@ -180,6 +180,8 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("demo na kapiji: sajt Mrvica i pravi panel ove verzije, sa skriptom koji sve drži u pregledaču; kapija ništa ne upisuje", t.demoPages)
 	t.step("poruke i rezervacije se broje odvojeno; otvorena poruka i otvorene Rezervacije postaju pročitane", t.messagesApart)
 	t.step("odgovor na poruku iz panela: ide sa vlasnikovog mejla na mejl posetioca, čuva se uz poruku", t.replyFromPanel)
+	t.step("SEO: naslov, opis, H1, telefon, jezik, slike, skrivene, nepovezane i teške stranice, ocena po stranici; pri objavi Open Graph i podaci o firmi, samo gde ih nema", t.seoCheck)
+	t.step("statistika: / i /index.html su ista stranica, vlasnikov računar i kućna mreža nisu izvor poseta, direktne posete", t.statsHonest)
 	t.step("na mreži za vlasnika: vreme povezane Mobe po danima (i preko ponoći), veza koja traje se broji, prozor od početka brojanja", t.ownerOnline)
 	t.step("MobaSetup.exe: instalacija za korisnika (prečice, pokretanje sa Windowsom po difoltu, upis za uklanjanje), nadogradnja preko sebe, zaštićena stranica, uklanjanje čuva podatke", t.setupWindows)
 	t.step("provera posle nadogradnje: ugašen veb server i sajt koji se ne prikazuje se primećuju; održavanje ne smeta", t.smokeAfterUpgrade)
