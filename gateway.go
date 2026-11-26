@@ -76,6 +76,7 @@ type Gateway struct {
 	visits        *visitLimits
 	disk          *diskGuard
 	recoveryLimit *rateLimiter
+	recRecent     sync.Map // client address → recentRecovery (0.13.39)
 	siteDir       string
 	base          string // public base URL, e.g. https://gw.example.com
 	domain        string // optional: sites served as <site>.<domain>

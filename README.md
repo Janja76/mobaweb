@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.38
+# 🤝 Moba 0.13.39
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -371,6 +371,8 @@ Fajl je šifrovan (PBKDF2-SHA256, 600.000 rundi + AES-256-GCM). Bez lozinke je n
 **Vraćanje** (npr. na novom računaru): „Vrati sajt sa drugog računara“ (na prvom ekranu nove Mobe i uvek u „Ovaj računar“), pa izabereš fajl i upišeš lozinku. Postojeći podaci se ne brišu, nego ostaju u folderu `node-pre-restore-<datum>`. Moba se sama ponovo pokrene sa vraćenim identitetom, podacima i porukama. Ako originalni folder sajta ne postoji na novom računaru, sajt i dalje radi, a izmene podataka se objavljuju iz sačuvane verzije. Za izmenu samog sajta ponovo izabereš folder.
 
 ### Ključ za oporavak (kopija na kapiji, od 0.13.0)
+
+**Jedan ključ za celu Mobu (0.13.39).** Ključ napravljen na bilo kom sajtu važi za sve sajtove u istoj Mobi: ostali sajtovi preuzimaju isti javni ključ, svaki sa svojom adresom kopije na kapiji (izvedena iz adrese ključa i mesta sajta u Mobi: 1 za prvi, 2…5 za ostale), i svaki to prikazuje u svojoj kartici. Nov ključ i isključivanje važe za sve. Na novom računaru isti ključ (ili dva dela ključa u tri dela) vraća sve sajtove odjednom, svaki na svoje mesto; kapija pri tome broji samo prvi upit, a upite za ostale sajtove istog ključa ne. Ključ napravljen pre 0.13.39 na jednom sajtu ostali sajtovi preuzmu sami u roku od 10 minuta (ili čim se otvori kartica).
 
 Kartica **Ključ za oporavak** (Ovaj računar) uključuje šifrovanu kopiju na kapiji, za slučaj da računar propadne, a fajla rezervne kopije nema.
 - **Ključ:** „Napravi ključ za oporavak“ pokaže ključ od 9 grupa po 4 znaka (npr. `6JC7-HE78-…-3Z80`) i QR kod. „Odštampaj ključ“ štampa list sa ključem i uputstvom. Ključ se prikazuje samo tada: Moba ga ne čuva, a kapija ga nikad ne vidi. Uključuje se tek kad upišeš poslednja 4 znaka (potvrda da je sačuvan). Ključ ima proveru, pa se pogrešno prepisan znak primeti; crtice, mala slova, O umesto 0 i I/L umesto 1 nisu bitni.

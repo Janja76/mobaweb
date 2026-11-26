@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 26. 11. 2026, uz verziju **0.13.38**
+Poslednja izmena: 26. 11. 2026, uz verziju **0.13.39**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -13,6 +13,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije (**0.13.32** na serveru) i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
 - [ ] **0.13.33, više sajtova u jednoj Mobi:** meni naloga (gore desno) → „Dodaj sajt“. Nov sajt poveži sa istim nalogom (isti mejl i lozinka), izaberi ime, objavi. Proveri: oba sajta rade istovremeno (i posle restarta Mobe), „Sajtovi u ovoj Mobi“ prebacuje panel, drugi sajt dobija probni period ako su Pravila već podešena kao u 0.13.34 (2 probna), a inače čeka odobrenje, a na nalogu na mobaweb.net su oba sajta. U upravljanju, Pravila: „Najviše sajtova na jednom nalogu“ = 5.
+- [ ] **0.13.39, jedan ključ za oporavak za celu Mobu; zaglavlje i telefon.** Posle nadogradnje kapije i Mobe: (1) u Mobi otvori drugi sajt → Ovaj računar → Ključ za oporavak: za par sekundi mora da piše „Uključeno“ i „Isti ključ važi za sve sajtove u ovoj Mobi (2)“; u Dnevniku drugog sajta „ključ za oporavak važi i za ovaj sajt“. (2) Na mobaweb.net, kad si prijavljen, gore desno piše „Moj nalog“, a ispod sitno tvoj mejl. (3) Na telefonu, na stranici Moj nalog, u okviru „Sajt“ nema linka „Otvori Mobu“ (na računaru ga ima). Probu oporavka oba sajta jednim ključem uradi kad budeš radio probu prelaska ili kad imaš drugi računar pri ruci.
 - [ ] **0.13.38, nov sajt na istom nalogu.** Posle nadogradnje kapije i Mobe (oba su potrebna): u Mobi meni gore desno → „Dodaj sajt“. Nov sajt treba za nekoliko sekundi sam da se poveže sa nalogom prvog sajta (u Dnevniku: „sajt je povezan sa istim nalogom kao prvi sajt“), bez prijave. Vodič onda kreće od izbora imena, i „Zauzmi“ prolazi. Na mobaweb.net/nalog proveri da su oba sajta na istom nalogu. Ako si već napravio sajt sa starom verzijom, on će se povezati sam posle nadogradnje Mobe.
 - [ ] **0.13.36, pretraživači.** Posle nadogradnje otvori https://mobaweb.net/robots.txt i https://mobaweb.net/sitemap.xml (oba moraju da se otvore). Zatim prijavi sajt u Google Search Console (search.google.com/search-console → Dodaj svojstvo → Domen `mobaweb.net`, potvrda TXT zapisom u Cloudflare DNS-u) i tamo pod „Sitemaps“ upiši `sitemap.xml`. Po želji isto u Bing Webmaster Tools (može uvoz iz Google-a). Indeksiranje traje od nekoliko dana do par nedelja.
 - [ ] **0.13.35, noćna kopija u starom formatu.** Upozorenje iz dnevne provere od 26. 11. („poslednja kopija je u starom formatu“) bila je greška u skripti, a ne tvoja promena; ne prihvataj ništa sa moba-provera --prihvati. Do nadogradnje može ponovo da se javi otprilike jednom u 10 noći, a kopija u oblaku nije pogođena. Posle nadogradnje proveri da `ls -t /var/backups/moba | head -3` pokazuje samo `.mobakapija` i da u dnevnoj proveri nema tog upozorenja.
@@ -110,6 +111,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## Urađeno po verzijama
 
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.13.39** Jedan ključ za oporavak za sve sajtove u Mobi (ostali sajtovi preuzimaju ključ, svaki svoja adresa; novi ključ i isključivanje važe za sve; oporavak vraća sve sajtove na svoja mesta; kapija broji samo prvi upit oporavka). Na sajtu, prijavljen korisnik vidi „Moj nalog“ i ispod sitno mejl. Na stranici naloga link „Otvori Mobu“ se ne prikazuje na telefonu. Selftest + namerne greške.
 - **0.13.38** Nov sajt u istoj Mobi sam ulazi u nalog prvog sajta (potpis oba ključa), bez nove prijave; kapija to prihvata tek posle potvrde mejla i u granici naloga. Vodič čeka odgovor kapije o nalogu pre prvog koraka, pa mu se koraci ne menjaju u hodu, a za dodatni sajt objašnjava da se nalog vezuje sam. Tekst „Dodaj sajt“ više ne kaže da probni period ima samo prvi sajt. Selftest + namerne greške.
 - **0.13.37** Sajt: najveći sajt 25 MB (umesto 15) na svim stranicama; iz podrške na stranici Cene izbačeno „kad stignemo (radi jedan čovek)“.
 - **0.13.36** Sajt: tekstovi ujednačeni sa stvarnim radom (kapija uvek čuva celu proverenu kopiju poslednje objave, komšije pomažu; probni sajt čuvaju računar, kapija i komšije, samo ne kopija u oblaku), novo pitanje „Da li je Moba P2P mreža?“ (SR/EN). robots.txt i sitemap.xml, kanonska adresa početne je https://mobaweb.net/ (ne /index.html).

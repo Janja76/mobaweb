@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1022"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1023"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -83,7 +83,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
     langs = f'<div class="lang" role="group" aria-label="Jezik / Language"><a href="{href(key, "sr")}" lang="sr" hreflang="sr"{" aria-current=\"true\"" if lang == "sr" else ""}>SR</a><a href="{href(key, "en")}" lang="en" hreflang="en"{" aria-current=\"true\"" if lang == "en" else ""}>EN</a></div>'
     logo = f'<a class="logo" href="{href("home")}">{MARK}moba</a>'
     url = f"https://{MAIN}/" + ("" if lang == "sr" else "en/") + PAGES[key][0 if lang == "sr" else 1].replace("index.html", "")
-    acct = (f'<div class="acct"><a class="acct-btn" href="/nalog/" data-in="{t["myacc"]}" data-out="{t["logout"]}">{ic("lock")}<span>{t["login"]}</span></a>'
+    acct = (f'<div class="acct"><a class="acct-btn" href="/nalog/" data-in="{t["myacc"]}" data-out="{t["logout"]}">{ic("lock")}<span data-in="{t["myacc"]}">{t["login"]}</span></a>'
             f'<form class="acct-pop" method="post" action="/nalog/prijava" hidden><b>{t["l_title"]}</b>'
             f'<div class="acct-oa" hidden><a class="oa" data-p="google" href="/nalog/oauth/google" hidden>{t["l_google"]}</a><a class="oa" data-p="github" href="/nalog/oauth/github" hidden>{t["l_github"]}</a><span>{t["l_or"]}</span></div>'
             f'<label>{t["l_mail"]}<input name="email" type="email" autocomplete="username" required></label>'

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -38,10 +39,13 @@ type siteSet struct {
 func extraSiteDirs(root string) []string {
 	ents, _ := os.ReadDir(root)
 	var nums []int
+	seen := map[int]bool{}
 	for _, e := range ents {
-		if k, err := strconv.Atoi(e.Name()); err == nil && e.IsDir() && k >= 2 && k <= maxSitesPerMoba {
-			if _, err := os.Stat(filepath.Join(root, e.Name(), "identity.key")); err == nil {
-				nums = append(nums, k)
+		name := strings.TrimSuffix(e.Name(), restoreDir) // "2.restore": a site restored before the restart
+		if k, err := strconv.Atoi(name); err == nil && e.IsDir() && k >= 2 && k <= maxSitesPerMoba && !seen[k] {
+			// a site, or one restored from the recovery key waiting for the restart
+			if _, err := os.Stat(filepath.Join(root, name, "identity.key")); err == nil || restorePending(filepath.Join(root, name)) {
+				nums, seen[k] = append(nums, k), true
 			}
 		}
 	}
