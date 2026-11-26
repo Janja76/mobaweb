@@ -1,10 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 26. 11. 2026, uz verziju **0.13.41**
+Poslednja izmena: 26. 11. 2026, uz verziju **0.14.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
+
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.14.0.
 
 ---
 
@@ -12,6 +14,7 @@ Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš �
 
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije (**0.13.32** na serveru) i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
+- [ ] **0.14.0, poruke, rezervacije i demo.** Posle nadogradnje kapije i Mobe: (1) Poruke: jedan red po poruci, klik otvara; filteri Za obradu / Porudžbine / Poruke / Sve / Neželjeno; rezervacija nema među porukama, nego traka „Stigle su N nove rezervacije“ i broj na kartici Rezervacije, koji nestaje kad je otvoriš. (2) Ovaj računar → Mejl nalog: pregledač više ne upisuje tvoj mejl sam. (3) Demo: „Isprobaj demo“ na mobaweb.net otvara novu karticu; sajt i panel imaju traku na vrhu (zalepljenu) i traku na dnu; naslov kartice počinje sa „Demo“. Javi kako ti se čini nov prikaz poruka.
 - [ ] **0.13.41, demo u pregledaču.** Posle nadogradnje otvori https://mobaweb.net/_moba/demo/ (ili „Isprobaj demo“ na početnoj): pošalji porudžbinu, zakaži termin, ostavi utisak. Zatim „Otvori demo Mobu“ (traka na dnu): poruke, porudžbina i termin su tu; promeni status porudžbine pa ga proveri na stranici Status; odobri utisak pa ga vidi na sajtu. „Objavi“ treba da kaže da u demonstraciji nije omogućeno. Na drugom pregledaču ili telefonu demo počinje od primera (tvoje izmene vidiš samo ti). Javi ako hoćeš drugačije primer podatke ili tekst trake.
 - [ ] **0.13.40, uklanjanje sajta iz Mobe i traka na vrhu.** Posle nadogradnje kapije i Mobe: (1) skroluj panel: tamna traka sa identitetom, jezikom i menijem sajtova ostaje gore, samo niža, i vrati se pune visine kad se vratiš na vrh. (2) Na sajtu koji ne treba (ne prvi): meni gore desno → „Ukloni ovaj sajt iz Mobe“ → potvrdi. Moba se sama ponovo pokrene i otvori prvi sajt; uklonjenog nema u meniju. Proveri: na mobaweb.net/nalog sajta više nema, njegovo ime može ponovo da se zauzme, a u upravljanju (Nalozi) ga nema. Folder sa stranicama na računaru je netaknut, a podaci Mobe za taj sajt su u `sajtovi\uklonjeni` (u podacima Mobe). Zatim „Dodaj sajt“: nov sajt kreće od početka (ime, folder, objava). Ako ti stari sajt u „uklonjeni“ ne treba, taj folder možeš obrisati.
 - [ ] **0.13.35, noćna kopija u starom formatu.** Posle nadogradnje (26. 11.) su obe nove kopije `.mobakapija`, a `.tar.gz.enc` od 03:37 je poslednja pre ispravke. Ostaje još jedna provera: u petak ujutru `ls -t /var/backups/moba | head -3` treba da pokaže noćnu kopiju od 27. 11. kao `.mobakapija`, a mejl dnevne provere ne sme da ima upozorenje „stari format“. Onda skini ovu stavku.
@@ -110,6 +113,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 ## Urađeno po verzijama
 
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
+- **0.14.0** Poruke: pregledan spisak (red po poruci, klik otvara, status porudžbine u boji), filteri Za obradu / Porudžbine / Poruke / Sve / Neželjeno, rezervacije odvojeno u svojoj kartici sa brojem novih i trakom u Porukama; brojevi ne broje rezervacije ni neželjeno. Pregledač ne upisuje sam mejl u podešavanja mejl naloga. Demo: otvara se u novoj kartici, zalepljena traka na vrhu i sajta i panela, naslov kartice „Demo …“, sajt i panel svaki u svojoj kartici. Prvo izdanje po pravilu za brojeve verzija. Selftest + namerne greške.
 - **0.13.41** Demo na mobaweb.net/_moba/demo/: izmišljena „Pekara Mrvica“ i pravi panel Mobe sa primer podacima (demo@mobaweb.rs, izmišljena statistika); sve što posetilac pošalje ili promeni ostaje u njegovom pregledaču, a radnje koje menjaju sajt, računar ili nalog su zaključane uz jasnu poruku. Dugmad „Isprobaj demo“ na sajtu. Gornja traka panela na telefonu više ne gura jezik. Selftest + namerne greške.
 - **0.13.40** „Ukloni ovaj sajt iz Mobe“ (svi sajtovi osim prvog): kapija ga briše za stalno (ime slobodno, van naloga, bez kopija i statistike), podaci se sklanjaju u `sajtovi/uklonjeni` pri ponovnom pokretanju, Moba se sama ponovo pokrene. Traka sa identitetom, jezikom i menijem sajtova ostaje na vrhu pri skrolovanju (niža). Brisanje naloga jasno kaže da briše sve sajtove na nalogu. Pomoć o više sajtova dopunjena. Selftest + namerne greške.
 - **26. 11. 2026 (MJ):** na serveru i u Mobi provereno i radi: Pravila za besplatno do 31. 12. 2027 (25 MB, 2 probna sajta), stranica Cene, robots.txt i sitemap.xml uz prijavu u Google Search Console, više sajtova u jednoj Mobi, nov sajt sam na nalogu prvog, jedan ključ za oporavak za celu Mobu, „Moj nalog“ u zaglavlju, bez „Otvori Mobu“ na telefonu.

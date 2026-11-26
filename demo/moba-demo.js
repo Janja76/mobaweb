@@ -11,6 +11,12 @@
   var NO = 'U demonstraciji ovo nije omogućeno, da bi demo radio isto za sve. U pravoj Mobi ovo radi.';
   var NO_EN = 'This is not available in the demo, so that the demo works the same for everyone. In the real Moba it works.';
   var realFetch = window.fetch.bind(window);
+  // the tab says Demo, also when the panel sets its own title
+  try {
+    var td = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
+    Object.defineProperty(document, 'title', { configurable: true, get: function () { return td.get.call(document); },
+      set: function (v) { v = String(v); td.set.call(document, /^Demo\b/.test(v) ? v : 'Demo ' + v); } });
+  } catch (e) {}
   var now = function () { return Math.floor(Date.now() / 1000); };
   var en = function () { try { return localStorage.getItem('moba_lang') === 'en'; } catch (e) { return false; } };
 
@@ -165,17 +171,18 @@
   var STATES = [['primljeno', 'Primljeno', 'Received'], ['u-pripremi', 'U pripremi', 'Being prepared'], ['spremno', 'Spremno za preuzimanje', 'Ready for pickup'], ['poslato', 'Poslato', 'Sent'], ['isporuceno', 'Isporučeno', 'Delivered'], ['otkazano', 'Otkazano', 'Cancelled']]
     .map(function (x) { return { key: x[0], sr: x[1], en: x[2] }; });
   function siteURL() { return location.origin + BASE; }
+  function unreadOf(S) { var u = 0, b = 0; S.msgs.forEach(function (m) { if (m.read || m.spam) return; if (m.booking) b++; else u++; }); return [u, b]; }
   function status(S) {
-    var unread = S.msgs.filter(function (m) { return !m.read && !m.spam; }).length;
+    var un = unreadOf(S), unread = un[0];
     var set = {}; for (var k in S.settings) set[k] = S.settings[k];
-    set.name = 'pekara-mrvica'; set.site_dir = 'C:\\Users\\Pekar\\Documents\\Pekara Mrvica'; set.gateway = location.origin; set.mail = { enabled: false, host: '', pass_set: false, port: 0, to: '', user: '' };
+    set.name = 'pekara-mrvica'; set.site_dir = 'C:\\Users\\Pekar\\Documents\\Pekara Mrvica'; set.gateway = location.origin; set.mail = { enabled: true, host: 'smtp.primer.rs', pass_set: true, port: 587, to: 'pekara@primer.rs', user: 'pekara@primer.rs' };
     set.private = false; set.unpublished = false; set.last_backup = now() - 86400 * 4; set.access_link = null; set.domain = null; set.expire = 0; set.preview = null; set.scheduled = null; set.auto = {}; set.active_dir = false; set.replica_mb = 500; set.copy_goal = 3;
     var last = S.history[0];
     return { account: { exists: true, status: 'trial', state: 'ok', until: 1830297599, off_at: 1830729599, max_mb: 25, trial_days: 30, trial_mb: 25, trial_until: 1830297599, trial: true, contact: 'mobaweb.admin@gmail.com' },
       boot: 'demo', brand: { gateway: location.origin, managed: true, product: 'Moba', support: '' }, connected: true, download: '', download_setup: '', first: true, gateway: location.origin, installed: true,
       last_error: '', latest: '', local_gw: { ips: null, lan: false, url: '' }, log: ['demo: ovo je primer, izmene ostaju samo u ovom pregledaču'], os: 'windows',
       own: { files: last.files, kb: last.kb, version: last.v * 1e9 }, publish_warn: '', refused: false, replicas: [{ site: 'cvecara-lala', kb: 1840 }, { site: 'frizer-ana', kb: 920 }], restart_err: '', restore_pending: false,
-      settings: set, site: SITE, unread: unread, url: siteURL(), version: window.MOBA_DEMO_VERSION || '' };
+      settings: set, site: SITE, unread: unread, unread_book: un[1], url: siteURL(), version: window.MOBA_DEMO_VERSION || '' };
   }
   function colls(S) {
     return S.colls.map(function (c) { var rs = S.recs[c.name] || []; return { name: c.name, mode: c.mode, fields: c.fields, count: rs.length, pending: rs.filter(function (r) { return r.pending; }).length, new: rs.filter(function (r) { return r.new; }).length }; });
@@ -212,11 +219,13 @@
           else if (b.action === 'delete') S.msgs = S.msgs.filter(function (x) { return x.id !== b.id; });
           else if (msg && b.action === 'status' && msg.order) { msg.order.status = b.status; msg.order.note = b.note || ''; msg.order.updated = now(); var o = S.orders[norm(msg._code)]; if (o) { o.status = b.status; o.note = b.note || ''; o.updated = now(); } }
           else if (msg && (b.action === 'spam' || b.action === 'not_spam')) msg.spam = b.action === 'spam';
+          else if (b.action === 'read_bookings') S.msgs.forEach(function (x) { if (x.booking) x.read = true; });
           else if (msg) msg.read = true;
           save(S); return json({ ok: true });
         }
         var list = S.msgs.slice().sort(function (x, y) { return y.time - x.time; }).map(function (x) { var o = {}; for (var k in x) if (k[0] !== '_') o[k] = x[k]; return o; });
-        return json({ messages: list, unread: list.filter(function (x) { return !x.read && !x.spam; }).length });
+        var un2 = unreadOf(S);
+        return json({ messages: list, unread: un2[0], unread_book: un2[1] });
       case '/api/data':
         if (method === 'POST') {
           if (b.action === 'delete') { S.colls = S.colls.filter(function (c) { return c.name !== b.name; }); delete S.recs[b.name]; }
@@ -281,13 +290,28 @@
     var t = document.createElement('span');
     t.textContent = en() ? 'Moba demo: sample data; what you change or send stays in this browser only.' : 'Demo Mobe: podaci su primer, a sve što menjaš ili pošalješ ostaje samo u ovom pregledaču.';
     var links = document.createElement('span'); links.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;align-items:center';
-    function a(txt, href, fn) { var x = document.createElement(href ? 'a' : 'button'); x.textContent = txt; if (href) x.href = href; x.style.cssText = 'color:#f0c35a;font-weight:600;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-weight:600;text-decoration:underline'; if (fn) x.onclick = fn; links.appendChild(x); }
-    if (inPanel) a(en() ? 'The site' : 'Sajt Mrvica', BASE); else a(en() ? 'Open the demo Moba' : 'Otvori demo Mobu', BASE + 'moba/');
+    function a(txt, href, fn, target) { var x = document.createElement(href ? 'a' : 'button'); x.textContent = txt; if (href) x.href = href; if (target) x.target = target; x.style.cssText = 'color:#f0c35a;font-weight:600;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-weight:600;text-decoration:underline'; if (fn) x.onclick = fn; links.appendChild(x); }
+    if (inPanel) a(en() ? 'The site' : 'Sajt Mrvica', BASE, null, 'moba-demo-sajt'); else a(en() ? 'Open the demo Moba' : 'Otvori demo Mobu', BASE + 'moba/', null, 'moba-demo-panel');
     a(en() ? 'Start the demo over' : 'Vrati demo na početak', null, function () { if (confirm(en() ? 'Start the demo over? Your messages and changes here are deleted.' : 'Vratiti demo na početak? Tvoje poruke i izmene ovde se brišu.')) window.mobaDemoReset(); });
     a(en() ? 'Download Moba' : 'Preuzmi Mobu', '/pristup.html#preuzimanje');
     b.appendChild(t); b.appendChild(links);
     document.body.appendChild(b);
     document.body.style.paddingBottom = '86px';
+    if (inPanel) top();
+  }
+  // in the panel also a strip at the top, above the panel's own bars
+  function top() {
+    var h = 30, d = document.createElement('div');
+    d.id = 'mobaDemoTop';
+    d.style.cssText = 'position:sticky;top:0;z-index:40;height:' + h + 'px;display:flex;align-items:center;justify-content:center;gap:14px;background:#f0c35a;color:#2f2118;font:600 13.5px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0 calc(50% - 50vw);padding:0 12px;white-space:nowrap;overflow:hidden';
+    d.appendChild(document.createTextNode(en() ? 'Demo Moba: the panel of the made-up bakery Mrvica' : 'Demo Moba: panel izmišljene Pekare Mrvica'));
+    var l = document.createElement('a'); l.href = BASE; l.target = 'moba-demo-sajt'; l.textContent = en() ? 'Open the site' : 'Otvori sajt'; l.style.cssText = 'color:#2f2118;text-decoration:underline';
+    d.appendChild(l);
+    var main = document.querySelector('main') || document.body;
+    main.insertBefore(d, main.firstChild);
+    var st = document.createElement('style');
+    st.textContent = '.topbar{top:' + h + 'px!important}header{top:calc(var(--tbh) + ' + h + 'px)!important}section>.card{scroll-margin-top:' + (h + 120) + 'px}';
+    document.head.appendChild(st);
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="/api/"]');

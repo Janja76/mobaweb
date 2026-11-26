@@ -10,10 +10,10 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path
 os.makedirs(os.path.join(OUT, "slike"), exist_ok=True)
 MOBA = "https://mobaweb.net"
 BROWSER = MODE == "browser"
-STRIP = ('<span><b>Demo u pregledaču</b><span class="long">: pekara je izmišljena, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/">Pogledaj kako to vidi vlasnik, u Mobi</a>'
+STRIP = ('<span><b>Demo u pregledaču</b><span class="long">: pekara je izmišljena, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/" target="moba-demo-panel">Pogledaj kako to vidi vlasnik, u Mobi</a>'
          if BROWSER else
          '<span><b>Demo sajt</b><span class="long">: pekara je izmišljena, a sve na sajtu stvarno radi preko Mobe, sa računara vlasnika.</span></span><a href="kako-radi.html">Šta ovde radi Moba?</a>')
-FOOT = ('Pekara Mrvica je izmišljena. U ovom demou ništa ne napušta tvoj pregledač: poruke i porudžbine stižu u <a href="moba/">demo Mobu</a>.'
+FOOT = ('Pekara Mrvica je izmišljena. U ovom demou ništa ne napušta tvoj pregledač: poruke i porudžbine stižu u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.'
         if BROWSER else
         'Pekara Mrvica je izmišljena pekara za prikaz Mobe. Porudžbine i termini sa ovog sajta se ne isporučuju.')
 
@@ -31,14 +31,14 @@ def page(fname, title, desc, body, head_extra="", js=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(title)} · Pekara Mrvica (demo)</title>
+<title>Demo · {html.escape(title)} · Pekara Mrvica</title>
 <meta name="description" content="{html.escape(desc)}">
 <link rel="icon" href="ikonica.svg" type="image/svg+xml">
 <link rel="stylesheet" href="stil.css">
 {head_extra}</head>
 <body>
-<div class="demo"><div class="wrap">{STRIP}</div></div>
-<header class="top"><div class="wrap"><a class="logo" href="index.html">{LOGO}Pekara Mrvica</a><nav class="menu" aria-label="Meni">{nav}</nav></div></header>
+<div class="stick"><div class="demo"><div class="wrap">{STRIP}</div></div>
+<header class="top"><div class="wrap"><a class="logo" href="index.html">{LOGO}Pekara Mrvica</a><nav class="menu" aria-label="Meni">{nav}</nav></div></header></div>
 <main>
 {body}
 </main>
@@ -53,7 +53,7 @@ def page(fname, title, desc, body, head_extra="", js=""):
 
 def how(visitor, owner):
     """What the visitor does and what the owner then sees in Moba."""
-    more = ' <a href="moba/">Pogledaj u demo Mobi</a>' if BROWSER else ""
+    more = ' <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a>' if BROWSER else ""
     return f'<div class="how"><div><b>Posetilac</b>{visitor}</div><div><b>Vlasnik, u Mobi</b>{owner}{more}</div></div>'
 
 
@@ -202,7 +202,7 @@ page("recenzije.html", "Utisci", "Utisci kupaca Pekare Mrvica.", f"""
 page("kontakt.html", "Kontakt", "Kontakt Pekare Mrvica.", f"""
 <section class="s" style="border:0"><div class="wrap">
  <h1>Kontakt</h1>
- <p class="lead">{"Pekara Mrvica je izmišljena; poruka ostaje u tvom pregledaču i stiže u <a href=\"moba/\">demo Mobu</a>." if BROWSER else "Pekara Mrvica je izmišljena, ali poruka stvarno stiže: na računar vlasnika ovog demo sajta."}</p>
+ <p class="lead">{"Pekara Mrvica je izmišljena; poruka ostaje u tvom pregledaču i stiže u <a href=\"moba/\" target=\"moba-demo-panel\">demo Mobu</a>." if BROWSER else "Pekara Mrvica je izmišljena, ali poruka stvarno stiže: na računar vlasnika ovog demo sajta."}</p>
  <form class="f" action="_forms/kontakt" method="post" data-ajax="Poruka je poslata.">
   <div class="two"><label>Ime<input name="ime" required></label><label>Mejl<input name="email" type="email" required></label></div>
   <label>Poruka<textarea name="poruka" required></textarea></label>

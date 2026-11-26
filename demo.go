@@ -38,7 +38,7 @@ func demoPanel(lang string) string {
 	page = strings.Replace(page, "<head>", "<head><script>window.MOBA_DEMO_VERSION="+jsString(version)+"</script>"+demoShim, 1)
 	page = strings.ReplaceAll(page, "url(/fonts/", "url("+demoBase+"fonts/")
 	page = strings.ReplaceAll(page, `href="/favicon.ico"`, `href="`+demoBase+`favicon.ico"`)
-	return strings.Replace(page, "<title>", "<title>Demo · ", 1)
+	return strings.Replace(page, "<title>", "<title>Demo ", 1)
 }
 
 func jsString(s string) string { b, _ := json.Marshal(s); return string(b) }

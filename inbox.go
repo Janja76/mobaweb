@@ -185,6 +185,39 @@ func (m *MessageStore) List() (out []Submission, unread int) {
 	return out, unread
 }
 
+// Unread (0.14.0): new messages and new bookings apart. Bookings have their own
+// tab; unwanted messages are not counted.
+func (m *MessageStore) Unread() (msgs, book int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, s := range m.msgs {
+		switch {
+		case s.Read || s.Spam:
+		case s.Booking != nil:
+			book++
+		default:
+			msgs++
+		}
+	}
+	return msgs, book
+}
+
+// MarkRead marks one message, or (id "") every booking, as read.
+func (m *MessageStore) MarkRead(id string, bookings bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	found := false
+	for i := range m.msgs {
+		if (bookings && m.msgs[i].Booking != nil) || (!bookings && m.msgs[i].ID == id) {
+			m.msgs[i].Read, found = true, true
+		}
+	}
+	if !found && !bookings {
+		return errors.New("nema te poruke")
+	}
+	return m.saveLocked()
+}
+
 func (m *MessageStore) MarkAllRead() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
