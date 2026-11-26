@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
 	"path"
@@ -56,6 +57,9 @@ type SEOBiz struct {
 	Phone  string `json:"phone,omitempty"`
 	Email  string `json:"email,omitempty"`
 	Hours  string `json:"hours,omitempty"` // e.g. "Mo-Fr 08:00-16:00, Sa 09:00-13:00"
+	// the place on the map chosen by the owner (0.16.1); 0, 0 = not chosen, Google uses the address
+	Lat float64 `json:"lat,omitempty"`
+	Lng float64 `json:"lng,omitempty"`
 }
 
 func (b SEOBiz) empty() bool { return strings.TrimSpace(b.Name) == "" }
@@ -424,6 +428,9 @@ func jsonLDBusiness(b SEOBiz, url string) string {
 	if b.Street != "" || b.City != "" {
 		ld["address"] = map[string]any{"@type": "PostalAddress", "streetAddress": strings.TrimSpace(b.Street), "addressLocality": strings.TrimSpace(b.City), "postalCode": strings.TrimSpace(b.Postal), "addressCountry": "RS"}
 	}
+	if b.Lat != 0 || b.Lng != 0 {
+		ld["geo"] = map[string]any{"@type": "GeoCoordinates", "latitude": math.Round(b.Lat*1e6) / 1e6, "longitude": math.Round(b.Lng*1e6) / 1e6}
+	}
 	if h := strings.TrimSpace(b.Hours); h != "" {
 		var hs []string
 		for _, x := range strings.Split(h, ",") {
@@ -531,6 +538,10 @@ func (n *Node) apiSEO(w http.ResponseWriter, r *http.Request) {
 		}
 		if b.Name == "" && (b.Street != "" || b.Phone != "" || b.City != "" || b.Postal != "" || b.Email != "" || b.Hours != "") {
 			http.Error(w, tr("upiši i naziv firme", "enter the business name too"), http.StatusBadRequest)
+			return
+		}
+		if (b.Lat == 0) != (b.Lng == 0) || b.Lat < -90 || b.Lat > 90 || b.Lng < -180 || b.Lng > 180 || math.IsNaN(b.Lat) || math.IsNaN(b.Lng) {
+			http.Error(w, tr("tačka na mapi nije ispravna", "the point on the map is not valid"), http.StatusBadRequest)
 			return
 		}
 		n.mu.Lock()
