@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /_moba/
+Disallow: /nalog
+Disallow: /s/
+
+Sitemap: https://mobaweb.net/sitemap.xml
