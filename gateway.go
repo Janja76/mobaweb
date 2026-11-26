@@ -338,6 +338,8 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		g.handleRecoveryGet(w, r, strings.TrimPrefix(p, "/_moba/api/oporavak/"))
 	case p == "/_moba/api/owner/stats" && r.Method == http.MethodPost:
 		g.handleOwnerStats(w, r)
+	case p == "/_moba/api/ukloni-sajt" && r.Method == http.MethodPost:
+		g.handleSiteRemove(w, r)
 	case p == "/_moba/api/unpublish" && r.Method == http.MethodPost:
 		g.handleUnpublish(w, r)
 	case p == "/_moba/api/removed":

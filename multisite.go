@@ -44,6 +44,9 @@ func extraSiteDirs(root string) []string {
 		name := strings.TrimSuffix(e.Name(), restoreDir) // "2.restore": a site restored before the restart
 		if k, err := strconv.Atoi(name); err == nil && e.IsDir() && k >= 2 && k <= maxSitesPerMoba && !seen[k] {
 			// a site, or one restored from the recovery key waiting for the restart
+			if _, gone := os.Stat(filepath.Join(root, name, removeMark)); gone == nil {
+				continue // removed, its move waits for the next start
+			}
 			if _, err := os.Stat(filepath.Join(root, name, "identity.key")); err == nil || restorePending(filepath.Join(root, name)) {
 				nums, seen[k] = append(nums, k), true
 			}
@@ -60,6 +63,7 @@ func extraSiteDirs(root string) []string {
 // openSites: the other sites of this Moba, next to the first one.
 func openSites(first *Node, root string, mk func(dir string, first *Node) (*Node, error)) (*siteSet, error) {
 	s := &siteSet{first: first, root: root, newNode: mk}
+	moveRemoved(root)
 	for _, dir := range extraSiteDirs(root) {
 		x, err := mk(dir, first)
 		if err != nil {
@@ -183,6 +187,29 @@ func (s *siteSet) serve(w http.ResponseWriter, r *http.Request) bool {
 			}
 		}
 		http.Error(w, tr("nema takvog sajta u ovoj Mobi", "no such site in this Moba"), http.StatusNotFound)
+	case "/api/sajtovi/ukloni":
+		// the site shown in this browser leaves the Moba; the panel goes back to
+		// the first site and Moba restarts without it
+		if r.Method != http.MethodPost {
+			http.Error(w, "POST", http.StatusMethodNotAllowed)
+			return true
+		}
+		var req struct {
+			Site string `json:"site"`
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		x := s.pick(r)
+		if req.Site != x.id.SiteID() {
+			http.Error(w, tr("u panelu je u međuvremenu izabran drugi sajt; osveži stranicu", "another site was chosen in the panel meanwhile; reload the page"), http.StatusConflict)
+			return true
+		}
+		if _, err := s.remove(x); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return true
+		}
+		choose(w, s.first.id.SiteID())
+		writeJSON(w, map[string]any{"ok": true, "boot": bootID})
+		s.first.restartAfterRestore()
 	case "/api/sajtovi/novi":
 		if r.Method != http.MethodPost {
 			http.Error(w, "POST", http.StatusMethodNotAllowed)
