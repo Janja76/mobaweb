@@ -27,7 +27,7 @@ func (t *selfTest) userGate() error {
 		}
 	}
 	// the home grid keeps Kapija beside the side card; "Ovaj računar" starts with the account
-	if !strings.Contains(panelHTML, "querySelector(':scope>.card:not(.reg)')") || !strings.Contains(panelHTML, "ACC&&ACC.need_user?[{el:'regBox'") {
+	if !strings.Contains(panelHTML, "querySelector(':scope>.card:not(.reg)')") || !strings.Contains(panelHTML, "ACC&&ACC.need_user&&window._first?[{el:'regBox'") || !strings.Contains(panelHTML, "ACC&&ACC.need_user&&!window._first?[{el:'regBox'") {
 		return errors.New("panel: Kapija ili vodič ne prate prvi korak za nalog")
 	}
 	pc := panelHTML[strings.Index(panelHTML, `<section id="t-pc"`):]

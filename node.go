@@ -101,8 +101,10 @@ type Node struct {
 	refused        bool         // the gateway refused this (outdated) version
 	account        *AccountInfo // what the gateway says about our account
 	auto           autoState
-	lastUpload     int64  // bytes sent in the last publication
-	publishWarn    string // why the gateway refused the last publish ("" = accepted)
+	lastUpload     int64     // bytes sent in the last publication
+	publishWarn    string    // why the gateway refused the last publish ("" = accepted)
+	siblingAt      time.Time // last try to join the first site's account (0.13.38)
+	siblingErr     string    // its last error, logged once
 	replMu         sync.Mutex
 	fc             *frameConn
 	connected      bool
@@ -428,9 +430,32 @@ func (n *Node) refreshAccount() {
 		n.mu.Unlock()
 		return
 	}
+	// another site of this Moba without an account: join the first site's
+	// account at once, then ask again (0.13.38)
+	if info.NeedUser && n.primary != nil {
+		if _, ok := n.siblingLink(); ok {
+			n.refreshAccountOnce()
+			return
+		}
+	}
 	n.mu.Lock()
 	n.account = &info
 	n.mu.Unlock()
+}
+
+// refreshAccountOnce: the state again, without another sibling try.
+func (n *Node) refreshAccountOnce() {
+	resp, err := n.client.Get(n.gw() + "/_moba/api/account/" + n.id.SiteID())
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+	var info AccountInfo
+	if resp.StatusCode == http.StatusOK && json.NewDecoder(io.LimitReader(resp.Body, 8192)).Decode(&info) == nil {
+		n.mu.Lock()
+		n.account = &info
+		n.mu.Unlock()
+	}
 }
 
 // ---------- names ----------
