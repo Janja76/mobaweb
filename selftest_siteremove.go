@@ -83,7 +83,7 @@ func (t *selfTest) siteRemove() error {
 		r, _ := http.NewRequest("POST", srv.URL+"/api/sajtovi/ukloni", strings.NewReader(body))
 		r.Header.Set("X-Moba-Panel", panelToken)
 		r.Header.Set("Content-Type", "application/json")
-		r.AddCookie(&http.Cookie{Name: siteCookie, Value: site})
+		r.AddCookie(&http.Cookie{Name: siteCookie, Value: site}) // #nosec G124 -- kolačić zahteva u testu, ne postavlja se u pregledaču
 		resp, err := http.DefaultClient.Do(r)
 		if err != nil {
 			return 0, err.Error()
