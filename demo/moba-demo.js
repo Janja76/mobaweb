@@ -75,7 +75,8 @@
     var days = [];
     for (var i = 29; i >= 0; i--) { var d = day(-i), w = d.getDay(), base = 35 + Math.round(18 * Math.sin(i / 3)) + (w === 6 ? 40 : w === 0 ? 25 : 0); days.push({ day: ymd(d), views: Math.max(5, base + (i * 7) % 11), nf: i % 9 === 0 ? 1 : 0, bytes: base * 180000, on: i < 2 ? 50000 : 60000 + (i % 5) * 4000 }); }
     S.stats = { days: days, pages: [{ k: '/', n: 812 }, { k: '/poruci.html', n: 344 }, { k: '/zakazi.html', n: 201 }, { k: '/recenzije.html', n: 96 }, { k: '/radionica.html', n: 74 }, { k: '/kontakt.html', n: 51 }],
-      refs: [{ k: 'instagram.com', n: 188 }, { k: 'google.com', n: 141 }, { k: 'facebook.com', n: 57 }], missing: [{ k: '/meni.pdf', n: 3 }],
+      refs: [{ k: 'instagram.com', n: 188 }, { k: 'google.com', n: 141 }, { k: 'facebook.com', n: 57 }], missing: [{ k: '/meni.pdf', n: 3 }, { k: '/cenovnik.html', n: 4 }],
+      search: [{ k: '/', n: 92 }, { k: '/poruci.html', n: 31 }, { k: '/radionica.html', n: 14 }, { k: '/recenzije.html', n: 6 }], search_total: 143, search_miss: [{ k: '/cenovnik.html', n: 4 }],
       copies: [{ city: 'beograd', online: true, state: 'ok', seen: now() - 60 }, { city: 'novi-sad', online: true, state: 'ok', seen: now() - 300 }, { city: 'nis', online: false, state: 'offline', seen: now() - 40000 }],
       want: 3, since: ymd(day(-29)), online_sec: 30 * 86400 * 0.82, window_sec: 30 * 86400 };
     S.history = [{ v: now() - 3600, files: 17, kb: 262, change: { added: [], changed: ['index.html'], removed: [] } }, { v: now() - 86400 * 3, files: 17, kb: 262, change: { added: ['radionica.html'], changed: ['stil.css'], removed: [] } }, { v: now() - 86400 * 20, files: 16, kb: 255, first: true, change: { added: [], changed: [], removed: [] } }];
@@ -201,18 +202,18 @@
   function siteURL() { return location.origin + BASE; }
   function unreadOf(S) { var u = 0, b = 0; S.msgs.forEach(function (m) { if (m.read || m.spam) return; if (m.booking) b++; else u++; }); return [u, b]; }
   function seoReport() {
-    var I = function (c, l, n, v) { var o = { code: c, level: l }; if (n) o.n = n; if (v) o.value = v; return o; }, og = I('og_auto', 'info');
+    var I = function (c, l, n, v, sg) { var o = { code: c, level: l }; if (n) o.n = n; if (v) o.value = v; if (sg) o.suggest = sg; return o; }, og = I('og_auto', 'info');
     var pg = function (p, t, d, sc, kb, is) { is.push(og); return { path: p, title: t, desc: d, score: sc, kb: kb, issues: is }; };
     var pages = [
-      pg('radionica.html', 'Radionica kiselog testa', 'Naučite da mesite hleb sa kvascem.', 72, 2650, [I('title_short', 'preporuka', 23), I('desc_short', 'preporuka', 35, 'Naučite da mesite hleb sa kvascem.'), I('img_alt', 'preporuka', 3), I('heavy', 'preporuka', 2650)]),
-      pg('kontakt.html', 'Kontakt · Pekara Mrvica', '', 74, 180, [I('desc_missing', 'vazno')]),
+      pg('radionica.html', 'Radionica kiselog testa', 'Naučite da mesite hleb sa kvascem.', 66, 2650, [I('title_short', 'preporuka', 23, '', 'Radionica kiselog testa subotom | Pekara Mrvica'), I('desc_short', 'preporuka', 35, 'Naučite da mesite hleb sa kvascem.', 'Subotom u 10 h, tri sata, do 8 polaznika. Nosiš kući svoj kvasac i veknu koju si sam umesio.'), I('img_alt', 'preporuka', 3), I('heavy', 'preporuka', 2650), I('img_dims', 'preporuka', 3), I('img_lazy', 'info', 4)]),
+      pg('kontakt.html', 'Kontakt · Pekara Mrvica', '', 69, 180, [I('desc_missing', 'vazno', 0, '', 'Pekara Mrvica, Svetog Save 12, Požega. Radimo svakog dana od 6 h, subotom do 14 h. Pozovite ili pošaljite poruku.'), I('render_block', 'preporuka', 1), I('link_text', 'preporuka', 2)]),
       pg('zakazi.html', 'Zakaži degustaciju · Pekara Mrvica', 'Zakažite degustaciju za grupu.', 86, 140, [I('desc_short', 'preporuka', 30, 'Zakažite degustaciju za grupu.'), I('h1_many', 'preporuka', 2)]),
       pg('recenzije.html', 'Utisci kupaca · Pekara Mrvica', 'Šta kupci kažu o našem hlebu, kiflama i tortama. Ostavite i vi utisak posle kupovine u pekari u Požegi.', 98, 120, [I('head_skip', 'info')]),
       pg('index.html', 'Pekara Mrvica · Domaći hleb i peciva u Požegi', 'Hleb sa kvascem, kifle i torte po porudžbini, svakog jutra od 6h. Poručite online i preuzmite u pekari u Svetog Save 12.', 100, 640, []),
       pg('poruci.html', 'Poručite hleb i peciva · Pekara Mrvica', 'Poručite hleb, kifle i torte online i preuzmite ih u pekari u Požegi. Plaćanje pri preuzimanju, bez registracije.', 100, 210, [])];
     var sum = 0; pages.forEach(function (p) { sum += p.score; });
     return { score: Math.round(sum / pages.length), pages: pages, site: [I('favicon', 'info')],
-      top: [I('desc_missing', 'vazno', 1), I('desc_short', 'preporuka', 2), I('h1_many', 'preporuka', 1), I('heavy', 'preporuka', 1), I('img_alt', 'preporuka', 1), I('title_short', 'preporuka', 1)] };
+      top: [I('desc_missing', 'vazno', 1), I('desc_short', 'preporuka', 2), I('h1_many', 'preporuka', 1), I('heavy', 'preporuka', 1), I('img_alt', 'preporuka', 1), I('img_dims', 'preporuka', 1), I('link_text', 'preporuka', 1), I('render_block', 'preporuka', 1), I('title_short', 'preporuka', 1)] };
   }
   function status(S) {
     var un = unreadOf(S), unread = un[0];

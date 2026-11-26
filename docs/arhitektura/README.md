@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.16.1, 26. 11. 2026.
+Stanje: Moba 0.17.0, 26. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -201,7 +201,7 @@ flowchart TB
 | Komponenta | Fajlovi | Šta radi |
 |---|---|---|
 | Panel | `panel.go`, `panel_publishing.go`, `panelauth.go`, `loginpage.go`, `pwtoggle.go`, `qr.go`, `i18n_panel.go`, `uilang.go` | Stranica na `127.0.0.1`, prijava lozinkom i kodom iz aplikacije (QR za povezivanje), fontovi u programu, jezik panela. |
-| Provera i paket | `sitecheck.go`, `scan.go`, `bundle.go`, `images.go`, `responsive.go`, `sitemap.go`, `seo.go`, `osmmap.go` | Greške pre objave, forme i podaci koje sajt koristi, smanjene slike i `srcset`, sitemap; SEO pregled stranica, Open Graph i podaci o firmi (schema.org, sa mestom na mapi) u objavljenoj kopiji; mapa OpenStreetMap i pretraga adrese preko Mobe. |
+| Provera i paket | `sitecheck.go`, `scan.go`, `bundle.go`, `images.go`, `responsive.go`, `sitemap.go`, `seo.go`, `osmmap.go` | Greške pre objave, forme i podaci koje sajt koristi, smanjene slike i `srcset`, sitemap; SEO pregled stranica (sadržaj, brzina, linkovi, predlog naslova i opisa), odloženo učitavanje slika, Open Graph i podaci o firmi (schema.org, sa mestom na mapi) u objavljenoj kopiji; mapa OpenStreetMap i pretraga adrese preko Mobe. |
 | Objava | `node.go`, `autopublish.go`, `scheduled.go`, `history.go`, `preview.go` | Objava, automatska i zakazana objava, istorija i vraćanje, pregled sajta pre objave na računaru. |
 | Nalog i domen | `nalognode.go`, `domainextra.go` | Veza sa nalogom na mobaweb.net, sopstveni domeni iz panela. |
 | Poruke, kolekcije, rezervacije | `inbox.go`, `mail.go`, `biznode.go`, `data.go`, `import.go`, `bookingnode.go` | Dešifrovanje poruka, mejl vlasnika, status porudžbina, podaci sajta, uvoz iz Excel/CSV/JSON. |

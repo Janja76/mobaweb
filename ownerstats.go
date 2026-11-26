@@ -41,7 +41,10 @@ type siteDay struct {
 	Pages map[string]int `json:"p,omitempty"`
 	Miss  map[string]int `json:"m,omitempty"`
 	Refs  map[string]int `json:"r,omitempty"`
-	On    int64          `json:"on,omitempty"` // seconds the owner's Moba was connected
+	// 0.17.0: pages visitors reached from a search engine, and addresses that do not exist
+	Search map[string]int `json:"s,omitempty"`
+	SMiss  map[string]int `json:"sm,omitempty"`
+	On     int64          `json:"on,omitempty"` // seconds the owner's Moba was connected
 }
 
 type OwnerStats struct {
@@ -215,9 +218,15 @@ func (s *OwnerStats) Record(site, urlPath string, status int, n int64, page, bot
 			if ref != "" {
 				d.Refs = bump(d.Refs, ref)
 			}
+			if searchEngine(ref) {
+				d.Search = bump(d.Search, p)
+			}
 		case status == http.StatusNotFound:
 			d.NF++
 			d.Miss = bump(d.Miss, p)
+			if searchEngine(ref) {
+				d.SMiss = bump(d.SMiss, p)
+			}
 		}
 	}
 	s.dirty = true
@@ -256,6 +265,10 @@ func refHost(referer, ownHost string) string {
 	if referer == "" {
 		return ""
 	}
+	// the Google app on Android sends android-app://com.google.android.googlequicksearchbox/
+	if strings.HasPrefix(referer, "android-app://com.google.android.googlequicksearchbox") {
+		return "google.com"
+	}
 	u, err := url.Parse(referer)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return ""
@@ -269,6 +282,23 @@ func refHost(referer, ownHost string) string {
 		h = h[:80]
 	}
 	return h
+}
+
+// searchEngine (0.17.0): the visitor came from a search (domain from refHost).
+func searchEngine(h string) bool {
+	if h == "" {
+		return false
+	}
+	for _, p := range []string{"google.", "yandex.", "search.yahoo.", "yahoo."} {
+		if strings.HasPrefix(h, p) {
+			return true
+		}
+	}
+	switch h {
+	case "bing.com", "duckduckgo.com", "ecosia.org", "search.brave.com", "startpage.com", "qwant.com", "baidu.com", "yandex.com", "kagi.com", "search.seznam.cz":
+		return true
+	}
+	return false
 }
 
 // pageKey (0.16.0): a folder's index.html is the same page as the folder.
@@ -393,15 +423,19 @@ type CopyState struct {
 }
 
 type OwnerReport struct {
-	Days    []StatDay   `json:"days"`
-	Pages   []kv        `json:"pages"`
-	Refs    []kv        `json:"refs"`
-	Direct  int         `json:"direct"` // 0.16.0: views without another site before them (typed, apps, bookmarks)
-	Missing []kv        `json:"missing"`
-	Copies  []CopyState `json:"copies"`
-	Want    int         `json:"want"`    // copy goal (0 = none)
-	Version int64       `json:"version"` // the version the gateway accepted
-	Since   string      `json:"since"`   // first day with data
+	Days   []StatDay `json:"days"`
+	Pages  []kv      `json:"pages"`
+	Refs   []kv      `json:"refs"`
+	Direct int       `json:"direct"` // 0.16.0: views without another site before them (typed, apps, bookmarks)
+	// 0.17.0: from search engines: pages, how many in all, addresses that do not exist
+	Search      []kv        `json:"search"`
+	SearchTotal int         `json:"search_total"`
+	SearchMiss  []kv        `json:"search_miss"`
+	Missing     []kv        `json:"missing"`
+	Copies      []CopyState `json:"copies"`
+	Want        int         `json:"want"`    // copy goal (0 = none)
+	Version     int64       `json:"version"` // the version the gateway accepted
+	Since       string      `json:"since"`   // first day with data
 	// the owner's Moba connected in the last 30 days: seconds online of the
 	// seconds counted (from when the gateway started counting, or the site's first day)
 	OnlineSec int64 `json:"online_sec"`
@@ -434,6 +468,7 @@ func (s *OwnerStats) reportAt(site string, days int, now time.Time) *OwnerReport
 	defer s.mu.Unlock()
 	rep := &OwnerReport{Days: []StatDay{}}
 	pages, refs, miss := map[string]int{}, map[string]int{}, map[string]int{}
+	search, smiss := map[string]int{}, map[string]int{}
 	for i := days - 1; i >= 0; i-- {
 		day := now.AddDate(0, 0, -i).Format("2006-01-02")
 		sd := StatDay{Day: day}
@@ -450,6 +485,13 @@ func (s *OwnerStats) reportAt(site string, days int, now time.Time) *OwnerReport
 			for k, v := range d.Miss {
 				miss[k] += v
 			}
+			for k, v := range d.Search {
+				search[k] += v // Record keeps pages as pageKey
+				rep.SearchTotal += v
+			}
+			for k, v := range d.SMiss {
+				smiss[k] += v
+			}
 		}
 		rep.Days = append(rep.Days, sd)
 	}
@@ -459,6 +501,7 @@ func (s *OwnerStats) reportAt(site string, days int, now time.Time) *OwnerReport
 		}
 	}
 	rep.Pages, rep.Refs, rep.Missing = topN(pages, 15), topN(refs, 10), topN(miss, 15)
+	rep.Search, rep.SearchMiss = topN(search, 50), topN(smiss, 15)
 	// direct visits: every page view that did not come from another site
 	rep.Direct = 0
 	for _, d := range rep.Days {

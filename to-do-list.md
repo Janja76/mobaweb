@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 26. 11. 2026, uz verziju **0.16.1**
+Poslednja izmena: 26. 11. 2026, uz verziju **0.17.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.17.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.18.0.
 
 ---
 
@@ -14,6 +14,7 @@ Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **sr
 
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije (**0.13.32** na serveru) i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
+- [ ] **0.17.0, SEO faza 2: brzina, linkovi, pretraga.** Treba nadograditi i kapiju i Mobu. (1) Statistika → SEO: delovi „Brzina stranica“ i „Iz pretrage (30 dana)“. Na sajtu sa Google Fonts-om ili skriptom u `<head>` vidiš preporuku; klik kaže kako. (2) Kod kratkog opisa/naslova piše „Predlog iz teksta stranice“ sa dugmetom Kopiraj; javi da li su predlozi upotrebljivi. (3) „Iz pretrage“ se puni tek od nadogradnje kapije (stari dani nemaju te podatke); posle par dana treba da vidiš posete sa google.com po stranicama. Proba: na telefonu potraži svoj sajt na Google-u i otvori ga; sutradan bi trebalo da piše bar 1. (4) Objavi sajt sa više slika i u izvoru stranice (Ctrl+U) proveri `loading="lazy"` na slikama od treće nadalje; da li se slike i dalje lepo pojavljuju pri skrolovanju.
 - [ ] **0.16.1, mesto na mapi i demo koji ne stari.** Posle nadogradnje Mobe: Statistika → SEO → „Podaci o firmi za Google“ → „Pronađi adresu na mapi“: siva oznaka pokazuje gde vodi adresa (ako piše „samo približno“, adresa nije dovoljno precizna). Klikni na pravo mesto (crvena oznaka), Sačuvaj, objavi, pa u `application/ld+json` na početnoj potraži `"geo"`. Mapu možeš da pomeraš i uvećavaš (+/− ili točkić). Demo (posle nadogradnje kapije): ko se vrati posle nekoliko dana vidi primere pomerene na danas (porudžbina za sutra je i dalje za sutra); u demou se mapa ne učitava, ali se tačka bira.
 - [ ] **0.16.0, SEO i ispravke statistike.** Posle nadogradnje Mobe (i kapije, zbog dema): (1) Statistika → „Najčitanije stranice“: `/` i `/index.html` su jedan red; „Odakle dolaze“: nema `127.0.0.1` ni adresa kućne mreže, a ima red „Direktno“ (stari dani se prikazuju već očišćeno). (2) Na vrhu Statistike je „Google i pretraga (SEO)“: ocena, najvažniji nalazi (klik otvara zašto i kako), „Stranice“ sa izgledom u Google rezultatu. Javi da li su tekstovi jasni i da li neki nalaz smatraš pogrešnim za svoje sajtove. (3) „Podaci o firmi za Google“: upiši, sačuvaj, objavi, pa na objavljenoj početnoj (Ctrl+U) potraži `application/ld+json` i `og:title`; proveri i na https://search.google.com/test/rich-results. Fajlovi u folderu se ne menjaju. (4) Demo: isto u demo Mobi.
 - [ ] **0.15.0, rok porudžbine, odgovor iz panela, prošli termini.** Posle nadogradnje Mobe (i kapije, zbog dema): (1) u Porukama porudžbine imaju „rok: …“ i idu po roku, najskorija gore; (2) otvori poruku sa mejlom → Odgovori → Pošalji odgovor: stiže li kupcu, i da li njegov odgovor stiže tebi (sa podešenim mejl nalogom); bez mejl naloga otvara se tvoj mejl program; (3) Rezervacije: predstojeći po redu, prošli u „Prošli termini“; (4) Podaci: drugi klik na kolekciju je zatvara; (5) na telefonu: tri dugmeta na mobaweb.net u jednom redu, manja traka dema, a demo Mobe prvi put pokaže poruku da je napravljena za računar.
@@ -75,7 +76,7 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 - [ ] Probni period za svaki sajt na nalogu, kao izbor u Pravilima (sada ga ima samo prvi sajt na nalogu; MJ: „možda u budućnosti“). **[MJ odlučuje]**
 - [ ] „Ukloni sajt iz ove Mobe“ za dodatne sajtove (sada se sajt dodaje, a uklanja samo brisanjem naloga ili foldera `sajtovi\N`), uz upozorenje i predlog rezervne kopije pre toga.
 
-- [ ] **SEO, faza 2:** opšti tekst linkova („klikni ovde“, „više“; Lighthouse ga proverava za engleski), linkovi koji nisu prave adrese (`javascript:`), brzina stranice (veličina CSS/JS, slike bez dimenzija, fontovi), veza sa statistikom (posete sa Google-a po stranici, 404 koje dolaze sa pretrage), predlog naslova i opisa iz teksta stranice.
+- [ ] **Preusmerenja** (stara adresa → nova, 301), da 404 iz pretrage može da se reši bez kopije stranice; npr. fajl `_preusmerenja` u folderu sajta ili spisak u panelu, potpisan u manifestu.
 - [ ] **SEO, faza 3:** Google Search Console iz Mobe (potvrda vlasništva preko meta oznake ili DNS-a za sopstveni domen, slanje sitemap-a, pozicije i pretrage u Statistici). Traži Google OAuth sa pristupom Search Console. **[MJ odlučuje]**
 - [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
 - [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
@@ -117,6 +118,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.17.0** SEO faza 2. Brzina: skripte u `<head>` bez async/defer, preko 400 KB CSS-a i skripti, fontovi sa drugog sajta, slike bez width/height; pri objavi slike od treće nadalje dobijaju `loading="lazy"`. Linkovi: opšti tekst („klikni ovde“, „više“) i `javascript:` linkovi. Predlog naslova i opisa iz teksta stranice, sa dugmetom Kopiraj. Kapija broji posete iz pretraživača po stranici (i Google aplikaciju na Androidu) i adrese iz pretrage koje ne postoje; SEO kartica ima delove „Brzina stranica“ i „Iz pretrage“, a po stranici „iz pretrage N“. Demo ima isto. Selftest + namerne greške.
 - **0.16.1** Podaci o firmi za Google: mapa (OpenStreetMap preko Mobe, bez učitavanja sa drugih sajtova), „Pronađi adresu na mapi“ pokaže gde adresa vodi i da li samo približno, klik bira tačno mesto koje Google dobija kao koordinate. Demo: primeri se pri svakom otvaranju pomeraju na današnji dan (izmene posetioca ostaju na istom razmaku). Poređenje sa Lighthouse-om (Google): sve što Lighthouse SEO prijavi, prijavljuje i Moba; Moba je strožija (dužina opisa, H1, telefon, stranice bez linka). Selftest + namerne greške.
 - **0.16.0** Statistika: `/` i `/index.html` su ista stranica; vlasnikov računar i kućna mreža (127.0.0.1, 192.168.…, .local) se ne prikazuju kao izvor poseta, ni u ranije zabeleženim danima; nov red „Direktno“. Kartica „Google i pretraga (SEO)“ na vrhu Statistike: ocena sajta i svake stranice, najvažniji nalazi sa objašnjenjem i načinom popravke (naslov, opis, H1, telefon, jezik, alt, noindex, stranice bez linka, teške stranice, ikonica), izgled u Google rezultatu, podaci o firmi za Google. Pri objavi: Open Graph za deljenje linka i schema.org podaci o firmi na početnoj (samo gde ih sajt nema, fajlovi u folderu netaknuti). Demo ima isto. Selftest + namerne greške.
 - **24. 11.** Nadogradnja servera na 0.13.29 prošla (MJ): provera posle nadogradnje sve ✓, „Zdravlje servera“ sve u redu, proba oporavka iz kopije uspela (1 od 1 sajtova).
