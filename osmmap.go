@@ -48,7 +48,7 @@ func (n *Node) apiMapTile(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, file) // #nosec G703 -- putanja je od proverenih brojeva z/x/y u folderu podataka
 		return
 	}
-	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf(osmTileURL, z, x, y), nil)
+	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf(osmTileURL, z, x, y), nil) // #nosec G704 -- stalna adresa OpenStreetMap pločica, z/x/y su provereni brojevi
 	req.Header.Set("User-Agent", osmAgent())
 	resp, err := osmClient.Do(req) // #nosec G704 -- stalna adresa OpenStreetMap pločica, brojevi su provereni
 	if err != nil {
@@ -83,7 +83,7 @@ func (n *Node) apiGeocode(w http.ResponseWriter, r *http.Request) {
 	osmLastSrch = time.Now()
 	osmSearchMu.Unlock()
 	u := osmSearchURL + "?" + url.Values{"q": {q}, "format": {"jsonv2"}, "limit": {"1"}, "accept-language": {"sr-Latn,sr,en"}}.Encode()
-	req, _ := http.NewRequest(http.MethodGet, u, nil)
+	req, _ := http.NewRequest(http.MethodGet, u, nil) // #nosec G704 -- stalna adresa Nominatim pretrage, adresa je samo parametar upita
 	req.Header.Set("User-Agent", osmAgent())
 	resp, err := osmClient.Do(req) // #nosec G704 -- stalna adresa Nominatim pretrage, adresa je samo parametar
 	if err != nil {
