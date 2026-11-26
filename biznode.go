@@ -140,6 +140,15 @@ func visitorEmail(s Submission) string {
 			return a.Address
 		}
 	}
+	// 0.15.0: a field like "kontakt" ("mejl ili telefon") that holds an address
+	for _, k := range keys {
+		if len(s.Fields[k]) == 0 || !strings.Contains(s.Fields[k][0], "@") {
+			continue
+		}
+		if a, err := mail.ParseAddress(strings.TrimSpace(s.Fields[k][0])); err == nil {
+			return a.Address
+		}
+	}
 	return ""
 }
 
@@ -302,4 +311,56 @@ func (n *Node) apiBiz(w http.ResponseWriter, r *http.Request) {
 	}
 	base, _ := n.siteBase()
 	writeJSON(w, map[string]any{"biz": n.bizSettings(), "states": states, "status_url": base + "/_status"})
+}
+
+// ReplyMessage (0.15.0): the owner answers a message from the panel. It goes
+// from the owner's mail account (the one set in Ovaj računar) to the address in
+// the message; a reply to it comes back to the owner. It is kept with the message.
+func (n *Node) ReplyMessage(id, text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", errors.New(tr("upiši odgovor", "write the reply"))
+	}
+	if len(text) > 10000 {
+		return "", errors.New(tr("odgovor je predugačak (najviše 10.000 znakova)", "the reply is too long (at most 10,000 characters)"))
+	}
+	s, ok := n.msgs.Get(id)
+	if !ok {
+		return "", errors.New(tr("nema te poruke", "no such message"))
+	}
+	to := visitorEmail(s)
+	if to == "" {
+		return "", errors.New(tr("u poruci nema mejla na koji bi otišao odgovor", "the message has no e-mail address to reply to"))
+	}
+	n.mu.Lock()
+	m := n.settings.Mail
+	n.mu.Unlock()
+	if !m.Enabled || m.Host == "" {
+		return "", errors.New(tr("mejl nalog nije podešen (Ovaj računar → Mejl nalog i obaveštenja)", "the mail account is not set up (This computer → Mail account and notifications)"))
+	}
+	_, siteName := n.siteBase()
+	owner := m.To
+	m.To = to
+	var quote strings.Builder
+	keys := make([]string, 0, len(s.Fields))
+	for k := range s.Fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if v := strings.TrimSpace(strings.Join(s.Fields[k], ", ")); v != "" {
+			quote.WriteString("> " + k + ": " + strings.ReplaceAll(v, "\n", "\n> ") + "\n")
+		}
+	}
+	when := time.Unix(s.Time, 0).Format("02.01.2006. 15:04")
+	body := text + "\n\n-- \n" + siteName + "\n\n" + tr("Tvoja poruka od ", "Your message of ") + when + ":\n" + quote.String()
+	if err := sendBookingMail(m, tr("Odgovor: ", "Reply: ")+siteName, body, owner); err != nil {
+		return "", fmt.Errorf(tr("odgovor nije poslat: %v", "the reply was not sent: %v"), err)
+	}
+	n.msgs.Update(id, func(x *Submission) {
+		x.Read = true
+		x.Replies = append(x.Replies, MsgReply{Time: time.Now().Unix(), To: to, Text: text})
+	})
+	n.logf("odgovor na poruku je poslat na %s", to)
+	return to, nil
 }
