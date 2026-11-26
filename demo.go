@@ -47,8 +47,11 @@ func (g *Gateway) handleDemo(w http.ResponseWriter, r *http.Request) {
 	rest := strings.TrimPrefix(r.URL.Path, strings.TrimSuffix(demoBase, "/"))
 	demoHeaders(w)
 	switch {
-	case rest == "" || rest == "/moba":
-		http.Redirect(w, r, r.URL.Path+"/", http.StatusMovedPermanently)
+	case rest == "":
+		http.Redirect(w, r, demoBase, http.StatusMovedPermanently)
+		return
+	case rest == "/moba":
+		http.Redirect(w, r, demoBase+"moba/", http.StatusMovedPermanently)
 		return
 	case rest == "/moba/":
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -116,5 +119,5 @@ func (g *Gateway) handleDemo(w http.ResponseWriter, r *http.Request) {
 		b = []byte(strings.Replace(string(b), "<head>", "<head>"+demoShim, 1))
 		w.Header().Set("Cache-Control", "no-cache")
 	}
-	w.Write(b)
+	w.Write(b) // #nosec G705 -- ugrađen fajl dema (embed), ne sadržaj iz zahteva; ime je samo izbor fajla
 }
