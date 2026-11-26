@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // The site's account on the gateway's site (0.12.0), from the Moba panel:
@@ -14,8 +15,12 @@ import (
 // confirmation, change the password, take the site off the account.
 
 func (n *Node) nalogCall(action, email, pw string) (UserStatus, error) {
+	return n.nalogPost(signNalogReq(n.id, action, email, pw))
+}
+
+func (n *Node) nalogPost(req NalogReq) (UserStatus, error) {
 	var st UserStatus
-	b, _ := json.Marshal(signNalogReq(n.id, action, email, pw)) // #nosec G117 -- lozinka se namerno šalje kapiji (preko HTTPS-a) da bi se napravio nalog
+	b, _ := json.Marshal(req) // #nosec G117 -- lozinka se namerno šalje kapiji (preko HTTPS-a) da bi se napravio nalog
 	resp, err := n.client.Post(n.gw()+"/_moba/api/nalog", "application/json", bytes.NewReader(b))
 	if err != nil {
 		return st, errors.New("kapija nije dostupna")
@@ -31,6 +36,41 @@ func (n *Node) nalogCall(action, email, pw string) (UserStatus, error) {
 	err = json.Unmarshal(raw, &st)
 	return st, err
 }
+
+// siblingLink (0.13.38): another site of this Moba that has no account yet
+// joins the first site's account, signed by both keys. Tried at most every
+// few minutes (the panel asks for the state often); quiet when the first site
+// has no confirmed account yet.
+func (n *Node) siblingLink() (UserStatus, bool) {
+	if n.primary == nil {
+		return UserStatus{}, false
+	}
+	n.mu.Lock()
+	if time.Since(n.siblingAt) < siblingRetry {
+		n.mu.Unlock()
+		return UserStatus{}, false
+	}
+	n.siblingAt = time.Now()
+	n.mu.Unlock()
+	req := signNalogReq(n.id, "sibling", "", "")
+	sib := signOwnerReq(n.primary.id, siblingWhat(n.id.SiteID()))
+	req.Sibling = &sib
+	st, err := n.nalogPost(req)
+	if err != nil {
+		n.mu.Lock()
+		same := n.siblingErr == err.Error()
+		n.siblingErr = err.Error()
+		n.mu.Unlock()
+		if !same {
+			n.logf("nalog: sajt još nije povezan sa nalogom prvog sajta: %v", err)
+		}
+		return UserStatus{}, false
+	}
+	n.logf("nalog: sajt je povezan sa istim nalogom kao prvi sajt u ovoj Mobi (%s)", st.Email)
+	return st, true
+}
+
+var siblingRetry = 2 * time.Minute
 
 // nalogCallErr: an action without e-mail and password (resend, unlink).
 func (n *Node) nalogCallErr(action string) error {
@@ -58,6 +98,11 @@ func (n *Node) apiNalog(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
+	}
+	if action == "status" && st.Email == "" {
+		if s2, ok := n.siblingLink(); ok {
+			st = s2
+		}
 	}
 	if action == "delete" {
 		// the gateway deleted the account and every site on it: drop our own copy

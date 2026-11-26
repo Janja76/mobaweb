@@ -174,6 +174,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("sajtova po nalogu: najviše po pravilu (podrazumevano 5), i preko Google-a; sajt koji je već na nalogu uvek može ponovo", t.sitesPerAccount)
 	t.step("besplatno do datuma: novi i postojeći probni nalozi do tog dana, broj probnih sajtova po nalogu po pravilu", t.trialFreeUntil)
 	t.step("više sajtova u jednoj Mobi: do 5, svaki svoj ključ i folder, panel pokazuje izabrani, prijava na panel važi za sve, samo prvi nudi prostor komšijama", t.moreSitesInOneMoba)
+	t.step("nov sajt u istoj Mobi sam ulazi u nalog prvog sajta (potpis oba ključa), tek posle potvrde mejla i u granici naloga", t.siblingAccount)
 	t.step("na mreži za vlasnika: vreme povezane Mobe po danima (i preko ponoći), veza koja traje se broji, prozor od početka brojanja", t.ownerOnline)
 	t.step("MobaSetup.exe: instalacija za korisnika (prečice, pokretanje sa Windowsom po difoltu, upis za uklanjanje), nadogradnja preko sebe, zaštićena stranica, uklanjanje čuva podatke", t.setupWindows)
 	t.step("provera posle nadogradnje: ugašen veb server i sajt koji se ne prikazuje se primećuju; održavanje ne smeta", t.smokeAfterUpgrade)

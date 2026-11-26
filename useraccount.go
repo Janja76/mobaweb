@@ -281,6 +281,44 @@ func (u *Users) Link(site, email, pw string) (confirm string, err error) {
 	return confirm, u.saveLocked()
 }
 
+// LinkSibling (0.13.38): the site joins the account of another site of the
+// same Moba (that site's key signed it). That account must be confirmed; the
+// account's limit of sites holds as with Link.
+func (u *Users) LinkSibling(site, first string) error {
+	if site == first {
+		return errors.New("sajt ne može sam sebi da bude prvi sajt")
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	var a *UserAccount
+	for _, x := range u.Accounts {
+		for _, s := range x.Sites {
+			if s == first {
+				a = x
+			}
+		}
+	}
+	if a == nil {
+		return errors.New("prvi sajt u ovoj Mobi još nije povezan sa nalogom")
+	}
+	if !a.Confirmed {
+		return errors.New("nalog prvog sajta još nije potvrđen; potvrdi mejl, pa pokušaj ponovo")
+	}
+	if u.fullLocked(a, site) {
+		return errUserTooMany
+	}
+	u.dropSiteLocked(site, a)
+	has := false
+	for _, x := range a.Sites {
+		has = has || x == site
+	}
+	if !has {
+		a.Sites = append(a.Sites, site)
+		sort.Strings(a.Sites)
+	}
+	return u.saveLocked()
+}
+
 // fullLocked: the account already holds as many sites as the rule allows, and
 // this site is not one of them.
 func (u *Users) fullLocked(a *UserAccount, site string) bool {

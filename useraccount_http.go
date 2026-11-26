@@ -26,7 +26,13 @@ type NalogReq struct {
 	Action   string `json:"action"` // status / link / resend / password / unlink
 	Email    string `json:"email,omitempty"`
 	Password string `json:"password,omitempty"`
+	// Sibling (0.13.38): action "sibling" — the first site of the same Moba signs
+	// that this site goes to its account (no e-mail and password again)
+	Sibling *OwnerReq `json:"sibling,omitempty"`
 }
+
+// siblingWhat: what the first site signs for another site of its Moba.
+func siblingWhat(site string) string { return "nalog-sestra:" + site }
 
 // nalogWhat binds the e-mail and the password to the signature.
 func nalogWhat(action, email, pw string) string {
@@ -121,6 +127,26 @@ func (g *Gateway) handleNalogAPI(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "nalog je zapisan, ali mejl za potvrdu nije poslat ("+err.Error()+"); pokušaj „Pošalji ponovo“", http.StatusBadGateway)
 				return
 			}
+		}
+	case "sibling":
+		// another site of the same Moba: the first site (already on a confirmed
+		// account) signs that this one joins its account
+		if req.Sibling == nil {
+			fail(errors.New("nedostaje potpis prvog sajta"))
+			return
+		}
+		first, err := verifyOwnerReq(*req.Sibling, siblingWhat(site))
+		if err != nil {
+			http.Error(w, "potpis prvog sajta: "+err.Error(), http.StatusForbidden)
+			return
+		}
+		if g.blocked(site) {
+			http.Error(w, "zabranjeno", http.StatusForbidden)
+			return
+		}
+		if err := g.users.LinkSibling(site, first); err != nil {
+			fail(err)
+			return
 		}
 	case "resend":
 		email, tok, err := g.users.Resend(site)

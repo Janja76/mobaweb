@@ -1,4 +1,4 @@
-# 🤝 Moba 0.13.37
+# 🤝 Moba 0.13.38
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -341,6 +341,8 @@ Korisnik može da vidi stanje svog sajta i kad nije za računarom sa Mobom: `htt
 **U jednoj Mobi** može do 5 sajtova. U meniju naloga (gore desno) je spisak „Sajtovi u ovoj Mobi“ i „Dodaj sajt“. Nov sajt dobija svoj ključ, ime, folder sa fajlovima, istoriju, poruke i rezervacije, u `%AppData%\moba\sajtovi\2` … `5`; prvi sajt ostaje u `node`. Svi sajtovi su na mreži istovremeno (svaki ima svoju vezu sa kapijom), a panel pokazuje izabrani (kolačić ovog pregledača). Prijava na panel, zatvaranje programa, jezik i prostor za komšije pripadaju računaru, pa važe za sve sajtove (prostor za komšije nudi samo prvi sajt). Rezervna kopija i ključ za oporavak su po sajtu.
 
 **Na jednom nalogu** (mejlu) na mobaweb.net može najviše 5 sajtova; broj se menja u upravljanju (Pravila → „Najviše sajtova na jednom nalogu“). Šesti se odbija i kod prijave lozinkom i preko Google-a i GitHub-a. Svaki sajt se i dalje posebno odobrava (i plaća). Koliko sajtova jednog naloga dobija probni period bez odobrenja određuje „Probnih sajtova na jednom nalogu“ u Pravilima (podrazumevano 1; od 0.13.34 na mobaweb.net 2); ostali čekaju odobrenje operatera.
+
+**Isti nalog bez nove prijave (0.13.38).** Nov sajt u istoj Mobi sam ulazi u nalog prvog sajta: Moba pošalje kapiji zahtev potpisan ključem novog sajta, uz potpis prvog sajta da novi sajt sme na njegov nalog (radnja `sibling` na `/_moba/api/nalog`). Kapija ga prihvata tek kad je mejl naloga prvog sajta potvrđen i dok nalog nije pun. Moba to pokušava čim kapija za nov sajt javi da objava čeka nalog i kad panel traži stanje naloga, najviše jednom u 2 minuta. Vlasnik ništa ne upisuje, a vodič za takav sajt to i kaže. Ko hoće drugi nalog za nov sajt, i dalje može da upiše drugi mejl i lozinku.
 
 ## Nagli prekid i proba opterećenja (0.11.1)
 
