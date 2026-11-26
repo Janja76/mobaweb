@@ -50,7 +50,7 @@ func (t *selfTest) demoPages() error {
 	if !strings.Contains(body, `id="t-msgs"`) {
 		return fmt.Errorf("panel dema nije pravi panel")
 	}
-	for p, want := range map[string]string{"/_moba/demo/moba-demo.js": "localStorage", "/_moba/demo/_book.js": "data-moba-termini", "/_moba/demo/demo.js": "data-ajax",
+	for p, want := range map[string]string{"/_moba/demo/moba-demo.js": "function age(S)", "/_moba/demo/_book.js": "data-moba-termini", "/_moba/demo/demo.js": "data-ajax",
 		"/_moba/demo/cities": `"id"`, "/_moba/demo/fonts/inter-latin-wght-normal.woff2": "wOF2"} {
 		if code, body, _ := get(p); code != 200 || !strings.Contains(body, want) {
 			return fmt.Errorf("%s: %d", p, code)

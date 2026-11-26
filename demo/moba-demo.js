@@ -36,7 +36,7 @@
   function f(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = [String(o[k])]; }); return r; }
 
   function sample() {
-    var S = { v: 1, msgs: [], orders: {}, bookings: [], colls: [], recs: {}, settings: { tour_done: true, optimize_images: true, replicate: true, auto_publish: 0, city: '' },
+    var S = { v: 1, at: ymd(new Date()), msgs: [], orders: {}, bookings: [], colls: [], recs: {}, settings: { tour_done: true, optimize_images: true, replicate: true, auto_publish: 0, city: '' },
       biz: { track: ['porudzbina'], max_links: 3, per_day: 20 }, forms: [],
       cal: { name: 'termini', title: 'Izaberi termin', tz: 'Europe/Belgrade', hours: [[], [[480, 960]], [[480, 960]], [[480, 960]], [[480, 960]], [[480, 960]], [[540, 780]]], slot_min: 30, capacity: 2, days_ahead: 21, notice_min: 60 } };
     function msg(form, page, ago, fields, extra) {
@@ -81,7 +81,35 @@
     S.history = [{ v: now() - 3600, files: 17, kb: 262, change: { added: [], changed: ['index.html'], removed: [] } }, { v: now() - 86400 * 3, files: 17, kb: 262, change: { added: ['radionica.html'], changed: ['stil.css'], removed: [] } }, { v: now() - 86400 * 20, files: 16, kb: 255, first: true, change: { added: [], changed: [], removed: [] } }];
     return S;
   }
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) {} var x = sample(); save(x); return x; }
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { if (age(s)) save(s); return s; } } catch (e) {} var x = sample(); save(x); return x; }
+  // age (0.16.1): the examples were made relative to the day the demo was first
+  // opened; on a later day everything moves forward by the days in between, so the
+  // demo always looks fresh (orders due tomorrow, a booking the day after) and the
+  // visitor's own changes stay, at the same distance in time.
+  function age(S) {
+    var today = ymd(new Date());
+    if (!S.at) { var t = 0; S.msgs.forEach(function (m) { t = Math.max(t, m.time || 0); }); S.at = t ? ymd(new Date(t * 1000)) : today; }
+    if (S.at >= today) return false;
+    var D = Math.round((new Date(today + 'T12:00:00') - new Date(S.at + 'T12:00:00')) / 864e5);
+    S.at = today;
+    if (D < 1) return true;
+    var mv = function (t) { if (!t) return t; var d = new Date(t * 1000); d.setDate(d.getDate() + D); return Math.floor(d.getTime() / 1000); };
+    var mvDay = function (x) { if (!/^\d{4}-\d{2}-\d{2}$/.test(x)) return x; var d = new Date(x + 'T12:00:00'); d.setDate(d.getDate() + D); return ymd(d); };
+    S.msgs.forEach(function (m) {
+      m.time = mv(m.time);
+      (m.replies || []).forEach(function (x) { x.time = mv(x.time); });
+      if (m.order) m.order.updated = mv(m.order.updated);
+      if (m.booking) { m.booking.slot = mv(m.booking.slot); m.booking.label = label(m.booking.slot); if (m.fields && m.fields.termin) m.fields.termin = [m.booking.label]; }
+      ['dan', 'datum'].forEach(function (k) { if (m.fields && m.fields[k]) m.fields[k] = m.fields[k].map(mvDay); });
+    });
+    Object.keys(S.orders).forEach(function (k) { var o = S.orders[k]; o.created = mv(o.created); o.updated = mv(o.updated); });
+    S.bookings.forEach(function (b) { b.slot = mv(b.slot); b.label = label(b.slot); b.received = mv(b.received); });
+    Object.keys(S.recs).forEach(function (k) { S.recs[k].forEach(function (x) { x.created = mv(x.created); x.updated = mv(x.updated); }); });
+    S.history.forEach(function (h) { h.v = mv(h.v); });
+    if (S.stats) { S.stats.days.forEach(function (d) { d.day = mvDay(d.day); }); S.stats.since = mvDay(S.stats.since); }
+    return true;
+  }
+  window.mobaDemoAge = age; // for the self-test of the demo
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   window.mobaDemoReset = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 
@@ -216,12 +244,17 @@
         S.stats.version = S.history[0].v * 1e9;
         var tv = 0, tr = 0; S.stats.days.forEach(function (d) { tv += d.views; }); S.stats.refs.forEach(function (x) { tr += x.n; }); S.stats.direct = Math.max(0, tv - tr);
         return json(S.stats);
+      case '/api/geocode': // the demo does not ask OpenStreetMap: the bakery is made up, Požega is not
+        return json({ found: true, lat: 43.8459, lng: 20.0336, name: 'Požega, Srbija', kind: 'town', exact: false });
       case '/api/seo':
         if (method === 'POST') {
           var bz = b.biz || {}, out = {};
           ['name', 'type', 'street', 'city', 'postal', 'phone', 'email', 'hours'].forEach(function (k) { out[k] = String(bz[k] || '').trim().slice(0, 200); });
           if (out.type && !/^[A-Za-z]{3,40}$/.test(out.type)) return text(en() ? 'Unknown kind of business.' : 'Nepoznata delatnost.', 400);
           if (!out.name && (out.street || out.city || out.phone || out.email || out.hours)) return text(en() ? 'Enter the business name.' : 'Upiši naziv firme.', 400);
+          var la = Number(bz.lat) || 0, lo = Number(bz.lng) || 0;
+          if ((la === 0) !== (lo === 0) || Math.abs(la) > 90 || Math.abs(lo) > 180) return text(en() ? 'The point on the map is not valid.' : 'Tačka na mapi nije ispravna.', 400);
+          if (la) { out.lat = la; out.lng = lo; }
           S.seobiz = out; save(S); return json({ ok: true });
         }
         return json({ report: seoReport(), biz: S.seobiz || { name: 'Pekara Mrvica', type: 'Bakery', street: 'Svetog Save 12', city: 'Požega', postal: '31210', phone: '+381 31 555 123', email: '', hours: 'Mo-Fr 06:00-20:00, Sa 07:00-14:00' }, base: siteURL().replace(/\/$/, '') });
