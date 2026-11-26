@@ -183,6 +183,8 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("SEO: naslov, opis, H1, telefon, jezik, slike, skrivene, nepovezane i teške stranice, ocena po stranici; pri objavi Open Graph i podaci o firmi, samo gde ih nema", t.seoCheck)
 	t.step("statistika: / i /index.html su ista stranica, vlasnikov računar i kućna mreža nisu izvor poseta, direktne posete", t.statsHonest)
 	t.step("mapa za podatke o firmi: pločice i pretraga adrese preko Mobe (njeno ime, čuvanje, jednom u sekundi), izabrana tačka ide Google-u kao koordinate", t.osmMapCheck)
+	t.step("SEO, brzina i linkovi: opšti tekst linka, javascript: linkovi, skripte u <head>, mnogo CSS/JS, fontovi sa drugog sajta, slike bez mera; predlog naslova i opisa iz teksta; odloženo učitavanje slika pri objavi", t.seoSpeedCheck)
+	t.step("statistika iz pretrage: stranice na koje ljudi dolaze iz pretraživača i adrese iz pretrage koje ne postoje", t.searchStats)
 	t.step("na mreži za vlasnika: vreme povezane Mobe po danima (i preko ponoći), veza koja traje se broji, prozor od početka brojanja", t.ownerOnline)
 	t.step("MobaSetup.exe: instalacija za korisnika (prečice, pokretanje sa Windowsom po difoltu, upis za uklanjanje), nadogradnja preko sebe, zaštićena stranica, uklanjanje čuva podatke", t.setupWindows)
 	t.step("provera posle nadogradnje: ugašen veb server i sajt koji se ne prikazuje se primećuju; održavanje ne smeta", t.smokeAfterUpgrade)

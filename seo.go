@@ -29,6 +29,8 @@ type SEOIssue struct {
 	Level string `json:"level"`           // "vazno", "preporuka", "info"
 	N     int    `json:"n,omitempty"`     // how many (images without text, pages, KB…)
 	Value string `json:"value,omitempty"` // the title, description… in question
+	// 0.17.0: a proposal from the page's own text (a title or a description to copy)
+	Suggest string `json:"suggest,omitempty"`
 }
 
 type SEOPage struct {
@@ -74,6 +76,11 @@ var (
 	seoReHead     = regexp.MustCompile(`(?is)<h([1-6])\b`)
 	seoReImgTag   = regexp.MustCompile(`(?is)<img\b[^>]*>`)
 	seoReATag     = regexp.MustCompile(`(?is)<a\b[^>]*>`)
+	seoReAFull    = regexp.MustCompile(`(?is)(<a\b[^>]*>)(.*?)</a\s*>`)
+	seoReHeadSec  = regexp.MustCompile(`(?is)<head\b[^>]*>(.*?)</head\s*>`)
+	seoReScriptT  = regexp.MustCompile(`(?is)<script\b[^>]*>`)
+	seoReH1Text   = regexp.MustCompile(`(?is)<h1\b[^>]*>(.*?)</h1\s*>`)
+	seoReParaText = regexp.MustCompile(`(?is)<p\b[^>]*>(.*?)</p\s*>`)
 	reSEOAttr     = regexp.MustCompile(`(?is)([a-z_:][-a-z0-9_:.]*)\s*(?:=\s*("([^"]*)"|'([^']*)'|([^\s"'=<>` + "`" + `]+)))?`)
 	seoReTags     = regexp.MustCompile(`(?s)<[^>]*>`)
 	seoReSpaces   = regexp.MustCompile(`\s+`)
@@ -106,8 +113,15 @@ type seoParsed struct {
 	headSkip                             bool
 	imgs                                 []string // src
 	noAlt                                int
-	links                                []string // href
-	hasLD                                bool
+	// 0.17.0: links and speed
+	genericLinks, jsLinks int      // "klikni ovde", "više"…; href="javascript:…"
+	blocking              int      // scripts in <head> without async/defer (the page waits for them)
+	codeRefs              []string // stylesheets and scripts of the page (src, href)
+	fontsExt              bool     // fonts from another site (Google Fonts, Typekit)
+	noDims, noLazy        int      // images without width and height; without loading=
+	h1Text, firstP        string   // for proposals
+	links                 []string // href
+	hasLD                 bool
 }
 
 func parseSEO(b []byte) seoParsed {
@@ -165,6 +179,69 @@ func parseSEO(b []byte) seoParsed {
 	for _, t := range seoReATag.FindAllString(s, -1) {
 		if h := attrs(t)["href"]; h != "" {
 			p.links = append(p.links, h)
+		}
+	}
+	for _, m := range seoReAFull.FindAllStringSubmatch(s, -1) {
+		a := attrs(m[1])
+		h := strings.TrimSpace(strings.ToLower(a["href"]))
+		if strings.HasPrefix(h, "javascript:") {
+			p.jsLinks++
+			continue
+		}
+		if h == "" || strings.HasPrefix(h, "#") || strings.HasPrefix(h, "tel:") || strings.HasPrefix(h, "mailto:") {
+			continue
+		}
+		if genericLinkText(cleanText(m[2])) && a["aria-label"] == "" && a["title"] == "" {
+			p.genericLinks++
+		}
+	}
+	// speed: what the page loads before it shows (with scripts, the original text)
+	head := ""
+	if m := seoReHeadSec.FindStringSubmatch(seoReComment.ReplaceAllString(full, "")); m != nil {
+		head = m[1]
+	}
+	for _, t := range seoReScriptT.FindAllString(head, -1) {
+		a := attrs(t)
+		_, async := a["async"]
+		_, deferred := a["defer"]
+		if a["src"] != "" && !async && !deferred && !strings.EqualFold(a["type"], "module") {
+			p.blocking++
+		}
+	}
+	for _, t := range seoReScriptT.FindAllString(seoReComment.ReplaceAllString(full, ""), -1) {
+		if src := attrs(t)["src"]; src != "" {
+			p.codeRefs = append(p.codeRefs, src)
+		}
+	}
+	for _, t := range seoReLink.FindAllString(s, -1) {
+		a := attrs(t)
+		rel, href := strings.ToLower(a["rel"]), strings.ToLower(a["href"])
+		if strings.Contains(rel, "stylesheet") && href != "" {
+			p.codeRefs = append(p.codeRefs, a["href"])
+		}
+		if strings.Contains(href, "fonts.googleapis.com") || strings.Contains(href, "fonts.gstatic.com") || strings.Contains(href, "use.typekit.net") || strings.Contains(href, "fonts.bunny.net") {
+			p.fontsExt = true
+		}
+	}
+	if strings.Contains(strings.ToLower(full), "fonts.googleapis.com/css") {
+		p.fontsExt = true // also @import in <style>
+	}
+	for _, t := range seoReImgTag.FindAllString(s, -1) {
+		a := attrs(t)
+		if a["width"] == "" || a["height"] == "" {
+			p.noDims++
+		}
+		if a["loading"] == "" {
+			p.noLazy++
+		}
+	}
+	if m := seoReH1Text.FindStringSubmatch(s); m != nil {
+		p.h1Text = cleanText(m[1])
+	}
+	for _, m := range seoReParaText.FindAllStringSubmatch(s, -1) {
+		if t := cleanText(m[1]); utf8.RuneCountInString(t) >= 60 {
+			p.firstP = t
+			break
 		}
 	}
 	return p
@@ -259,6 +336,10 @@ func seoAudit(dir string) (*SEOReport, error) {
 	if _, ok := parsed[home]; !ok {
 		home = pages[0]
 	}
+	brand := ""
+	if hp, ok := parsed[home]; ok {
+		brand = titleBrand(hp.title)
+	}
 	agg := map[string]*SEOIssue{}
 	sum := 0
 	for _, pg := range pages {
@@ -269,7 +350,7 @@ func seoAudit(dir string) (*SEOReport, error) {
 		var is []SEOIssue
 		score := 100
 		add := func(code, level string, n int, value string, minus int) {
-			is = append(is, SEOIssue{Code: code, Level: level, N: n, Value: value})
+			is = append(is, SEOIssue{Code: code, Level: level, N: n, Value: value, Suggest: suggestFor(code, p, brand)})
 			score -= minus
 			a := agg[code]
 			if a == nil {
@@ -344,6 +425,37 @@ func seoAudit(dir string) (*SEOReport, error) {
 		case kb > 1536:
 			add("heavy", "preporuka", int(kb), "", 5)
 		}
+		// links (0.17.0)
+		if p.genericLinks > 0 {
+			add("link_text", "preporuka", p.genericLinks, "", 2)
+		}
+		if p.jsLinks > 0 {
+			add("bad_link", "preporuka", p.jsLinks, "", 3)
+		}
+		// speed (0.17.0): what the page waits for, what moves while it loads
+		if p.blocking > 0 {
+			add("render_block", "preporuka", p.blocking, "", 3)
+		}
+		var code int64
+		seenC := map[string]bool{}
+		for _, c := range p.codeRefs {
+			if r := localRef(pg, c); r != "" && !seenC[r] {
+				seenC[r] = true
+				code += sizes[r]
+			}
+		}
+		if code /= 1024; code > 400 {
+			add("code_heavy", "preporuka", int(code), "", 4)
+		}
+		if p.noDims > 0 {
+			add("img_dims", "preporuka", p.noDims, "", min(p.noDims, 4))
+		}
+		if p.fontsExt {
+			add("fonts_ext", "info", 0, "", 0)
+		}
+		if p.noLazy > 2 {
+			add("img_lazy", "info", p.noLazy-2, "", 0)
+		}
 		if !p.ogTitle {
 			add("og_auto", "info", 0, "", 0)
 		}
@@ -390,6 +502,80 @@ func seoAudit(dir string) (*SEOReport, error) {
 	})
 	sort.SliceStable(rep.Pages, func(i, j int) bool { return rep.Pages[i].Score < rep.Pages[j].Score })
 	return rep, nil
+}
+
+// genericLinkText: a link whose text says nothing about where it leads.
+func genericLinkText(t string) bool {
+	t = strings.Trim(strings.ToLower(strings.TrimSpace(t)), ".!:»›→> ")
+	switch t {
+	case "klikni ovde", "kliknite ovde", "klik", "ovde", "tu", "ovo", "više", "vise", "saznaj više", "saznajte više", "saznaj vise", "pročitaj više", "pročitajte više", "procitaj vise", "opširnije", "opsirnije", "detaljnije", "link", "ovaj link", "pogledaj", "pogledajte",
+		"click here", "here", "more", "read more", "learn more", "this", "link here":
+		return true
+	}
+	return false
+}
+
+// titleBrand: the business name at the end of the home page title
+// ("Domaći hleb | Pekara Mrvica" → "Pekara Mrvica").
+func titleBrand(t string) string {
+	for _, sep := range []string{" | ", " · ", " – ", " — ", " - "} {
+		if i := strings.LastIndex(t, sep); i > 0 {
+			return strings.TrimSpace(t[i+len(sep):])
+		}
+	}
+	return ""
+}
+
+// cutWords: at most n characters, ending at a whole word (and a sentence, when
+// one ends late enough).
+func cutWords(t string, n int) string {
+	r := []rune(strings.TrimSpace(t))
+	if len(r) <= n {
+		return string(r)
+	}
+	r = r[:n]
+	s := string(r)
+	if i := strings.LastIndexAny(s, ".!?"); i >= n*2/3 {
+		return s[:i+1]
+	}
+	if i := strings.LastIndex(s, " "); i > 0 {
+		s = s[:i]
+	}
+	return strings.TrimRight(s, ",;:–- ")
+}
+
+// suggestFor (0.17.0): a title or a description proposed from the page's own
+// text (the main heading, the first real paragraph); "" when there is nothing
+// better to propose.
+func suggestFor(code string, p seoParsed, brand string) string {
+	switch code {
+	case "title_missing", "title_short", "title_dup":
+		base := p.h1Text
+		if base == "" || strings.EqualFold(base, brand) {
+			return ""
+		}
+		t := base
+		if brand != "" && !strings.Contains(strings.ToLower(base), strings.ToLower(brand)) {
+			t = cutWords(base, 60-3-utf8.RuneCountInString(brand)) + " | " + brand
+		}
+		t = cutWords(t, 60)
+		if strings.EqualFold(t, p.title) || utf8.RuneCountInString(t) < 15 {
+			return ""
+		}
+		return t
+	case "title_long":
+		return cutWords(p.title, 60)
+	case "desc_missing", "desc_short", "desc_dup":
+		if p.firstP == "" {
+			return ""
+		}
+		if d := cutWords(p.firstP, 155); !strings.EqualFold(d, p.desc) {
+			return d
+		}
+	case "desc_long":
+		return cutWords(p.desc, 155)
+	}
+	return ""
 }
 
 // thanksPage: a page shown after a form ("hvala.html"), reached without a link.
@@ -451,6 +637,7 @@ func seoInject(rel string, b []byte, biz SEOBiz, base string) []byte {
 	if !isHTMLRel(rel) {
 		return b
 	}
+	b = lazyImages(b)
 	loc := seoReHeadClose.FindIndex(b)
 	if loc == nil {
 		return b
@@ -496,6 +683,53 @@ func seoInject(rel string, b []byte, biz SEOBiz, base string) []byte {
 	out = append(out, b[:loc[0]]...)
 	out = append(out, add.String()+"\n"...)
 	return append(out, b[loc[0]:]...)
+}
+
+var seoReBodyOpen = regexp.MustCompile(`(?is)<body\b[^>]*>`)
+
+// lazyImages (0.17.0): in the published copy, images after the first two of
+// the page get loading="lazy": the browser loads them when they come near the
+// screen, so the page shows sooner. Images in scripts, templates and comments,
+// and images that say how to load, stay as they are.
+func lazyImages(b []byte) []byte {
+	s := string(b)
+	start := 0
+	if m := seoReBodyOpen.FindStringIndex(s); m != nil {
+		start = m[1]
+	}
+	var skip [][]int
+	skip = append(skip, seoReComment.FindAllStringIndex(s, -1)...)
+	skip = append(skip, seoReScriptSt.FindAllStringIndex(s, -1)...)
+	inside := func(i int) bool {
+		for _, r := range skip {
+			if i >= r[0] && i < r[1] {
+				return true
+			}
+		}
+		return false
+	}
+	var out strings.Builder
+	last, seen, changed := 0, 0, false
+	for _, m := range seoReImgTag.FindAllStringIndex(s, -1) {
+		if m[0] < start || inside(m[0]) {
+			continue
+		}
+		seen++
+		if seen <= 2 {
+			continue
+		}
+		if _, ok := attrs(s[m[0]:m[1]])["loading"]; ok {
+			continue
+		}
+		out.WriteString(s[last : m[0]+4])
+		out.WriteString(` loading="lazy"`)
+		last, changed = m[0]+4, true
+	}
+	if !changed {
+		return b
+	}
+	out.WriteString(s[last:])
+	return []byte(out.String())
 }
 
 // ---------------------------------------------------------------- panel

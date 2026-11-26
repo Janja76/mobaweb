@@ -23,7 +23,7 @@ func (t *selfTest) seoCheck() error {
 	os.MkdirAll(filepath.Join(dir, "slike"), 0o700)
 	good := `<!doctype html><html lang="sr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pekara Mrvica · Domaći hleb u Požegi</title><meta name="description" content="Hleb sa kvascem, kifle i torte po porudžbini, svakog jutra od šest. Poručite online i preuzmite u pekari.">
-</head><body><h1>Domaći hleb</h1><h2>Ponuda</h2><img src="slike/hleb.jpg" alt="Hleb"><a href="o-nama.html">O nama</a> <a href="/kontakt.html">Kontakt</a> <a href="tesko.html">Galerija</a> <a href="skriveno.html">x</a></body></html>`
+</head><body><h1>Domaći hleb</h1><h2>Ponuda</h2><img src="slike/hleb.jpg" alt="Hleb" width="400" height="300"><a href="o-nama.html">O nama</a> <a href="/kontakt.html">Kontakt</a> <a href="tesko.html">Galerija</a> <a href="skriveno.html">x</a></body></html>`
 	page := func(title, desc string) string {
 		return strings.Replace(strings.Replace(good, "Pekara Mrvica · Domaći hleb u Požegi", title, 1), "svakog jutra od šest", desc, 1)
 	}
@@ -153,14 +153,14 @@ func (t *selfTest) seoCheck() error {
 	os.MkdirAll(dir2, 0o700)
 	long := strings.Repeat("Hleb ", 14)
 	os.WriteFile(filepath.Join(dir2, "index.html"), []byte(strings.Replace(strings.Replace(good, "Pekara Mrvica · Domaći hleb u Požegi", "Mrvica", 1), "svakog jutra od šest", long+long, 1)), 0o600)
-	os.WriteFile(filepath.Join(dir2, "o-nama.html"), []byte(strings.Replace(strings.Replace(good, "Pekara Mrvica · Domaći hleb u Požegi", long, 1), `alt="Hleb">`, `>`+strings.Repeat(`<img src="x.png">`, 7), 1)), 0o600)
+	os.WriteFile(filepath.Join(dir2, "o-nama.html"), []byte(strings.Replace(strings.Replace(good, "Pekara Mrvica · Domaći hleb u Požegi", long, 1), `alt="Hleb" width="400" height="300">`, `>`+strings.Repeat(`<img src="x.png">`, 7), 1)), 0o600)
 	r3, _ := seoAudit(dir2)
 	codes := map[string]int{}
 	for _, p := range r3.Pages {
 		for _, is := range p.Issues {
 			codes[p.Path+" "+is.Code] = is.N
 		}
-		if p.Path == "o-nama.html" && p.Score != 100-6-10 { // long title, 8 images without alt (at most 10)
+		if p.Path == "o-nama.html" && p.Score != 100-6-10-4 { // long title, 8 images without alt (at most 10), 7 without size (at most 4)
 			return fmt.Errorf("ocena o-nama (dužine): %d %+v", p.Score, p.Issues)
 		}
 	}

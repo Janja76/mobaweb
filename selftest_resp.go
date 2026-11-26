@@ -103,15 +103,16 @@ func (t *selfTest) responsiveImg() error {
 	if err := expect(a, err, 200, ""); err != nil {
 		return err
 	}
+	// 0.17.0: images after the first two also load lazily
 	want := []string{
 		`<img src="slike/foto.jpg" alt="a" srcset="slike/foto.moba-480w.jpg 480w, slike/foto.jpg 1000w">`,
 		`<img src="slike/mala.jpg" alt="m" srcset="slike/mala.moba-480w.jpg 480w, slike/mala.jpg 600w">`,
-		`<img alt="b" src='/slike/sirok.png' srcset="/slike/sirok.moba-480w.png 480w, /slike/sirok.moba-960w.png 960w, /slike/sirok.png 1600w" />`,
-		`<img src="slike/foto.jpg" srcset="slike/foto.jpg 1x" alt="vec">`,
-		`<picture><img src="slike/foto.jpg" alt="pic"></picture>`,
-		`<img src="slike/foto.jpg" data-moba="bez-srcset" alt="bez">`,
-		`<img src="https://primer.test/slike/foto.jpg" alt="spolja">`,
-		`<img src="//slike/foto.jpg" alt="spolja2">`,
+		`<img loading="lazy" alt="b" src='/slike/sirok.png' srcset="/slike/sirok.moba-480w.png 480w, /slike/sirok.moba-960w.png 960w, /slike/sirok.png 1600w" />`,
+		`<img loading="lazy" src="slike/foto.jpg" srcset="slike/foto.jpg 1x" alt="vec">`,
+		`<picture><img loading="lazy" src="slike/foto.jpg" alt="pic"></picture>`,
+		`<img loading="lazy" src="slike/foto.jpg" data-moba="bez-srcset" alt="bez">`,
+		`<img loading="lazy" src="https://primer.test/slike/foto.jpg" alt="spolja">`,
+		`<img loading="lazy" src="//slike/foto.jpg" alt="spolja2">`,
 	}
 	for _, w := range want {
 		if !strings.Contains(a.body, w) {
@@ -190,7 +191,7 @@ func (t *selfTest) responsiveImg() error {
 	if err := expect(a, err, 200, ""); err != nil {
 		return err
 	}
-	if a.body != string(files["galerija.html"]) {
+	if a.body != string(lazyImages(files["galerija.html"])) { // 0.17.0: lazy loading stays
 		return errors.New("optimizacija je isključena, a strana je ipak dobila srcset")
 	}
 	if v, err := t.page(t.site(), "/slike/foto.moba-480w.jpg"); err == nil && v.code == 200 {
