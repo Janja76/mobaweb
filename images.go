@@ -43,12 +43,15 @@ func (n *Node) publishTransform() *pubTransform {
 	forms := n.formTransform()
 	n.mu.Lock()
 	opt := !n.settings.NoOptimizeImages
+	biz := n.settings.SEOBiz
 	n.mu.Unlock()
+	base := n.seoBase()
 	cache := filepath.Join(n.dataDir, "imgcache")
 	t := &pubTransform{each: func(rel string, b []byte) []byte {
 		if forms != nil {
 			b = forms(rel, b)
 		}
+		b = seoInject(rel, b, biz, base) // 0.16.0: Open Graph, and the business on the home page
 		if opt {
 			b = optimizeImageCached(cache, rel, b)
 		}

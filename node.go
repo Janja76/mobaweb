@@ -50,6 +50,7 @@ type Settings struct {
 	Expire           int64             `json:"expire,omitempty"`       // the site goes off the network at this time
 	AccessLink       *PreviewLink      `json:"access_link,omitempty"`  // last entry link of a private site
 	Domain           *DomainInfo       `json:"domain,omitempty"`       // own domain (www.mojafirma.rs)
+	SEOBiz           SEOBiz            `json:"seo_biz,omitempty"`      // 0.16.0: the business for Google (LocalBusiness on the home page)
 	Private          *Access           `json:"private,omitempty"`      // the site needs a password (hash only)
 	Scheduled        *SchedInfo        `json:"scheduled,omitempty"`    // a version waiting on the gateway
 	Preview          *PreviewLink      `json:"preview,omitempty"`      // the current preview link, if any

@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.15.0, 26. 11. 2026.
+Stanje: Moba 0.16.0, 26. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -176,7 +176,7 @@ flowchart TB
 ```mermaid
 flowchart TB
   panelk["<b>Panel</b><br/>panel.go, panel_publishing.go,<br/>panelauth.go"]
-  proverak["<b>Provera i čitanje sajta</b><br/>sitecheck.go, scan.go"]
+  proverak["<b>Provera i čitanje sajta</b><br/>sitecheck.go, scan.go, seo.go"]
   paket["<b>Pravljenje paketa</b><br/>bundle.go, images.go, responsive.go,<br/>sitemap.go"]
   objavak["<b>Objava</b><br/>node.go, autopublish.go, scheduled.go"]
   tunelk["<b>Tunel</b><br/>tunnel.go, node.go"]
@@ -201,7 +201,7 @@ flowchart TB
 | Komponenta | Fajlovi | Šta radi |
 |---|---|---|
 | Panel | `panel.go`, `panel_publishing.go`, `panelauth.go`, `loginpage.go`, `pwtoggle.go`, `qr.go`, `i18n_panel.go`, `uilang.go` | Stranica na `127.0.0.1`, prijava lozinkom i kodom iz aplikacije (QR za povezivanje), fontovi u programu, jezik panela. |
-| Provera i paket | `sitecheck.go`, `scan.go`, `bundle.go`, `images.go`, `responsive.go`, `sitemap.go` | Greške pre objave, forme i podaci koje sajt koristi, smanjene slike i `srcset`, sitemap. |
+| Provera i paket | `sitecheck.go`, `scan.go`, `bundle.go`, `images.go`, `responsive.go`, `sitemap.go`, `seo.go` | Greške pre objave, forme i podaci koje sajt koristi, smanjene slike i `srcset`, sitemap; SEO pregled stranica, Open Graph i podaci o firmi (schema.org) u objavljenoj kopiji. |
 | Objava | `node.go`, `autopublish.go`, `scheduled.go`, `history.go`, `preview.go` | Objava, automatska i zakazana objava, istorija i vraćanje, pregled sajta pre objave na računaru. |
 | Nalog i domen | `nalognode.go`, `domainextra.go` | Veza sa nalogom na mobaweb.net, sopstveni domeni iz panela. |
 | Poruke, kolekcije, rezervacije | `inbox.go`, `mail.go`, `biznode.go`, `data.go`, `import.go`, `bookingnode.go` | Dešifrovanje poruka, mejl vlasnika, status porudžbina, podaci sajta, uvoz iz Excel/CSV/JSON. |
