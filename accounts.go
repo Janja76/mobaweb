@@ -470,6 +470,7 @@ func (g *Gateway) purgeSite(site string) error {
 	g.ownerStats.Forget(site)
 	g.recovery.Remove(site)
 	g.bookings.Forget(site)
+	g.phones.dropSite(site)
 	g.names.Release(site)
 	err := g.accounts.Delete(site)
 	g.mu.RLock()

@@ -70,6 +70,7 @@ func (n *Node) panelMux() *http.ServeMux {
 	mux.HandleFunc("/api/publish", n.apiPublish)
 	mux.HandleFunc("/api/check", n.apiCheck)
 	mux.HandleFunc("/api/stats", n.apiStats)
+	mux.HandleFunc("/api/telefon", n.apiPhone)
 	mux.HandleFunc("/api/preview", n.apiPreview)
 	mux.HandleFunc("/api/previewlink", n.apiPreviewLink)
 	mux.HandleFunc("/api/schedule", n.apiSchedule)
@@ -161,7 +162,7 @@ func (n *Node) panelHandler() http.Handler {
 // panelGlobal: what belongs to this computer, not to one site: the panel
 // login, quitting the program.
 func panelGlobal(p string) bool {
-	return p == "/api/login" || p == "/api/auth" || p == "/api/quit"
+	return p == "/api/login" || p == "/api/auth" || p == "/api/quit" || p == "/api/telefon"
 }
 
 // linkToPanel: the browser opens the panel page itself by a link from another
@@ -580,6 +581,7 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .seoloc{margin:12px 0;display:grid;gap:8px}.osm .vp{position:relative;height:320px;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#e9eef3;cursor:crosshair;touch-action:none;user-select:none}.osm .tl img{position:absolute;width:256px;height:256px;pointer-events:none}.osm .pin{position:absolute;width:22px;height:22px;margin:-26px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}.osm .pin.gh{background:#6b7a90}.osm .zb{position:absolute;left:8px;top:8px;display:grid;gap:4px}.osm .zb button{width:32px;height:32px;padding:0;font-size:18px;background:#fff;color:#223;border:1px solid var(--line);border-radius:8px}.osm .attr{position:absolute;right:0;bottom:0;font-size:11px;background:rgba(255,255,255,.8);padding:1px 6px}.osm .nomap{font-size:13px;color:var(--muted);margin-top:4px}
 .seosg{background:#f3f8f1;border:1px solid #cfe3c8;border-radius:8px;padding:8px 10px;margin-top:6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.seosg span{flex:1;min-width:200px}
 .seopg>summary{display:flex;justify-content:space-between;gap:10px}.seopg .sc{font-weight:700}.seobiz{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.seobiz label{display:grid;gap:4px;font-size:13.5px;color:var(--muted)}@media(max-width:700px){.seobiz{grid-template-columns:1fr}}
+.phrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}.phpair{margin-top:12px;border:1px dashed #9fb3d9;border-radius:12px;padding:12px 14px;background:#f8fbff}.phpair ol{margin:0 0 4px 18px;padding:0}.phcode{font:700 30px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.08em;user-select:all}
 .mrow .mb{padding:4px 14px 14px;border-top:1px solid var(--line)}.mrow dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:12px 0;font-size:15px}.mrow dt{color:var(--muted)}.mrow dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.mrow .mb .meta{margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .badge:empty{display:none}.m{border-top:1px solid var(--line);padding:12px 0}.m.unread{border-left:3px solid var(--fire);padding-left:10px}
 .m .ord{margin-top:8px;align-items:center}
@@ -870,6 +872,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <section id="t-pc" hidden>
 <div class="card" id="nalogBox"></div>
 <div class="card" id="authBox"></div>
+<div class="card" id="phoneCard"><h2>Telefon</h2><div id="phoneBox" class="muted">…</div></div>
 <div class="card"><h2>Mejl nalog i obaveštenja</h2>
 <div class="muted" style="font-size:14px;margin:-6px 0 10px">Tvoj mejl nalog za obaveštenja o novim porukama, potvrde i podsetnike za termine i mejlove kupcima o porudžbinama.</div>
 <label class="row"><input type="checkbox" id="mOn"> Pošalji mi mejl kad stigne nova poruka</label>
@@ -1062,6 +1065,7 @@ function helpData(){return [
  {tab:'data',h:['Podaci','Data'],items:[
   ['Kolekcije (mala baza)','Collections (a small database)','Javna (ponuda, cenovnik, događaji): pišeš ti, čitaju svi na \u0060_data/ime\u0060. Privatna (porudžbine, rezervacije): pišu posetioci, čitaš samo ti. Uz odobrenje (recenzije): pišu posetioci, a svi vide tek kad odobriš. Svaka izmena se objavi sama.\nKolekcija se pravi iz šablona (uz gotov HTML za sajt), uvozom iz Excela, CSV-a ili JSON-a, ili ručno. Svaka ima CSV izvoz.','Public (offer, price list, events): you write, everyone reads at \u0060_data/name\u0060. Private (orders, bookings): visitors write, only you read. With approval (reviews): visitors write, and everyone sees it only once you approve. Every change is published by itself.\nA collection is made from a template (with ready HTML for the site), by importing Excel, CSV or JSON, or by hand. Each one has a CSV export.']]},
  {tab:'pc',h:['Ovaj računar','This computer'],items:[
+  ['Telefon','Phone','Poruke, porudžbine i rezervacije stižu na telefon čim ih sajt primi, i kad je računar ugašen. Na telefonu otvori mobaweb.net/telefon i dodirni „Dodaj na početni ekran“; otvori Mobu sa početnog ekrana, pa ovde „Poveži telefon“ i skeniraj kod ili upiši slova (važi 10 minuta). Jedno povezivanje važi za sve sajtove u ovoj Mobi. Poruke se šalju šifrovano za taj telefon, pa ih usluga za obaveštenja (Google, Apple) ne može pročitati; na telefonu ostaju samo na telefonu, a Moba ih dobija kao i do sada. Na iPhone-u radi od iOS 16.4. Telefon odvezuješ ovde ili u podešavanjima na telefonu.','Messages, orders and bookings reach the phone the moment the site gets them, also when the computer is off. On the phone open mobaweb.net/telefon and tap “Add to home screen”; open Moba from the home screen, then “Pair a phone” here and scan the code or type the letters (valid for 10 minutes). One pairing covers every site in this Moba. Messages are sent encrypted for that phone, so the notification service (Google, Apple) cannot read them; on the phone they stay only on the phone, and Moba gets them as before. On iPhone it works from iOS 16.4. Unpair the phone here or in the settings on the phone.'],
   ['Komšije','Neighbours','Kad je uključeno „Čuvaj kopije tuđih sajtova“, tvoj računar u prostoru koji odrediš čuva javne stranice drugih sajtova, kao što drugi čuvaju tvoj. Tuđe poruke i privatni podaci ne stižu do tebe. Grad za mapu mreže nije obavezan; na mapi se vidi samo grad.','With “Keep copies of other sites” on, your computer keeps the public pages of other sites in the space you set, just as others keep yours. Other people’s messages and private data never reach you. The city for the network map is optional; only the city shows on the map.'],
   ['Kopije kod komšija','Copies at neighbours','Koliko računara čuva kopiju sajta, koji su sada na mreži i da li je kopija ispravna. Kapija proverava svaku kopiju pre prikaza, pa izmenjena kopija nikad ne stiže do posetilaca. Komšije se vide samo po gradu koji su same izabrale.','How many computers keep a copy of the site, which are online now and whether the copy is correct. The gateway checks every copy before showing it, so a changed copy never reaches visitors. Neighbours are shown only by the city they chose.'],
   ['Najmanje kopija na mreži','At least this many copies online','Cilj od 2 do 5 kopija. Dok sajt ima manje, kapija ga nudi komšijama prvog, a komšija bez slobodnog mesta mu ustupa mesto kopije sajta koji ima više kopija nego što mu treba. Ne važi za privatan sajt.','A goal of 2 to 5 copies. While the site has fewer, the gateway offers it to neighbours first, and a neighbour with no free space gives it the place of a copy of a site that has more copies than it needs. Not for private sites.'],
@@ -1392,7 +1396,7 @@ async function drawAuth(rec){try{AUTH=await (await fetch('/api/auth')).json()}ca
  ch.append(cg,crow);box.append(ch,msg);
  box.appendChild(p(T('Zaboravljena lozinka: na stranici za prijavu „Zaboravio si lozinku?“ i kod za oporavak. Prijavljenih pregledača: ','Forgotten password: on the login page “Forgot the password?” and the recovery code. Logged-in browsers: ')+AUTH.sessions)).style.marginTop='12px'}
 var TABS=['home','domain','stats','msgs','forms','book','data','pc','help'];
-function showTab(t){if(!TABS.includes(t))t='home';if(t==='stats'||t==='pc')loadStats();if(t==='stats')loadSEO();if(t==='book'){loadBookings();if(($('navBook').textContent||'')!==''){post('/api/messages',{action:'read_bookings'}).then(()=>{txt($('navBook'),'');if(typeof loadMsgs==='function')loadMsgs()}).catch(()=>{})}}if(t==='help')showHelp();
+function showTab(t){if(!TABS.includes(t))t='home';if(t==='stats'||t==='pc')loadStats();if(t==='pc')loadPhones();if(t==='stats')loadSEO();if(t==='book'){loadBookings();if(($('navBook').textContent||'')!==''){post('/api/messages',{action:'read_bookings'}).then(()=>{txt($('navBook'),'');if(typeof loadMsgs==='function')loadMsgs()}).catch(()=>{})}}if(t==='help')showHelp();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  TABS.forEach(x=>{$('t-'+x).hidden=x!==t});
  try{history.replaceState(null,'','#'+t)}catch(e){}}
@@ -1843,6 +1847,27 @@ function seoBiz(box,b){const d=document.createElement('details');d.style.marginT
  const sv=mk('button','sm',T('Sačuvaj','Save'));const ms=mk('div','msg');
  sv.onclick=async()=>{const o={};Object.keys(f).forEach(k=>o[k]=f[k].value);if(pt){o.lat=pt[0];o.lng=pt[1]}sv.disabled=true;try{await post('/api/seo',{biz:o});ms.className='msg ok';txt(ms,T('Sačuvano. Na sajt ide pri sledećoj objavi.','Saved. It goes to the site with the next publication.'))}catch(e){ms.className='msg err';txt(ms,e.message)}sv.disabled=false};
  d.append(sv,ms);box.appendChild(d)}
+// ---- the owner's phone (0.18.0): messages on the phone, also when this computer is off ----
+let PHPOLL=null;
+async function loadPhones(fresh){const box=$('phoneBox');let r;try{const x=await fetch('/api/telefon');if(!x.ok)throw new Error((await x.text()).trim());r=await x.json()}catch(e){box.className='msg err';txt(box,e.message);return}
+ const ph=r.phones||[];if(fresh&&ph.some(p=>!fresh.includes(p.id))){clearInterval(PHPOLL);PHPOLL=null}
+ if(PHPOLL&&!fresh)return;
+ box.className='';box.textContent='';
+ box.appendChild(mk('div','muted',T('Poruke, porudžbine i rezervacije sa tvojih sajtova stižu na telefon čim ih sajt primi, i kad je ovaj računar ugašen. Na telefonu ostaju samo na telefonu; Moba ih dobija kao i do sada.','Messages, orders and bookings from your sites reach the phone the moment the site gets them, also when this computer is off. On the phone they stay only on the phone; Moba gets them as before.')));
+ if(fresh&&ph.some(p=>!fresh.includes(p.id)))box.appendChild(mk('div','msg ok',T('Telefon je povezan. Pošalji probno obaveštenje da proveriš.','The phone is paired. Send a test notification to check.')));
+ const fmtD=t=>t?new Date(t*1000).toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS'):'';
+ ph.forEach(p=>{const row=mk('div','phrow');const l=mk('div','');l.appendChild(mk('b','',p.name));l.appendChild(mk('div','muted',T('povezan ','paired ')+fmtD(p.created)+(p.sent?T(' · poslato '+p.sent,' · sent '+p.sent):'')+(p.sites&&p.sites.length>1?T(' · sajtova: '+p.sites.length,' · sites: '+p.sites.length):'')));if(p.err)l.appendChild(mk('div','msg err',T('Poslednje slanje nije uspelo: ','The last send failed: ')+p.err));
+  const rm=mk('button','ghost sm',T('Odveži','Unpair'));rm.onclick=async()=>{if(!confirm(T('Odvezati „'+p.name+'“? Na njega više neće stizati poruke.','Unpair “'+p.name+'”? Messages will no longer reach it.')))return;try{await post('/api/telefon',{action:'remove',id:p.id});loadPhones()}catch(e){alert(e.message)}};row.append(l,rm);box.appendChild(row)});
+ const bar=mk('div','row');bar.style.marginTop='10px';const pair=mk('button','sm',ph.length?T('Poveži još jedan telefon','Pair another phone'):T('Poveži telefon','Pair a phone'));bar.appendChild(pair);
+ if(ph.length){const tb=mk('button','ghost sm',T('Pošalji probno obaveštenje','Send a test notification'));const tm=mk('span','muted');tb.onclick=async()=>{tb.disabled=true;try{const x=await post('/api/telefon',{action:'test'});txt(tm,x.sent===x.phones?T('Poslato. Stiže za nekoliko sekundi.','Sent. It arrives in a few seconds.'):T('Poslato na '+x.sent+' od '+x.phones+'.','Sent to '+x.sent+' of '+x.phones+'.'))}catch(e){txt(tm,e.message)}tb.disabled=false};bar.append(tb,tm)}
+ box.appendChild(bar);const out=mk('div','');box.appendChild(out);
+ pair.onclick=async()=>{pair.disabled=true;let k;try{k=await post('/api/telefon',{action:'pair'})}catch(e){out.className='msg err';txt(out,e.message);pair.disabled=false;return}
+  out.className='phpair';out.textContent='';const host=k.url.replace(/^https?:\/\//,'').replace(/\?.*$/,'').replace(/\/$/,'');
+  const st=mk('ol','');st.appendChild(mk('li','',T('Na telefonu otvori ','On the phone open ')));st.lastChild.appendChild(mk('b','',host));st.lastChild.appendChild(document.createTextNode(T(' i dodirni „Dodaj na početni ekran“.',' and tap “Add to home screen”.')));
+  st.appendChild(mk('li','',T('Otvori Mobu sa početnog ekrana telefona, skeniraj ovaj kod ili upiši slova, i dozvoli obaveštenja.','Open Moba from the phone’s home screen, scan this code or type the letters, and allow notifications.')));
+  const row=mk('div','row');row.style.cssText='align-items:center;gap:18px;flex-wrap:wrap;margin-top:8px';const q=mk('div','qr');q.innerHTML=k.qr;const c=mk('div','phcode',k.code.slice(0,4)+'-'+k.code.slice(4));row.append(q,c);
+  out.append(st,row,mk('div','muted',T('Kod važi 10 minuta i samo za jedan telefon. Čekam telefon…','The code is valid for 10 minutes and for one phone only. Waiting for the phone…')));
+  const before=ph.map(p=>p.id);clearInterval(PHPOLL);const until=Date.now()+600000;PHPOLL=setInterval(()=>{if(Date.now()>until||!$('phoneBox').isConnected){clearInterval(PHPOLL);PHPOLL=null;return}loadPhones(before)},3000);pair.disabled=false}}
 async function loadMsgs(){
  {const ae=document.activeElement,mb=$('msgs');if(ae&&mb&&mb.contains(ae)&&/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName))return} // do not redraw under a reply or a note being typed
  try{const r=await (await fetch('/api/messages')).json();txt($('unread'),r.unread?String(r.unread):'');txt($('navMsgs'),r.unread?String(r.unread):'');txt($('navBook'),r.unread_book?String(r.unread_book):'');

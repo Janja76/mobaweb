@@ -368,6 +368,7 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 		return
 	}
 	go g.deliver(site)
+	go g.notifyPhones(sub)
 	if code != "" {
 		if asJSON {
 			w.Header().Set("Content-Type", "application/json")

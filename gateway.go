@@ -38,6 +38,7 @@ type Gateway struct {
 	baseMu        sync.RWMutex
 	block         *Blocklist
 	formLimit     *rateLimiter
+	phones        *phoneStore  // the owners' phones (phones.go, 0.18.0)
 	statusLimit   *rateLimiter // visitors checking an order code
 	dataDir       string
 	trustProxy    bool
@@ -146,6 +147,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.expiries = openExpiries(cfg.dataDir)
 	g.copyGoals = openCopyGoals(cfg.dataDir)
 	g.bookings = openBookings(cfg.dataDir)
+	g.phones = openPhones(cfg.dataDir)
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
 	g.lookupCNAME, g.lookupIPs, g.lookupNS, g.certCheck = defaultLookupCNAME, defaultLookupIPs, defaultLookupNS, defaultCertCheck
 	g.lookupMX = defaultLookupMX
@@ -338,6 +340,10 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		g.handleRecoveryGet(w, r, strings.TrimPrefix(p, "/_moba/api/oporavak/"))
 	case p == "/_moba/api/owner/stats" && r.Method == http.MethodPost:
 		g.handleOwnerStats(w, r)
+	case p == "/_moba/api/owner/phone" && r.Method == http.MethodPost:
+		g.handleOwnerPhone(w, r)
+	case strings.HasPrefix(p, "/_moba/telefon/"):
+		g.handlePhoneApp(w, r, strings.TrimPrefix(p, "/_moba/telefon/"))
 	case p == "/_moba/demo" || strings.HasPrefix(p, demoBase):
 		g.handleDemo(w, r)
 	case p == "/_moba/api/ukloni-sajt" && r.Method == http.MethodPost:
