@@ -390,7 +390,10 @@ func encryptPush(plain []byte, p256dh, auth string) ([]byte, error) {
 	var out bytes.Buffer
 	out.Write(salt)
 	binary.Write(&out, binary.BigEndian, uint32(4096))
-	out.WriteByte(byte(len(asPub)))
+	if len(asPub) != 65 {
+		return nil, errors.New("ključ")
+	}
+	out.WriteByte(65) // the length of the uncompressed P-256 key
 	out.Write(asPub)
 	out.Write(ct)
 	return out.Bytes(), nil
@@ -450,7 +453,10 @@ func verifyVapid(tok, pubB64, aud string) error {
 	if err != nil || len(raw) != 65 {
 		return errors.New("ključ")
 	}
-	pub := &ecdsa.PublicKey{Curve: elliptic.P256(), X: new(big.Int).SetBytes(raw[1:33]), Y: new(big.Int).SetBytes(raw[33:])} // #nosec G1xx -- samo provera potpisa u samoproveri
+	pub, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw)
+	if err != nil {
+		return err
+	}
 	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if err != nil || len(sig) != 64 {
 		return errors.New("potpis")
