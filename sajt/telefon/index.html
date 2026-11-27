@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moba</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1a3c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moba">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="ikona-192.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="telefon.css?v=1">
+</head>
+<body>
+<main id="install" hidden>
+  <img src="ikona-192.png" alt="" class="mark" width="96" height="96">
+  <button id="add" class="big">Dodaj na početni ekran</button>
+  <p id="hint" class="hint" hidden></p>
+</main>
+<div id="app" hidden>
+  <header class="bar">
+    <button id="back" class="icon" aria-label="Nazad" hidden>‹</button>
+    <h1 id="ttl">Moba</h1>
+    <button id="gear" class="icon" aria-label="Podešavanja" hidden>⚙</button>
+  </header>
+  <section id="v-pair" class="view" hidden></section>
+  <section id="v-list" class="view" hidden></section>
+  <section id="v-msg" class="view" hidden></section>
+  <section id="v-set" class="view" hidden></section>
+</div>
+<script src="telefon.js?v=1"></script>
+</body>
+</html>

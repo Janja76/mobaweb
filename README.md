@@ -1,4 +1,4 @@
-# 🤝 Moba 0.17.0
+# 🤝 Moba 0.18.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -373,6 +373,16 @@ Od 0.15.0:
 - Otvorena poruka ostaje u spisku dok se ne izabere drugi filter (ne nestaje iz „Za obradu“ čim postane pročitana), a panel je ne precrtava dok se kuca odgovor ili napomena.
 - **Rezervacije:** predstojeći termini po redu, sa oznakom „danas“, „sutra“, „u toku“, a posle kraja termina još sat vremena „prošao, čeka se do …“ (kašnjenje); tek onda prelaze u sklopljen deo „Prošli termini“.
 - **Podaci:** klik na otvorenu kolekciju je zatvara.
+
+## Telefon vlasnika (0.18.0)
+
+Poruke, porudžbine i rezervacije sa sajtova stižu na telefon vlasnika čim ih kapija primi, i kad je računar ugašen.
+
+- **Na telefonu:** `mobaweb.net/telefon` ima samo dugme „Dodaj na početni ekran“ (web aplikacija, bez prodavnice aplikacija; Android i iPhone od iOS 16.4). Sve ostalo je u aplikaciji sa početnog ekrana: uparivanje, spisak poruka (filteri Porudžbine, Rezervacije, Poruke), poruka sa svim poljima i dugmadima Pozovi, SMS, Viber, Mejl, podešavanja (sadržaj u obaveštenju ili samo „Nova poruka“ na zaključanom ekranu, brisanje, odvezivanje). Fajlovi: `sajt/telefon/` (index.html, telefon.js, sw.js, manifest.json).
+- **Uparivanje:** u panelu Ovaj računar → Telefon → „Poveži telefon“: kod od 8 znakova i QR kod, važi 10 minuta i za jedan telefon. Zahtev potpisuje ključ svakog sajta u Mobi, pa jedno uparivanje važi za sve sajtove. Na telefonu: skeniranje (gde pregledač ume) ili upis koda, pa dozvola obaveštenja. Najviše 10 telefona po sajtu; 10 pogrešnih kodova sa jedne adrese za 10 minuta.
+- **Slanje:** kapija u trenutku prijema (forma, porudžbina, rezervacija, otkazivanje, unos u kolekciju) šalje poruku kao Web Push: šifrovanu za taj telefon (RFC 8291, aes128gcm) i potpisanu svojim VAPID ključem (RFC 8292, `telefoni-vapid.pem` u folderu podataka), samo ka poznatim uslugama za obaveštenja (Google FCM, Apple, Mozilla, Microsoft). Usluga je prenosi, ali je ne može pročitati. Do 3000 bajtova; duža se skraćuje (piše da je cela u Mobi). Ako usluga kaže da telefona više nema (404/410), uparivanje se briše.
+- **Na kapiji** (`telefoni.json`): adresa za obaveštenja, javni ključevi telefona, ime, sajtovi, otisak tokena telefona, broj poslatih i poslednja greška. Poruke se ne čuvaju. Brisanje sajta skida ga sa telefona.
+- Panel: spisak telefona, „Odveži“, „Pošalji probno obaveštenje“. Moba poruke dobija kao i do sada.
 
 ## Demo na kapiji (0.13.41)
 

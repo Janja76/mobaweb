@@ -125,6 +125,7 @@ const EX={
 'ova kapija još ne pravi linkove za pregled (potrebna je novija verzija kapije)':'this gateway does not make preview links yet (it needs a newer version)',
 'Statistika':'Statistics',
 'Google i pretraga (SEO)':'Google and search (SEO)',
+'Telefon':'Phone',
 'Posete u poslednjih 30 dana':'Visits in the last 30 days',
 'Osveži':'Refresh',
 'Broje se prikazane stranice, bez robota pretraživača. Kapija ne pamti adrese, kolačiće ni bilo šta o posetiocu; od stranice sa koje je neko došao pamti se samo domen.':'Shown pages are counted, without search engine robots. The gateway keeps no addresses, cookies or anything about a visitor; of the page someone came from, only the domain is kept.',

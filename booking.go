@@ -609,6 +609,7 @@ func (g *Gateway) queueBooking(site string, sub Submission) error {
 		return err
 	}
 	go g.deliver(site)
+	go g.notifyPhones(sub)
 	return nil
 }
 

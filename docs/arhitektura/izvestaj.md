@@ -1,6 +1,6 @@
 # Izveštaj o projektu Moba
 
-Stanje: 26. 11. 2026, verzija 0.17.0. Arhitektura: [`README.md`](README.md).
+Stanje: 27. 11. 2026, verzija 0.18.0. Arhitektura: [`README.md`](README.md).
 
 ## Ukratko
 

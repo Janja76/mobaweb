@@ -245,6 +245,9 @@
         S.stats.version = S.history[0].v * 1e9;
         var tv = 0, tr = 0; S.stats.days.forEach(function (d) { tv += d.views; }); S.stats.refs.forEach(function (x) { tr += x.n; }); S.stats.direct = Math.max(0, tv - tr);
         return json(S.stats);
+      case '/api/telefon': // a phone cannot be paired with the demo (the gateway would send it the demo's messages)
+        if (method === 'POST') return no();
+        return json({ phones: [] });
       case '/api/geocode': // the demo does not ask OpenStreetMap: the bakery is made up, Požega is not
         return json({ found: true, lat: 43.8459, lng: 20.0336, name: 'Požega, Srbija', kind: 'town', exact: false });
       case '/api/seo':
