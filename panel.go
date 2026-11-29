@@ -771,6 +771,44 @@ button.ghost{border-color:#d6d8ea}
  .sn-col{display:none}.topbar .burger{display:block}main{padding:0 14px 50px}.topbar{margin:0 -14px 16px;padding:0 10px}
  .crumbs #crSite,.crumbs .crs,.topbar #support{display:none}.fld .row{flex-wrap:wrap}.fld .row input{flex:1 1 100%}.ovst{grid-template-columns:1fr}.ovst .acts{flex-direction:row;flex-wrap:wrap}
 }
+.acctMenu button.site{display:flex;align-items:center;gap:10px}.acctMenu button.site .go{margin-left:auto;display:inline-flex;opacity:.75}.acctMenu button.site:hover .go{opacity:1;color:#fff}.acctMenu button.site .go svg{width:16px;height:16px;margin:0}
+
+/* 0.19.1: the content takes the whole width; the overview fits on one screen */
+.sidenav .nav button{padding:6px 10px}.sidenav .nav .grp{padding:10px 10px 4px}.sidenav .acct{margin:10px 12px 4px}
+main>section{max-width:none}
+#t-over .card{padding:14px 18px;margin:0}#t-over .card>h2:first-child{margin:-14px -18px 8px;padding:10px 18px;font-size:15px}#t-over .card>h2:first-child .ico{width:28px;height:28px}#t-over .card>h2:first-child .ico svg{width:16px;height:16px}
+.ovst .acts{flex-direction:row;align-self:start}.ovl .t,.ovl .pv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ovl .it{padding:8px 18px}.ovl .av{width:30px;height:30px}.ovh h2{font-size:20px}.ovh{margin-bottom:12px}.ovk .card{padding:12px 16px}
+.ovh{margin:0 0 14px}.ovh h2{font-size:21px}.ovh p{margin-top:2px}
+.ovst{margin-bottom:14px!important}.ovst .u{font-size:17px}
+.ovchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ovchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:3px 11px 3px 4px;font-size:12.5px;font-weight:500}.ovchip:hover{border-color:#c5c1f2;background:#fafaff}
+.ovchip i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700}.ovchip.ok i{background:#e5f4ec;color:var(--ok)}.ovchip.warn i{background:#fff2e2;color:#b25e00}
+.ovk{gap:14px;margin-bottom:14px}.ovk .v{font-size:24px}.ovk svg.sp{margin-top:6px;height:26px}
+.ovg3{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ovch{height:clamp(120px,calc(100vh - 525px),420px)}
+#t-over{margin-bottom:-40px}.ovg3>.card:not(:first-child){height:0;min-height:100%;overflow:hidden;display:flex;flex-direction:column}.ovg3>.card .ovl{overflow:hidden}
+.ovl{margin:-4px -18px -16px}.ovl .it{padding:9px 18px}.ovl .empty{padding:14px 18px}
+@media(max-width:1250px){.ovg3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ovg3>.card:first-child{grid-column:1/-1}.ovch{height:220px}.ovg3>.card:not(:first-child){height:auto;min-height:0}}
+@media(max-width:760px){.ovg3{grid-template-columns:minmax(0,1fr)}}
+
+#seoPrint{display:none}
+@media print{
+ @page{size:A4;margin:16mm 14mm}
+ html.printing body>*:not(#seoPrint){display:none!important}
+ html.printing body{background:#fff;font-size:10.5pt;color:#111}
+ html.printing #seoPrint{display:block!important}html.printing #seoPrint,html.printing #seoPrint *{visibility:visible!important}
+ #seoPrint .sp-h{border-bottom:2px solid #4b3fd1;padding-bottom:8px;margin-bottom:12px}#seoPrint .sp-k{color:#4b3fd1;font-weight:700;font-size:10pt}#seoPrint h1{font:700 20pt/1.2 Inter,system-ui,sans-serif;margin:2px 0;color:#111;font-style:normal;letter-spacing:0}#seoPrint .sp-d{color:#555}
+ #seoPrint .sp-sum{display:flex;gap:18px;align-items:center;margin:0 0 14px}#seoPrint .sp-sc{font:800 30pt/1 Inter,sans-serif}#seoPrint .sp-sc small{font-size:12pt;color:#666}#seoPrint .sp-sc.ok{color:#1c6b3a}#seoPrint .sp-sc.mid{color:#9a4b00}#seoPrint .sp-sc.bad{color:#a3221a}#seoPrint .sp-sum p{margin:2px 0}
+ #seoPrint h2{font-size:14pt;margin:18px 0 8px;color:#111}#seoPrint h2.sp-br{break-before:page}
+ #seoPrint h3{font-size:11.5pt;margin:0 0 4px;color:#111}#seoPrint .sp-n{color:#666;font-weight:400;font-size:10pt}
+ #seoPrint .sp-f,#seoPrint .sp-p{break-inside:avoid;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:0 0 10px}
+ #seoPrint p{margin:3px 0}#seoPrint .sp-m{color:#555;font-size:9.5pt}
+ #seoPrint .sp-f th:first-child{width:30%}#seoPrint .sp-f th:nth-child(2){width:32%}#seoPrint .sp-h{display:block;position:static}
+ #seoPrint table{width:100%;border-collapse:collapse;margin-top:6px;font-size:9.5pt}#seoPrint th{text-align:left;background:#f3f3f8;padding:4px 6px;border-bottom:1px solid #ccc}#seoPrint td{padding:4px 6px;border-bottom:1px solid #eee;vertical-align:top}#seoPrint tr{break-inside:avoid}#seoPrint td.sp-c{text-align:center}
+ #seoPrint .lv{font-size:8.5pt;font-weight:700;border-radius:99px;padding:0 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #seoPrint .serp{border:1px solid #ddd;margin:6px 0;max-width:none}#seoPrint ul{margin:6px 0 0 18px;padding:0}#seoPrint li{margin:3px 0}
+ #seoPrint .sp-foot{margin-top:16px;color:#666;font-size:9pt}
+}
 </style></head><body><div id="tour" hidden><div id="tourHole"></div><div id="tourBox" role="dialog" aria-live="polite"><div id="tourStep" class="muted"></div><p id="tourTxt"></p><div class="mdl-row"><button id="tourSkip" class="x"></button><button id="tourBack" class="ghost sm" hidden></button><button id="tourNext" class="sm"></button></div></div></div><div class="shell" id="shell"><aside class="sidenav" id="sidenav" aria-label="Meni">
 <div class="sn-brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.6" fill="#1a2a5e"/><path d="M16,16L16.00,5.80M16,16L25.70,12.85M16,16L22.00,24.25M16,16L10.00,24.25M16,16L6.30,12.85M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#6fa0f0" stroke-width="1.4" stroke-linejoin="round"/><path class="mk-run" d="M16.00,5.80L25.70,12.85L22.00,24.25L10.00,24.25L6.30,12.85Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 53" pathLength="60"/><circle class="mk-n" style="animation-delay:0.0s" cx="16.00" cy="5.80" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:0.5s" cx="25.70" cy="12.85" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.0s" cx="22.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:1.5s" cx="10.00" cy="24.25" r="2.7" fill="#9fc6ff"/><circle class="mk-n" style="animation-delay:2.0s" cx="6.30" cy="12.85" r="2.7" fill="#9fc6ff"/><circle cx="16" cy="16" r="4.6" fill="#fff"/><circle cx="16" cy="16" r="2.9" fill="#1f6fe5"/></svg><h1 id="prod" data-product="Moba">moba</h1><span class="sn-ver" id="snVer"></span></div>
 <div class="acct" id="acct"></div>
@@ -1120,7 +1158,7 @@ $('tourSkip').onclick=()=>tourEnd();
 addEventListener('keydown',e=>{if(TOUR&&e.key==='Escape')tourEnd()});
 addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,{passive:true});
 // on scroll the top bar (identity, language, sites) stays, only lower (with a margin, so it does not flicker at the edge)
-addEventListener('scroll',()=>{const y=scrollY,h=document.documentElement,on=h.classList.contains('sc');if(!on&&y>60)h.classList.add('sc');else if(on&&y<20)h.classList.remove('sc')},{passive:true});
+// 0.19.1: nothing shrinks when the page scrolls (the left list stays as it is)
 
 // ---------- Help: every function, by tab ----------
 function helpData(){return [
@@ -1152,7 +1190,7 @@ function helpData(){return [
  {tab:'stats',h:['Statistika','Statistics'],items:[
   ['Posete','Visits','Posete po danima za 30 dana, najčitanije stranice, sajtovi sa kojih posetioci dolaze (samo domen, npr. google.com) i adrese koje ne postoje (greška 404, najčešće pokvaren link). Ne pamti se ništa o posetiocu: ni IP adresa, ni kolačić. Roboti pretraživača se ne broje. Brojeve vidi samo vlasnik.','Visits per day for 30 days, the most read pages, the sites visitors come from (only the domain, e.g. google.com) and addresses that do not exist (error 404, most often a broken link). Nothing about the visitor is kept: no IP address, no cookie. Search engine robots are not counted. Only the owner sees the numbers.']]},
  {tab:'seo',h:['Google i pretraga','Google and search'],items:[
-  ['Google i pretraga (SEO)','Google and search (SEO)','Na vrhu Statistike Moba pregleda stranice iz foldera sajta i daje ocenu od 0 do 100 za sajt i za svaku stranicu. Nalazi su poređani po važnosti; klik na nalaz kaže zašto je važan i kako se popravlja (naslov, opis, glavni naslov H1, podešenost za telefon, jezik, opisi slika, skrivene stranice, stranice bez linka, teške stranice). Posebno su „Brzina stranica“ (skripte koje zadržavaju prikaz, mnogo CSS-a i skripti, spoljni fontovi, slike bez mera) i „Iz pretrage“ (koliko poseta dolazi iz Google-a i drugih pretraživača, na koje stranice, i adrese iz pretrage koje ne postoje). Za naslov i opis Moba predlaže tekst iz same stranice, uz dugme Kopiraj. Pod „Stranice“ se vidi kako stranica izgleda u Google rezultatu. „Podaci o firmi za Google“ (naziv, delatnost, adresa, telefon, radno vreme) Moba pri objavi dodaje na početnu stranicu, a svim stranicama oznake za deljenje linka (Facebook, Viber, WhatsApp); fajlovi u folderu se ne menjaju. „Pronađi adresu na mapi“ pokaže gde adresa pokazuje, a klikom na mapu biraš tačno mesto (Google ga dobija kao koordinate); mapu (OpenStreetMap) i pretragu adrese traži Moba, pa OpenStreetMap dobija samo upisanu adresu. sitemap.xml i robots.txt kapija daje sama. Pozicije u pretrazi zna samo Google: sajt prijavi u Google Search Console.','At the top of Statistics Moba looks through the pages in the site folder and gives a score from 0 to 100 for the site and for each page. Findings are ordered by importance; a click tells why it matters and how to fix it (title, description, main H1 heading, phone view, language, image descriptions, hidden pages, pages without a link, heavy pages). “Page speed” (scripts that hold up showing, a lot of CSS and scripts, outside fonts, images without size) and “From search” (how many visits come from Google and other search engines, to which pages, and addresses from search that do not exist) are separate. For the title and description Moba proposes text from the page itself, with a Copy button. Under “Pages” you see how a page looks in a Google result. Moba adds the “Business details for Google” (name, kind, address, phone, opening hours) to the home page when publishing, and link-sharing tags (Facebook, Viber, WhatsApp) to all pages; the files in the folder are not changed. “Find the address on the map” shows where the address points, and a click on the map picks the exact place (Google gets it as coordinates); Moba fetches the map (OpenStreetMap) and the address search, so OpenStreetMap only gets the address you entered. The gateway provides sitemap.xml and robots.txt itself. Positions in search only Google knows: add the site to Google Search Console.'],
+  ['Google i pretraga (SEO)','Google and search (SEO)','Na vrhu Statistike Moba pregleda stranice iz foldera sajta i daje ocenu od 0 do 100 za sajt i za svaku stranicu. Nalazi su poređani po važnosti; klik na nalaz kaže zašto je važan i kako se popravlja (naslov, opis, glavni naslov H1, podešenost za telefon, jezik, opisi slika, skrivene stranice, stranice bez linka, teške stranice). Posebno su „Brzina stranica“ (skripte koje zadržavaju prikaz, mnogo CSS-a i skripti, spoljni fontovi, slike bez mera) i „Iz pretrage“ (koliko poseta dolazi iz Google-a i drugih pretraživača, na koje stranice, i adrese iz pretrage koje ne postoje). Za naslov i opis Moba predlaže tekst iz same stranice, uz dugme Kopiraj. Pod „Stranice“ se vidi kako stranica izgleda u Google rezultatu. „Izvezi PDF“ pravi izveštaj sa svim nalazima, stranicama na koje se odnose i predlozima; u prozoru za štampu izaberi „Sačuvaj kao PDF“. „Podaci o firmi za Google“ (naziv, delatnost, adresa, telefon, radno vreme) Moba pri objavi dodaje na početnu stranicu, a svim stranicama oznake za deljenje linka (Facebook, Viber, WhatsApp); fajlovi u folderu se ne menjaju. „Pronađi adresu na mapi“ pokaže gde adresa pokazuje, a klikom na mapu biraš tačno mesto (Google ga dobija kao koordinate); mapu (OpenStreetMap) i pretragu adrese traži Moba, pa OpenStreetMap dobija samo upisanu adresu. sitemap.xml i robots.txt kapija daje sama. Pozicije u pretrazi zna samo Google: sajt prijavi u Google Search Console.','At the top of Statistics Moba looks through the pages in the site folder and gives a score from 0 to 100 for the site and for each page. Findings are ordered by importance; a click tells why it matters and how to fix it (title, description, main H1 heading, phone view, language, image descriptions, hidden pages, pages without a link, heavy pages). “Page speed” (scripts that hold up showing, a lot of CSS and scripts, outside fonts, images without size) and “From search” (how many visits come from Google and other search engines, to which pages, and addresses from search that do not exist) are separate. For the title and description Moba proposes text from the page itself, with a Copy button. Under “Pages” you see how a page looks in a Google result. “Export PDF” makes a report with all findings, the pages they are about and the proposals; in the print window choose “Save as PDF”. Moba adds the “Business details for Google” (name, kind, address, phone, opening hours) to the home page when publishing, and link-sharing tags (Facebook, Viber, WhatsApp) to all pages; the files in the folder are not changed. “Find the address on the map” shows where the address points, and a click on the map picks the exact place (Google gets it as coordinates); Moba fetches the map (OpenStreetMap) and the address search, so OpenStreetMap only gets the address you entered. The gateway provides sitemap.xml and robots.txt itself. Positions in search only Google knows: add the site to Google Search Console.'],
  ]},
  {tab:'msgs',h:['Poruke','Messages'],items:[
   ['Poruke sa sajta','Messages from your site','Forma sa \u0060action="_forms/kontakt"\u0060 šalje poruke ovde, šifrovane. Kad je računar ugašen, poruke čekaju šifrovane na kapiji i stižu kad se vratiš. Poruke se izvoze u CSV za Excel.','A form with \u0060action="_forms/contact"\u0060 sends messages here, encrypted. When the computer is off, messages wait encrypted on the gateway and arrive when you are back. Messages export to CSV for Excel.'],
@@ -1330,6 +1368,7 @@ const ICONS={
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
  out:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
  swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
  msg:'<path d="M4 5h16v11H8l-4 4z"/>',
  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
@@ -1353,7 +1392,7 @@ function setTile(){} // kept for older calls
 let OVS=null,OVT=0;
 function buildHome(){if(HOME)return;const box=$('ovBox');HOME={};
  const h=mk('div','ovh');const ht=mk('div','');HOME.hi=mk('h2','','');HOME.sub=mk('p','','');ht.append(HOME.hi,HOME.sub);h.appendChild(ht);box.appendChild(h);
- const st=mk('div','card ovst');const l=mk('div','');HOME.u=mk('div','u');HOME.meta=mk('div','meta');l.append(HOME.u,HOME.meta);const ac=mk('div','acts');
+ const st=mk('div','card ovst');const l=mk('div','');HOME.u=mk('div','u');HOME.meta=mk('div','meta');HOME.hl=mk('div','ovchips');l.append(HOME.u,HOME.meta,HOME.hl);const ac=mk('div','acts');
  HOME.pub=mk('button','',T('Objavi sajt','Publish the site'));HOME.pub.type='button';HOME.pub.onclick=()=>{showTab('home');const b=$('pub');if(b){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus()}};
  HOME.open=mk('button','ghost',T('Otvori sajt ↗','Open the site ↗'));HOME.open.type='button';
  HOME.rsn=mk('button','ghost',T('Vrati sajt sa drugog računara','Restore a site from another computer'));HOME.rsn.type='button';HOME.rsn.onclick=()=>goCard('pc','rsCard');
@@ -1362,10 +1401,10 @@ function buildHome(){if(HOME)return;const box=$('ovBox');HOME={};
  const tile=(id,lbl,go)=>{const c=mk('div','card');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>go();c.onkeydown=e=>{if(e.key==='Enter')go()};const v=mk('div','v','–'),sub=mk('div','s','');c.append(mk('div','l',lbl),v,sub);k.appendChild(c);HOME.k[id]={c,v,sub};return c};
  tile('vis',T('Posete, 7 dana','Visits, 7 days'),()=>showTab('stats'));tile('todo',T('Za obradu','To do'),()=>showTab('msgs'));tile('book',T('Sledeći termin','Next booking'),()=>showTab('book'));tile('seo',T('Google i pretraga','Google and search'),()=>showTab('seo'));
  box.appendChild(k);
- const g1=mk('div','ovg');const ch=mk('div','card');ch.appendChild(mk('h2','',T('Posete u poslednjih 30 dana','Visits in the last 30 days')));HOME.chart=mk('div','ovch');ch.appendChild(HOME.chart);
- const ms=mk('div','card');ms.appendChild(mk('h2','',T('Poslednje poruke','Latest messages')));HOME.msgs=mk('div','ovl');ms.appendChild(HOME.msgs);g1.append(ch,ms);box.appendChild(g1);
- const g2=mk('div','ovg');const rc=mk('div','card');rc.appendChild(mk('h2','',T('Preporuke','Advice')));HOME.rec=mk('div','ovl');rc.appendChild(HOME.rec);
- const hl=mk('div','card');hl.appendChild(mk('h2','',T('Stanje','State')));HOME.hl=mk('div','ovl');hl.appendChild(HOME.hl);g2.append(rc,hl);box.appendChild(g2);
+ // 0.19.1: one row under the numbers, so the whole overview fits on one screen
+ const g1=mk('div','ovg3');const ch=mk('div','card');ch.appendChild(mk('h2','',T('Posete u poslednjih 30 dana','Visits in the last 30 days')));HOME.chart=mk('div','ovch');ch.appendChild(HOME.chart);
+ const ms=mk('div','card');ms.appendChild(mk('h2','',T('Poslednje poruke','Latest messages')));HOME.msgs=mk('div','ovl');ms.appendChild(HOME.msgs);
+ const rc=mk('div','card');rc.appendChild(mk('h2','',T('Preporuke','Advice')));HOME.rec=mk('div','ovl');rc.appendChild(HOME.rec);g1.append(ch,ms,rc);box.appendChild(g1);
  addEventListener('resize',()=>{if(HOME.days&&!$('t-over').hidden)ovChart(HOME.days)});setInterval(()=>{if(!$('t-over').hidden)loadOver()},5*60*1000)}
 function homeTiles(){loadOver()}
 function ovRow(box,ic,cls,title,sub,right,go){const b=mk('button','it');b.type='button';const i=mk('span','rc '+cls);if(ICONS[ic])i.innerHTML=icon(ic);else i.textContent=ic;const t=mk('div','');t.append(mk('div','t',title),mk('div','pv',sub||''));b.append(i,t,mk('div','w',right||''));if(go)b.onclick=go;else b.disabled=true;box.appendChild(b);return b}
@@ -1412,11 +1451,12 @@ async function loadOver(){buildHome();const s=OVS;if(!s)return;OVT=Date.now();
   const top=seo&&seo.report&&(seo.report.top||[])[0];if(top)add(top.level==='vazno'?'!':'i',top.level==='vazno'?'warn':'info',seoTxt(top.code,0,top.n,true),T('Google i pretraga: klik pokazuje zašto i kako.','Google and search: a click shows why and how.'),'',()=>showTab('seo'));
   if(s.own&&!s.settings.domain)add('globe','info',T('Sajt na tvom domenu','The site on your own domain'),T('Npr. www.mojafirma.rs, sa https sertifikatom koji se pravi sam.','E.g. www.mycompany.rs, with an https certificate made by itself.'),'',()=>showTab('domain'));
   if(!n)ovRow(HOME.rec,'✓','ok',T('Sve je podešeno','Everything is set up'),T('Nema ničeg što treba uraditi.','Nothing needs doing.'),'',null)}
- // state
- {HOME.hl.textContent='';ovRow(HOME.hl,s.connected?'✓':'!',s.connected?'ok':'warn',s.connected?T('Povezano sa kapijom','Connected to the gateway'):T('Nije povezano sa kapijom','Not connected to the gateway'),s.connected?(s.settings.gateway||'').replace(/^https?:\/\//,''):T('Sajt prikazuju komšije ili kapija iz svoje kopije.','Neighbours or the gateway show the site from their copy.'),'',()=>goCard('home','gwCard'));
-  ovRow(HOME.hl,s.settings.last_backup?'✓':'!',s.settings.last_backup?'ok':'warn',T('Rezervna kopija','Backup'),s.settings.last_backup?T('Poslednja: ','Last: ')+new Date(s.settings.last_backup*1000).toLocaleDateString('sr-Latn-RS'):T('Još je nemaš.','You have none yet.'),'',()=>goCard('pc','bkCard'));
-  const on=((st&&st.copies)||[]).filter(c=>c.online).length;ovRow(HOME.hl,'share',on?'ok':'info',T('Kopije kod komšija','Copies at neighbours'),on?T('na mreži: '+on,'online: '+on):T('Trenutno nijedna na mreži.','None online right now.'),'',()=>showTab('mesh'));
-  const a=s.account,max=a&&(a.max_mb||a.trial_mb),kb=s.own?s.own.kb:0;if(max){const r=ovRow(HOME.hl,'db','info',T('Prostor na nalogu','Space on the account'),(kb/1024).toLocaleString('sr-Latn-RS',{maximumFractionDigits:1})+' MB '+T('od ','of ')+max+' MB','',null);const m=mk('div','meter');const i=mk('i','');i.style.width=Math.min(100,Math.round(100*kb/1024/max))+'%';m.appendChild(i);r.children[1].appendChild(m)}}}
+ // state: small marks in the site card
+ {HOME.hl.textContent='';const chip=(ok,label,title,go)=>{const c=mk('button','ovchip '+(ok?'ok':'warn'));c.type='button';c.append(mk('i','',ok?'✓':'!'),document.createTextNode(label));c.title=title||'';c.onclick=go;HOME.hl.appendChild(c)};
+  chip(s.connected,s.connected?T('Kapija','Gateway'):T('Kapija nije povezana','Gateway not connected'),s.connected?(s.settings.gateway||'').replace(/^https?:\/\//,''):T('Sajt prikazuju komšije ili kapija iz svoje kopije.','Neighbours or the gateway show the site from their copy.'),()=>goCard('home','gwCard'));
+  chip(!!s.settings.last_backup,s.settings.last_backup?T('Rezervna kopija ','Backup ')+new Date(s.settings.last_backup*1000).toLocaleDateString('sr-Latn-RS'):T('Nema rezervne kopije','No backup'),'',()=>goCard('pc','bkCard'));
+  const on=((st&&st.copies)||[]).filter(c=>c.online).length;chip(on>0,T('Kopije kod komšija: ','Copies at neighbours: ')+on,T('Koliko kopija sajta je sada na mreži','How many copies of the site are online now'),()=>showTab('mesh'));
+  const a=s.account,max=a&&(a.max_mb||a.trial_mb),kb=s.own?s.own.kb:0;if(max){const pc=Math.round(100*kb/1024/max);chip(pc<90,T('Prostor ','Space ')+pc+'%',(kb/1024).toLocaleString('sr-Latn-RS',{maximumFractionDigits:1})+' MB '+T('od ','of ')+max+' MB',()=>showTab('home'))}}}
 function homeUpd(s){buildHome();OVS=s;const nm=s.settings.name||'';HOME.hi.textContent=hello()+(nm?', '+nm:'');
  HOME.sub.textContent=new Date().toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS',{weekday:'long',day:'numeric',month:'long'})+T(' · tvoj sajt, poruke, rezervacije i statistika na jednom mestu',' · your site, messages, bookings and statistics in one place');
  HOME.u.textContent='';if(s.url){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=s.url.replace(/^https?:\/\//,'').replace(/\/$/,'');HOME.u.appendChild(a)}else HOME.u.appendChild(document.createTextNode(T('Adresa će se pojaviti kad se Moba poveže sa kapijom','The address appears when Moba connects to the gateway')));
@@ -1443,14 +1483,16 @@ function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabl
  const m=mk('div','acctMenu');m.setAttribute('role','menu');m.hidden=true;
  const ah=mk('div','ah');const t=mk('div','');t.append(mk('b','',nm||T('Tvoj sajt','Your site')),mk('span','','ID: '+s.site));ah.append(mk('span','av lg',initials(nm||'Moba')),t);m.appendChild(ah);
  const item=(ic,l,f,cls)=>{const x=mk('button',cls||'');x.type='button';x.setAttribute('role','menuitem');x.innerHTML=icon(ic);x.appendChild(document.createTextNode(l));x.onclick=()=>{close();f()};m.appendChild(x);return x};
+ // more sites in one Moba (0.13.33): each is online; this switches which one the panel shows;
+ // 0.19.1: right under the current site, the others with a switch sign on the right
+ if(SITES.length){m.appendChild(mk('div','sitesH',T('Sajtovi u ovoj Mobi','Sites in this Moba')));
+  SITES.forEach((x,i)=>{const it=item(x.current?'dot':'globe',(x.name||T('Sajt '+(i+1)+' (još bez imena)','Site '+(i+1)+' (no name yet)'))+(x.online?'':T(' · van mreže',' · offline')),async()=>{if(x.current)return;try{await post('/api/sajtovi/izaberi',{site:x.site});location.reload()}catch(e){alert(e.message)}},'site'+(x.current?' cur':''));if(x.current)it.setAttribute('aria-current','true');else{const g=mk('span','go');g.innerHTML=icon('swap');it.appendChild(g);it.title=T('Pređi na ovaj sajt','Switch to this site')}})}
+ if(SITES.length<SMAX){const sw=mk('button','sw');sw.type='button';sw.setAttribute('role','menuitem');const ic=mk('span','ic');ic.innerHTML=icon('plus');const sx=mk('span','');sx.append(document.createTextNode(T('Dodaj sajt','Add a site')),mk('small','',T('Do '+SMAX+' sajtova u jednoj Mobi, svi na mreži','Up to '+SMAX+' sites in one Moba, all online')));sw.append(ic,sx);sw.onclick=()=>{close();addSite()};m.appendChild(sw)}
+ m.appendChild(document.createElement('hr'));
  item('up',T('Moj sajt','My site'),()=>showTab('home'));item('msg',T('Poruke','Messages'),()=>showTab('msgs'));item('form',T('Forme','Forms'),()=>showTab('forms'));item('cal',T('Rezervacije','Bookings'),()=>showTab('book'));item('chart',T('Statistika','Statistics'),()=>showTab('stats'));
  m.appendChild(document.createElement('hr'));
  item('lock',T('Prijava na panel','Panel login'),()=>goCard('pc','authBox'));item('box',T('Rezervna kopija','Backup'),()=>goCard('pc','bkCard'));item('help',T('Pomoć','Help'),()=>showTab('help'));
  if(AUTH.enabled){m.appendChild(document.createElement('hr'));item('out',T('Zaključaj panel (odjava)','Lock the panel (log out)'),async()=>{try{await post('/api/auth',{action:'logout'})}catch(e){}location.reload()},'out')}
- // more sites in one Moba (0.13.33): each is online; this switches which one the panel shows
- if(SITES.length){m.appendChild(document.createElement('hr'));m.appendChild(mk('div','sitesH',T('Sajtovi u ovoj Mobi','Sites in this Moba')));
-  SITES.forEach((x,i)=>{const it=item(x.current?'dot':'globe',(x.name||T('Sajt '+(i+1)+' (još bez imena)','Site '+(i+1)+' (no name yet)'))+(x.online?'':T(' · van mreže',' · offline')),async()=>{if(x.current)return;try{await post('/api/sajtovi/izaberi',{site:x.site});location.reload()}catch(e){alert(e.message)}},'site'+(x.current?' cur':''));if(x.current)it.setAttribute('aria-current','true')})}
- if(SITES.length<SMAX){const sw=mk('button','sw');sw.type='button';sw.setAttribute('role','menuitem');const ic=mk('span','ic');ic.innerHTML=icon('swap');const sx=mk('span','');sx.append(document.createTextNode(T('Dodaj sajt','Add a site')),mk('small','',T('Do '+SMAX+' sajtova u jednoj Mobi, svi na mreži','Up to '+SMAX+' sites in one Moba, all online')));sw.append(ic,sx);sw.onclick=()=>{close();addSite()};m.appendChild(sw)}
  // 0.13.40: another site (not the first) can leave this Moba for good
  if(s.first===false){const rm=item('x',T('Ukloni ovaj sajt iz Mobe','Remove this site from Moba'),()=>removeSite(s),'out');rm.title=T('Briše sajt sa kapije i oslobađa ime; folder sa stranicama ostaje','Deletes the site from the gateway and frees the name; the folder with pages stays')}
  function close(){m.hidden=true;b.setAttribute('aria-expanded','false')}
@@ -1947,13 +1989,48 @@ const SEOSPEED=['heavy','render_block','code_heavy','img_dims','fonts_ext','img_
 function statPage(k){let p=String(k||'').replace(/^\//,'').split('?')[0];if(p===''||p.endsWith('/'))p+='index.html';else if(!/\.[a-z0-9]+$/i.test(p))p+='.html';return p}
 function serp(base,pg){const b=mk('div','serp');const host=(base||'').replace(/^https?:\/\//,'');b.appendChild(mk('div','u',host+'/'+(pg.path==='index.html'?'':pg.path.replace(/index\.html$/,''))));
  const cut=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;b.appendChild(mk('div','t'+(pg.title?'':' none'),pg.title?cut(pg.title,60):T('(nema naslova)','(no title)')));b.appendChild(mk('div','d'+(pg.desc?'':' none'),pg.desc?cut(pg.desc,160):T('(nema opisa: Google bira tekst sa stranice)','(no description: Google picks text from the page)')));return b}
+// ---- 0.19.1: the SEO report for printing or saving as PDF, with the pages each finding is about ----
+function seoPrint(r,stt){const rep=r.report;if(!rep)return;const old=$('seoPrint');if(old)old.remove();
+ const host=(r.base||'').replace(/^https?:\/\//,'').replace(/\/$/,'')||(OVS&&OVS.settings.name)||'sajt';
+ const P=mk('div','');P.id='seoPrint';const loc=LANG==='en'?'en-GB':'sr-Latn-RS',now=new Date();
+ const h=mk('div','sp-h');h.append(mk('div','sp-k',T('SEO izveštaj','SEO report')),mk('h1','',host),mk('div','sp-d',now.toLocaleString(loc,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})));P.appendChild(h);
+ const all=[];rep.pages.forEach(pg=>pg.issues.forEach(is=>{if(is.code!=='og_auto')all.push({pg,is})}));
+ const ord={vazno:0,preporuka:1,info:2},byCode={};all.forEach(x=>{const c=x.is.code;(byCode[c]||(byCode[c]={code:c,level:x.is.level,list:[]})).list.push(x);if(ord[x.is.level]<ord[byCode[c].level])byCode[c].level=x.is.level});
+ const groups=Object.values(byCode).sort((a,b)=>ord[a.level]-ord[b.level]||b.list.length-a.list.length);
+ const cnt=l=>groups.filter(g=>g.level===l).length;
+ const sm=mk('div','sp-sum');const sc=mk('div','sp-sc '+(rep.score>=90?'ok':rep.score>=70?'mid':'bad'));sc.append(document.createTextNode(String(rep.score)),mk('small','','/100'));
+ const sd=mk('div','');sd.appendChild(mk('p','',T('Ocena je prosek ocena stranica ('+rep.pages.length+'). Svaka stranica kreće od 100, a svaki nalaz oduzima bodove po važnosti.','The score is the average of the pages’ scores ('+rep.pages.length+'). Each page starts at 100 and each finding takes points by importance.')));
+ sd.appendChild(mk('p','',T('Važnih nalaza: '+cnt('vazno')+' · preporuka: '+cnt('preporuka')+' · informacija: '+cnt('info'),'Important findings: '+cnt('vazno')+' · advice: '+cnt('preporuka')+' · information: '+cnt('info'))));
+ if(stt&&stt.search_total!==undefined){const tv=(stt.days||[]).reduce((a,d)=>a+d.views,0);sd.appendChild(mk('p','',T('Iz pretrage u poslednjih 30 dana: '+stt.search_total+' poseta ('+(tv?Math.round(100*stt.search_total/tv):0)+'% svih).','From search in the last 30 days: '+stt.search_total+' visits ('+(tv?Math.round(100*stt.search_total/tv):0)+'% of all).')))}
+ sm.append(sc,sd);P.appendChild(sm);
+ const lvl=l=>LANG==='en'?LVT[l][1]:LVT[l][0];
+ // 1. the findings, each with the pages it is about
+ P.appendChild(mk('h2','',T('1. Nalazi i stranice na koje se odnose','1. Findings and the pages they are about')));
+ if(!groups.length&&!rep.site.length)P.appendChild(mk('p','',T('Nema nalaza.','No findings.')));
+ groups.forEach((g,i)=>{const b=mk('section','sp-f');const t=mk('h3','');t.append(mk('span','lv '+g.level,lvl(g.level)),document.createTextNode(' '+(i+1)+'. '+seoTxt(g.code,0,g.list.length,true)+' '),mk('span','sp-n',T('(stranica: '+g.list.length+')','(pages: '+g.list.length+')')));b.appendChild(t);
+  const why=seoTxt(g.code,2,0),how=seoTxt(g.code,4,0);if(why.trim())b.appendChild(mk('p','',why));if(how.trim()){const p=mk('p','');p.appendChild(mk('b','',T('Kako: ','How: ')));p.appendChild(document.createTextNode(how));b.appendChild(p)}
+  const tb=document.createElement('table');const th=document.createElement('tr');[T('Stranica','Page'),T('Šta je nađeno','What was found'),T('Predlog','Proposal')].forEach(x=>th.appendChild(mk('th','',x)));tb.appendChild(th);
+  g.list.forEach(x=>{const tr=document.createElement('tr');const c1=mk('td','');c1.append(mk('b','',x.pg.path),mk('div','sp-m',x.pg.title||T('(bez naslova)','(no title)')));
+   const c2=mk('td','',seoTxt(x.is.code,0,x.is.n));if(x.is.value)c2.appendChild(mk('div','sp-m','„'+x.is.value+'“'));const c3=mk('td','',x.is.suggest||'');tr.append(c1,c2,c3);tb.appendChild(tr)});b.appendChild(tb);P.appendChild(b)});
+ rep.site.forEach(is=>{const b=mk('section','sp-f');const t=mk('h3','');t.append(mk('span','lv '+is.level,lvl(is.level)),document.createTextNode(' '+seoTxt(is.code,0,is.n)+' '),mk('span','sp-n',T('(ceo sajt)','(whole site)')));b.appendChild(t);
+  const why=seoTxt(is.code,2,is.n),how=seoTxt(is.code,4,is.n);if(why.trim())b.appendChild(mk('p','',why));if(how.trim()){const p=mk('p','');p.appendChild(mk('b','',T('Kako: ','How: ')));p.appendChild(document.createTextNode(how));b.appendChild(p)}P.appendChild(b)});
+ // 2. the pages: score, findings, the Google result
+ P.appendChild(mk('h2','sp-br',T('2. Stranice','2. Pages')));
+ const tb=document.createElement('table');const th=document.createElement('tr');[T('Stranica','Page'),T('Ocena','Score'),T('Važno','Important'),T('Preporuke','Advice'),T('Težina','Weight')].forEach(x=>th.appendChild(mk('th','',x)));tb.appendChild(th);
+ rep.pages.forEach(pg=>{const tr=document.createElement('tr');const c1=mk('td','');c1.append(mk('b','',pg.path),mk('div','sp-m',pg.title||''));const n=l=>String(pg.issues.filter(x=>x.level===l).length);tr.append(c1,mk('td','sp-c',String(pg.score)),mk('td','sp-c',n('vazno')),mk('td','sp-c',n('preporuka')),mk('td','sp-c',(pg.kb||0)+' KB'));tb.appendChild(tr)});P.appendChild(tb);
+ rep.pages.forEach(pg=>{const b=mk('section','sp-p');b.appendChild(mk('h3','',pg.path+' · '+pg.score+'/100'));b.appendChild(serp(r.base,pg));
+  const real=pg.issues.filter(x=>x.code!=='og_auto');if(!real.length)b.appendChild(mk('p','sp-m',T('Na ovoj stranici nema nalaza.','No findings on this page.')));
+  const ul=document.createElement('ul');real.forEach(is=>{const li=document.createElement('li');li.append(mk('span','lv '+is.level,lvl(is.level)),document.createTextNode(' '+seoTxt(is.code,0,is.n)));if(is.value)li.appendChild(mk('div','sp-m','„'+is.value+'“'));if(is.suggest)li.appendChild(mk('div','sp-m',T('Predlog: ','Proposal: ')+is.suggest));ul.appendChild(li)});if(real.length)b.appendChild(ul);P.appendChild(b)});
+ P.appendChild(mk('p','sp-foot',T('Izveštaj je napravila Moba iz fajlova u folderu sajta. Pozicije u pretrazi i broj pretraga zna samo Google: Google Search Console.','The report was made by Moba from the files in the site folder. Positions in search and the number of searches are known only to Google: Google Search Console.')));
+ document.body.appendChild(P);const t0=document.title;document.title=T('SEO izvestaj ','SEO report ')+host+' '+now.toISOString().slice(0,10);document.documentElement.classList.add('printing');
+ const done=()=>{document.documentElement.classList.remove('printing');document.title=t0;P.remove();removeEventListener('afterprint',done)};addEventListener('afterprint',done);setTimeout(()=>window.print(),50)}
 async function loadSEO(){const box=$('seoBox');let r;try{const x=await fetch('/api/seo');if(!x.ok)throw new Error((await x.text()).trim());r=await x.json()}catch(e){box.className='msg err';txt(box,e.message);return}
  box.className='';box.textContent='';const rep=r.report;
  if(!rep){box.appendChild(mk('div','muted',T('Prvo izaberi folder sajta (kartica Sajt), pa ovde vidiš šta Google nalazi na stranicama.','First choose the site’s folder (Site tab); then you see here what Google finds on the pages.')));seoBiz(box,r.biz||{});return}
  const sm=mk('div','seosum');const sc=mk('div','seosc '+(rep.score>=90?'ok':rep.score>=70?'mid':'bad'));sc.append(document.createTextNode(String(rep.score)),mk('small','','/100'));
  const st=mk('div','');st.appendChild(mk('b','',rep.score>=90?T('Tehnički je sve u redu.','Technically all is well.'):rep.score>=70?T('Ima par stvari koje vredi popraviti.','A few things are worth fixing.'):T('Google teško razume ove stranice.','Google has a hard time with these pages.')));
  st.appendChild(mk('div','muted',rep.score>=90?T('Sada najviše pomažu dobri tekstovi i linkovi sa drugih sajtova (Google profil firme, društvene mreže, imenici).','Now good texts and links from other sites help most (Google business profile, social media, directories).'):T('Popravi prvo ono označeno kao „važno“, pa objavi sajt.','Fix what is marked “important” first, then publish the site.')));
- const again=mk('button','ghost sm',T('Proveri ponovo','Check again'));again.onclick=loadSEO;sm.append(sc,st,again);box.appendChild(sm);
+ const again=mk('button','ghost sm',T('Proveri ponovo','Check again'));again.onclick=loadSEO;const pdf=mk('button','sm',T('Izvezi PDF','Export PDF'));pdf.title=T('Izveštaj sa svim nalazima i stranicama na koje se odnose; u prozoru za štampu izaberi „Sačuvaj kao PDF“','A report with all findings and the pages they are about; in the print window choose “Save as PDF”');pdf.onclick=()=>seoPrint(r,stt);const bx=mk('div','row');bx.style.cssText='margin-left:auto;gap:8px';bx.append(pdf,again);sm.append(sc,st,bx);box.appendChild(sm);
  let stt=null;try{const x=await fetch('/api/stats');if(x.ok)stt=await x.json()}catch(e){}
  const fromSearch={};if(stt&&stt.search)stt.search.forEach(x=>{const k=statPage(x.k);fromSearch[k]=(fromSearch[k]||0)+x.n});
  const top=rep.top.filter(is=>SEOSPEED.indexOf(is.code)<0);

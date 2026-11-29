@@ -2161,7 +2161,12 @@ func (t *selfTest) panelTabs() error {
 	// a scroll bar, the form help starts closed, the editor can be closed, the password can be shown,
 	// the tab icon is redrawn from the mark when the state changes
 	for _, c := range [][2]string{
-		{"header{position:sticky;top:var(--tbh)", "meni nije zalepljen na vrhu"}, {".topbar{position:sticky;top:0", "traka sa identitetom, jezikom i sajtovima nije zalepljena na vrhu"}, {"html.sc .topbar{height:30px", "traka se ne smanjuje pri skrolovanju"},
+		{".topbar{position:sticky;top:0", "gornja traka nije zalepljena na vrhu"}, {".sidenav{position:sticky;top:0;height:100vh", "leva lista nije zalepljena"},
+		// 0.19.1: nothing shrinks on scroll, the content takes the whole width, other sites right under the current one, the SEO report
+		{"main>section{max-width:none}", "sadržaj ne zauzima celu širinu"},
+		{"if(SITES.length){m.appendChild(mk('div','sitesH',", "sajtovi u Mobi nisu odmah ispod tekućeg sajta"}, {"g.innerHTML=icon('swap');it.appendChild(g)", "drugi sajtovi nemaju znak za prelazak"},
+		{"pdf.onclick=()=>seoPrint(r,stt)", "SEO analiza ne može da se izveze u PDF"}, {"html.printing #seoPrint,html.printing #seoPrint *{visibility:visible!important}", "SEO izveštaj se ne vidi pri štampi"},
+		{".ovch{height:clamp(120px,calc(100vh - 525px),420px)}", "Pregled ne staje na ekran"},
 		{"html{scrollbar-gutter:stable}", "širina sadržaja skače kad se pojavi traka za pomeranje"},
 		{"Zatvori uređivač", "uređivač formi nema dugme za zatvaranje"},
 		{"ic.replaceWith(n)", "ikonica kartice se ne crta ponovo"},
@@ -2169,6 +2174,9 @@ func (t *selfTest) panelTabs() error {
 		if !strings.Contains(panelHTML, c[0]) {
 			return errors.New(c[1])
 		}
+	}
+	if strings.Contains(panelHTML, "h.classList.add('sc')") {
+		return errors.New("leva lista i traka se menjaju pri skrolovanju")
 	}
 	if strings.Contains(panelHTML, `<details open><summary class="muted">Kako da dodam formu na sajt?`) {
 		return errors.New("pomoć „Kako da dodam formu“ nije skupljena")

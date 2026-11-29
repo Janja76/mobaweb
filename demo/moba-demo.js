@@ -238,7 +238,7 @@
     switch (path) {
       case '/api/status': return json(status(S));
       case '/api/auth': return method === 'GET' ? json({ enabled: false }) : no();
-      case '/api/sajtovi': return method === 'GET' ? json({ max: 5, sites: [{ site: SITE, name: 'pekara-mrvica', url: siteURL(), online: true, current: true, first: true, dir: status(S).settings.site_dir }] }) : no();
+      case '/api/sajtovi': return method === 'GET' ? json({ max: 5, sites: [{ site: SITE, name: 'pekara-mrvica', url: siteURL(), online: true, current: true, first: true, dir: status(S).settings.site_dir }, { site: 'cvecara4demo2x9k', name: 'cvecara-lala', url: siteURL(), online: true, current: false, first: false, dir: '' }] }) : no();
       case '/api/nalog': return method === 'GET' ? json({ confirmed: true, email: 'demo@mobaweb.rs', link: '', password: true, providers: null, reauth: false, sites: 1, url: location.origin + '/nalog/', via: null }) : no();
       case '/api/recovery': return method === 'GET' ? json({ created: now() - 86400 * 20, err: '', err_time: 0, mode: '', on: true, pending: false, sent: now() - 5400, sites: 1, size: 148000 }) : no();
       case '/api/stats':
