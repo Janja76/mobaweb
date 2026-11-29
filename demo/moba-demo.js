@@ -399,7 +399,7 @@
     var main = document.querySelector('main') || document.body;
     main.insertBefore(d, main.firstChild);
     var st = document.createElement('style');
-    st.textContent = '.topbar{top:' + h + 'px!important}header{top:calc(var(--tbh) + ' + h + 'px)!important}section>.card{scroll-margin-top:' + (h + 120) + 'px}';
+    st.textContent = '.topbar{top:' + h + 'px!important}.sidenav{top:' + h + 'px!important;height:calc(100vh - ' + h + 'px)!important}section>.card{scroll-margin-top:' + (h + 80) + 'px}';
     document.head.appendChild(st);
   }
   document.addEventListener('click', function (e) {

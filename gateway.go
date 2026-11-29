@@ -101,7 +101,18 @@ type session struct {
 	pending  map[uint32]chan []byte
 	nextID   atomic.Uint32
 	closed   chan struct{}
+	// 0.19.0: until when this computer is skipped for files the gateway has a
+	// verified copy of (it did not answer in time; its internet may be gone)
+	slowUntil atomic.Int64
 }
+
+const (
+	cachedWait = 5 * time.Second  // how long a file the gateway has a copy of waits for a computer
+	slowPause  = 30 * time.Second // a computer that did not answer is skipped this long
+)
+
+// slow: the computer did not answer recently, so the gateway's copy goes first.
+func (s *session) slow() bool { return time.Now().UnixNano() < s.slowUntil.Load() }
 
 type gwConfig struct {
 	listen, dataDir, base, domain string
@@ -579,6 +590,12 @@ func (s *session) hasReplica(site string) bool {
 
 // roundTrip forwards one HTTP request over the tunnel.
 func (s *session) roundTrip(r *http.Request, body []byte, site, urlPath string, stripConditional bool) (*http.Response, error) {
+	return s.roundTripWait(r, body, site, urlPath, stripConditional, 20*time.Second)
+}
+
+// roundTripWait: roundTrip that waits at most wait; a computer that does not
+// answer in time is marked slow for slowPause.
+func (s *session) roundTripWait(r *http.Request, body []byte, site, urlPath string, stripConditional bool, wait time.Duration) (*http.Response, error) {
 	u := urlPath
 	if r.URL.RawQuery != "" {
 		u += "?" + r.URL.RawQuery
@@ -615,10 +632,12 @@ func (s *session) roundTrip(r *http.Request, body []byte, site, urlPath string, 
 	}
 	select {
 	case p := <-ch:
+		s.slowUntil.Store(0)
 		return http.ReadResponse(bufio.NewReader(bytes.NewReader(p)), out)
 	case <-s.closed:
 		return nil, errors.New("čvor se odvezao")
-	case <-time.After(20 * time.Second):
+	case <-time.After(wait):
+		s.slowUntil.Store(time.Now().Add(slowPause).UnixNano())
 		return nil, errors.New("čvor ne odgovara")
 	}
 }
@@ -726,7 +745,10 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 			if !ok {
 				break
 			}
-			resp, err := src.s.roundTrip(up, body, site, urlPath, src.replica)
+			if src.s.slow() {
+				continue // did not answer a moment ago: the verified copy goes at once
+			}
+			resp, err := src.s.roundTripWait(up, body, site, urlPath, src.replica, cachedWait)
 			if err != nil {
 				continue
 			}

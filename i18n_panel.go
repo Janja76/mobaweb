@@ -126,6 +126,7 @@ const EX={
 'Statistika':'Statistics',
 'Google i pretraga (SEO)':'Google and search (SEO)',
 'Telefon':'Phone',
+'Pregled':'Overview','Objava':'Publishing','Google i pretraga':'Google and search','Porudžbine':'Orders','Posao':'Business','Moba':'Moba','Ime sajta (adresa na kapiji)':'Site name (address on the gateway)','Folder sa sajtom':'Site folder',
 'Posete u poslednjih 30 dana':'Visits in the last 30 days',
 'Osveži':'Refresh',
 'Broje se prikazane stranice, bez robota pretraživača. Kapija ne pamti adrese, kolačiće ni bilo šta o posetiocu; od stranice sa koje je neko došao pamti se samo domen.':'Shown pages are counted, without search engine robots. The gateway keeps no addresses, cookies or anything about a visitor; of the page someone came from, only the domain is kept.',
