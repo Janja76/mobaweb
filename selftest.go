@@ -117,6 +117,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("vlasnik je van mreže: sajt daje komšija", t.servedByNeighbour)
 	t.step("izmenjena kopija kod komšije se ne prikazuje", t.neighbourTamper)
 	t.step("vlasnik je opet na mreži", t.ownerBack)
+	t.step("vlasnikov računar ne odgovara: kapija posle najviše 5 s daje svoju proverenu kopiju i 30 s ga preskače; odgovor to briše", t.slowOwner)
 	t.step("statistika za vlasnika (potpisan zahtev)", t.ownerStats)
 	t.step("tuđi potpis za statistiku se odbija", t.ownerStatsForged)
 	t.step("nova objava šalje samo izmenjene fajlove", t.deltaPublish)
@@ -2258,11 +2259,12 @@ func (t *selfTest) panelTabs() error {
 	}
 	// zvaničan znak je „moba“ malim slovima (kao na sajtu); drugačije ime proizvoda ostaje kako je upisano
 	if !strings.Contains(page, `<h1 id="prod" data-product="Moba">moba</h1>`) || !strings.Contains(page, "function wordmark(p){return p==='Moba'?'moba':p}") ||
-		!strings.Contains(page, "txt($('prod'),wordmark(b.product))") || !strings.Contains(page, "header h1{font:italic 800 25px/1 var(--head);letter-spacing:-.03em") ||
+		!strings.Contains(page, "txt($('prod'),wordmark(b.product))") || !strings.Contains(page, ".sn-brand h1,header h1{font:italic 800 22px/1 var(--head);letter-spacing:-.03em") ||
 		!strings.Contains(loginHTML, "<div><h1>moba</h1>") {
 		return errors.New("znak u panelu ili na prijavi nije „moba“ malim slovima")
 	}
-	tabs := []string{"home", "domain", "stats", "msgs", "forms", "book", "data", "pc", "help"}
+	// 0.19.0: the left list (like the gateway's management) with the overview first
+	tabs := []string{"over", "home", "domain", "stats", "seo", "msgs", "forms", "book", "data", "pc", "phone", "mesh", "help"}
 	for _, id := range tabs {
 		if !strings.Contains(page, `data-t="`+id+`"`) || !strings.Contains(page, `<section id="t-`+id+`"`) {
 			return fmt.Errorf("nema kartice %q", id)
@@ -2271,20 +2273,28 @@ func (t *selfTest) panelTabs() error {
 			return fmt.Errorf("pomoć ne opisuje karticu %q", id)
 		}
 	}
-	// Kapija is the first card on the first tab
-	home := page[strings.Index(page, `<section id="t-home">`):]
-	if i := strings.Index(home, "<h2>"); i < 0 || !strings.HasPrefix(home[i:], "<h2>Kapija</h2>") {
-		return errors.New("kartica Kapija nije na vrhu prve kartice")
+	if !strings.Contains(page, `<section id="t-over"><div id="ovBox"></div></section>`) || !strings.Contains(page, `<aside class="sidenav" id="sidenav"`) || !strings.Contains(page, `data-t="msgs" data-f="orders"`) {
+		return errors.New("nema leve liste, Pregleda ili Porudžbina")
 	}
-	// name (subdomain) and access stay on the first tab, above the history; the domain has its own tab
+	// Publishing: "Tvoj sajt" first, with the name above the folder (0.19.0); Kapija after the history
+	home := page[strings.Index(page, `<section id="t-home"`):]
 	homeSec := home[:strings.Index(home, "</section>")]
-	if a, b := strings.Index(homeSec, "<h2>Izbor imena za sajt (poddomen)</h2>"), strings.Index(homeSec, "<h2>Tvoj sajt</h2>"); a < 0 || a > b {
-		return errors.New("izbor imena nije iznad kartice Tvoj sajt")
+	if i := strings.Index(homeSec, "<h2>"); i < 0 || !strings.HasPrefix(homeSec[i:], "<h2>Tvoj sajt</h2>") {
+		return errors.New("Tvoj sajt nije prva kartica na Objavi")
+	}
+	if a, b, c := strings.Index(homeSec, `id="nameRow"`), strings.Index(homeSec, `id="dir"`), strings.Index(homeSec, "<h2>Pristup sajtu</h2>"); a < 0 || a > b || b > c {
+		return errors.New("izbor imena nije u kartici Tvoj sajt, iznad foldera")
+	}
+	if a, b := strings.Index(homeSec, `id="histCard"`), strings.Index(homeSec, "<h2>Kapija</h2>"); a < 0 || b < a {
+		return errors.New("Kapija nije posle istorije")
+	}
+	if !strings.Contains(page, "const own=!!(d&&d.state==='ok'&&d.domain),nr=$('nameRow')") || !strings.Contains(page, "$('name').disabled=own") {
+		return errors.New("izbor imena nije isključen dok je sajt na sopstvenom domenu")
 	}
 	if !strings.Contains(page, "el:'nameRow',n:'1/4'") || !strings.Contains(page, `id="dmBuy"`) {
 		return errors.New("vodič nema korak za ime sajta ili nema dugmeta Kupi domen")
 	}
-	for _, h := range []string{"<h2>Izbor imena za sajt (poddomen)</h2>", "<h2>Pristup sajtu</h2>"} {
+	for _, h := range []string{`id="nameRow"`, "<h2>Pristup sajtu</h2>"} {
 		if i := strings.Index(homeSec, h); i < 0 || i > strings.Index(homeSec, `id="histCard"`) {
 			return fmt.Errorf("%s nije na prvoj kartici iznad istorije", h)
 		}
@@ -2299,7 +2309,7 @@ func (t *selfTest) panelTabs() error {
 		x := page[strings.Index(page, `<section id="t-`+id+`"`):]
 		return x[:strings.Index(x, "</section>")]
 	}
-	for id, hs := range map[string][]string{"pc": {"<h2>Komšije</h2>", "<h2>Kopije kod komšija</h2>", "<h2>Mejl nalog i obaveštenja</h2>"}, "forms": {`id="feBox"`, "<h2>Predlozi sa sajta</h2>", `id="bizBox"`}, "book": {"<h2>Rezervacije termina</h2>"}, "msgs": {"<h2>Poruke sa sajta"}, "data": {"<h2>Podaci (baza)"}} {
+	for id, hs := range map[string][]string{"pc": {"<h2>Mejl nalog i obaveštenja</h2>", `id="bkCard"`}, "mesh": {"<h2>Komšije</h2>", "<h2>Kopije kod komšija</h2>"}, "phone": {`id="phoneCard"`}, "seo": {`id="seoCard"`}, "forms": {`id="feBox"`, "<h2>Predlozi sa sajta</h2>", `id="bizBox"`}, "book": {"<h2>Rezervacije termina</h2>"}, "msgs": {"<h2>Poruke sa sajta"}, "data": {"<h2>Podaci (baza)"}} {
 		for _, h := range hs {
 			if !strings.Contains(section(id), h) {
 				return fmt.Errorf("kartica %q nema %s", id, h)
