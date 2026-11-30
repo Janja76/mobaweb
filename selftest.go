@@ -2171,6 +2171,9 @@ func (t *selfTest) panelTabs() error {
 		{"body{overflow-x:hidden;overflow-x:clip}", "telo panela pravi okvir za pomeranje (traka se ne lepi na telefonu)"}, {`<div class="row mtools"`, "alatke poruka ne prelaze u novi red"},
 		{".mtools,.mtools>.row{flex-wrap:wrap", "alatke poruka izlaze van ekrana"}, {".mh .due{display:block;margin-left:0;white-space:normal}", "rok porudžbine izlazi van ekrana na telefonu"},
 		{"table.bk,table.bk tbody,table.bk tr,table.bk td{display:block;width:100%}", "termini su na telefonu široka tabela"},
+		// 0.20.2: the menu of the site holds only what is common to all sites (account, login and 2FA, recovery key, phone)
+		{"T('Zajedničko za sve sajtove','Common to all sites')", "meni sajta nema zajednička podešavanja"}, {"T('Prijava i 2FA','Login and 2FA')", "u meniju nema prijave i 2FA"},
+		{"goCard('pc','nalogBox')", "u meniju nema naloga"}, {"goCard('pc','recCard')", "u meniju nema ključa za oporavak"},
 		{"html{scrollbar-gutter:stable}", "širina sadržaja skače kad se pojavi traka za pomeranje"},
 		{"Zatvori uređivač", "uređivač formi nema dugme za zatvaranje"},
 		{"ic.replaceWith(n)", "ikonica kartice se ne crta ponovo"},
@@ -2178,6 +2181,9 @@ func (t *selfTest) panelTabs() error {
 		if !strings.Contains(panelHTML, c[0]) {
 			return errors.New(c[1])
 		}
+	}
+	if strings.Contains(panelHTML, "item('msg',T('Poruke','Messages')") || strings.Contains(panelHTML, "item('up',T('Moj sajt'") {
+		return errors.New("u meniju sajta su opet stavke jednog sajta (one su u levoj listi)")
 	}
 	if strings.Contains(panelHTML, "h.classList.add('sc')") {
 		return errors.New("leva lista i traka se menjaju pri skrolovanju")
