@@ -13,6 +13,7 @@
   var NO = 'U demonstraciji ovo nije omogućeno, da bi demo radio isto za sve. U pravoj Mobi ovo radi.';
   var NO_EN = 'This is not available in the demo, so that the demo works the same for everyone. In the real Moba it works.';
   var realFetch = window.fetch.bind(window);
+  window.mobaDemoPhoto = function (p) { return BASE + p; }; // the panel shows a picture of the site from here
   // the tab says Demo, also when the panel sets its own title
   try {
     var td = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
@@ -260,6 +261,9 @@
       case '/api/telefon': // a phone cannot be paired with the demo (the gateway would send it the demo's messages)
         if (method === 'POST') return no();
         return json({ phones: [] });
+      case '/api/slike': // 0.22.0: the pictures of the demo site (adding one is not possible in the demo)
+        if (method === 'POST') return no();
+        return json({ photos: ['buket-bez-povoda', 'buket-bozurov', 'buket-kuhinjski', 'buket-mladin', 'buket-nedeljni', 'buket-reverni', 'buket-rodjendanski', 'buket-snop-lavande', 'buket-sto-gosti', 'buket-susena-vaza', 'buket-suvi-venac', 'buket-zahvalnica'].map(function (n) { return { path: 'img/' + n + '-sm.jpg', kb: 40 }; }) });
       case '/api/geocode': // the demo does not ask OpenStreetMap: the shop is an example, Dorćol is not
         return json({ found: true, lat: 44.8227, lng: 20.4628, name: 'Cara Dušana, Dorćol, Beograd', kind: 'road', exact: true });
       case '/api/seo':

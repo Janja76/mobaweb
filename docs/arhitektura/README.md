@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.21.2, 30. 11. 2026.
+Stanje: Moba 0.22.0, 30. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -183,7 +183,7 @@ flowchart TB
   objavak["<b>Objava</b><br/>node.go, autopublish.go, scheduled.go"]
   tunelk["<b>Tunel</b><br/>tunnel.go, node.go"]
   porukek["<b>Poruke</b><br/>inbox.go, mail.go, biznode.go"]
-  podacik["<b>Kolekcije i rezervacije</b><br/>data.go, import.go, bookingnode.go"]
+  podacik["<b>Kolekcije i rezervacije</b><br/>data.go, sitephotos.go, import.go, bookingnode.go"]
   komsijek["<b>Komšije</b><br/>node.go, mesh.go"]
   kopijak["<b>Rezervna kopija i oporavak</b><br/>backup.go, recovery*.go, history.go"]
   identitet[("<b>Identitet</b><br/>identity.go: ed25519 + X25519")]
@@ -206,7 +206,7 @@ flowchart TB
 | Provera i paket | `sitecheck.go`, `scan.go`, `bundle.go`, `images.go`, `responsive.go`, `sitemap.go`, `seo.go`, `osmmap.go` | Greške pre objave, forme i podaci koje sajt koristi, smanjene slike i `srcset`, sitemap; SEO pregled stranica (sadržaj, brzina, linkovi, predlog naslova i opisa), odloženo učitavanje slika, Open Graph i podaci o firmi (schema.org, sa mestom na mapi) u objavljenoj kopiji; mapa OpenStreetMap i pretraga adrese preko Mobe. |
 | Objava | `node.go`, `autopublish.go`, `scheduled.go`, `history.go`, `preview.go` | Objava, automatska i zakazana objava, istorija i vraćanje, pregled sajta pre objave na računaru. |
 | Nalog i domen | `nalognode.go`, `domainextra.go` | Veza sa nalogom na mobaweb.net, sopstveni domeni iz panela. |
-| Poruke, kolekcije, rezervacije | `inbox.go`, `mail.go`, `biznode.go`, `data.go`, `import.go`, `bookingnode.go` | Dešifrovanje poruka, mejl vlasnika, status porudžbina, podaci sajta, uvoz iz Excel/CSV/JSON. |
+| Poruke, kolekcije, rezervacije | `inbox.go`, `mail.go`, `biznode.go`, `data.go`, `sitephotos.go`, `import.go`, `bookingnode.go` | Dešifrovanje poruka, mejl vlasnika, status porudžbina, podaci sajta, uvoz iz Excel/CSV/JSON. |
 | Kopija i oporavak | `backup.go`, `recovery.go`, `recovery_node.go`, `recovery_sites.go` | Rezervna kopija pod lozinkom, ključ za oporavak i kopija u sefu kapije. Od 0.13.39 jedan ključ važi za sve sajtove u Mobi: ostali sajtovi preuzimaju isti javni ključ, svaki sa svojom adresom (`siblingLookup(adresa ključa, mesto)`), a oporavak vraća sve na svoja mesta (`recoveryTarget`). |
 | Pokretanje | `main.go`, `cli.go`, `localgw.go`, `brand.go`, `tray_*.go`, `splash*.go`, `update*.go`, `pickdir_*.go`, `sysinfo_*.go`, `appicon.go`, `icon.go` | Dupli klik (sa lokalnom kapijom za probu), komandna linija, ime proizvoda i kapija za distribuciju, ikonica pored sata, izbor foldera, slobodan prostor na disku, znak Mobe. |
 | Probe | `selftest*.go`, `crashtest.go`, `loadtest.go`, `loadcmd.go` | `moba selftest`, nagli prekid (kill -9), proba opterećenja. |

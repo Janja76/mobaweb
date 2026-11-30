@@ -6,21 +6,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1029"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1030"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
     "feat": ("mogucnosti.html", "features.html"), "guide": ("uputstvo.html", "guide.html"),
-    "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"), "nf": ("404.html", "404.html"), "priv": ("privatnost.html", "privacy.html"), "price": ("cene.html", "pricing.html"),
+    "access": ("pristup.html", "access.html"), "terms": ("uslovi.html", "terms.html"), "nf": ("404.html", "404.html"), "priv": ("privatnost.html", "privacy.html"), "price": ("cene.html", "pricing.html"), "news": ("vesti.html", "news.html"),
     "acct": ("nalog/", "nalog/"),  # the account: a template the gateway fills in (not generated in the loop)
 }
-NAV = ["home", "how", "feat", "price", "guide", "access"]
+NAV = ["home", "how", "feat", "price", "guide", "access"]  # Vesti: in the strip on top (the latest one) and in the footer
 T = {
- "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Preuzimanje", "price": "Cene", "terms": "Uslovi korišćenja", "priv": "Politika privatnosti"}, "abuse": "Prijavi zloupotrebu",
+ "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Preuzimanje", "price": "Cene", "news": "Vesti", "terms": "Uslovi korišćenja", "priv": "Politika privatnosti"}, "abuse": "Prijavi zloupotrebu",
         "cta": "Budi online već danas!", "login": "Prijava", "myacc": "Moj nalog", "logout": "Odjava", "l_title": "Prijava na nalog", "l_mail": "Mejl", "l_pw": "Lozinka", "l_go": "Prijavi se", "l_forgot": "Zaboravljena lozinka?", "l_google": "Prijavi se preko Google-a", "l_github": "Prijavi se preko GitHub-a", "l_or": "ili mejlom i lozinkom", "l_note": "Nalog se otvara (registruje) samo u aplikaciji Moba.", "three": "Objavi svoj sajt u tri klika!", "addr": "tvoj-sajt", "menu": "Meni", "top": "Na vrh",
         "foot": "Moba objavljuje sajt pravo sa tvog računara. Bez zakupa hostinga i bez podešavanja servera.",
         "f_site": "Sajt", "f_help": "Pomoć", "rights": "Sva prava zadržana.", "contact": "Kontakt i pitanja", "soc": "uskoro"},
- "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Download", "price": "Pricing", "terms": "Terms of use", "priv": "Privacy policy"}, "abuse": "Report abuse",
+ "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Download", "price": "Pricing", "news": "News", "terms": "Terms of use", "priv": "Privacy policy"}, "abuse": "Report abuse",
         "cta": "Get online today!", "login": "Sign in", "myacc": "My account", "logout": "Sign out", "l_title": "Sign in to your account", "l_mail": "E-mail", "l_pw": "Password", "l_go": "Sign in", "l_forgot": "Forgot your password?", "l_google": "Sign in with Google", "l_github": "Sign in with GitHub", "l_or": "or with e-mail and password", "l_note": "An account can be opened (registered) only in the Moba app.", "three": "Publish your site in three clicks!", "addr": "your-site", "menu": "Menu", "top": "Back to top",
         "foot": "Moba publishes a website straight from your own computer. No hosting plan to rent and no server to set up.",
         "f_site": "Site", "f_help": "Help", "rights": "All rights reserved.", "contact": "Contact and questions", "soc": "coming soon"},
@@ -97,7 +97,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 <meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:type" content="website">
 <link rel="icon" href="{FAV}">
 <link rel="preload" href="{root}fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/inter-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{root}fonts/inter-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{root}moba.css?v={VER}"><script src="{root}moba-rano.js?v={VER}"></script></head><body>
-<div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span>{social(t)}</div></div>
+<div class="strip"><div class="wrap"><span class="addr">{t["addr"]}.{DOMAIN}</span><span class="tag">{t["three"]}</span><span class="sp"></span><a class="news-top" href="{href("news")}"><b>{t["nav"]["news"]}</b> {NEWS[0][2] if lang == "sr" else NEWS[0][4]}</a>{social(t)}</div></div>
 <header class="bar"><div class="wrap">{logo}
  <button class="burger" aria-label="{t["menu"]}" aria-expanded="false" aria-controls="meni">{ic("burger")}{ic("x")}</button>
  <nav class="menu" id="meni">{nav}{langs}{acct}<a class="btn" href="{href("access")}">{t["cta"]}</a></nav></div></header><script src="{root}moba-glava.js?v={VER}"></script>
@@ -105,7 +105,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 {body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{PRIV}", href("priv")).replace("{PRICE}", href("price")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
 </main>
 <footer><div class="wrap top"><div>{logo}<p>{t["foot"]}</p>{social(t)}</div>
- <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat"])}</ul></div>
+ <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat", "news"])}</ul></div>
  <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li><li><a href="{href("priv")}">{t["nav"]["priv"]}</a></li><li><a href="{href("access")}?k=abuse#forma">{t["abuse"]}</a></li></ul></div></div>
  <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {MAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a> · <a href="{href("priv")}">{t["nav"]["priv"]}</a></span></div></div></footer>
 <button id="up" aria-label="{t["top"]}" title="{t["top"]}">{ic("up")}</button>
@@ -399,7 +399,7 @@ C["priv"] = {
 <h2>Poruke posetilaca sa sajtova korisnika</h2><p>Kad posetilac popuni formu na sajtu nekog korisnika, poruka se šifruje ključem tog korisnika. Kapija je čuva dok se korisnikov računar ne poveže, zatim je isporuči i obriše. Mi sadržaj ne možemo da pročitamo.</p>
 <p><b>Porudžbine sa kodom i ograničenje slanja.</b> Kad vlasnik uključi praćenje porudžbina za neku formu, posetilac posle slanja dobija kod. Sadržaj porudžbine se šifruje kao svaka poruka, a kapija čuva samo otisak koda, status koji vlasnik postavi i njegovu napomenu za kupca, da bi kupac mogao da proveri status. To se briše šest meseci posle poslednje promene. Ako vlasnik ograniči broj poruka dnevno sa jedne adrese, kapija do kraja dana broji poruke po IP adresi, samo u radnoj memoriji. Pravila za neželjene poruke primenjuje Moba na računaru vlasnika, ne kapija.</p>
 <p><b>Rezervacije termina.</b> Kad posetilac rezerviše termin, ime, telefon, mejl i napomena se odmah šifruju ključem vlasnika sajta, isto kao poruka sa forme. Kapija čuva samo koji su termini zauzeti i otisak koda rezervacije (sam kod ne), da ne bi dvoje dobilo isti termin i da posetilac može da otkaže svoj termin. Podaci o zauzetim terminima se brišu dan posle termina.</p>
-<p><b>Poruke na telefonu vlasnika.</b> Ako vlasnik poveže telefon (mobaweb.net/telefon), kapija mu poruku, porudžbinu ili rezervaciju pošalje i na telefon, u trenutku kad je primi. Poruka se šifruje za taj telefon i šalje preko usluge za obaveštenja njegovog pregledača (Google za Android, Apple za iPhone), koja je prenosi ali ne može da je pročita. Na kapiji se o telefonu čuvaju samo adresa za obaveštenja, javni ključevi telefona, ime telefona koje vlasnik upiše, sajtovi i otisak tokena telefona; sama poruka se na kapiji ne čuva u čitljivom obliku. Poruke na telefonu ostaju samo na telefonu. Vlasnik telefon odvezuje u programu ili na telefonu, i tada se ti podaci brišu.</p>
+<p><b>Poruke na telefonu vlasnika.</b> Ako vlasnik poveže telefon (mobaweb.net/telefon), kapija mu poruku, porudžbinu ili rezervaciju pošalje i na telefon, u trenutku kad je primi. Poruka se šifruje za taj telefon i šalje preko usluge za obaveštenja njegovog pregledača (Google za Android, Apple za iPhone), koja je prenosi ali ne može da je pročita. Na kapiji se o telefonu čuvaju samo adresa za obaveštenja, javni ključevi telefona, ime telefona koje vlasnik upiše, sajtovi i otisak tokena telefona; sama poruka se na kapiji ne čuva u čitljivom obliku. Da bi stigle i poruke koje telefon propusti (bio je ugašen, bez mreže), kapija ih čuva najviše 30 dana zapečaćene ključem tog telefona, tako da ni kapija ne može da ih otvori. Kad vlasnik sa telefona promeni stanje porudžbine ili odgovori posetiocu, kapija taj nalog, potpisan ključem telefona, čuva dok ga Moba na računaru ne izvrši, a najduže 7 dana; odgovor iz njega šalje Moba sa mejl naloga vlasnika. Poruke na telefonu ostaju samo na telefonu. Vlasnik telefon odvezuje u programu ili na telefonu, i tada se ti podaci brišu, zajedno sa zapečaćenim porukama i nalozima tog telefona.</p>
 <p>Za te podatke je odgovoran vlasnik sajta kome si pisao. Mi ih samo prenosimo po njegovom nalogu. Vlasnik je dužan da svoje posetioce obavesti kako koristi njihove podatke.</p>
 <h2>Ko još učestvuje</h2><ul><li>Server je zakupljen kod pružaoca hosting usluga, koji održava opremu na kojoj se podaci nalaze.</li><li>Cloudflare vodi DNS zapise domena. Preko njega ne prolaze stranice ni poruke, već samo upiti za adresu servera.</li><li>Sertifikate za HTTPS izdaje Let's Encrypt.</li><li>Ako vlasnik poveže telefon, obaveštenja prenosi usluga njegovog pregledača (Google ili Apple), šifrovana tako da ih ne može pročitati.</li></ul><p>Podatke ne prodajemo i ne dajemo trećim licima, osim kad nas zakon na to obavezuje.</p>
 <h2>Kako čuvamo podatke</h2><p>Sav saobraćaj ide preko HTTPS-a. Svaka verzija sajta je potpisana ključem vlasnika. Pristup upravljanju ima samo operater.</p><p><b>Rezervne kopije.</b> Podaci kapije (nalozi, imena, rokovi, poruke koje čekaju šifrovane) svake noći idu u rezervnu kopiju, šifrovanu lozinkom koju ima samo operater. Na serveru se kopije čuvaju 14 dana. Kopije se čuvaju i u šifrovanom skladištu u oblaku (Cloudflare R2): dnevne kopije podataka 30 dana, a nedeljne kopije, koje sadrže i sajtove odobrenih naloga, oko 4 nedelje. Kopije služe samo za obnovu kapije posle kvara.</p><p><b>Brisanje i kopije.</b> Kad obrišeš nalog, on se odmah briše sa kapije i iz svakodnevnog rada. U ranijim šifrovanim kopijama ostaje dok one ne isteknu, najduže 30 dana na serveru i u oblaku. Ako bi se kapija ikad obnavljala iz takve kopije, obrisan nalog se ne vraća: kapija vodi spisak obrisanih (samo oznaka sajta i jednosmerni otisak mejla, iz kog se adresa ne može pročitati) i odmah ga ponovo briše.</p><p><b>Ako server potpuno otkaže.</b> Kapija se tada obnavlja na novom serveru iz kopija. Mogu da se izgube promene iz poslednjih 24 sata (na primer nov nalog ili poruka koja je čekala), a sajtovi se vraćaju u verziji iz nedeljne kopije. Moba vlasnika posle toga sama pošalje najnoviju verziju sajta čim se poveže, a sajtovi probnih naloga se tako i vraćaju, jer nisu u kopijama.</p>
@@ -426,7 +426,7 @@ C["priv"] = {
 <h2>Visitors' messages from users' sites</h2><p>When a visitor fills in a form on a user's site, the message is encrypted with that user's key. The gateway holds it until the user's computer connects, then delivers and deletes it. We cannot read its content.</p>
 <p><b>Orders with a code and sending limits.</b> When the owner turns on order tracking for a form, the visitor gets a code after sending it. The order itself is encrypted like every message; the gateway keeps only a fingerprint of the code, the status the owner sets and the owner's note for the customer, so the customer can check the status. This is deleted six months after the last change. If the owner limits the number of messages a day from one address, the gateway counts messages per IP address until the end of the day, in memory only. The rules for unwanted messages are applied by Moba on the owner's computer, not by the gateway.</p>
 <p><b>Bookings.</b> When a visitor books a slot, the name, phone, email and note are encrypted with the site owner's key right away, just like a form message. The gateway keeps only which slots are taken and a fingerprint of the booking code (not the code itself), so that two people never get the same slot and the visitor can cancel their booking. Data about taken slots is deleted a day after the slot.</p>
-<p><b>Messages on the owner's phone.</b> If the owner pairs a phone (mobaweb.net/telefon), the gateway also sends each message, order or booking to the phone the moment it receives it. The message is encrypted for that phone and sent through its browser's notification service (Google for Android, Apple for iPhone), which carries it but cannot read it. About the phone the gateway keeps only the notification address, the phone's public keys, the phone name the owner enters, the sites and a fingerprint of the phone's token; the message itself is not kept on the gateway in readable form. Messages on the phone stay only on the phone. The owner unpairs the phone in the program or on the phone, and these data are then deleted.</p>
+<p><b>Messages on the owner's phone.</b> If the owner pairs a phone (mobaweb.net/phone), the gateway also sends each message, order or booking to the phone the moment it receives it. The message is encrypted for that phone and sent through its browser's notification service (Google for Android, Apple for iPhone), which carries it but cannot read it. About the phone the gateway keeps only the notification address, the phone's public keys, the phone name the owner enters, the sites and a fingerprint of the phone's token; the message itself is not kept on the gateway in readable form. So that the messages the phone missed (it was off or offline) still arrive, the gateway keeps them for at most 30 days sealed with that phone's key, so that the gateway cannot open them either. When the owner changes an order's status or replies to a visitor from the phone, the gateway keeps that order, signed with the phone's key, until Moba on the computer carries it out, for at most 7 days; the reply in it is sent by Moba from the owner's mail account. Messages on the phone stay only on the phone. The owner unpairs the phone in the program or on the phone, and these data are then deleted, together with that phone's sealed messages and orders.</p>
 <p>The owner of the site you wrote to is responsible for that data. We only carry it on the owner's behalf. The owner must tell their visitors how their data is used.</p>
 <h2>Who else is involved</h2><ul><li>The server is rented from a hosting provider, which maintains the equipment the data is stored on.</li><li>Cloudflare runs the domain's DNS records. Pages and messages do not pass through it, only look-ups of the server address.</li><li>HTTPS certificates are issued by Let's Encrypt.</li><li>If an owner pairs a phone, notifications are carried by its browser's service (Google or Apple), encrypted so that it cannot read them.</li></ul><p>We do not sell data or give it to third parties, except where the law requires us to.</p>
 <h2>How we protect data</h2><p>All traffic goes over HTTPS. Every version of a site is signed with its owner's key. Only the operator has access to administration.</p><p><b>Backups.</b> The gateway's data (accounts, names, terms, messages waiting encrypted) goes into a backup every night, encrypted with a password only the operator has. Backups are kept on the server for 14 days. They are also kept in encrypted cloud storage (Cloudflare R2): daily backups of the data for 30 days, and weekly backups, which also contain the sites of approved accounts, for about 4 weeks. Backups are used only to restore the gateway after a failure.</p><p><b>Deletion and backups.</b> When you delete your account, it is deleted from the gateway and from day-to-day operation at once. It stays in earlier encrypted backups until they expire, at most 30 days on the server and in the cloud. If the gateway were ever restored from such a backup, the deleted account does not come back: the gateway keeps a list of deletions (only the site's ID and a one-way fingerprint of the e-mail, from which the address cannot be read) and deletes it again at once.</p><p><b>If the server fails completely.</b> The gateway is then restored on a new server from the backups. Changes from the last 24 hours can be lost (for example a new account or a message that was waiting), and sites come back in the version from the weekly backup. The owner's Moba then sends the newest version of the site by itself as soon as it connects; this is also how the sites of trial accounts come back, since they are not in the backups.</p>
@@ -501,6 +501,67 @@ C["price"] = {
 <li><b>The recovery copy</b> (recovery key) is encrypted with your key and optional. Apart from it, once a week the gateway keeps an encrypted copy of approved accounts' sites in the cloud.</li>
 </ul><p>In detail: <a href="{{PRIV}}">privacy policy</a>. The service is run by Miloje Janjić (a private individual), <a href="mailto:mobaweb.admin@gmail.com">mobaweb.admin@gmail.com</a>.</p></div></div></section>
 {band("Get online today!", "Free until " + FREE_UNTIL_EN + ".", "Download Moba")}'''),
+}
+
+# ------------------------------------------------------------------ Vesti / News (0.22.0)
+# Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
+# Uz svaku važniju izmenu ovde dodaj red na vrh.
+NEWS = [
+    ("2026-11-30", "0.22.0", "Slike i cene u podacima, Moba na telefonu i u drugim pregledačima",
+     "U Podacima (baza) sliku za stavku biraš iz foldera sajta ili dodaješ novu sa računara, umesto da kucaš putanju. „HTML za sajt“ sam prikazuje cenu u izabranoj valuti (dinar, evro, dolar, marka) i datum na srpskom. Aplikacija za telefon se dodaje i iz Firefox-a, Samsung Interneta i Edge-a, a na engleskom je na mobaweb.net/phone. Uz ovo: stranica sa vestima koju upravo čitaš.",
+     "Pictures and prices in the data, Moba on the phone in other browsers too",
+     "In Data (database) you pick an item's picture from the site folder or add a new one from the computer, instead of typing its path. “HTML for the site” shows a price in the chosen currency (dinar, euro, dollar, mark) and dates in your language. The phone app can be added from Firefox, Samsung Internet and Edge too, and in English it is at mobaweb.net/phone. Also: this news page."),
+    ("2026-11-30", "0.21.0", "Telefon: odgovori i promeni stanje porudžbine, i kad je računar ugašen",
+     "Sa telefona odgovaraš posetiocu i menjaš stanje porudžbine. Telefon potpisuje svaki nalog svojim ključem; kupac novo stanje vidi odmah, a odgovor šalje Moba sa tvog mejl naloga čim se računar uključi. Poruke koje telefon propusti stižu kad ga otvoriš, a nov telefon dobije i poslednjih 50 poruka. Jezik aplikacije biraš u njenim podešavanjima.",
+     "Phone: reply and change an order's status, even when the computer is off",
+     "From the phone you reply to a visitor and change an order's status. The phone signs each order with its own key; the customer sees the new status at once, and Moba sends the reply from your mail account as soon as the computer is on. Messages the phone missed arrive when you open it, and a new phone also gets the last 50 messages. Choose the app's language in its settings."),
+    ("2026-11-30", "0.20.1", "Novi demo: cvećara Latica",
+     "Demo na mobaweb.net je sada cvećara: porudžbina buketa sa kodom za praćenje, upit, prijava na radionicu, zakazivanje dogovora za venčanje, utisci uz odobrenje i ponuda koju vlasnica menja u Mobi. Sve to vidiš i sa druge strane, u demo Mobi.",
+     "A new demo: the Latica flower shop",
+     "The demo on mobaweb.net is now a flower shop: a bouquet order with a tracking code, an inquiry, a workshop sign-up, booking a wedding consultation, reviews after approval and an offer the owner changes in Moba. You see it all from the other side too, in the demo Moba."),
+    ("2026-11-29", "0.19.0", "Novi izgled panela",
+     "Panel ima listu sa leve strane, kao upravljanje velikih servisa: Sajt, Posao i Moba, sa stranom Pregled koja na jednom ekranu pokazuje stanje sajta, posete, poslednje poruke i preporuke. Uz to, sajt se brže prikazuje i kad računar vlasnika izgubi internet.",
+     "A new look for the panel",
+     "The panel has a list on the left, like the dashboards of big services: Site, Business and Moba, with an Overview page that shows the site's state, visits, the latest messages and advice on one screen. Also, a site shows faster when its owner's computer loses the internet."),
+    ("2026-11-27", "0.18.0", "Moba na telefonu",
+     "Poruke, porudžbine i rezervacije stižu na telefon čim ih sajt primi, i kad je računar ugašen. Na telefonu otvori mobaweb.net/telefon, dodaj ga na početni ekran i poveži kodom iz panela. Poruke se šalju šifrovano, pa ih ni Google ni Apple ne mogu pročitati.",
+     "Moba on the phone",
+     "Messages, orders and bookings reach the phone the moment the site gets them, even when the computer is off. On the phone open mobaweb.net/phone, add it to the home screen and pair it with the code from the panel. Messages are sent encrypted, so neither Google nor Apple can read them."),
+    ("2026-11-26", "0.17.0", "SEO i brzina stranica",
+     "Moba proverava i brzinu: skripte koje usporavaju prikaz, prevelike stranice, slike bez dimenzija i fontove sa drugih sajtova. Za naslov i opis predlaže gotov tekst, slike niže na stranici se učitavaju tek kad zatrebaju, a Statistika pokazuje koliko je poseta stiglo iz pretraživača.",
+     "SEO and page speed",
+     "Moba checks speed too: scripts that slow down the page, pages that are too heavy, pictures without dimensions and fonts from other sites. It suggests ready text for titles and descriptions, pictures lower on the page load only when needed, and Statistics shows how many visits came from search engines."),
+    ("2026-11-26", "0.16.0", "SEO provera i firma na mapi",
+     "Ocena svake stranice za Google, sa objašnjenjem šta popraviti. Podatke o firmi (adresa, radno vreme, lokacija na mapi) upišeš jednom, a Moba ih pri objavi doda u stranice tako da ih Google prikaže uz rezultat.",
+     "An SEO check and the business on the map",
+     "A Google score for every page, with what to fix. You enter the business details once (address, opening hours, location on the map) and Moba adds them to the pages when publishing, so Google can show them with the result."),
+    ("2026-11-26", "0.15.0", "Rokovi porudžbina i odgovor iz panela",
+     "Porudžbine se ređaju po roku isporuke i označe kad kasne. Na poruku odgovaraš pravo iz panela, sa svog mejl naloga, a odgovor ostaje uz poruku.",
+     "Order deadlines and replies from the panel",
+     "Orders are sorted by their due time and marked when late. You reply to a message right from the panel, from your mail account, and the reply stays with the message."),
+    ("2026-11-19", "0.13.0", "Ključ za oporavak",
+     "Ključ od devet grupa slova i brojeva, odštampan ili u tri dela, vraća sajt, poruke i podatke na novom računaru, i kad računar otkaže a rezervne kopije nema.",
+     "The recovery key",
+     "A key of nine groups of letters and digits, printed or in three parts, brings the site, messages and data back on a new computer, even when the computer fails and there is no backup."),
+    ("2026-11-18", "0.12.0", "Nalog na mobaweb.net",
+     "Nalog otvaraš iz Mobe, a stanje sajta, rok, poruke na čekanju i posete vidiš sa bilo kog uređaja na mobaweb.net.",
+     "An account on mobaweb.net",
+     "You open the account from Moba, and see the site's state, its term, waiting messages and visits from any device on mobaweb.net."),
+]
+MON_SR = ["januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"]
+MON_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+def news_body(sr):
+    out = []
+    for d, v, ts, ps, te, pe in NEWS:
+        y, m, dd = (int(x) for x in d.split("-"))
+        when = f"{dd}. {MON_SR[m-1]} {y}." if sr else f"{dd} {MON_EN[m-1]} {y}"
+        out.append(f'<article class="news-it" id="v{v.replace(".", "-")}"><div class="news-meta"><time datetime="{d}">{when}</time><span class="news-v">{"verzija" if sr else "version"} {v}</span></div><h2>{ts if sr else te}</h2><p>{ps if sr else pe}</p></article>')
+    return "".join(out)
+C["news"] = {
+ "sr": ("Vesti · Moba", "Šta je novo u Mobi: važnije novosti i verzija u kojoj su stigle.",
+        phero("Vesti", "Važnije novosti u Mobi i verzija u kojoj su stigle.") + f'<section class="s"><div class="wrap news">{news_body(True)}</div></section>'),
+ "en": ("News · Moba", "What is new in Moba: the more important news and the version that brought it.",
+        phero("News", "The more important news in Moba and the version that brought it.") + f'<section class="s"><div class="wrap news">{news_body(False)}</div></section>'),
 }
 
 C["nf"] = {"sr": ("Stranica ne postoji", "Stranica koju tražiš ne postoji.",

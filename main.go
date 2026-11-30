@@ -15,10 +15,11 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 )
 
-const version = "0.21.2"
+const version = "0.22.0"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -462,7 +463,22 @@ func runStart(quiet bool) {
 	fatal(n.Run(panel))
 }
 
+var (
+	browserMu   sync.Mutex
+	browserLast time.Time
+)
+
+// openBrowser: the panel in the default browser; 0.22.0: not twice within three
+// seconds (a double click, the tray and a second start at once), since every
+// new tab makes the older ones close.
 func openBrowser(u string) {
+	browserMu.Lock()
+	if time.Since(browserLast) < 3*time.Second {
+		browserMu.Unlock()
+		return
+	}
+	browserLast = time.Now()
+	browserMu.Unlock()
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
