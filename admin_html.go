@@ -299,7 +299,9 @@ function render(){
  rows.forEach(a=>{const tr=mk('tr');
   const c1=mk('td');const dot=mk('span','dot'+(a.online?' on':''));dot.title=a.online?'vlasnik je povezan':'vlasnik nije povezan';c1.appendChild(dot);
   if(a.kb){const l=mk('a','',a.name||a.site);l.href=a.url;l.target='_blank';l.rel='noopener';c1.appendChild(l)}else c1.appendChild(mk('span','',a.name||'(bez imena)'));if(a.domain)c1.appendChild(mk('div','muted',a.domain));
-  c1.appendChild(mk('div','id',a.site+' · otvoren '+dt(a.created)+(a.ip?' · '+a.ip:'')));tr.appendChild(c1);
+  c1.appendChild(mk('div','id',a.site+' · otvoren '+dt(a.created)+(a.ip?' · otvoren sa '+a.ip:'')));
+  if(a.conn){const k=a.conn;c1.appendChild(mk('div','id conn','računar: '+k.ip+(k.city?' ('+k.city+')':'')+(k.version?' · Moba '+k.version:'')+' · povezan od '+dtm(k.since)))}
+  tr.appendChild(c1);
   const c2=mk('td');c2.appendChild(badge(a));tr.appendChild(c2);
   const c3=mk('td','',dt(a.until));if(a.until&&a.state==='grace')c3.appendChild(mk('div','muted','gasi se '+dt(a.off_at)));if(a.until&&a.state==='ok'){const d=Math.ceil((a.until-S.now)/86400);if(d<=7)c3.appendChild(mk('div','muted','još '+d+' d'))}tr.appendChild(c3);
   tr.appendChild(mk('td','',(a.kb>=1024?(a.kb/1024).toFixed(1)+' MB':a.kb+' KB')+(a.max_mb?' / '+a.max_mb+' MB':'')));

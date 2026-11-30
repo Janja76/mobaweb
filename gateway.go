@@ -449,7 +449,7 @@ func (g *Gateway) handleTunnel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fc := newFrameConn(conn, brw.Reader)
-	s, err := g.handshake(fc, r.RemoteAddr)
+	s, err := g.handshake(fc, g.clientIP(r)) // 0.21.2: the computer's address (behind Caddy from X-Forwarded-For), shown only in management while it is connected
 	if err != nil {
 		log.Printf("tunel %s odbijen: %v", r.RemoteAddr, err)
 		fc.Close()
@@ -457,7 +457,7 @@ func (g *Gateway) handleTunnel(w http.ResponseWriter, r *http.Request) {
 	}
 	g.register(s)
 	go g.deliver(s.site)
-	log.Printf("čvor %s povezan (%s), kopije: %d", s.site, s.remote, len(s.replicas))
+	log.Printf("čvor %s povezan, kopije: %d", s.site, len(s.replicas)) // no address in the log: the gateway does not keep it (privatnost.html)
 	g.readLoop(s)
 	g.unregister(s)
 	log.Printf("čvor %s otišao", s.site)
