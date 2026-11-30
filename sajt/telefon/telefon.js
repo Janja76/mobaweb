@@ -201,6 +201,7 @@ async function showMsg(id, again) {
   if (!m) return showList();
   if (!again) STACK.push(showList);
   view('v-msg', (KINDS[m.kind] || KINDS.poruka)[0], true);
+  $('v-msg').dataset.id = m.id;
   if (!m.read) { m.read = true; putMsg(m); }
   const box = $('v-msg'); box.textContent = '';
   const c = mk('div', 'card head');
@@ -269,6 +270,13 @@ function replyCard(m, mail) {
   c.appendChild(mk('div', '', T('Odgovori na ', 'Reply to ') + mail.trim()));
   const ta = mk('textarea', 'txt'); ta.rows = 4; ta.maxLength = 10000; ta.placeholder = T('Tvoj odgovor…', 'Your reply…');
   const go = mk('button', 'btn', T('Pošalji odgovor', 'Send the reply')); const out = mk('div', '');
+  // 0.21.1: only when Moba on the computer has a mail account (it says so to the gateway)
+  const site = (ME.sites || []).find(x => x.site === m.site);
+  if (!site || site.mail !== true) {
+    ta.disabled = true; go.disabled = true; c.classList.add('off');
+    c.append(ta, go, mk('div', 'msg', T('Odgovor sa telefona šalje Moba sa tvog mejl naloga, a on još nije podešen. U Mobi na računaru: Ovaj računar → Mejl nalog i obaveštenja. Do tada odgovori dugmetom Mejl iznad, iz mejl aplikacije telefona.', 'Moba sends a reply from the phone from your mail account, which is not set up yet. In Moba on the computer: This computer → Mail account and notifications. Until then, reply with the E-mail button above, from the phone\'s mail app.')));
+    return c;
+  }
   c.append(ta, go, mk('div', 'muted', T('Odgovor šalje Moba sa tvog mejl naloga, kao iz panela. Ako je računar ugašen, odlazi kad se uključi.', 'Moba sends the reply from your mail account, as from the panel. If the computer is off, it goes when it is on.')), out);
   go.onclick = async () => {
     const text = ta.value.trim(); if (!text) { ta.focus(); return; }
@@ -417,7 +425,11 @@ async function checkIn() {
     let k = {}; try { k = await keys(); } catch (e) { }
     const r = await fetch(API + 'osvezi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: ME.token, endpoint: j.endpoint || '', p256dh: j.keys ? j.keys.p256dh : '', auth: j.keys ? j.keys.auth : '', sign: k.signPub || '', box: k.boxPub || '' }) });
     if (r.status === 401) { await kvSet('me', null); ME = null; showPair(T('Ovaj telefon je odvezan u Mobi. Poveži ga ponovo ako želiš poruke.', 'This phone was unpaired in Moba. Pair it again if you want the messages.')); return; }
-    if (r.ok) { const p = await r.json(); ME.sites = p.sites; await kvSet('me', ME); }
+    if (r.ok) {
+      const p = await r.json(), before = JSON.stringify(ME.sites); ME.sites = p.sites; await kvSet('me', ME);
+      // the mail account was set up (or removed) in Moba: the open message shows it
+      if (before !== JSON.stringify(ME.sites) && !$('v-msg').hidden) { const id = $('v-msg').dataset.id; if (id) showMsg(id, true); }
+    }
   } catch (e) { }
 }
 

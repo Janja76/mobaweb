@@ -76,7 +76,14 @@ func (n *Node) loadPhonePins() phonePins {
 func (n *Node) phoneSync() {
 	phoneSyncMu.Lock()
 	defer phoneSyncMu.Unlock()
-	raw, err := n.phoneOwner("cmds", "", nil)
+	n.mu.Lock()
+	mail := n.settings.Mail.Enabled && n.settings.Mail.Host != ""
+	n.mu.Unlock()
+	flag := "mail=0"
+	if mail {
+		flag = "mail=1"
+	}
+	raw, err := n.phoneOwner("cmds", flag, nil) // 0.21.1: the phone offers a reply only when Moba can send it
 	if err != nil {
 		return // an older gateway, no network, a site not on the gateway yet: next minute
 	}

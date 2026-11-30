@@ -99,6 +99,8 @@ type phoneExtra struct {
 	cmdF, boxF string
 	cmds       []*PhoneCmd
 	box        map[string][]BoxItem // phone id → sealed messages
+	mailF      string
+	mail       map[string]bool // 0.21.1: site → its Moba has a mail account (a reply from the phone can go)
 	seq        int64
 	acts       *rateLimiter
 }
@@ -106,7 +108,10 @@ type phoneExtra struct {
 func (ps *phoneStore) extra() *phoneExtra {
 	if ps.x == nil {
 		dir := filepath.Dir(ps.file)
-		x := &phoneExtra{cmdF: filepath.Join(dir, "telefon-nalozi.json"), boxF: filepath.Join(dir, "telefon-sanduce.json"), box: map[string][]BoxItem{}, acts: newRateLimiter(60, time.Hour)}
+		x := &phoneExtra{cmdF: filepath.Join(dir, "telefon-nalozi.json"), boxF: filepath.Join(dir, "telefon-sanduce.json"), mailF: filepath.Join(dir, "telefon-mejl.json"), box: map[string][]BoxItem{}, mail: map[string]bool{}, acts: newRateLimiter(60, time.Hour)}
+		if b, err := os.ReadFile(x.mailF); err == nil {
+			json.Unmarshal(b, &x.mail)
+		}
 		if b, err := os.ReadFile(x.cmdF); err == nil {
 			json.Unmarshal(b, &x.cmds)
 		}
@@ -276,6 +281,13 @@ func (ps *phoneStore) keep(p Phone, id string, t int64, plain []byte) {
 	}
 }
 
+// mailReady: whether the site's Moba said it has a mail account (unknown: no).
+func (ps *phoneStore) mailReady(site string) bool {
+	ps.mu.Lock()
+	defer ps.mu.Unlock()
+	return ps.extra().mail[site]
+}
+
 // ---------------------------------------------------------------- the phone's orders
 
 // takeOrder: a signed order from a phone; the gateway applies a new order
@@ -306,6 +318,9 @@ func (g *Gateway) takeOrder(p *Phone, cmdRaw, sig string) (*PhoneCmd, error) {
 	case "reply":
 		if strings.TrimSpace(o.Text) == "" || utf8.RuneCountInString(o.Text) > phoneReplyMax {
 			return nil, errors.New(tr("odgovor je prazan ili predugačak", "the reply is empty or too long"))
+		}
+		if !ps.mailReady(o.Site) {
+			return nil, errors.New(tr("u Mobi na računaru nije podešen mejl nalog (Ovaj računar → Mejl nalog i obaveštenja), pa odgovor ne može da ode", "no mail account is set up in Moba on the computer (This computer → Mail account and notifications), so the reply cannot go"))
 		}
 	default:
 		return nil, errors.New(tr("nepoznata radnja", "unknown action"))
@@ -428,6 +443,15 @@ func (g *Gateway) ownerPhone2(w http.ResponseWriter, action, id string, sites []
 	x := ps.extra()
 	switch action {
 	case "cmds":
+		// 0.21.1: Moba says with each fetch whether it can send mail ("mail=1")
+		if v, ok := strings.CutPrefix(id, "mail="); ok {
+			for _, s := range sites {
+				if x.mail[s] != (v == "1") {
+					x.mail[s] = v == "1"
+					writeJSONFile(x.mailF, x.mail)
+				}
+			}
+		}
 		var cmds []map[string]any
 		for _, c := range x.cmds {
 			if c.State == "ceka" && contains(sites, c.Site) {

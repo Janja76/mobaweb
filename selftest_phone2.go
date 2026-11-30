@@ -256,6 +256,33 @@ func (t *selfTest) phoneOrders() error {
 	if s, _ := t.owner.msgs.Get(ord.ID); s.Order == nil || s.Order.Status != "spremno" || s.Order.Note != "posle 15 h" {
 		return fmt.Errorf("Moba nije upisala stanje sa telefona: %+v", s.Order)
 	}
+	// 0.21.1: without a mail account in Moba the phone does not offer a reply, and the gateway refuses one
+	mailOf := func() any {
+		_, m, _ := call("osvezi", map[string]string{"token": ph.token})
+		for _, x := range m["sites"].([]any) {
+			if x.(map[string]any)["site"] == t.site() {
+				return x.(map[string]any)["mail"]
+			}
+		}
+		return nil
+	}
+	if v := mailOf(); v != true {
+		return fmt.Errorf("telefon ne zna da Moba ima mejl nalog: %v", v)
+	}
+	t.owner.mu.Lock()
+	t.owner.settings.Mail.Enabled = false
+	t.owner.mu.Unlock()
+	t.owner.phoneSync()
+	if v := mailOf(); v != false {
+		return fmt.Errorf("telefon misli da Moba može da pošalje odgovor bez mejl naloga: %v", v)
+	}
+	if c, _, _ := act(ph.order(phoneOrder{Site: t.site(), Msg: ord.ID, Act: "reply", Text: "bez mejla"})); c != http.StatusBadRequest {
+		return fmt.Errorf("odgovor bez mejl naloga je primljen: %d", c)
+	}
+	t.owner.mu.Lock()
+	t.owner.settings.Mail.Enabled = true
+	t.owner.mu.Unlock()
+	t.owner.phoneSync()
 	// a reply from the phone goes from the owner's mail account
 	if c, _, body := act(ph.order(phoneOrder{Site: t.site(), Msg: ord.ID, Act: "reply", Text: "ODGOVOR-SA-TELEFONA"})); c != 200 {
 		return fmt.Errorf("nalog za odgovor: %d %s", c, body)
