@@ -130,6 +130,7 @@ type MsgReply struct {
 	Time int64  `json:"time"`
 	To   string `json:"to"`
 	Text string `json:"text"`
+	Via  string `json:"via,omitempty"` // 0.21.0: sent from the owner's phone (its name)
 }
 
 // InboxFrame is what the gateway sends over the tunnel (fInbox).

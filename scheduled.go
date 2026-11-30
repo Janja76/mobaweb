@@ -337,6 +337,7 @@ func (n *Node) scheduleLoop() {
 		n.checkExpire()
 		if i%4 == 0 { // every minute
 			n.remindBookings(time.Now())
+			n.phoneSync() // 0.21.0: orders signed on the owner's phone
 		}
 		if i%40 == 0 { // every 10 minutes: is the own domain connected yet (or still)?
 			n.mu.Lock()

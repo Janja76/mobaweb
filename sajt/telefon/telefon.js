@@ -2,9 +2,14 @@
 // From the home screen: pair with the code from Moba (Ovaj računar → Telefon),
 // then the messages, orders and bookings that the gateway sends as encrypted
 // notifications (the service worker sw.js keeps them on the phone).
+// 0.21.0: the language can be chosen in the settings; the owner answers a
+// visitor and changes an order's status from the phone (signed with the
+// phone's own key, also when the computer is off); messages the phone missed
+// come from the gateway sealed for the phone.
 'use strict';
 const API = '/_moba/telefon/';
-const EN = !/^(sr|hr|bs|sh|cnr|me)\b/i.test(navigator.language || 'sr');
+const PHONE_LANG = /^(sr|hr|bs|sh|cnr|me)\b/i.test(navigator.language || 'sr') ? 'sr' : 'en';
+let EN = PHONE_LANG === 'en';
 const T = (sr, en) => EN ? en : sr;
 const $ = id => document.getElementById(id);
 function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -58,13 +63,79 @@ function startInstall() {
 }
 
 // ---------------------------------------------------------------- the app
-const KINDS = {
+let KINDS = {};
+const mkKinds = () => ({
   porudzbina: [T('Porudžbina', 'Order'), T('Porudžbine', 'Orders')],
   rezervacija: [T('Rezervacija', 'Booking'), T('Rezervacije', 'Bookings')],
   otkazano: [T('Otkazana rezervacija', 'Cancelled booking'), T('Otkazane', 'Cancelled')],
   poruka: [T('Poruka', 'Message'), T('Poruke', 'Messages')],
   podaci: [T('Novi unos', 'New entry'), T('Unosi', 'Entries')]
-};
+});
+const STATES = () => [['primljeno', T('Primljeno', 'Received')], ['u-pripremi', T('U pripremi', 'Being prepared')], ['spremno', T('Spremno za preuzimanje', 'Ready for pickup')], ['poslato', T('Poslato', 'Sent')], ['isporuceno', T('Isporučeno', 'Delivered')], ['otkazano', T('Otkazano', 'Cancelled')]];
+
+// ---------------------------------------------------------------- the phone's keys (0.21.0)
+// two P-256 key pairs made on the phone; the private halves cannot be read out
+// (not even by this page), only used: one signs the owner's orders, the other
+// opens messages the gateway keeps sealed for this phone
+const enc = new TextEncoder();
+function b64e(buf) { let s = ''; new Uint8Array(buf).forEach(x => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function keys() {
+  let k = await kvGet('keys');
+  if (k && k.sign && k.box) return k;
+  const sign = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+  const box = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  k = { sign, box, signPub: b64e(await crypto.subtle.exportKey('raw', sign.publicKey)), boxPub: b64e(await crypto.subtle.exportKey('raw', box.publicKey)) };
+  await kvSet('keys', k);
+  return k;
+}
+async function signed(order) {
+  const k = await keys();
+  const raw = JSON.stringify(order);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k.sign.privateKey, enc.encode(raw));
+  return { cmd: raw, sig: b64e(sig) };
+}
+async function openBox(s) {
+  const k = await keys(), b = b64u(s);
+  const eph = await crypto.subtle.importKey('raw', b.slice(0, 65), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: eph }, k.box.privateKey, 256);
+  const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: b.slice(65, 81), info: enc.encode('moba-telefon-v1') }, hk, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(81, 93) }, aes, b.slice(93));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function post(what, body) {
+  const r = await fetch(API + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ token: ME.token }, body || {})) });
+  const txt = await r.text();
+  if (r.status === 401) { await kvSet('me', null); ME = null; showPair(T('Ovaj telefon je odvezan u Mobi. Poveži ga ponovo ako želiš poruke.', 'This phone was unpaired in Moba. Pair it again if you want the messages.')); throw new Error(''); }
+  if (!r.ok) throw new Error(txt.trim());
+  return JSON.parse(txt);
+}
+// messages the phone missed (and, the first time, the last ones from before it was paired)
+async function sync() {
+  if (!ME) return;
+  let after = (await kvGet('seq')) || 0, fresh = 0;
+  try {
+    for (let i = 0; i < 10; i++) {
+      const r = await post('sinhro', { after });
+      for (const it of r.items || []) {
+        try {
+          const m = await openBox(it.box);
+          if (m && m.t === 'msg' && m.id) {
+            const have = (await allMsgs()).find(x => x.id === m.id);
+            if (!have) { m.read = !!m.old; await putMsg(m); fresh++; }
+          }
+        } catch (e) { }
+        after = Math.max(after, it.seq);
+      }
+      await kvSet('seq', after);
+      if (!r.more) break;
+    }
+    const n = await post('nalozi');
+    await kvSet('cmds', n.cmds || []);
+  } catch (e) { return; }
+  if (fresh && ME && !$('v-list').hidden) showList();
+}
+async function cmdsFor(id) { return ((await kvGet('cmds')) || []).filter(c => c.msg === id).sort((a, b) => b.got - a.got); }
 let ME = null, FILTER = 'sve', STACK = [];
 
 function view(id, title, back) {
@@ -125,10 +196,10 @@ async function showList() {
   });
 }
 
-async function showMsg(id) {
+async function showMsg(id, again) {
   const m = (await allMsgs()).find(x => x.id === id);
   if (!m) return showList();
-  STACK.push(showList);
+  if (!again) STACK.push(showList);
   view('v-msg', (KINDS[m.kind] || KINDS.poruka)[0], true);
   if (!m.read) { m.read = true; putMsg(m); }
   const box = $('v-msg'); box.textContent = '';
@@ -151,10 +222,66 @@ async function showMsg(id) {
   if (!dl.childNodes.length) dl.appendChild(mk('dd', 'muted', T('(bez polja)', '(no fields)')));
   f.appendChild(dl); box.appendChild(f);
   if (m.cut) box.appendChild(mk('div', 'msg', T('Poruka je duga pa je ovde skraćena; cela je u Mobi na računaru.', 'The message is long, so it is shortened here; the whole of it is in Moba on the computer.')));
-  if (m.kind === 'porudzbina' || m.kind === 'rezervacija') box.appendChild(mk('div', 'muted', T('Stanje porudžbine i rezervacije menjaš u Mobi na računaru.', 'Change the state of the order or booking in Moba on the computer.')));
+  if (m.kind === 'porudzbina' && m.code) box.appendChild(orderCard(m));
+  if (mail) box.appendChild(replyCard(m, mail));
+  if (m.kind === 'rezervacija') box.appendChild(mk('div', 'muted', T('Rezervaciju otkazuješ u Mobi na računaru.', 'Cancel the booking in Moba on the computer.')));
+  const done = await cmdsFor(m.id);
+  if (done.length) {
+    const h = mk('div', 'card'); h.appendChild(mk('div', 'muted', T('Sa ovog telefona', 'From this phone')));
+    const ul = mk('ul', 'sites');
+    done.forEach(c => {
+      const what = c.act === 'reply' ? T('Odgovor', 'Reply') : T('Stanje: ', 'Status: ') + ((STATES().find(x => x[0] === c.status) || [0, c.status])[1]);
+      const st = c.state === 'ok' ? (c.act === 'reply' ? T('poslat', 'sent') : T('upisano u Mobu', 'saved in Moba'))
+        : c.state === 'greska' ? T('nije uspelo: ', 'failed: ') + (c.err || '')
+          : (c.applied ? T('kupac već vidi; Moba upisuje kad se računar uključi', 'the customer sees it; Moba saves it when the computer is on') : T('čeka da se Moba na računaru uključi', 'waiting for Moba on the computer'));
+      const li = mk('li', c.state === 'greska' ? 'bad' : '', what + ' · ' + when(c.got) + ' · ' + st); ul.appendChild(li);
+    });
+    h.appendChild(ul); box.appendChild(h);
+  }
   const del = mk('button', 'btn ghost', T('Obriši sa telefona', 'Delete from the phone'));
   del.onclick = async () => { await delMsg(m.id); showList(); };
   box.appendChild(del);
+}
+
+function orderCard(m) {
+  const c = mk('div', 'card');
+  c.appendChild(mk('div', '', T('Stanje porudžbine', 'Order status')));
+  const sel = mk('select', 'sel'); STATES().forEach(([k, l]) => { const o = mk('option', '', l); o.value = k; if (k === (m.st || 'primljeno')) o.selected = true; sel.appendChild(o); });
+  const lf = mk('label', 'f', T('Napomena za kupca (nije obavezno)', 'Note for the customer (optional)')); const note = mk('input'); note.maxLength = 200; note.placeholder = T('npr. spremno posle 15 h', 'e.g. ready after 3 pm'); lf.appendChild(note);
+  const go = mk('button', 'btn', T('Sačuvaj stanje', 'Save the status')); const out = mk('div', '');
+  go.onclick = async () => {
+    go.disabled = true; out.className = ''; out.textContent = '';
+    try {
+      const s = await signed({ v: 1, phone: ME.id, site: m.site, msg: m.id, act: 'status', status: sel.value, note: note.value.trim(), code: m.code, t: Math.floor(Date.now() / 1000), n: b64e(crypto.getRandomValues(new Uint8Array(12))) });
+      const r = await post('radnja', s);
+      m.st = sel.value; await putMsg(m);
+      out.className = 'msg ok'; out.textContent = r.applied ? T('Sačuvano. Kupac već vidi novo stanje svojim kodom.', 'Saved. The customer already sees the new status with the code.') : T('Sačuvano; Moba ga upisuje čim se računar uključi.', 'Saved; Moba saves it as soon as the computer is on.');
+      sync().then(() => setTimeout(() => { if (!$('v-msg').hidden) showMsg(m.id, true); }, 300));
+    } catch (e) { if (ME) { out.className = 'msg err'; out.textContent = e.message || String(e); } }
+    go.disabled = false;
+  };
+  c.append(sel, lf, go, out);
+  return c;
+}
+
+function replyCard(m, mail) {
+  const c = mk('div', 'card');
+  c.appendChild(mk('div', '', T('Odgovori na ', 'Reply to ') + mail.trim()));
+  const ta = mk('textarea', 'txt'); ta.rows = 4; ta.maxLength = 10000; ta.placeholder = T('Tvoj odgovor…', 'Your reply…');
+  const go = mk('button', 'btn', T('Pošalji odgovor', 'Send the reply')); const out = mk('div', '');
+  c.append(ta, go, mk('div', 'muted', T('Odgovor šalje Moba sa tvog mejl naloga, kao iz panela. Ako je računar ugašen, odlazi kad se uključi.', 'Moba sends the reply from your mail account, as from the panel. If the computer is off, it goes when it is on.')), out);
+  go.onclick = async () => {
+    const text = ta.value.trim(); if (!text) { ta.focus(); return; }
+    go.disabled = true; out.className = ''; out.textContent = '';
+    try {
+      const s = await signed({ v: 1, phone: ME.id, site: m.site, msg: m.id, act: 'reply', text, t: Math.floor(Date.now() / 1000), n: b64e(crypto.getRandomValues(new Uint8Array(12))) });
+      await post('radnja', s);
+      ta.value = ''; out.className = 'msg ok'; out.textContent = T('Primljeno. Moba šalje odgovor; stanje vidiš ispod.', 'Received. Moba sends the reply; you see how it went below.');
+      sync().then(() => setTimeout(() => { if (!$('v-msg').hidden) showMsg(m.id, true); }, 300));
+    } catch (e) { if (ME) { out.className = 'msg err'; out.textContent = e.message || String(e); } }
+    go.disabled = false;
+  };
+  return c;
 }
 
 async function showSettings() {
@@ -167,6 +294,12 @@ async function showSettings() {
   const sw = mk('input', 'switch'); sw.type = 'checkbox'; sw.checked = !(await kvGet('hide'));
   sw.onchange = () => kvSet('hide', !sw.checked);
   r.append(t, sw); s1.appendChild(r); box.appendChild(s1);
+  const sl = mk('div', 'card');
+  const lr = mk('label', 'row'); lr.appendChild(mk('div', '', T('Jezik', 'Language')));
+  const ls = mk('select', 'sel sm'); [['auto', T('Kao na telefonu', 'As on the phone')], ['sr', 'Srpski'], ['en', 'English']].forEach(([k, l]) => { const o = mk('option', '', l); o.value = k; ls.appendChild(o); });
+  ls.value = (await kvGet('ui')) || 'auto';
+  ls.onchange = async () => { await kvSet('ui', ls.value); location.reload(); };
+  lr.appendChild(ls); sl.appendChild(lr); box.appendChild(sl);
   const s2 = mk('div', 'card'); s2.appendChild(mk('div', '', T('Sajtovi', 'Sites')));
   const ul = mk('ul', 'sites'); (ME.sites || []).forEach(x => ul.appendChild(mk('li', '', x.host || x.site))); s2.appendChild(ul);
   s2.appendChild(mk('div', 'muted', T('Ovaj telefon: ', 'This phone: ') + (ME.name || '')));
@@ -181,7 +314,7 @@ async function showSettings() {
     await clearMsgs(); await kvSet('me', null); ME = null; showPair();
   };
   box.append(clr, un);
-  box.appendChild(mk('p', 'muted', T('Poruke su samo na ovom telefonu i u Mobi na računaru. Šalju se šifrovano, pa ih usluga za obaveštenja (Google, Apple) ne može pročitati.', 'Messages are only on this phone and in Moba on the computer. They are sent encrypted, so the notification service (Google, Apple) cannot read them.')));
+  box.appendChild(mk('p', 'muted', T('Poruke su na ovom telefonu i u Mobi na računaru. Šalju se šifrovano, pa ih usluga za obaveštenja (Google, Apple) ne može pročitati. Da bi stigle i one koje telefon propusti, kapija 30 dana čuva kopiju zapečaćenu ključem ovog telefona; ni kapija je ne može otvoriti.', 'Messages are on this phone and in Moba on the computer. They are sent encrypted, so the notification service (Google, Apple) cannot read them. So that the ones the phone misses arrive too, the gateway keeps a copy sealed with this phone\'s key for 30 days; the gateway cannot open it either.')));
 }
 
 function defaultName() {
@@ -239,14 +372,16 @@ async function showPair(note) {
       if (sub) await sub.unsubscribe();
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
       const j = sub.toJSON();
-      const r = await fetch(API + 'upari', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: nm.value, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }) });
+      const k = await keys();
+      const r = await fetch(API + 'upari', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: nm.value, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, sign: k.signPub, box: k.boxPub }) });
       const txt = await r.text();
       if (!r.ok) throw new Error(txt.trim());
       const p = JSON.parse(txt);
       ME = { id: p.id, token: p.token, sites: p.sites, name: nm.value };
-      await kvSet('me', ME); await kvSet('lang', EN ? 'en' : 'sr');
+      await kvSet('me', ME); await kvSet('lang', EN ? 'en' : 'sr'); await kvSet('seq', 0); await kvSet('cmds', []);
       if (location.search.indexOf('kod=') >= 0) history.replaceState(null, '', './?app=1');
       showList();
+      setTimeout(sync, 1500); setTimeout(sync, 70000); // the last messages, once Moba has sealed them for this phone
     } catch (e) {
       out.className = 'msg err'; out.textContent = e.message || String(e);
     }
@@ -279,13 +414,17 @@ async function checkIn() {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     const j = sub ? sub.toJSON() : {};
-    const r = await fetch(API + 'osvezi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: ME.token, endpoint: j.endpoint || '', p256dh: j.keys ? j.keys.p256dh : '', auth: j.keys ? j.keys.auth : '' }) });
+    let k = {}; try { k = await keys(); } catch (e) { }
+    const r = await fetch(API + 'osvezi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: ME.token, endpoint: j.endpoint || '', p256dh: j.keys ? j.keys.p256dh : '', auth: j.keys ? j.keys.auth : '', sign: k.signPub || '', box: k.boxPub || '' }) });
     if (r.status === 401) { await kvSet('me', null); ME = null; showPair(T('Ovaj telefon je odvezan u Mobi. Poveži ga ponovo ako želiš poruke.', 'This phone was unpaired in Moba. Pair it again if you want the messages.')); return; }
     if (r.ok) { const p = await r.json(); ME.sites = p.sites; await kvSet('me', ME); }
   } catch (e) { }
 }
 
 async function startApp() {
+  const ui = await kvGet('ui');
+  EN = (ui === 'sr' || ui === 'en' ? ui : PHONE_LANG) === 'en';
+  KINDS = mkKinds();
   $('app').hidden = false;
   document.documentElement.lang = EN ? 'en' : 'sr';
   $('back').onclick = goBack; $('gear').onclick = showSettings;
@@ -303,8 +442,8 @@ async function startApp() {
   await kvSet('lang', EN ? 'en' : 'sr');
   const open = location.hash.slice(1);
   if (open) { history.replaceState(null, '', location.pathname + location.search); showMsg(open); } else showList();
-  checkIn();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ME && !$('v-list').hidden) showList(); });
+  checkIn().then(sync);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ME) { sync(); if (!$('v-list').hidden) showList(); } });
 }
 
 if (standalone) startApp(); else startInstall();

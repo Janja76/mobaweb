@@ -1,4 +1,4 @@
-# 🤝 Moba 0.20.3
+# 🤝 Moba 0.21.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -387,6 +387,14 @@ Poruke, porudžbine i rezervacije sa sajtova stižu na telefon vlasnika čim ih 
 - **Slanje:** kapija u trenutku prijema (forma, porudžbina, rezervacija, otkazivanje, unos u kolekciju) šalje poruku kao Web Push: šifrovanu za taj telefon (RFC 8291, aes128gcm) i potpisanu svojim VAPID ključem (RFC 8292, `telefoni-vapid.pem` u folderu podataka), samo ka poznatim uslugama za obaveštenja (Google FCM, Apple, Mozilla, Microsoft). Usluga je prenosi, ali je ne može pročitati. Do 3000 bajtova; duža se skraćuje (piše da je cela u Mobi). Ako usluga kaže da telefona više nema (404/410), uparivanje se briše.
 - **Na kapiji** (`telefoni.json`): adresa za obaveštenja, javni ključevi telefona, ime, sajtovi, otisak tokena telefona, broj poslatih i poslednja greška. Poruke se ne čuvaju. Brisanje sajta skida ga sa telefona.
 - Panel: spisak telefona, „Odveži“, „Pošalji probno obaveštenje“. Moba poruke dobija kao i do sada.
+
+**Faza 2 (0.21.0):**
+
+- **Jezik:** u podešavanjima aplikacije „Kao na telefonu“, Srpski ili English (i za obaveštenja).
+- **Ključevi telefona:** pri uparivanju telefon (WebCrypto) napravi dva para ključeva P-256 čije privatne polovine ne mogu da se pročitaju ni sa stranice: jedan potpisuje naloge vlasnika (ECDSA), drugi otvara zapečaćene poruke (ECDH). Kapija čuva javne ključeve; telefon uparen pre 0.21.0 ih pošalje jednom, pri sledećem otvaranju.
+- **Stanje porudžbine i odgovor sa telefona, i kad je računar ugašen:** telefon šalje potpisan nalog (`/_moba/telefon/radnja`): sajt, poruka, radnja, vreme i jednokratan broj. Kapija proverava token, potpis, sajt telefona, vreme (±10 minuta) i da isti nalog nije već primljen, i čuva ga 7 dana (`telefon-nalozi.json`). Novo stanje porudžbine kapija upisuje odmah (kupac ga vidi svojim kodom). Moba svakog minuta preuzima naloge svog sajta, proverava potpis ključem koji je zakucala kad je prvi put videla telefon (`telefoni-kljucevi.json`; drugi ključ za isti telefon se odbija), izvršava nalog kao iz panela (stanje i mejl kupcu; odgovor sa mejl naloga vlasnika, zapisan uz poruku sa imenom telefona) i javlja kapiji ishod, koji telefon pokazuje uz poruku. Već izvršen nalog se ne ponavlja ni kad se odgovor kapiji izgubi.
+- **Propuštene poruke:** svaka poruka za telefon se na kapiji čuva i zapečaćena ključem telefona (ECDH P-256, HKDF-SHA256, AES-256-GCM; `telefon-sanduce.json`, 30 dana, najviše 300 po telefonu). Kapija je posle pečaćenja ne može otvoriti. Telefon pri otvaranju preuzima ono što još nema (`/_moba/telefon/sinhro`). Odvezivanje briše i sanduče i naloge telefona.
+- **Poruke od pre uparivanja:** kad Moba prvi put vidi nov telefon, zapečati mu poslednjih 50 poruka sajta (bez neželjenih); na telefonu su označene kao pročitane.
 
 ## Demo na kapiji (0.13.41)
 

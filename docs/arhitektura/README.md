@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.20.3, 30. 11. 2026.
+Stanje: Moba 0.21.0, 30. 11. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -156,7 +156,7 @@ flowchart TB
 | Objava | `bundle.go`, `scheduled.go`, `previewlink.go` | Prima `tar.gz` sa `manifest.json` i potpisom, proverava potpis, svaki hash, nalog, prostor i disk; tek tada menja verziju. |
 | Forme i red poruka | `inbox.go`, `gateway_extra.go`, `formeditor.go` | Šifruje poruku ključem vlasnika, upisuje je trajno (fsync), isporučuje kroz tunel; zaštita od botova i do 1000 poruka u redu po sajtu. |
 | Rezervacije, porudžbine | `booking.go`, `bookwidget.go` (`/_book.js`), `business.go` | Bez dvostrukog zauzimanja termina; potvrda i otkazivanje kodom; status porudžbine kodom. |
-| Telefon vlasnika | `phones.go` (kapija), `phonenode.go` (panel) | Kod iz panela (potpisan ključem svakog sajta Mobe), uparivanje telefona (web aplikacija `sajt/telefon/`), Web Push svake nove poruke čim stigne: šifrovano za telefon (RFC 8291, aes128gcm), potpisano VAPID ključem kapije (RFC 8292), samo ka poznatim uslugama (Google, Apple, Mozilla, Microsoft); 404/410 briše telefon. Kapija čuva adresu i ključeve telefona i otisak njegovog tokena, ne poruke. |
+| Telefon vlasnika | `phones.go`, `phones2.go` (kapija), `phonenode.go`, `phonecmd.go` (Moba), `selftest_phone2.go` | Kod iz panela (potpisan ključem svakog sajta Mobe), uparivanje telefona (web aplikacija `sajt/telefon/`), Web Push svake nove poruke čim stigne: šifrovano za telefon (RFC 8291, aes128gcm), potpisano VAPID ključem kapije (RFC 8292), samo ka poznatim uslugama (Google, Apple, Mozilla, Microsoft); 404/410 briše telefon. Kapija čuva adresu i ključeve telefona i otisak njegovog tokena; od 0.21.0 i naloge vlasnika sa telefona (potpisane ključem telefona, Moba proverava zakucan ključ) i poruke zapečaćene za telefon (ECDH+HKDF+AES-GCM, 30 dana). |
 | Nalozi i rokovi | `accounts.go`, `expiry.go` | Ko sme da objavljuje, do kada i koliko prostora; „nalog obavezan“: objava i ime tek uz potvrđen mejl, jedan probni sajt po mejlu. |
 | Nalozi na mobaweb.net | `useraccount.go`, `useraccount_http.go` | Prijava mejlom i lozinkom, potvrda mejlom, veza naloga i sajta (potpisano ključem sajta). |
 | Prijava preko Google-a i GitHub-a | `oauth.go` | OAuth klijent (kod + PKCE, stanje vezano kolačićem): jednokratni link iz Mobe, prijava na sajtu, potvrda brisanja naloga bez lozinke; ključevi iz upravljanja (`oauth.json`, van kopija). |
