@@ -705,10 +705,11 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
-	sitesOut := func(p *Phone) []map[string]string {
-		var out []map[string]string
+	sitesOut := func(p *Phone) []map[string]any {
+		var out []map[string]any
 		for _, s := range p.Sites {
-			out = append(out, map[string]string{"site": s, "host": hostOf(g.siteURL(s))})
+			// 0.21.1: "mail": the site's Moba has a mail account, so a reply from the phone can go
+			out = append(out, map[string]any{"site": s, "host": hostOf(g.siteURL(s)), "mail": g.phones.mailReady(s)})
 		}
 		return out
 	}
@@ -772,9 +773,9 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 		}
 		p.Seen = time.Now().Unix()
 		g.phones.saveLocked()
-		out := sitesOut(p)
+		cp := *p
 		g.phones.mu.Unlock()
-		writeJSON(w, map[string]any{"id": p.ID, "sites": out, "keys": p.SignPub != ""})
+		writeJSON(w, map[string]any{"id": cp.ID, "sites": sitesOut(&cp), "keys": cp.SignPub != ""})
 	case "radnja", "nalozi", "sinhro":
 		g.phoneApp2(w, what, req)
 	default:

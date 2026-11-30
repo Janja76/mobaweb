@@ -1,4 +1,4 @@
-# 🤝 Moba 0.21.0
+# 🤝 Moba 0.21.1
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -394,6 +394,7 @@ Poruke, porudžbine i rezervacije sa sajtova stižu na telefon vlasnika čim ih 
 - **Ključevi telefona:** pri uparivanju telefon (WebCrypto) napravi dva para ključeva P-256 čije privatne polovine ne mogu da se pročitaju ni sa stranice: jedan potpisuje naloge vlasnika (ECDSA), drugi otvara zapečaćene poruke (ECDH). Kapija čuva javne ključeve; telefon uparen pre 0.21.0 ih pošalje jednom, pri sledećem otvaranju.
 - **Stanje porudžbine i odgovor sa telefona, i kad je računar ugašen:** telefon šalje potpisan nalog (`/_moba/telefon/radnja`): sajt, poruka, radnja, vreme i jednokratan broj. Kapija proverava token, potpis, sajt telefona, vreme (±10 minuta) i da isti nalog nije već primljen, i čuva ga 7 dana (`telefon-nalozi.json`). Novo stanje porudžbine kapija upisuje odmah (kupac ga vidi svojim kodom). Moba svakog minuta preuzima naloge svog sajta, proverava potpis ključem koji je zakucala kad je prvi put videla telefon (`telefoni-kljucevi.json`; drugi ključ za isti telefon se odbija), izvršava nalog kao iz panela (stanje i mejl kupcu; odgovor sa mejl naloga vlasnika, zapisan uz poruku sa imenom telefona) i javlja kapiji ishod, koji telefon pokazuje uz poruku. Već izvršen nalog se ne ponavlja ni kad se odgovor kapiji izgubi.
 - **Propuštene poruke:** svaka poruka za telefon se na kapiji čuva i zapečaćena ključem telefona (ECDH P-256, HKDF-SHA256, AES-256-GCM; `telefon-sanduce.json`, 30 dana, najviše 300 po telefonu). Kapija je posle pečaćenja ne može otvoriti. Telefon pri otvaranju preuzima ono što još nema (`/_moba/telefon/sinhro`). Odvezivanje briše i sanduče i naloge telefona.
+- **Odgovor samo uz mejl nalog (0.21.1):** Moba pri svakom preuzimanju naloga javlja kapiji da li ima podešen mejl nalog; telefon to dobija uz spisak sajtova i bez mejl naloga „Pošalji odgovor“ nije aktivan (piše gde se podešava), a kapija takav odgovor ni ne prima.
 - **Poruke od pre uparivanja:** kad Moba prvi put vidi nov telefon, zapečati mu poslednjih 50 poruka sajta (bez neželjenih); na telefonu su označene kao pročitane.
 
 ## Demo na kapiji (0.13.41)
