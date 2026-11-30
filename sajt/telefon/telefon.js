@@ -8,7 +8,9 @@
 // come from the gateway sealed for the phone.
 'use strict';
 const API = '/_moba/telefon/';
-const PHONE_LANG = /^(sr|hr|bs|sh|cnr|me)\b/i.test(navigator.language || 'sr') ? 'sr' : 'en';
+// 0.22.0: mobaweb.net/phone opens this page with ?lang=en (the English address)
+const URL_LANG = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+const PHONE_LANG = URL_LANG === 'en' || URL_LANG === 'sr' ? URL_LANG : /^(sr|hr|bs|sh|cnr|me)\b/i.test(navigator.language || 'sr') ? 'sr' : 'en';
 let EN = PHONE_LANG === 'en';
 const T = (sr, en) => EN ? en : sr;
 const $ = id => document.getElementById(id);
@@ -41,6 +43,12 @@ window.addEventListener('appinstalled', () => say(T('Dodato. Otvori Mobu sa poč
 function say(t) { const h = $('hint'); h.textContent = t; h.hidden = false; }
 function startInstall() {
   $('install').hidden = false;
+  document.documentElement.lang = EN ? 'en' : 'sr';
+  // 0.22.0: browsers without the install prompt (Firefox, Samsung Internet…) add the
+  // address shown, so it is already the one that opens the app
+  try { history.replaceState(null, '', './?app=1' + (URL_LANG ? '&lang=' + URL_LANG : '')); } catch (e) { }
+  if (URL_LANG) kvSet('ui', URL_LANG);
+  $('note').textContent = T('Najlakše je u Chrome-u na Androidu i u Safariju na iPhone-u; radi i u Firefox-u, Samsung Internetu i Edge-u (dodavanje preko menija pregledača).', 'Easiest in Chrome on Android and Safari on iPhone; it also works in Firefox, Samsung Internet and Edge (add it from the browser menu).');
   $('add').textContent = T('Dodaj na početni ekran', 'Add to home screen');
   $('add').onclick = async () => {
     if (deferred) {
@@ -54,8 +62,12 @@ function startInstall() {
       say(/CriOS|FxiOS|Instagram|FBAN|FBAV/.test(ua)
         ? T('Otvori ovu stranicu u Safariju, pa dodirni Deli (kvadrat sa strelicom) → „Dodaj na početni ekran“.', 'Open this page in Safari, then tap Share (the square with the arrow) → “Add to Home Screen”.')
         : T('Dodirni Deli (kvadrat sa strelicom na dnu), pa „Dodaj na početni ekran“.', 'Tap Share (the square with the arrow at the bottom), then “Add to Home Screen”.'));
+    } else if (/SamsungBrowser/.test(ua)) {
+      say(T('Samsung Internet: dodirni meni (☰ dole desno) → „Dodaj stranicu na“ → „Početni ekran“. Posle otvori Mobu sa početnog ekrana.', 'Samsung Internet: tap the menu (☰ bottom right) → “Add page to” → “Home screen”. Then open Moba from the home screen.'));
+    } else if (/Firefox/.test(ua) && /Android/.test(ua)) {
+      say(T('Firefox: dodirni meni (⋮) → „Instaliraj“ ili „Dodaj na početni ekran“. Posle otvori Mobu sa početnog ekrana.', 'Firefox: tap the menu (⋮) → “Install” or “Add to Home screen”. Then open Moba from the home screen.'));
     } else if (/Android/.test(ua)) {
-      say(T('U meniju pregledača (⋮ gore desno) izaberi „Dodaj na početni ekran“ ili „Instaliraj aplikaciju“. Ako je već dodata, otvori je sa početnog ekrana.', 'In the browser menu (⋮ top right) choose “Add to Home screen” or “Install app”. If it is already added, open it from the home screen.'));
+      say(T('U meniju pregledača (⋮ gore desno) izaberi „Dodaj na početni ekran“ ili „Instaliraj aplikaciju“. Ako je već dodata, otvori je sa početnog ekrana. Ako tvoj pregledač to nema, otvori mobaweb.net/telefon u Chrome-u.', 'In the browser menu (⋮ top right) choose “Add to Home screen” or “Install app”. If it is already added, open it from the home screen. If your browser does not have it, open mobaweb.net/phone in Chrome.'));
     } else {
       say(T('Ovu stranicu otvori na telefonu: Chrome na Androidu ili Safari na iPhone-u.', 'Open this page on the phone: Chrome on Android or Safari on iPhone.'));
     }
@@ -77,6 +89,7 @@ const STATES = () => [['primljeno', T('Primljeno', 'Received')], ['u-pripremi', 
 // two P-256 key pairs made on the phone; the private halves cannot be read out
 // (not even by this page), only used: one signs the owner's orders, the other
 // opens messages the gateway keeps sealed for this phone
+const APP_VER = '0.22.0'; // shown in the settings; the app updates itself (every opening loads the newest from mobaweb.net)
 const enc = new TextEncoder();
 function b64e(buf) { let s = ''; new Uint8Array(buf).forEach(x => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 async function keys() {
@@ -308,6 +321,13 @@ async function showSettings() {
   ls.value = (await kvGet('ui')) || 'auto';
   ls.onchange = async () => { await kvSet('ui', ls.value); location.reload(); };
   lr.appendChild(ls); sl.appendChild(lr); box.appendChild(sl);
+  // 0.22.0: no reinstalling: every opening loads the newest app; this button just loads it again right now
+  const sv = mk('div', 'card'); const vr = mk('div', 'row'); vr.appendChild(mk('div', '', T('Verzija ', 'Version ') + APP_VER));
+  const up = mk('button', 'btn ghost sm', T('Učitaj najnoviju', 'Load the newest'));
+  up.onclick = async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { } location.reload(); };
+  vr.appendChild(up); sv.appendChild(vr);
+  sv.appendChild(mk('div', 'muted', T('Aplikacija se sama osvežava: pri svakom otvaranju učita najnoviju verziju sa mobaweb.net. Ne treba je brisati i ponovo dodavati.', 'The app updates itself: every time it opens it loads the newest version from mobaweb.net. No need to remove it and add it again.')));
+  box.appendChild(sv);
   const s2 = mk('div', 'card'); s2.appendChild(mk('div', '', T('Sajtovi', 'Sites')));
   const ul = mk('ul', 'sites'); (ME.sites || []).forEach(x => ul.appendChild(mk('li', '', x.host || x.site))); s2.appendChild(ul);
   s2.appendChild(mk('div', 'muted', T('Ovaj telefon: ', 'This phone: ') + (ME.name || '')));
@@ -372,7 +392,7 @@ async function showPair(note) {
     try {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') throw new Error(T('Obaveštenja nisu dozvoljena. Dozvoli ih u podešavanjima telefona (Aplikacije → Moba → Obaveštenja), pa probaj ponovo.', 'Notifications are not allowed. Allow them in the phone settings (Apps → Moba → Notifications), then try again.'));
-      await navigator.serviceWorker.register('sw.js', { scope: './' });
+      await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' });
       const reg = await navigator.serviceWorker.ready;
       const key = (await (await fetch(API + 'kljuc')).json()).key;
       await kvSet('key', key);
@@ -434,6 +454,7 @@ async function checkIn() {
 }
 
 async function startApp() {
+  if (URL_LANG && !(await kvGet('ui'))) await kvSet('ui', URL_LANG);
   const ui = await kvGet('ui');
   EN = (ui === 'sr' || ui === 'en' ? ui : PHONE_LANG) === 'en';
   KINDS = mkKinds();
@@ -442,7 +463,7 @@ async function startApp() {
   $('back').onclick = goBack; $('gear').onclick = showSettings;
   $('back').setAttribute('aria-label', T('Nazad', 'Back')); $('gear').setAttribute('aria-label', T('Podešavanja', 'Settings'));
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => { });
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(() => { });
     navigator.serviceWorker.addEventListener('message', e => {
       if (!ME) return;
       if (e.data && e.data.open) showMsg(e.data.open);

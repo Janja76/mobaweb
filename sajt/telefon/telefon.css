@@ -84,3 +84,6 @@ textarea.txt{display:block;width:100%;margin-top:8px;padding:12px;border:1px sol
 .sites li.bad{color:var(--err)}
 .card.off textarea.txt{background:#f3f6fb}
 .card.off .msg{background:#fff6e6;color:#7a3d00}
+/* 0.22.0 */
+#install .note{max-width:320px;margin:18px auto 0;color:rgba(255,255,255,.7);font-size:14px;line-height:1.5;text-align:center}
+.btn.sm{width:auto;padding:8px 14px;font-size:14px}

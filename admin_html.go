@@ -112,7 +112,18 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <section id="v-home">
  <div class="card" id="hlCard" style="margin-bottom:16px"><header><h2>Zdravlje servera</h2><span class="sub" id="hlSum"></span><span class="sp"></span><button class="ghost" id="hlTg" type="button" aria-expanded="false" aria-controls="hlBody">Prikaži stavke</button><button class="ghost" id="hlRe" type="button">Osveži</button></header><div id="hlBody" hidden><div id="hlRows"></div>
   <div class="muted" style="font-size:12.5px;margin-top:10px">Proveru servera (DNS, sertifikati, kopije, proba oporavka) radi dnevni nadzor svakog jutra; disk, odbijene posete i verzija su trenutni. Ceo izveštaj na serveru: <code>sudo moba-provera --brzo</code></div></div></div>
- <div class="card" id="mtCard" style="margin-bottom:16px"><header><h2>Održavanje servera</h2><span class="sub">svi sajtovi tada pokazuju stranicu „Održavanje servera u toku“ sa očekivanim vremenom povratka</span></header>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid">
+  <div class="card"><header><h2>Prikazi stranica</h2><span class="sub">po danima, poslednjih 30 dana</span><span class="sp"></span><span class="sub" id="vTot"></span></header>
+   <div class="plot" id="vPlot"></div>
+   <details class="tv"><summary>Prikaži kao tabelu</summary><div id="vTable"></div></details></div>
+  <div class="card"><header><h2>Sajtovi po stanju</h2><span class="sub">svaki sajt ima svoj nalog na kapiji; korisnički nalozi su u kartici Korisnici</span></header><div class="bars" id="stBars"></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><header><h2>Najposećeniji sajtovi</h2><span class="sub">prikazi stranica, poslednjih 7 dana</span></header><div id="topSites"></div></div>
+  <div class="card"><header><h2>Rokovi koji ističu</h2><span class="sub">narednih 30 dana</span></header><div id="due"></div></div>
+ </div>
+ <div class="card" id="mtCard" style="margin-top:16px"><header><h2>Održavanje servera</h2><span class="sub">svi sajtovi tada pokazuju stranicu „Održavanje servera u toku“ sa očekivanim vremenom povratka</span></header>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="muted">Procena trajanja</label>
    <select id="mtDur"><option value="15">15 minuta</option><option value="30">30 minuta</option><option value="60" selected>1 sat</option><option value="120">2 sata</option><option value="240">4 sata</option><option value="480">8 sati</option><option value="1440">1 dan</option><option value="x">do tačnog vremena…</option></select>
    <input type="datetime-local" id="mtEnd" hidden>
@@ -120,17 +131,6 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
    <button id="mtOn">Uključi održavanje</button></div>
   <div class="muted" style="font-size:13px;margin-top:10px">Sajtovi i forme na njima odgovaraju „503, održavanje“ (pretraživači to razumeju i ne brišu sajt), a upravljanje, nalozi i veze sa Mobama rade normalno; vlasnici u Mobi vide da je kapija na održavanju. Održavanje se ne isključuje samo: kad prođe procenjeno vreme, stranica kaže da traje duže od očekivanog. Ako je već uključeno, „Uključi“ samo menja procenu i napomenu.</div>
   <div id="mtMsg" style="margin-top:8px;font-size:14px"></div></div>
- <div class="kpis" id="kpis"></div>
- <div class="grid">
-  <div class="card"><header><h2>Prikazi stranica</h2><span class="sub">po danima, poslednjih 30 dana</span><span class="sp"></span><span class="sub" id="vTot"></span></header>
-   <div class="plot" id="vPlot"></div>
-   <details class="tv"><summary>Prikaži kao tabelu</summary><div id="vTable"></div></details></div>
-  <div class="card"><header><h2>Nalozi po stanju</h2></header><div class="bars" id="stBars"></div></div>
- </div>
- <div class="grid even">
-  <div class="card"><header><h2>Najposećeniji sajtovi</h2><span class="sub">prikazi stranica, poslednjih 7 dana</span></header><div id="topSites"></div></div>
-  <div class="card"><header><h2>Rokovi koji ističu</h2><span class="sub">narednih 30 dana</span></header><div id="due"></div></div>
- </div>
 </section>
 
 <section id="v-sites" hidden>

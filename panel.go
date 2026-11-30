@@ -106,6 +106,7 @@ func (n *Node) panelMux() *http.ServeMux {
 	mux.HandleFunc("/api/import", n.apiImport)
 	mux.HandleFunc("/api/data", n.apiData)
 	mux.HandleFunc("/api/data/", n.apiData)
+	mux.HandleFunc("/api/slike", n.apiPhotos) // 0.22.0: pictures for the data
 	mux.HandleFunc("/api/mail", n.apiMail)
 	return mux
 }
@@ -564,6 +565,13 @@ select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border
 .tbl{border-collapse:collapse;width:100%;font-size:14px}.tbl th,.tbl td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .tbl th{color:var(--muted);font-weight:500}.tbl tr.pend{background:#fff6e6}.tbl tr.new td:first-child{border-left:3px solid var(--fire)}
 .tbl td.act{white-space:nowrap;text-align:right}.tbl td.act button{margin-left:8px}
+/* 0.22.0: a picture field with its picker; the picture grid */
+.imgf{display:flex;gap:8px;align-items:center}.imgf input{flex:1;min-width:0}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:380px;overflow:auto;margin-top:8px}
+.phgrid .ph{display:flex;flex-direction:column;gap:4px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer;text-align:left;color:var(--ink);font-weight:400}
+.phgrid .ph:hover{border-color:var(--fire)}.phgrid .ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#f3f5f9}
+.phgrid .ph span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .meta .mact{margin-left:auto}
 .badge{background:var(--fire);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;letter-spacing:0;vertical-align:middle}
 .mchips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.mchips button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:500}.mchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.mchips button b{margin-left:6px;font-weight:700}
 .bkban{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#f0f6ff;border:1px solid #cfe0fb;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14.5px}
@@ -829,7 +837,7 @@ main>section{max-width:none}
 <button data-t="msgs" data-f="orders" data-ic="bag"><span class="nl">Porudžbine</span><span id="navOrd" class="badge"></span></button>
 <button data-t="book" data-ic="cal"><span class="nl">Rezervacije</span><span id="navBook" class="badge"></span></button>
 <button data-t="forms" data-ic="form"><span class="nl">Forme</span></button>
-<button data-t="data" data-ic="db"><span class="nl">Podaci</span><span id="navData" class="badge"></span></button>
+<button data-t="data" data-ic="db"><span class="nl">Podaci (baza)</span><span id="navData" class="badge"></span></button>
 <div class="grp">Moba</div>
 <button data-t="pc" data-ic="pc"><span class="nl">Ovaj računar</span><span id="navPc" class="badge"></span></button>
 <button data-t="phone" data-ic="phone"><span class="nl">Telefon</span></button>
@@ -947,7 +955,8 @@ main>section{max-width:none}
 </div>
 <div id="snipBox" class="sub" hidden>
  <div class="row" style="justify-content:space-between"><b id="snipTitle">HTML za sajt</b><span class="row"><button id="snipCopy" class="ghost">Kopiraj</button><button id="snipClose" class="x">Zatvori</button></span></div>
- <div class="muted" style="font-size:13px;margin:4px 0 8px">Nalepi ovaj blok na stranu gde želiš podatke, pa ga oblikuj po želji. Moba ga posle sama prepozna.</div>
+ <div class="muted" style="font-size:13px;margin:4px 0 8px">Nalepi ovaj blok na stranu gde želiš podatke, pa ga oblikuj po želji. Moba ga posle sama prepozna. Slika je putanja do fajla u folderu sajta (npr. slike/torta.jpg); biraš je ili dodaješ dugmetom „Izaberi sliku…“ kod unosa stavke.</div>
+ <label class="row" id="snipCurRow" style="gap:8px;margin:0 0 8px" hidden><span class="muted" style="font-size:13px">Valuta za cenu</span><select id="snipCur" style="width:auto"><option value="rsd">dinar (1.200 din)</option><option value="eur">evro (1.200 €)</option><option value="usd">dolar (1.200 $)</option><option value="bam">konvertibilna marka (1.200 KM)</option><option value="none">bez valute</option></select></label>
  <pre class="log" id="snipCode" style="background:#fff;padding:10px;border-radius:8px;border:1px solid var(--line);max-height:320px"></pre>
 </div>
 <div id="newColl" class="sub" hidden>
@@ -1208,7 +1217,7 @@ function helpData(){return [
   ['Rezervacije termina','Bookings','U kartici Rezervacije podesiš radne dane i vreme, trajanje termina, broj mesta u terminu, koliko dana unapred i koliko najkasnije pre termina se zakazuje, i neradne dane. Moba zatim pokaže dva reda koda za stranicu sajta: tamo posetioci vide slobodne termine i rezervišu.\nKapija ne dozvoljava da dvoje dobije isti termin, i kad je tvoj računar ugašen. Ime, telefon, mejl i napomena stižu šifrovani, samo tebi (i kao poruka, sa obaveštenjem). Kapija čuva samo koji su termini zauzeti.\nPosetilac posle rezervacije dobije kod i link kojim proverava ili otkazuje termin. Ti otkazuješ dugmetom „Otkaži“ pored rezervacije; termin se tada oslobađa, a osobi javljaš sam. Izgled bloka na sajtu menjaš CSS-om (promenljiva --mbk-accent i klase .mbk).','On the Bookings tab you set the working days and hours, the length of a slot, the places per slot, how many days ahead and how late before a slot people may book, and days off. Moba then shows two lines of code for a page of your site: there visitors see the free slots and book.\nThe gateway never lets two people get the same slot, also when your computer is off. The name, phone, email and note arrive encrypted, only to you (also as a message, with a notification). The gateway keeps only which slots are taken.\nAfter booking, the visitor gets a code and a link to check or cancel the booking. You cancel with “Cancel” next to a booking; the slot becomes free, and you let the person know yourself. The look of the block on your site is changed with CSS (the --mbk-accent variable and the .mbk classes).'],
   ['Kako da dodam zakazivanje na sajt?','How do I add booking to my site?','1. Kartica Rezervacije: podesi radno vreme i klikni „Uključi rezervacije“.\n2. Klikni „Napravi stranicu zakazi.html“ (gotova stranica u folderu sajta), ili kopiraj dva reda koda u svoju stranicu, tamo gde treba da stoje termini.\n3. Dodaj link do stranice u meni sajta, npr. \u0060<a href="zakazi.html">Zakaži termin</a>\u0060, i objavi sajt.\nBoju bloka menjaš u svom CSS-u: \u0060.mbk{--mbk-accent:#c2185b}\u0060.','1. The Bookings tab: set the working hours and click “Turn on bookings”.\n2. Click “Make the page zakazi.html” (a ready page in the site folder), or copy the two lines of code into your own page, where the slots should be.\n3. Add a link to the page in the site menu, e.g. \u0060<a href="zakazi.html">Book a slot</a>\u0060, and publish the site.\nChange the block colour in your CSS: \u0060.mbk{--mbk-accent:#c2185b}\u0060.'],
   ['Pauza, ručni termini i potvrda mejlom','Breaks, manual bookings and email confirmation','Pauza: uz radno vreme dana upiši „pauza od – do“ (npr. 12:00–13:00); termini u pauzi se ne nude.\n„Upiši termin ručno“: kad neko zakaže telefonom, zauzmi termin ovde, pa ga niko na sajtu ne može dobiti. Ime i telefon ostaju samo na ovom računaru; kapija zna samo da je termin zauzet.\n„Pošalji posetiocu potvrdu mejlom“: ako je posetilac ostavio mejl, dobija termin, kod rezervacije i link za proveru i otkazivanje. Uz „podsetnik dan pre termina“ dobija i podsetnik oko 24 sata pre termina (ako je zakazao bar dan ranije). Šalje se preko tvog mejl naloga (Ovaj računar → „Mejl nalog i obaveštenja“), pa mora biti podešen; na potvrdu posetilac može da ti odgovori.','Break: next to a day\u2019s working hours enter “break from – to” (e.g. 12:00–13:00); slots in the break are not offered.\n“Add a booking by hand”: when someone books by phone, take the slot here so nobody on the site can get it. The name and phone stay only on this computer; the gateway only knows the slot is taken.\n“Email the visitor a confirmation”: if the visitor left an email, they get the slot, the booking code and a link to check and cancel. With “a reminder the day before” they also get a reminder about 24 hours before the slot (if they booked at least a day earlier). It is sent through your mail account (This computer → “Email account and notifications”), so that must be set up; the visitor can reply to it.']]},
- {tab:'data',h:['Podaci','Data'],items:[
+ {tab:'data',h:['Podaci (baza)','Data (database)'],items:[
   ['Kolekcije (mala baza)','Collections (a small database)','Javna (ponuda, cenovnik, događaji): pišeš ti, čitaju svi na \u0060_data/ime\u0060. Privatna (porudžbine, rezervacije): pišu posetioci, čitaš samo ti. Uz odobrenje (recenzije): pišu posetioci, a svi vide tek kad odobriš. Svaka izmena se objavi sama.\nKolekcija se pravi iz šablona (uz gotov HTML za sajt), uvozom iz Excela, CSV-a ili JSON-a, ili ručno. Svaka ima CSV izvoz.','Public (offer, price list, events): you write, everyone reads at \u0060_data/name\u0060. Private (orders, bookings): visitors write, only you read. With approval (reviews): visitors write, and everyone sees it only once you approve. Every change is published by itself.\nA collection is made from a template (with ready HTML for the site), by importing Excel, CSV or JSON, or by hand. Each one has a CSV export.']]},
  {tab:'pc',h:['Ovaj računar','This computer'],items:[
   ['Obaveštenje mejlom','Email notification','Moba može da ti pošalje mejl za svaku novu poruku, preko tvog mejl naloga (npr. Gmail sa „lozinkom aplikacije“). Lozinka ostaje na ovom računaru.','Moba can email you for every new message, through your own email account (e.g. Gmail with an “app password”). The password stays on this computer.'],
@@ -1217,7 +1226,7 @@ function helpData(){return [
   ['Ključ za oporavak','Recovery key','Ako računar propadne, a nemaš fajl rezervne kopije, sajt vraća ključ za oporavak. Moba šalje šifrovanu kopiju ključa sajta, podataka, poruka i podešavanja na kapiju i ponovo je šalje kad se nešto promeni. Kopiju otvara samo ključ koji odštampaš: kapija i ovaj računar ga ne čuvaju, pa kapija ne može da je pročita. Na novom računaru: „Vrati sajt sa drugog računara“ → upiši ključ; objavljena verzija sajta stiže sa kapije.\nKo ima odštampani ključ, može da preuzme sajt: čuvaj ga kao ključ od kuće. „Novi ključ“ poništava stari, a „Isključi“ briše kopiju sa kapije.','If the computer fails and you have no backup file, the recovery key brings the site back. Moba sends an encrypted copy of the site key, data, messages and settings to the gateway and sends it again when something changes. Only the key you print opens the copy: neither the gateway nor this computer keeps it, so the gateway cannot read it. On a new computer: “Restore a site from another computer” → enter the key; the published version of the site comes from the gateway.\nWhoever has the printed key can take over the site: keep it like a house key. “New key” cancels the old one and “Turn off” deletes the copy from the gateway.'],
   ['Dnevnik','Log','Sve što Moba radi, sa vremenom: objave, veza sa kapijom, kopije, greške. Prvo mesto koje treba pogledati kad nešto ne radi.','Everything Moba does, with the time: publishes, the gateway connection, copies, errors. The first place to look when something does not work.']]},
  {tab:'phone',h:['Telefon','Phone'],items:[
-  ['Telefon','Phone','Poruke, porudžbine i rezervacije stižu na telefon čim ih sajt primi, i kad je računar ugašen. Na telefonu otvori mobaweb.net/telefon i dodirni „Dodaj na početni ekran“; otvori Mobu sa početnog ekrana, pa ovde „Poveži telefon“ i skeniraj kod ili upiši slova (važi 10 minuta). Jedno povezivanje važi za sve sajtove u ovoj Mobi. Poruke se šalju šifrovano za taj telefon, pa ih usluga za obaveštenja (Google, Apple) ne može pročitati; na telefonu ostaju samo na telefonu, a Moba ih dobija kao i do sada. Na iPhone-u radi od iOS 16.4. Telefon odvezuješ ovde ili u podešavanjima na telefonu.\nSa telefona menjaš i stanje porudžbine i odgovaraš posetiocu, i kad je računar ugašen: telefon potpisuje nalog svojim ključem, kapija novo stanje odmah pokazuje kupcu, a Moba nalog izvršava kad se računar uključi (odgovor ide sa tvog mejl naloga). Poruke koje telefon propusti stižu kad ga otvoriš, a nov telefon dobije i poslednjih 50 poruka. Jezik aplikacije biraš u njenim podešavanjima.','Messages, orders and bookings reach the phone the moment the site gets them, also when the computer is off. On the phone open mobaweb.net/telefon and tap “Add to home screen”; open Moba from the home screen, then “Pair a phone” here and scan the code or type the letters (valid for 10 minutes). One pairing covers every site in this Moba. Messages are sent encrypted for that phone, so the notification service (Google, Apple) cannot read them; on the phone they stay only on the phone, and Moba gets them as before. On iPhone it works from iOS 16.4. Unpair the phone here or in the settings on the phone.\nFrom the phone you also change an order’s status and reply to a visitor, also when the computer is off: the phone signs the order with its own key, the gateway shows the new status to the customer at once, and Moba carries it out when the computer is on (the reply goes from your mail account). Messages the phone misses arrive when you open it, and a new phone also gets the last 50 messages. Choose the app’s language in its settings.'],
+  ['Telefon','Phone','Poruke, porudžbine i rezervacije stižu na telefon čim ih sajt primi, i kad je računar ugašen. Na telefonu otvori mobaweb.net/telefon i dodirni „Dodaj na početni ekran“; otvori Mobu sa početnog ekrana, pa ovde „Poveži telefon“ i skeniraj kod ili upiši slova (važi 10 minuta). Jedno povezivanje važi za sve sajtove u ovoj Mobi. Poruke se šalju šifrovano za taj telefon, pa ih usluga za obaveštenja (Google, Apple) ne može pročitati; na telefonu ostaju samo na telefonu, a Moba ih dobija kao i do sada. Na iPhone-u radi od iOS 16.4. Telefon odvezuješ ovde ili u podešavanjima na telefonu.\nSa telefona menjaš i stanje porudžbine i odgovaraš posetiocu, i kad je računar ugašen: telefon potpisuje nalog svojim ključem, kapija novo stanje odmah pokazuje kupcu, a Moba nalog izvršava kad se računar uključi (odgovor ide sa tvog mejl naloga). Poruke koje telefon propusti stižu kad ga otvoriš, a nov telefon dobije i poslednjih 50 poruka. Jezik aplikacije biraš u njenim podešavanjima.','Messages, orders and bookings reach the phone the moment the site gets them, also when the computer is off. On the phone open mobaweb.net/phone and tap “Add to home screen”; open Moba from the home screen, then “Pair a phone” here and scan the code or type the letters (valid for 10 minutes). One pairing covers every site in this Moba. Messages are sent encrypted for that phone, so the notification service (Google, Apple) cannot read them; on the phone they stay only on the phone, and Moba gets them as before. On iPhone it works from iOS 16.4. Unpair the phone here or in the settings on the phone.\nFrom the phone you also change an order’s status and reply to a visitor, also when the computer is off: the phone signs the order with its own key, the gateway shows the new status to the customer at once, and Moba carries it out when the computer is on (the reply goes from your mail account). Messages the phone misses arrive when you open it, and a new phone also gets the last 50 messages. Choose the app’s language in its settings.'],
  ]},
  {tab:'mesh',h:['Kopije kod komšija','Copies at neighbours'],items:[
   ['Komšije','Neighbours','Kad je uključeno „Čuvaj kopije tuđih sajtova“, tvoj računar u prostoru koji odrediš čuva javne stranice drugih sajtova, kao što drugi čuvaju tvoj. Tuđe poruke i privatni podaci ne stižu do tebe. Grad za mapu mreže nije obavezan; na mapi se vidi samo grad.','With “Keep copies of other sites” on, your computer keeps the public pages of other sites in the space you set, just as others keep yours. Other people’s messages and private data never reach you. The city for the network map is optional; only the city shows on the map.'],
@@ -1345,7 +1354,10 @@ function drawBookings(){const box=$('bkBox');box.textContent='';const c=JSON.par
   const u=document.createElement('button');u.textContent=T2('Koristi ovu karticu','Use this tab');u.style.cssText='background:#1f6fe5;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer';
   u.onclick=()=>{ch.postMessage({t:'novi',id:me});o.remove();location.reload()};b.append(p,u);o.appendChild(b);document.body.appendChild(o)}
  ch.onmessage=e=>{const m=e.data||{};if(m.t==='novi'&&m.id!==me){window.close();setTimeout(elsewhere,400)}};
- ch.postMessage({t:'novi',id:me})})();
+ // 0.22.0: only a really new tab announces itself; a tab that reloads (Moba restarted,
+ // the language changed) stays what it was, so the newest tab does not get the question
+ let fresh=true;try{fresh=!sessionStorage.getItem('moba-tab');sessionStorage.setItem('moba-tab','1')}catch(e){}
+ if(fresh)ch.postMessage({t:'novi',id:me})})();
 // ---- 0.10.29: new look, account menu, panel login ----
 let lastAct=Date.now();['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 {const _f=window.fetch.bind(window);window.fetch=async(u,o)=>{o=Object.assign({},o||{});const h=new Headers(o.headers||{});h.set('X-Moba-Idle',String(Math.max(0,Math.floor((Date.now()-lastAct)/1000))));o.headers=h;
@@ -1492,7 +1504,7 @@ function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabl
  // 0.19.1: right under the current site, the others with a switch sign on the right
  if(SITES.length){m.appendChild(mk('div','sitesH',T('Sajtovi u ovoj Mobi','Sites in this Moba')));
   SITES.forEach((x,i)=>{const it=item(x.current?'dot':'globe',(x.name||T('Sajt '+(i+1)+' (još bez imena)','Site '+(i+1)+' (no name yet)'))+(x.online?'':T(' · van mreže',' · offline')),async()=>{if(x.current)return;try{await post('/api/sajtovi/izaberi',{site:x.site});location.reload()}catch(e){alert(e.message)}},'site'+(x.current?' cur':''));if(x.current)it.setAttribute('aria-current','true');else{const g=mk('span','go');g.innerHTML=icon('swap');it.appendChild(g);it.title=T('Pređi na ovaj sajt','Switch to this site')}})}
- if(SITES.length<SMAX){const sw=mk('button','sw');sw.type='button';sw.setAttribute('role','menuitem');const ic=mk('span','ic');ic.innerHTML=icon('plus');const sx=mk('span','');sx.append(document.createTextNode(T('Dodaj sajt','Add a site')),mk('small','',T('Do '+SMAX+' sajtova u jednoj Mobi, svi na mreži','Up to '+SMAX+' sites in one Moba, all online')));sw.append(ic,sx);sw.onclick=()=>{close();addSite()};m.appendChild(sw)}
+ if(SITES.length<SMAX){const sw=mk('button','sw');sw.type='button';sw.setAttribute('role','menuitem');const ic=mk('span','ic');ic.innerHTML=icon('plus');const sx=mk('span','');sx.append(document.createTextNode(T('Dodaj sajt','Add a site')),mk('small','',T('Do '+SMAX+' sajtova na jednom nalogu','Up to '+SMAX+' sites on one account')));sw.append(ic,sx);sw.onclick=()=>{close();addSite()};m.appendChild(sw)}
  m.appendChild(document.createElement('hr'));
  // 0.20.2: only what is common to all sites in this Moba (the account, the panel's login and 2FA,
  // the one recovery key, the phone); what belongs to one site (its backup too) is in the list on the left
@@ -2131,7 +2143,7 @@ async function loadPhones(fresh){const box=$('phoneBox');let r;try{const x=await
  if(ph.length){const tb=mk('button','ghost sm',T('Pošalji probno obaveštenje','Send a test notification'));const tm=mk('span','muted');tb.onclick=async()=>{tb.disabled=true;try{const x=await post('/api/telefon',{action:'test'});txt(tm,x.sent===x.phones?T('Poslato. Stiže za nekoliko sekundi.','Sent. It arrives in a few seconds.'):T('Poslato na '+x.sent+' od '+x.phones+'.','Sent to '+x.sent+' of '+x.phones+'.'))}catch(e){txt(tm,e.message)}tb.disabled=false};bar.append(tb,tm)}
  box.appendChild(bar);const out=mk('div','');box.appendChild(out);
  pair.onclick=async()=>{pair.disabled=true;let k;try{k=await post('/api/telefon',{action:'pair'})}catch(e){out.className='msg err';txt(out,e.message);pair.disabled=false;return}
-  out.className='phpair';out.textContent='';const host=k.url.replace(/^https?:\/\//,'').replace(/\?.*$/,'').replace(/\/$/,'');
+  out.className='phpair';out.textContent='';const host=k.url.replace(/^https?:\/\//,'').replace(/\?.*$/,'').replace(/\/$/,'').replace(/\/telefon$/,LANG==='en'?'/phone':'/telefon');
   const st=mk('ol','');st.appendChild(mk('li','',T('Na telefonu otvori ','On the phone open ')));st.lastChild.appendChild(mk('b','',host));st.lastChild.appendChild(document.createTextNode(T(' i dodirni „Dodaj na početni ekran“.',' and tap “Add to home screen”.')));
   st.appendChild(mk('li','',T('Otvori Mobu sa početnog ekrana telefona, skeniraj ovaj kod ili upiši slova, i dozvoli obaveštenja.','Open Moba from the phone’s home screen, scan this code or type the letters, and allow notifications.')));
   const row=mk('div','row');row.style.cssText='align-items:center;gap:18px;flex-wrap:wrap;margin-top:8px';const q=mk('div','qr');q.innerHTML=k.qr;const c=mk('div','phcode',k.code.slice(0,4)+'-'+k.code.slice(4));row.append(q,c);
@@ -2179,9 +2191,10 @@ async function loadMsgs(){
    sv.onclick=async()=>{sv.disabled=true;try{await post('/api/messages',{action:'status',id:m.id,status:sel.value,note:nt.value});om.className='muted';txt(om,T('Sačuvano. Kupac to vidi sa svojim kodom.','Saved. The customer sees it with their code.'));setTimeout(loadMsgs,900)}catch(e){om.className='msg err';txt(om,e.message)}sv.disabled=false};
    row.append(mk('span','muted',T('Porudžbina:','Order:')),sel,nt,sv);body.append(row,om)}
   const meta=mk('div','meta');meta.appendChild(mk('span','',new Date(m.time*1000).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS')+T(' · forma „',' · form “')+m.form+T('“','”')+(m.page?(' · '+m.page):'')));
-  const x=mk('button','x',T('Obriši','Delete'));x.onclick=async()=>{await post('/api/messages',{action:'delete',id:m.id});OPENM.delete(m.id);loadMsgs()};
-  const sp=mk('button','x',m.spam?T('Nije neželjeno','Not unwanted'):T('Neželjeno','Unwanted'));sp.onclick=async()=>{await post('/api/messages',{action:m.spam?'not_spam':'spam',id:m.id});loadMsgs()};
-  const bw=mk('span','row');bw.style.gap='6px';bw.append(sp,x);meta.appendChild(bw);body.appendChild(meta);
+  // 0.22.0: the actions are real buttons, easy to see (deleting asks first)
+  const x=mk('button','danger sm',T('Obriši','Delete'));x.onclick=async()=>{if(!await mAsk(T('Obrisati ovu poruku iz Mobe? Ne može se vratiti.','Delete this message from Moba? It cannot be undone.'),T('Obriši','Delete')))return;await post('/api/messages',{action:'delete',id:m.id});OPENM.delete(m.id);loadMsgs()};
+  const sp=mk('button','ghost sm',m.spam?T('Nije neželjeno','Not unwanted'):T('Označi kao neželjeno','Mark as unwanted'));sp.onclick=async()=>{await post('/api/messages',{action:m.spam?'not_spam':'spam',id:m.id});loadMsgs()};
+  const bw=mk('span','row mact');bw.style.gap='8px';bw.append(sp,x);meta.appendChild(bw);body.appendChild(meta);
   d.appendChild(body);box.appendChild(d)});
  }catch(e){}
 }
@@ -2304,7 +2317,10 @@ async function openColl(name){curColl=name;editId='';const c=collMeta[name];if(!
  txt($('cvInfo'),modeTxt[c.mode]+name+(c.mode==='private'?' (nikad se ne objavljuje)':''));$('cvCsv').href='/api/data/'+encodeURIComponent(name)+'.csv';
  const r=await (await fetch('/api/data/'+encodeURIComponent(name))).json();const recs=r.records||[];const fields=fieldsOf(c,recs);
  const ed=$('edFields');ed.textContent='';
- {fields.forEach(f=>{const i=document.createElement(/opis|poruk|tekst|napomen/i.test(f)?'textarea':'input');i.placeholder=f;i.dataset.f=f;if(i.tagName==='TEXTAREA')i.rows=2;ed.appendChild(i)})}
+ {fields.forEach(f=>{const i=document.createElement(/opis|poruk|tekst|napomen/i.test(f)?'textarea':'input');i.placeholder=f;i.dataset.f=f;if(i.tagName==='TEXTAREA')i.rows=2;
+  // 0.22.0: a price is a number (the currency is chosen in "HTML for the site"); a picture is a file in the site folder, picked or added here
+  if(isPrice(f))i.placeholder=f+T(' (samo broj, npr. 1200)',' (a number only, e.g. 1200)');
+  if(isImg(f)){i.placeholder=f+T(' (slika iz foldera sajta)',' (a picture in the site folder)');const w=mk('div','imgf');const b=mk('button','ghost',T('Izaberi sliku…','Choose a picture…'));b.type='button';b.onclick=()=>photoPicker(i);w.append(i,b);ed.appendChild(w)}else ed.appendChild(i)})}
  $('editor').hidden=fields.length===0;txt($('edSave'),'Dodaj stavku');$('edCancel').hidden=true;txt($('edMsg'),'');
  const t=$('recs');t.textContent='';const hr=document.createElement('tr');fields.concat(['']).forEach(f=>{const th=document.createElement('th');th.textContent=f;hr.appendChild(th)});t.appendChild(hr);
  if(!recs.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=fields.length+1;td.className='muted';td.textContent='Još nema stavki.';tr.appendChild(td);t.appendChild(tr)}
@@ -2396,12 +2412,40 @@ $('nmTpl').onclick=()=>{const l=$('tplList');l.hidden=false;l.textContent='';
   try{await post('/api/data',{action:'save',name:name,mode:t.mode,fields:t.fields});$('newMenu').hidden=true;await loadColls();openColl(name.toLowerCase());showSnippet(name.toLowerCase());loadScan()}catch(e){mTell(e.message)}};l.appendChild(b)});
  l.appendChild(mk('div','muted hint','Posle pravljenja dobijaš gotov HTML koji nalepiš na sajt.'))};
 function isImg(f){return /slika|foto|image|img/i.test(f)}
+function isPrice(f){return /cena|cijena|price|iznos|amount/i.test(f)}
+function isDate(f){return /datum|date|rok\b/i.test(f)}
+function isLink(f){return /^(link|url|veza|adresa_sajta|website)$/i.test(f)}
+// 0.22.0: pictures for the data: the ones in the site folder, or a new one from the computer (it goes into slike/)
+async function photoPicker(inp){let box=$('phPick');if(box)box.remove();box=mk('div','sub');box.id='phPick';
+ const hd=mk('div','row');hd.style.justifyContent='space-between';hd.append(mk('b','',T('Slike u folderu sajta','Pictures in the site folder')));
+ const cl=mk('button','x',T('Zatvori','Close'));cl.onclick=()=>box.remove();hd.appendChild(cl);box.appendChild(hd);
+ const up=mk('label','row');up.style.margin='8px 0';const fi=mk('input');fi.type='file';fi.accept='image/jpeg,image/png,image/webp,image/gif,image/avif';
+ up.append(mk('span','muted',T('Nova slika sa računara (ide u folder slike/ i objavljuje se):','A new picture from the computer (goes into the folder slike/ and is published):')),fi);box.appendChild(up);
+ const msg=mk('div','msg');box.appendChild(msg);const g=mk('div','phgrid');box.appendChild(g);
+ inp.closest('#editor').appendChild(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});
+ const pick=p=>{inp.value=p;inp.dispatchEvent(new Event('input'));box.remove()};
+ fi.onchange=()=>{const file=fi.files[0];if(!file)return;if(file.size>10*1024*1024){msg.className='msg err';txt(msg,T('Slika je veća od 10 MB.','The picture is larger than 10 MB.'));return}
+  const fr=new FileReader();fr.onload=async()=>{msg.className='msg muted';txt(msg,T('Dodajem…','Adding…'));
+   try{const r=await post('/api/slike',{name:file.name,content:String(fr.result).split(',')[1]||''});pick(r.path)}catch(e){msg.className='msg err';txt(msg,e.message)}};fr.readAsDataURL(file)};
+ try{const r=await (await fetch('/api/slike')).json();const ph=r.photos||[];
+  if(!ph.length)txt(msg,T('U folderu sajta još nema slika. Dodaj jednu sa računara.','There are no pictures in the site folder yet. Add one from the computer.'));
+  ph.slice(0,300).forEach(p=>{const b=mk('button','ph');b.type='button';b.title=p.path;const im=mk('img');im.loading='lazy';im.alt='';im.src=window.mobaDemoPhoto?window.mobaDemoPhoto(p.path):'/api/slike?f='+encodeURIComponent(p.path);b.append(im,mk('span','',p.path));b.onclick=()=>pick(p.path);g.appendChild(b)})}
+ catch(e){msg.className='msg err';txt(msg,T('Slike nisu učitane. Da li je izabran folder sajta?','The pictures did not load. Is the site folder chosen?'))}}
 function isLong(f){return /opis|poruk|tekst|napomen|komentar|description|message|text|note|comment/i.test(f)}
+// 0.22.0: the currency of prices in the snippet (the price in the data is just a number)
+const CURS={rsd:['din','RSD',' din'],eur:['€','EUR',' €'],usd:['$','USD',' $'],bam:['KM','BAM',' KM'],none:['','','']};
+let snipCur=(()=>{try{return localStorage.getItem('moba-valuta')||'rsd'}catch(e){return 'rsd'}})();
 function snippetFor(c){const n=c.name,f=c.fields||[];let out='';const EN=typeof LANG!=='undefined'&&LANG==='en';
  if(c.mode!=='private'){
-  out+='<!-- '+n+': '+(EN?'display':'prikaz')+' -->\n<div id="'+n+'"></div>\n<script>\nfetch(\'_data/'+n+'\').then(r => r.json()).then(items => {\n  const box = document.getElementById(\''+n+'\');\n  items.forEach(it => {\n    const d = document.createElement(\'div\');\n    d.className = \''+n+(EN?'-item':'-stavka')+'\';\n';
+  const cur=CURS[snipCur]||CURS.rsd,loc=EN?'en-GB':'sr-RS';
+  out+='<!-- '+n+': '+(EN?'display':'prikaz')+' -->\n<div id="'+n+'"></div>\n<script>\nfetch(\'_data/'+n+'\').then(r => r.json()).then(items => {\n  const box = document.getElementById(\''+n+'\');\n';
+  if(f.some(isPrice))out+='  // '+(EN?'a price: the number from Moba, with the currency':'cena: broj iz Mobe, sa valutom')+'\n  const price = v => { const x = parseFloat(String(v).replace(/[^0-9.,]/g, \'\').replace(/[.,](?=\\d{3}(\\D|$))/g, \'\').replace(\',\', \'.\')); return isNaN(x) ? (v || \'\') : x.toLocaleString(\''+loc+'\') + \''+cur[2]+'\'; };\n';
+  if(f.some(isDate))out+='  const date = v => { const x = new Date(v); return isNaN(x) ? (v || \'\') : x.toLocaleDateString(\''+loc+'\', { day: \'numeric\', month: \'long\', year: \'numeric\' }); };\n';
+  out+='  items.forEach(it => {\n    const d = document.createElement(\'div\');\n    d.className = \''+n+(EN?'-item':'-stavka')+'\';\n';
   f.forEach((x,i)=>{const v='it[\''+x+'\']';
-   if(isImg(x))out+='    if ('+v+') { const img = document.createElement(\'img\'); img.src = '+v+'; img.alt = \'\'; d.appendChild(img); }\n';
+   if(isImg(x))out+='    if ('+v+') { const img = document.createElement(\'img\'); img.src = '+v+'; img.alt = it[\''+(f.find(y=>!isImg(y))||x)+'\'] || \'\'; img.loading = \'lazy\'; d.appendChild(img); }\n';
+   else if(isLink(x))out+='    if ('+v+') { const a = document.createElement(\'a\'); a.href = '+v+'; a.textContent = '+v+'; a.rel = \'noopener\'; d.appendChild(a); }\n';
+   else if(isPrice(x)||isDate(x))out+='\n    const e'+i+' = document.createElement(\'div\');\n    e'+i+'.className = \''+x.replace(/ /g,'-')+'\';\n    e'+i+'.textContent = '+(isPrice(x)?'price':'date')+'('+v+');\n    d.appendChild(e'+i+');\n';
    else out+='\n    const e'+i+' = document.createElement(\''+(i===0?'h3':'div')+'\');\n    e'+i+'.className = \''+x.replace(/ /g,'-')+'\';\n    e'+i+'.textContent = '+v+' || \'\';\n    d.appendChild(e'+i+');\n'});
   out+='    box.appendChild(d);\n  });\n});\n<'+'/script>\n';}
  if(c.mode!=='public'){if(out)out+='\n';
@@ -2409,7 +2453,8 @@ function snippetFor(c){const n=c.name,f=c.fields||[];let out='';const EN=typeof 
   f.forEach(x=>{out+=isLong(x)?'  <textarea name="'+x+'" placeholder="'+x+'"></textarea>\n':'  <input name="'+x+'" placeholder="'+x+'">\n'});
   out+='  <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">\n  <button>'+(EN?'Send':'Pošalji')+'</button>\n</form>\n'}
  return out}
-function showSnippet(name){const c=collMeta[name];if(!c)return;txt($('snipTitle'),'HTML za sajt: '+name);$('snipCode').textContent=snippetFor(c);$('snipBox').hidden=false;$('snipBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function showSnippet(name){const c=collMeta[name];if(!c)return;txt($('snipTitle'),T('HTML za sajt: ','HTML for the site: ')+name);$('snipCode').textContent=snippetFor(c);
+ $('snipCurRow').hidden=!(c.mode!=='private'&&(c.fields||[]).some(isPrice));$('snipCur').value=snipCur;$('snipCur').onchange=()=>{snipCur=$('snipCur').value;try{localStorage.setItem('moba-valuta',snipCur)}catch(e){}$('snipCode').textContent=snippetFor(c)};$('snipBox').hidden=false;$('snipBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
 $('snipClose').onclick=()=>{$('snipBox').hidden=true};
 $('snipCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('snipCode').textContent);txt($('snipCopy'),'Kopirano ✓');setTimeout(()=>txt($('snipCopy'),'Kopiraj'),1500)}catch(e){const r=document.createRange();r.selectNodeContents($('snipCode'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}};
 $('cvSnip').onclick=()=>showSnippet(curColl);

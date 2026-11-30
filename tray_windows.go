@@ -265,7 +265,7 @@ func copyUTF16(dst []uint16, s string) {
 func trayWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	if msg == wmTray && theTray != nil {
 		switch lParam & 0xFFFF {
-		case wmLButtonUp, wmLButtonDblClk, ninBalloonClick:
+		case wmLButtonUp, ninBalloonClick: // 0.22.0: not the double click too (it opened two tabs)
 			openBrowser(theTray.panel)
 		case wmRButtonUp, wmContextMenu:
 			theTray.showMenu()
