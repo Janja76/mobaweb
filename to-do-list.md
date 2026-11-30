@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 30. 11. 2026, uz verziju **0.21.1**
+Poslednja izmena: 30. 11. 2026, uz verziju **0.21.2**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -22,6 +22,7 @@ Sve do **0.20.0** je pregledano (30. 11.).
 - [ ] **0.20.3 — demo i dugmad na mobaweb.net.** Na početnoj „Isprobaj demo“ je zlatan (Kako radi ostaje beo) i vodi pravo u demo Mobu; kad si prijavljen, „Moj nalog“ i „Isprobaj demo“ zamene izgled. Na demo sajtu: šest dugmadi odmah na prvom ekranu (Poruči buket, Prati porudžbinu, Zakaži dogovor, Radionica, Utisak, Piši nam); pri prvom ulasku kratak vodič „Probaj za minut“ (posle ga otvara „Kako da probam?“ u traci gore); traka gore je na telefonu veća, i u demo Mobi. Da vidiš vodič ponovo kao nov posetilac, otvori demo u privatnom prozoru.
 - [ ] **0.21.0 — telefon, faza 2** (nadogradi i kapiju i Mobu). Otvori Mobu na telefonu (stara aplikacija se sama osveži): u Podešavanjima je **Jezik** (Kao na telefonu / Srpski / English). Pri prvom otvaranju telefon napravi svoje ključeve i javi ih kapiji; u roku od minuta Moba na telefon pošalje poslednjih 50 poruka (pojave se kao pročitane). Probaj na porudžbini sa kodom: promeni **Stanje** sa telefona (kupac ga odmah vidi na „Gde je moj buket?“/statusu), pa **Odgovori** posetiocu koji je ostavio mejl. Onda ugasi Mobu na računaru, promeni stanje i pošalji odgovor sa telefona: stanje se vidi odmah, a odgovor ode kad Mobu ponovo uključiš (na telefonu uz poruku piše „čeka da se Moba uključi“, posle „poslat“). U panelu, uz poruku, odgovor ima oznaku „sa telefona“.
 - [ ] **0.21.1 — odgovor sa telefona samo uz mejl nalog.** Kad u Mobi na računaru nije uključen mejl nalog (Ovaj računar → Mejl nalog i obaveštenja), na telefonu je „Pošalji odgovor“ sivo, uz objašnjenje gde se podešava i da do tada odgovaraš dugmetom Mejl. Uključi mejl nalog u Mobi: u roku od minuta, pri sledećem otvaranju aplikacije, odgovor postaje aktivan (i obrnuto).
+- [ ] **0.21.2 — adrese povezanih računara** (nadogradi kapiju). U upravljanju, kod sajta čiji je vlasnik povezan (zelena tačka), ispod ID-ja piše „računar: IP · Moba verzija · povezan od …“. Proveri da je adresa prava, a ne 127.0.0.1 (kapija je iza Caddy-ja; ako piše 127.0.0.1, javi mi). Na stranici Privatnost dopunjeno da operater vidi adresu dok je program povezan.
 
 
 ---
@@ -119,6 +120,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.21.2** Upravljanje: kod povezanog vlasnika adresa računara, verzija Mobe, grad i od kada je povezan (samo u memoriji, dok je povezan); adresa više ne ide u dnevnik kapije. Privatnost dopunjena. Selftest + namerna greška.
 - **0.21.1** Telefon: „Pošalji odgovor“ je aktivan samo kad Moba ima podešen mejl nalog (Moba to javlja kapiji pri svakom preuzimanju naloga, kapija telefonu); bez njega kapija odgovor sa telefona i ne prima. Selftest + namerne greške.
 - **0.21.0** Telefon, faza 2: izbor jezika u aplikaciji; telefon pri uparivanju pravi svoje ključeve (potpis i šifrovanje, P-256, WebCrypto); stanje porudžbine i odgovor posetiocu sa telefona, i kad je računar ugašen (potpisan nalog; kapija stanje primenjuje odmah, Moba proverava zakucan ključ, izvršava i javlja ishod; odgovor sa mejl naloga vlasnika, u panelu označen „sa telefona“); propuštene poruke zapečaćene za telefon na kapiji 30 dana; nov telefon dobija poslednjih 50 poruka. Selftest (korak 105) + namerne greške.
 - **0.20.3** mobaweb.net: „Isprobaj demo“ zlatno dugme koje vodi pravo u demo Mobu; prijavljenom „Moj nalog“ i „Isprobaj demo“ zamene izgled. Demo sajt: dugmad za sve funkcije na prvom ekranu početne, kratak vodič pri prvom ulasku („Kako da probam?“ u traci), veća traka na telefonu (sajt i demo Moba). Selftest + namerne greške.

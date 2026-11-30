@@ -857,6 +857,23 @@ func (t *selfTest) adminLogin() error {
 	if r.StatusCode != 200 || !strings.Contains(string(b), t.site()) {
 		return fmt.Errorf("pregled posle prijave: %d", r.StatusCode)
 	}
+	// 0.21.2: the operator sees the address and Moba version of a connected owner's computer
+	var st struct {
+		Accounts []struct {
+			Site string
+			Conn *adminConn
+		}
+	}
+	json.Unmarshal(b, &st)
+	seen := false
+	for _, x := range st.Accounts {
+		if x.Site == t.site() && x.Conn != nil && x.Conn.IP == "127.0.0.1" && x.Conn.Version == version && x.Conn.Since > 0 {
+			seen = true
+		}
+	}
+	if !seen {
+		return errors.New("upravljanje ne pokazuje adresu povezanog računara")
+	}
 	t.admin = c
 	return nil
 }

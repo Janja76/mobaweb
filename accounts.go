@@ -731,20 +731,29 @@ func (g *Gateway) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// adminConn: the owner's computer as the gateway sees it now (kept in memory only, while connected).
+type adminConn struct {
+	IP      string `json:"ip"`
+	Version string `json:"version,omitempty"`
+	Since   int64  `json:"since"`
+	City    string `json:"city,omitempty"`
+}
+
 func (g *Gateway) adminState(w http.ResponseWriter) {
 	pol := g.accounts.Policy()
 	now := time.Now().Unix()
 	type row struct {
 		Account
-		Name   string `json:"name"`
-		URL    string `json:"url"`
-		State  string `json:"state"`
-		OffAt  int64  `json:"off_at"`
-		KB     int64  `json:"kb"`
-		Online bool   `json:"online"`
-		Queued int    `json:"queued"`
-		Views7 int    `json:"views7"`
-		Domain string `json:"domain,omitempty"` // own domain ("…, čeka" while not connected)
+		Name   string     `json:"name"`
+		URL    string     `json:"url"`
+		State  string     `json:"state"`
+		OffAt  int64      `json:"off_at"`
+		KB     int64      `json:"kb"`
+		Online bool       `json:"online"`
+		Queued int        `json:"queued"`
+		Views7 int        `json:"views7"`
+		Domain string     `json:"domain,omitempty"` // own domain ("…, čeka" while not connected)
+		Conn   *adminConn `json:"conn,omitempty"`   // 0.21.2: the owner's computer, while it is connected
 	}
 	views, week := g.stats.Series(30)
 	rows := []row{}
@@ -760,7 +769,10 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 		if st := g.store.Get(x.Site); st != nil {
 			r.KB = (st.Manifest.TotalSize() + 1023) / 1024
 		}
-		_, r.Online = g.owners[x.Site]
+		if s := g.owners[x.Site]; s != nil {
+			r.Online = true
+			r.Conn = &adminConn{IP: s.remote, Version: s.version, Since: s.since.Unix(), City: s.city}
+		}
 		r.Views7 = week[x.Site]
 		if e, ok := g.domains.BySite(x.Site); ok {
 			r.Domain = e.Domain
