@@ -50,11 +50,18 @@ func (t *selfTest) demoPages() error {
 	if !strings.Contains(body, `id="t-msgs"`) {
 		return fmt.Errorf("panel dema nije pravi panel")
 	}
-	for p, want := range map[string]string{"/_moba/demo/moba-demo.js": "function age(S)", "/_moba/demo/_book.js": "data-moba-termini", "/_moba/demo/js/latica.js": "_forms/porudzbina", "/_moba/demo/js/buketi.js": "buket-nedeljni", "/_moba/demo/slova/jost-latin-wght-normal.woff2": "wOF2",
+	for p, want := range map[string]string{"/_moba/demo/moba-demo.js": "function age(S)", "/_moba/demo/_book.js": "data-moba-termini", "/_moba/demo/js/latica.js": "_forms/porudzbina", "/_moba/demo/index.html": `<nav class="quick"`, "/_moba/demo/js/buketi.js": "buket-nedeljni", "/_moba/demo/slova/jost-latin-wght-normal.woff2": "wOF2",
 		"/_moba/demo/cities": `"id"`, "/_moba/demo/fonts/inter-latin-wght-normal.woff2": "wOF2"} {
 		if code, body, _ := get(p); code != 200 || !strings.Contains(body, want) {
 			return fmt.Errorf("%s: %d", p, code)
 		}
+	}
+	// 0.20.3: the short guide on the first visit of the demo site, and from "Kako da probam?"; on a phone no bar at the bottom
+	if _, js, _ := get("/_moba/demo/moba-demo.js"); !strings.Contains(js, "if (!inPanel) siteGuide();") || !strings.Contains(js, "querySelectorAll('[data-vodic]')") || !strings.Contains(js, "if (narrow) {") {
+		return fmt.Errorf("demo: nema vodiča za sajt ili je donja traka i na telefonu")
+	}
+	if _, idx, _ := get("/_moba/demo/"); !strings.Contains(idx, "data-vodic") {
+		return fmt.Errorf("demo: na sajtu nema veze za vodič")
 	}
 	for _, p := range []string{"/_moba/demo/../gateway.go", "/_moba/demo/nema.html", "/_moba/demo/moba/api/status", "/_moba/demo/%2e%2e/%2e%2e/etc/passwd"} {
 		if code, _, _ := get(p); code != 404 && code != 400 && code != 301 {

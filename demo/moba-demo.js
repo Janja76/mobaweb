@@ -370,6 +370,7 @@
     b.id = 'mobaDemoBar';
     b.setAttribute('role', 'note');
     var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    if (!inPanel) siteGuide();
     // 0.20.1: on a phone the bar at the bottom covered too much; the strip at the
     // top (on the site and in the panel) already says it is a demo
     if (narrow) {
@@ -390,6 +391,40 @@
     document.body.style.paddingBottom = '86px';
     if (inPanel) top(false);
   }
+  // 0.20.3: the site's short guide, on the first visit and from "Kako da probam?"
+  var GKEY = 'moba-demo-vodic';
+  function siteGuide() {
+    document.querySelectorAll('[data-vodic]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); guide(); }); });
+    var seen = false; try { seen = !!localStorage.getItem(GKEY); } catch (e) {}
+    if (!seen) guide();
+  }
+  function guide() {
+    try { localStorage.setItem(GKEY, '1'); } catch (e) {}
+    if (document.getElementById('mobaDemoVodic')) return;
+    var font = 'font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
+    var o = document.createElement('div'); o.id = 'mobaDemoVodic';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(18,16,14,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    var c = document.createElement('div'); c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-labelledby', 'mobaDemoVodicH');
+    c.style.cssText = font + 'background:#fff;color:#12100E;border-radius:14px;padding:22px 22px 18px;max-width:420px;width:100%;font-size:15px;line-height:1.5;box-shadow:0 24px 70px rgba(0,0,0,.35)';
+    function el(t, txt, css) { var x = document.createElement(t); if (txt != null) x.textContent = txt; if (css) x.style.cssText = css; return x; }
+    var h = el('b', en() ? 'Try it in a minute' : 'Probaj za minut', 'display:block;font-size:19px;margin-bottom:10px'); h.id = 'mobaDemoVodicH';
+    c.appendChild(h);
+    var ol = el('ol', null, 'margin:0 0 12px;padding-left:22px');
+    (en() ? ['Order a bouquet. After sending you get a code.', 'Open the demo Moba: your order is in Messages. Change its status.', 'Come back and check the code on “Gde je moj buket?”.']
+      : ['Poruči buket. Posle slanja dobijaš kod.', 'Otvori demo Mobu: tvoja porudžbina je u Porukama. Promeni joj status.', 'Vrati se ovde i proveri kod na „Gde je moj buket?“.'])
+      .forEach(function (t) { ol.appendChild(el('li', t, 'margin-bottom:6px')); });
+    c.appendChild(ol);
+    c.appendChild(el('p', en() ? 'Also try a booking, the workshop and a review (you approve it in Moba). Everything stays in this browser.' : 'Probaj i zakazivanje, radionicu i utisak (odobravaš ga u Mobi). Sve ostaje u ovom pregledaču.', 'margin:0 0 16px;color:#4A453E;font-size:14px'));
+    var row = el('div', null, 'display:flex;gap:10px;flex-wrap:wrap');
+    var go = el('a', en() ? 'Order a bouquet' : 'Poruči buket', 'flex:1 1 140px;text-align:center;background:#1B3A2F;color:#fff;border-radius:8px;padding:11px 14px;font-weight:600;text-decoration:none');
+    go.href = BASE + 'poruci.html';
+    var cl = el('button', en() ? 'Just looking' : 'Samo razgledam', font + 'flex:1 1 120px;background:#fff;color:#1B3A2F;border:1.5px solid #1B3A2F;border-radius:8px;padding:10px 14px;font-weight:600;font-size:15px;cursor:pointer');
+    function close() { o.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    cl.onclick = close; o.addEventListener('click', function (e) { if (e.target === o) close(); }); document.addEventListener('keydown', esc);
+    row.appendChild(go); row.appendChild(cl); c.appendChild(row);
+    o.appendChild(c); document.body.appendChild(o); go.focus();
+  }
   // the demo Moba on a phone: once, when the demo starts from the sample
   function phoneNote() {
     var o = document.createElement('div');
@@ -407,9 +442,9 @@
   }
   // in the panel also a strip at the top, above the panel's own bars
   function top(narrow) {
-    var h = 30, d = document.createElement('div');
+    var h = narrow ? 42 : 30, d = document.createElement('div'); // 0.20.3: taller on a phone, easier to tap
     d.id = 'mobaDemoTop';
-    d.style.cssText = 'position:sticky;top:0;z-index:40;height:' + h + 'px;display:flex;align-items:center;justify-content:center;gap:14px;background:#f0c35a;color:#2f2118;font:600 13.5px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0 calc(50% - 50vw);padding:0 12px;white-space:nowrap;overflow:hidden';
+    d.style.cssText = 'position:sticky;top:0;z-index:40;height:' + h + 'px;display:flex;align-items:center;justify-content:center;gap:14px;background:#f0c35a;color:#2f2118;font:600 ' + (narrow ? 15.5 : 13.5) + 'px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0 calc(50% - 50vw);padding:0 12px;white-space:nowrap;overflow:hidden';
     d.appendChild(document.createTextNode(narrow ? (en() ? 'Moba demo' : 'Demo Moba') : en() ? 'Demo Moba: the panel of the example flower shop Latica' : 'Demo Moba: panel cvećare Latica (primer)'));
     var l = document.createElement('a'); l.href = BASE; l.target = 'moba-demo-sajt'; l.textContent = en() ? 'Open the site' : 'Otvori sajt'; l.style.cssText = 'color:#2f2118;text-decoration:underline';
     d.appendChild(l);

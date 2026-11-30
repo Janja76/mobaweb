@@ -1,4 +1,4 @@
-# 🤝 Moba 0.20.2
+# 🤝 Moba 0.20.3
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 

@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1027"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1028"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -127,7 +127,7 @@ C["home"] = {
 <div class="pill"><b><em>tvoj-sajt</em>.{DOMAIN}</b>Objavi svoj sajt u tri klika!</div>
 <h1>Tvoj sajt na internetu, pravo sa tvog računara.</h1>
 <p class="lead">Moba objavljuje folder sa tvog računara kao pravi sajt, sa svojom adresom i HTTPS-om. Trošak je minimalan, podešavanja nema, a sajt radi i kad ti je računar ugašen.</p>
-<div class="cta"><a class="btn anon-only" href="{{ACCESS}}#preuzimanje">Preuzmi Mobu</a><a class="btn signed-only" href="/nalog/">Moj nalog</a><a class="btn ghost" href="/_moba/demo/" target="_blank" rel="noopener">Isprobaj demo</a><a class="btn ghost" href="{{HOW}}">Kako radi</a></div>
+<div class="cta"><a class="btn anon-only" href="{{ACCESS}}#preuzimanje">Preuzmi Mobu</a><a class="btn signed-only" href="/nalog/">Moj nalog</a><a class="btn demo" href="/_moba/demo/moba/" target="_blank" rel="noopener">Isprobaj demo</a><a class="btn ghost" href="{{HOW}}">Kako radi</a></div>
 </div><div class="viz"><canvas id="net" aria-hidden="true"></canvas><div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>kapija</span><span><i style="background:#0f1a3c;box-shadow:0 0 0 2px #8fb8ff"></i>računari u mreži</span><span><i style="background:#8fb8ff"></i>kopije sajta idu komšijama</span><span><i style="background:#6fe0c0"></i>posete sajtovima</span></div></div></div></section>
 <section class="counters" hidden aria-label="Moba u brojevima"><div class="wrap"><div>
 <div class="cnt"><div class="ic">{ic("globe")}</div><div><b data-count="sites">–</b><span>objavljenih sajtova</span></div></div>
@@ -153,7 +153,7 @@ C["home"] = {
 <div class="pill"><b><em>your-site</em>.{DOMAIN}</b>Publish your site in three clicks!</div>
 <h1>Your website online, straight from your computer.</h1>
 <p class="lead">Moba publishes a folder on your computer as a real website, with its own address and HTTPS. The cost is minimal, there is nothing to configure, and the site stays up when your computer is off.</p>
-<div class="cta"><a class="btn anon-only" href="{{ACCESS}}#preuzimanje">Download Moba</a><a class="btn signed-only" href="/nalog/">My account</a><a class="btn ghost" href="/_moba/demo/" target="_blank" rel="noopener">Try the demo</a><a class="btn ghost" href="{{HOW}}">How it works</a></div>
+<div class="cta"><a class="btn anon-only" href="{{ACCESS}}#preuzimanje">Download Moba</a><a class="btn signed-only" href="/nalog/">My account</a><a class="btn demo" href="/_moba/demo/moba/" target="_blank" rel="noopener">Try the demo</a><a class="btn ghost" href="{{HOW}}">How it works</a></div>
 </div><div class="viz"><canvas id="net" aria-hidden="true"></canvas><div class="legend"><span><i style="background:#1f6fe5;box-shadow:0 0 0 2px #fff"></i>the gateway</span><span><i style="background:#0f1a3c;box-shadow:0 0 0 2px #8fb8ff"></i>computers in the network</span><span><i style="background:#8fb8ff"></i>site copies go to neighbours</span><span><i style="background:#6fe0c0"></i>visits to sites</span></div></div></div></section>
 <section class="counters" hidden aria-label="Moba in numbers"><div class="wrap"><div>
 <div class="cnt"><div class="ic">{ic("globe")}</div><div><b data-count="sites">–</b><span>published websites</span></div></div>
