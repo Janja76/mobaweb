@@ -11,8 +11,9 @@ import (
 	"strings"
 )
 
-// The Moba demo (0.13.41): on the gateway's own site, /_moba/demo/ is the made-up
-// bakery "Pekara Mrvica" and /_moba/demo/moba/ is the real panel of Moba with
+// The Moba demo (0.13.41): on the gateway's own site, /_moba/demo/ is the example
+// flower shop "Latica" (since 0.20.1; before it the bakery "Pekara Mrvica") and
+// /_moba/demo/moba/ is the real panel of Moba with
 // sample data. demo/moba-demo.js stands in for the gateway and for Moba in the
 // visitor's browser, so nothing a visitor sends or changes leaves the browser,
 // and the gateway keeps nothing. The panel is the one built into this program,
@@ -99,7 +100,7 @@ func (g *Gateway) handleDemo(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"form": f, "html": f.FormHTML(), "page": f.PageHTML()})
 		return
 	}
-	// the bakery's files
+	// the flower shop's files
 	name := path.Clean("/" + rest)
 	if strings.HasSuffix(rest, "/") {
 		name = path.Join(name, "index.html")

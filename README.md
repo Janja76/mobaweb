@@ -1,4 +1,4 @@
-# 🤝 Moba 0.20.0
+# 🤝 Moba 0.20.1
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -390,7 +390,7 @@ Poruke, porudžbine i rezervacije sa sajtova stižu na telefon vlasnika čim ih 
 
 ## Demo na kapiji (0.13.41)
 
-Na sajtu kapije, `/_moba/demo/` je izmišljena pekara „Pekara Mrvica“, a `/_moba/demo/moba/` pravi panel ove verzije Mobe sa primer podacima (nalog `demo@mobaweb.rs`, izmišljena statistika). Oba učitavaju prvo `demo/moba-demo.js`, koji u pregledaču posetioca glumi kapiju (forme, porudžbine sa kodom i statusom, termini, podaci, utisci uz odobrenje) i Mobu (`/api/...` panela). Sve se čuva u `localStorage` tog pregledača: poruka poslata sa sajta odmah je u demo panelu, status promenjen u panelu vidi se na stranici Status, a ništa ne ide na kapiju ni do vlasnika. Radnje koje bi menjale sajt, računar ili nalog (objava, ime, domen, mejl, ključ za oporavak, kopije, brisanje) daju poruku da u demonstraciji nisu omogućene. Traka na dnu ima „Vrati demo na početak“. Kapija za demo ništa ne upisuje; služi samo ugrađene fajlove (`demo/sajt`, izvor u `demo/build_demo.py`) i pregled forme iz uređivača (čista funkcija). Caddy ne treba menjati, jer `/_moba/*` već ide kapiji. Na mobaweb.net vode dugmad „Isprobaj demo“ (Početna, Mogućnosti), u novoj kartici. Od 0.14.0 i sajt i panel na vrhu imaju zalepljenu traku dema (u panelu žuta, sa linkom na sajt), naslov kartice u pregledaču počinje sa „Demo“, a linkovi između sajta i panela otvaraju svaki u svojoj kartici.
+Na sajtu kapije, `/_moba/demo/` je primer cvećare „Latica“ (do 0.20.1 izmišljena pekara „Pekara Mrvica“), a `/_moba/demo/moba/` pravi panel ove verzije Mobe sa primer podacima (nalog `demo@mobaweb.rs`, izmišljena statistika). Oba učitavaju prvo `demo/moba-demo.js`, koji u pregledaču posetioca glumi kapiju (forme, porudžbine sa kodom i statusom, termini, podaci, utisci uz odobrenje) i Mobu (`/api/...` panela). Sve se čuva u `localStorage` tog pregledača: poruka poslata sa sajta odmah je u demo panelu, status promenjen u panelu vidi se na stranici Status, a ništa ne ide na kapiju ni do vlasnika. Radnje koje bi menjale sajt, računar ili nalog (objava, ime, domen, mejl, ključ za oporavak, kopije, brisanje) daju poruku da u demonstraciji nisu omogućene. Traka na dnu ima „Vrati demo na početak“. Kapija za demo ništa ne upisuje; služi samo ugrađene fajlove (`demo/sajt`, izvor u `demo/build_demo.py`) i pregled forme iz uređivača (čista funkcija). Caddy ne treba menjati, jer `/_moba/*` već ide kapiji. Na mobaweb.net vode dugmad „Isprobaj demo“ (Početna, Mogućnosti), u novoj kartici. Od 0.14.0 i sajt i panel na vrhu imaju zalepljenu traku dema (u panelu žuta, sa linkom na sajt), naslov kartice u pregledaču počinje sa „Demo“, a linkovi između sajta i panela otvaraju svaki u svojoj kartici.
 
 ## Rezervna kopija
 

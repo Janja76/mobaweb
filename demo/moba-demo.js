@@ -1,13 +1,15 @@
-// Moba demo (0.13.41): the site "Pekara Mrvica" and the real Moba panel, both
+// Moba demo (0.13.41; since 0.20.1 the site is the flower shop "Latica", before
+// it the bakery "Pekara Mrvica"; the site keeps its fonts in slova/, since fonts/ are the panel's): the demo site and the real Moba panel, both
 // on mobaweb.net/_moba/demo/, without a server behind them. This script stands
 // in for the gateway (forms, data, bookings, order status) and for Moba (the
 // panel's /api/...). Everything is kept in this browser (localStorage); nothing
 // is sent anywhere, and "Vrati demo na početak" starts again from the sample.
 (function () {
   'use strict';
-  var KEY = 'moba-demo-1';
+  var KEY = 'moba-demo-2'; // 0.20.1: a new sample (the flower shop), the bakery's state is dropped
+  try { localStorage.removeItem('moba-demo-1'); } catch (e) {}
   var BASE = '/_moba/demo/';
-  var SITE = 'mrvica4demo7k2xq9';
+  var SITE = 'latica4demo7k2xq9';
   var NO = 'U demonstraciji ovo nije omogućeno, da bi demo radio isto za sve. U pravoj Mobi ovo radi.';
   var NO_EN = 'This is not available in the demo, so that the demo works the same for everyone. In the real Moba it works.';
   var realFetch = window.fetch.bind(window);
@@ -38,7 +40,7 @@
   function sample() {
     var S = { v: 1, at: ymd(new Date()), msgs: [], orders: {}, bookings: [], colls: [], recs: {}, settings: { tour_done: true, optimize_images: true, replicate: true, auto_publish: 0, city: '' },
       biz: { track: ['porudzbina'], max_links: 3, per_day: 20 }, forms: [],
-      cal: { name: 'termini', title: 'Izaberi termin', tz: 'Europe/Belgrade', hours: [[], [[480, 960]], [[480, 960]], [[480, 960]], [[480, 960]], [[480, 960]], [[540, 780]]], slot_min: 30, capacity: 2, days_ahead: 21, notice_min: 60 } };
+      cal: { name: 'termini', title: 'Izaberi termin za dogovor', tz: 'Europe/Belgrade', hours: [[], [], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 840]]], slot_min: 45, capacity: 1, days_ahead: 28, notice_min: 120 } };
     function msg(form, page, ago, fields, extra) {
       var m = { id: id(), site: SITE, form: form, page: BASE + page, time: now() - ago, fields: f(fields), read: ago > 7200 };
       for (var k in extra) m[k] = extra[k];
@@ -48,38 +50,48 @@
       var c = code(); S.orders[norm(c)] = { status: st, note: note || '', created: now() - ago, updated: now() - ago + 600 };
       msg('porudzbina', 'poruci.html', ago, fields, { order: { code: 'demo-' + norm(c), status: st, note: note || '', updated: now() - ago + 600 }, _code: c });
     }
-    order(900, { ime: 'Jelena Marković', telefon: '064 111 2233', email: 'jelena@primer.rs', porudzbina: '2 raženi hleba, 6 kifli sa sirom', dan: ymd(day(1)), vreme: '7–9 h' }, 'primljeno');
-    order(5400, { ime: 'Marko Ilić', telefon: '063 222 3344', email: '', porudzbina: 'Čokoladna torta za 12 osoba', dan: ymd(day(2)), vreme: '12–16 h' }, 'u-pripremi', 'gotova u petak posle 14 h');
-    order(86400, { ime: 'Ana Petrović', telefon: '065 333 4455', email: 'ana@primer.rs', porudzbina: '3 bele vekne', dan: ymd(day(0)), vreme: '9–12 h' }, 'spremno');
-    msg('upit', 'poruci.html', 3600, { ime: 'Nikola', kontakt: 'nikola@primer.rs', prilika: 'subota, rođendan za 20 osoba', poruka: 'Da li pravite slane rolate i za koliko dana unapred treba da poručim?' });
-    msg('kontakt', 'kontakt.html', 7400, { ime: 'Milica', email: 'milica@primer.rs', poruka: 'Da li radite nedeljom pre podne?' });
+    order(900, { ime: 'Jelena Marković', telefon: '0641112233', email: 'jelena@primer.rs', buket: 'Rođendanski · 4.500 din', dan: ymd(day(1)), vreme: '9–12 h', preuzimanje: 'Dostava na adresu', adresa: 'Gospodar Jevremova 18, 2. sprat', kartica: 'Srećan rođendan, mama!', poruka: 'Bez ljiljana, molim.' }, 'primljeno');
+    order(5400, { ime: 'Marko Ilić', telefon: '0632223344', email: '', buket: 'Zahvalnica · 3.200 din', dan: ymd(day(0)), vreme: '12–15 h', preuzimanje: 'Preuzimam u radnji', kartica: 'Hvala za sve, Vaš 4/2', poruka: '' }, 'u-pripremi', 'gotov u 13 h');
+    order(86400, { ime: 'Ana Petrović', telefon: '0653334455', email: 'ana@primer.rs', buket: 'Nedeljni · 2.200 din', dan: ymd(day(0)), vreme: '15–18 h', preuzimanje: 'Dostava na adresu', adresa: 'Dobračina 7', kartica: '', poruka: 'Interfon ne radi, pozvati na telefon.' }, 'poslato', 'kurir kreće u 15 h');
+    msg('upit', 'poruci.html', 3600, { ime: 'Nikola', telefon: '0601234567', email: 'nikola@primer.rs', prilika: 'Poslovni poklon', budzet: '8.000 din', poruka: 'Za otvaranje kancelarije u petak: nešto veće, zeleno i belo, bez jakog mirisa. Može li dostava u 9 h?' });
+    msg('kontakt', 'kontakt.html', 7400, { ime: 'Milica', email: 'milica@primer.rs', poruka: 'Da li radite 31. decembra i do kada?' });
     msg('kontakt', 'kontakt.html', 200000, { ime: 'Prodaja', email: 'akcija@reklame.example', poruka: 'Najjeftiniji krediti!!! http://a.example http://b.example http://c.example http://d.example' }, { spam: true, read: true });
-    var b1 = at(1, 10, 0), b2 = at(3, 9, 30), b0 = at(-2, 11, 0);
-    [[b1, 'Sanja Đorđević', '062 444 5566', 2000], [b2, 'Ivan Jovanović', '060 555 6677', 30000], [b0, 'Vesna Pavlović', '064 888 9900', 300000, true]].forEach(function (x) {
+    var b1 = at(2, 11, 15), b2 = at(4, 16, 0), b0 = at(-2, 12, 0);
+    [[b1, 'Sanja i Vuk', '062 444 5566', 2000], [b2, 'Ivana Jovanović', '060 555 6677', 30000], [b0, 'Vesna i Dragan', '064 888 9900', 300000, true]].forEach(function (x) {
       var bid = id();
       S.bookings.push({ id: bid, cal: 'termini', slot: x[0], label: label(x[0]), name: x[1], phone: x[2], code: 'demo-' + rnd(10), received: now() - x[3] });
       var m = msg('rezervacija', 'zakazi.html', x[3], { ime: x[1], telefon: x[2], termin: label(x[0]) }, { booking: { cal: 'termini', slot: x[0], label: label(x[0]), code: 'demo' } });
       m.id = bid; if (x[4]) m.read = true;
     });
-    S.colls = [{ name: 'proizvodi', mode: 'public', fields: ['naziv', 'cena', 'opis', 'na_stanju'] },
+    S.colls = [{ name: 'buketi', mode: 'public', fields: ['sifra', 'naziv', 'kategorija', 'cena', 'opis', 'ima'] },
       { name: 'recenzije', mode: 'moderated', fields: ['ime', 'tekst', 'ocena'] },
-      { name: 'prijave', mode: 'private', fields: ['ime', 'telefon', 'datum', 'broj_osoba', 'iskustvo'] }];
+      { name: 'prijave', mode: 'private', fields: ['ime', 'telefon', 'termin', 'osoba', 'ukupno', 'napomena'] }];
     var rec = function (data, o) { var r = { id: id(), created: now() - 50000, updated: now() - 50000, data: data }; for (var k in o) r[k] = o[k]; return r; };
-    S.recs.proizvodi = [['Raženi hleb', '220', 'Kiselo testo, 24 sata fermentacije.', 'da'], ['Bela vekna', '90', 'Klasična, za svaki dan.', 'da'], ['Kifle sa sirom', '60', 'Mlade, mekane, sa domaćim sirom.', 'da'],
-      ['Integralni hleb sa semenkama', '240', 'Lan, suncokret i susam.', 'da'], ['Burek sa mesom', '180', 'Samo do 10 h.', 'ne'], ['Čokoladna torta (parče)', '250', 'Tamna čokolada i višnje.', 'da']]
-      .map(function (x) { return rec({ naziv: x[0], cena: x[1], opis: x[2], na_stanju: x[3] }); });
-    S.recs.recenzije = [rec({ ime: 'Jelena', tekst: 'Najbolji raženi u kraju, i kora i sredina.', ocena: '5' }), rec({ ime: 'Marko', tekst: 'Kifle nestanu pre nego što stignem kući.', ocena: '4' }),
-      rec({ ime: 'Bojana', tekst: 'Torta za ćerkin rođendan je bila savršena!', ocena: '5' }, { pending: true, new: true })];
-    S.recs.prijave = [rec({ ime: 'Petar Nikolić', telefon: '061 777 8899', datum: '6. decembar', broj_osoba: '2', iskustvo: 'Pravio sam par puta' }, { new: true })];
+    S.recs.buketi = [['buket-nedeljni', 'Nedeljni', 'svakodnevno', '2200', 'Ono što je te nedelje najlepše. Ne biraš ti, biramo mi.', 'da'],
+      ['buket-kuhinjski', 'Kuhinjski', 'svakodnevno', '1800', 'Nizak, širok, staje na sto i ne smeta razgovoru.', 'da'],
+      ['buket-bez-povoda', 'Bez povoda', 'svakodnevno', '2600', 'Zelenilo i jedna boja. Za ljude koji ne vole gestove.', 'da'],
+      ['buket-bozurov', 'Božurov', 'proslava', '6400', 'Petnaest božura, ništa drugo. Vraća se u maju.', 'ne'],
+      ['buket-rodjendanski', 'Rođendanski', 'proslava', '4500', 'Krupno, visoko, vidi se sa vrata.', 'da'],
+      ['buket-zahvalnica', 'Zahvalnica', 'proslava', '3200', 'Za profesorku, komšinicu, doktorku. Topao i pristojan.', 'da'],
+      ['buket-mladin', 'Mladin buket', 'vencanje', '9800', 'Vezan da se drži jednom rukom celo veče. Proba je besplatna.', 'da'],
+      ['buket-sto-gosti', 'Sto za goste', 'vencanje', '3400', 'Nizak aranžman, ne krije lice preko puta. Cena po stolu.', 'da'],
+      ['buket-reverni', 'Reverni cvet', 'vencanje', '900', 'Za mladoženju i kumove. Pravimo ujutru na dan.', 'da'],
+      ['buket-suvi-venac', 'Praznični venac', 'suvo', '3900', 'Jela, cimet i suve narandže. Do 14. januara.', 'da'],
+      ['buket-snop-lavande', 'Snop lavande', 'suvo', '1200', 'Iz Bačke, brano u junu. Miris drži dve godine.', 'da'],
+      ['buket-susena-vaza', 'Sušena vaza', 'suvo', '4200', 'Bez vode, bez brige. Za kancelariju i za zaboravne.', 'da']]
+      .map(function (x) { return rec({ sifra: x[0], naziv: x[1], kategorija: x[2], cena: x[3], opis: x[4], ima: x[5] }); });
+    S.recs.recenzije = [rec({ ime: 'Tamara', tekst: 'Mladin buket je izdržao celo veče, i fotografa.', ocena: '5' }), rec({ ime: 'Dušan', tekst: 'Nedeljni buket mi stigne na posao i cela kancelarija pita odakle je.', ocena: '5' }),
+      rec({ ime: 'Bojana', tekst: 'Radionica je bila najlepša subota ove jeseni. Buket i dalje stoji!', ocena: '5' }, { pending: true, new: true })];
+    S.recs.prijave = [rec({ ime: 'Petar Nikolić', telefon: '0617778899', termin: 'subota, ' + day(5 + (6 - new Date().getDay() + 7) % 7 - 5).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' }), osoba: '2', ukupno: '4.800 din', napomena: 'Dolazim sa ćerkom.' }, { new: true })];
     // made-up statistics: 30 days of visits, weekends busier
     var days = [];
     for (var i = 29; i >= 0; i--) { var d = day(-i), w = d.getDay(), base = 35 + Math.round(18 * Math.sin(i / 3)) + (w === 6 ? 40 : w === 0 ? 25 : 0); days.push({ day: ymd(d), views: Math.max(5, base + (i * 7) % 11), nf: i % 9 === 0 ? 1 : 0, bytes: base * 180000, on: i < 2 ? 50000 : 60000 + (i % 5) * 4000 }); }
-    S.stats = { days: days, pages: [{ k: '/', n: 812 }, { k: '/poruci.html', n: 344 }, { k: '/zakazi.html', n: 201 }, { k: '/recenzije.html', n: 96 }, { k: '/radionica.html', n: 74 }, { k: '/kontakt.html', n: 51 }],
-      refs: [{ k: 'instagram.com', n: 188 }, { k: 'google.com', n: 141 }, { k: 'facebook.com', n: 57 }], missing: [{ k: '/meni.pdf', n: 3 }, { k: '/cenovnik.html', n: 4 }],
-      search: [{ k: '/', n: 92 }, { k: '/poruci.html', n: 31 }, { k: '/radionica.html', n: 14 }, { k: '/recenzije.html', n: 6 }], search_total: 143, search_miss: [{ k: '/cenovnik.html', n: 4 }],
+    S.stats = { days: days, pages: [{ k: '/', n: 812 }, { k: '/poruci.html', n: 344 }, { k: '/zakazi.html', n: 201 }, { k: '/akcija.html', n: 118 }, { k: '/utisci.html', n: 96 }, { k: '/status.html', n: 74 }, { k: '/kontakt.html', n: 51 }],
+      refs: [{ k: 'instagram.com', n: 188 }, { k: 'google.com', n: 141 }, { k: 'facebook.com', n: 57 }], missing: [{ k: '/cenovnik.pdf', n: 3 }, { k: '/vencanja.html', n: 4 }],
+      search: [{ k: '/', n: 92 }, { k: '/zakazi.html', n: 31 }, { k: '/akcija.html', n: 14 }, { k: '/utisci.html', n: 6 }], search_total: 143, search_miss: [{ k: '/vencanja.html', n: 4 }],
       copies: [{ city: 'beograd', online: true, state: 'ok', seen: now() - 60 }, { city: 'novi-sad', online: true, state: 'ok', seen: now() - 300 }, { city: 'nis', online: false, state: 'offline', seen: now() - 40000 }],
       want: 3, since: ymd(day(-29)), online_sec: 30 * 86400 * 0.82, window_sec: 30 * 86400 };
-    S.history = [{ v: now() - 3600, files: 17, kb: 262, change: { added: [], changed: ['index.html'], removed: [] } }, { v: now() - 86400 * 3, files: 17, kb: 262, change: { added: ['radionica.html'], changed: ['stil.css'], removed: [] } }, { v: now() - 86400 * 20, files: 16, kb: 255, first: true, change: { added: [], changed: [], removed: [] } }];
+    S.history = [{ v: now() - 3600, files: 64, kb: 2140, change: { added: [], changed: ['index.html'], removed: [] } }, { v: now() - 86400 * 3, files: 64, kb: 2140, change: { added: ['akcija.html'], changed: ['css/style.css'], removed: [] } }, { v: now() - 86400 * 20, files: 63, kb: 2120, first: true, change: { added: [], changed: [], removed: [] } }];
     return S;
   }
   function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { if (age(s)) save(s); return s; } } catch (e) {} var x = sample(); save(x); return x; }
@@ -205,12 +217,12 @@
     var I = function (c, l, n, v, sg) { var o = { code: c, level: l }; if (n) o.n = n; if (v) o.value = v; if (sg) o.suggest = sg; return o; }, og = I('og_auto', 'info');
     var pg = function (p, t, d, sc, kb, is) { is.push(og); return { path: p, title: t, desc: d, score: sc, kb: kb, issues: is }; };
     var pages = [
-      pg('radionica.html', 'Radionica kiselog testa', 'Naučite da mesite hleb sa kvascem.', 66, 2650, [I('title_short', 'preporuka', 23, '', 'Radionica kiselog testa subotom | Pekara Mrvica'), I('desc_short', 'preporuka', 35, 'Naučite da mesite hleb sa kvascem.', 'Subotom u 10 h, tri sata, do 8 polaznika. Nosiš kući svoj kvasac i veknu koju si sam umesio.'), I('img_alt', 'preporuka', 3), I('heavy', 'preporuka', 2650), I('img_dims', 'preporuka', 3), I('img_lazy', 'info', 4)]),
-      pg('kontakt.html', 'Kontakt · Pekara Mrvica', '', 69, 180, [I('desc_missing', 'vazno', 0, '', 'Pekara Mrvica, Svetog Save 12, Požega. Radimo svakog dana od 6 h, subotom do 14 h. Pozovite ili pošaljite poruku.'), I('render_block', 'preporuka', 1), I('link_text', 'preporuka', 2)]),
-      pg('zakazi.html', 'Zakaži degustaciju · Pekara Mrvica', 'Zakažite degustaciju za grupu.', 86, 140, [I('desc_short', 'preporuka', 30, 'Zakažite degustaciju za grupu.'), I('h1_many', 'preporuka', 2)]),
-      pg('recenzije.html', 'Utisci kupaca · Pekara Mrvica', 'Šta kupci kažu o našem hlebu, kiflama i tortama. Ostavite i vi utisak posle kupovine u pekari u Požegi.', 98, 120, [I('head_skip', 'info')]),
-      pg('index.html', 'Pekara Mrvica · Domaći hleb i peciva u Požegi', 'Hleb sa kvascem, kifle i torte po porudžbini, svakog jutra od 6h. Poručite online i preuzmite u pekari u Svetog Save 12.', 100, 640, []),
-      pg('poruci.html', 'Poručite hleb i peciva · Pekara Mrvica', 'Poručite hleb, kifle i torte online i preuzmite ih u pekari u Požegi. Plaćanje pri preuzimanju, bez registracije.', 100, 210, [])];
+      pg('akcija.html', 'Venci · Latica', 'Venci za praznike.', 64, 2310, [I('title_short', 'preporuka', 14, '', 'Novogodišnji i božićni venci | Latica cvećara, Dorćol'), I('desc_short', 'preporuka', 18, 'Venci za praznike.', 'Venci od jele, cimeta i suvih narandži, vezani na grani vrbe. Porudžbine do 14. januara, dostava po Beogradu.'), I('img_alt', 'preporuka', 1), I('heavy', 'preporuka', 2310), I('img_dims', 'preporuka', 1), I('img_lazy', 'info', 2)]),
+      pg('kontakt.html', 'Kontakt · Latica cvećara', '', 69, 96, [I('desc_missing', 'vazno', 0, '', 'Latica cvećara, Cara Dušana 41, Dorćol, Beograd. Radimo od ponedeljka do subote 9–20, nedeljom 10–15. Pozovite ili pošaljite poruku.'), I('render_block', 'preporuka', 1), I('link_text', 'preporuka', 2)]),
+      pg('zakazi.html', 'Venčanja: zakaži dogovor · Latica cvećara', 'Zakažite dogovor za venčanje.', 86, 120, [I('desc_short', 'preporuka', 29, 'Zakažite dogovor za venčanje.'), I('h1_many', 'preporuka', 2)]),
+      pg('utisci.html', 'Utisci · Latica cvećara', 'Šta kažu kupci i mladenci o buketima Latice. Ostavite i vi utisak posle kupovine ili venčanja.', 98, 64, [I('head_skip', 'info')]),
+      pg('index.html', 'Latica — cvećara | Beograd', 'Latica je cvećara na Dorćolu. Sezonski buketi, aranžmani za venčanja, radionica vezivanja i dostava istog dana.', 100, 880, []),
+      pg('poruci.html', 'Poruči buket · Latica cvećara', 'Poruči buket za preuzimanje ili dostavu po Beogradu, prijavi se na radionicu ili opiši buket po želji.', 100, 140, [])];
     var sum = 0; pages.forEach(function (p) { sum += p.score; });
     return { score: Math.round(sum / pages.length), pages: pages, site: [I('favicon', 'info')],
       top: [I('desc_missing', 'vazno', 1), I('desc_short', 'preporuka', 2), I('h1_many', 'preporuka', 1), I('heavy', 'preporuka', 1), I('img_alt', 'preporuka', 1), I('img_dims', 'preporuka', 1), I('link_text', 'preporuka', 1), I('render_block', 'preporuka', 1), I('title_short', 'preporuka', 1)] };
@@ -218,13 +230,13 @@
   function status(S) {
     var un = unreadOf(S), unread = un[0];
     var set = {}; for (var k in S.settings) set[k] = S.settings[k];
-    set.name = 'pekara-mrvica'; set.site_dir = 'C:\\Users\\Pekar\\Documents\\Pekara Mrvica'; set.gateway = location.origin; set.mail = { enabled: true, host: 'smtp.primer.rs', pass_set: true, port: 587, to: 'pekara@primer.rs', user: 'pekara@primer.rs' };
+    set.name = 'latica-cvecara'; set.site_dir = 'C:\\Users\\Latica\\Documents\\Latica cvecara'; set.gateway = location.origin; set.mail = { enabled: true, host: 'smtp.primer.rs', pass_set: true, port: 587, to: 'cvecara@primer.rs', user: 'cvecara@primer.rs' };
     set.private = false; set.unpublished = false; set.last_backup = now() - 86400 * 4; set.access_link = null; set.domain = null; set.expire = 0; set.preview = null; set.scheduled = null; set.auto = {}; set.active_dir = false; set.replica_mb = 500; set.copy_goal = 3;
     var last = S.history[0];
     return { account: { exists: true, status: 'trial', state: 'ok', until: 1830297599, off_at: 1830729599, max_mb: 25, trial_days: 30, trial_mb: 25, trial_until: 1830297599, trial: true, contact: 'mobaweb.admin@gmail.com' },
       boot: 'demo', brand: { gateway: location.origin, managed: true, product: 'Moba', support: '' }, connected: true, download: '', download_setup: '', first: true, gateway: location.origin, installed: true,
       last_error: '', latest: '', local_gw: { ips: null, lan: false, url: '' }, log: ['demo: ovo je primer, izmene ostaju samo u ovom pregledaču'], os: 'windows',
-      own: { files: last.files, kb: last.kb, version: last.v * 1e9 }, publish_warn: '', refused: false, replicas: [{ site: 'cvecara-lala', kb: 1840 }, { site: 'frizer-ana', kb: 920 }], restart_err: '', restore_pending: false,
+      own: { files: last.files, kb: last.kb, version: last.v * 1e9 }, publish_warn: '', refused: false, replicas: [{ site: 'pekara-mrvica', kb: 1840 }, { site: 'frizer-ana', kb: 920 }], restart_err: '', restore_pending: false,
       settings: set, site: SITE, unread: unread, unread_book: un[1], url: siteURL(), version: window.MOBA_DEMO_VERSION || '' };
   }
   function colls(S) {
@@ -238,7 +250,7 @@
     switch (path) {
       case '/api/status': return json(status(S));
       case '/api/auth': return method === 'GET' ? json({ enabled: false }) : no();
-      case '/api/sajtovi': return method === 'GET' ? json({ max: 5, sites: [{ site: SITE, name: 'pekara-mrvica', url: siteURL(), online: true, current: true, first: true, dir: status(S).settings.site_dir }, { site: 'cvecara4demo2x9k', name: 'cvecara-lala', url: siteURL(), online: true, current: false, first: false, dir: '' }] }) : no();
+      case '/api/sajtovi': return method === 'GET' ? json({ max: 5, sites: [{ site: SITE, name: 'latica-cvecara', url: siteURL(), online: true, current: true, first: true, dir: status(S).settings.site_dir }, { site: 'mrvica4demo2x9k', name: 'pekara-mrvica', url: siteURL(), online: true, current: false, first: false, dir: '' }] }) : no();
       case '/api/nalog': return method === 'GET' ? json({ confirmed: true, email: 'demo@mobaweb.rs', link: '', password: true, providers: null, reauth: false, sites: 1, url: location.origin + '/nalog/', via: null }) : no();
       case '/api/recovery': return method === 'GET' ? json({ created: now() - 86400 * 20, err: '', err_time: 0, mode: '', on: true, pending: false, sent: now() - 5400, sites: 1, size: 148000 }) : no();
       case '/api/stats':
@@ -248,8 +260,8 @@
       case '/api/telefon': // a phone cannot be paired with the demo (the gateway would send it the demo's messages)
         if (method === 'POST') return no();
         return json({ phones: [] });
-      case '/api/geocode': // the demo does not ask OpenStreetMap: the bakery is made up, Požega is not
-        return json({ found: true, lat: 43.8459, lng: 20.0336, name: 'Požega, Srbija', kind: 'town', exact: false });
+      case '/api/geocode': // the demo does not ask OpenStreetMap: the shop is an example, Dorćol is not
+        return json({ found: true, lat: 44.8227, lng: 20.4628, name: 'Cara Dušana, Dorćol, Beograd', kind: 'road', exact: true });
       case '/api/seo':
         if (method === 'POST') {
           var bz = b.biz || {}, out = {};
@@ -261,7 +273,7 @@
           if (la) { out.lat = la; out.lng = lo; }
           S.seobiz = out; save(S); return json({ ok: true });
         }
-        return json({ report: seoReport(), biz: S.seobiz || { name: 'Pekara Mrvica', type: 'Bakery', street: 'Svetog Save 12', city: 'Požega', postal: '31210', phone: '+381 31 555 123', email: '', hours: 'Mo-Fr 06:00-20:00, Sa 07:00-14:00' }, base: siteURL().replace(/\/$/, '') });
+        return json({ report: seoReport(), biz: S.seobiz || { name: 'Latica cvećara', type: 'Florist', street: 'Cara Dušana 41', city: 'Beograd', postal: '11000', phone: '+381 60 000 0000', email: '', hours: 'Mo-Sa 09:00-20:00, Su 10:00-15:00', lat: 44.8227, lng: 20.4628 }, base: siteURL().replace(/\/$/, '') });
       case '/api/history': return json({ current: String(S.history[0].v * 1e9), versions: S.history.map(function (h) { return { version: String(h.v * 1e9), time: h.v, files: h.files, kb: h.kb, first: h.first, change: h.change }; }) });
       case '/api/biz':
         if (method === 'POST') { ['track', 'words'].forEach(function (k) { if (b[k]) S.biz[k] = b[k].map(function (x) { return String(x).trim(); }).filter(Boolean); }); ['max_links', 'per_day'].forEach(function (k) { if (b[k] != null) S.biz[k] = b[k]; }); save(S); }
@@ -358,20 +370,25 @@
     b.id = 'mobaDemoBar';
     b.setAttribute('role', 'note');
     var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    // 0.20.1: on a phone the bar at the bottom covered too much; the strip at the
+    // top (on the site and in the panel) already says it is a demo
+    if (narrow) {
+      if (inPanel) { top(true); var S0 = load(); if (!S0.phoneNoted) { S0.phoneNoted = true; save(S0); phoneNote(); } }
+      return;
+    }
     b.style.cssText = 'position:fixed;z-index:2147483000;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#16224a;color:#e6ecfb;box-shadow:0 12px 40px rgba(8,14,35,.35);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;' +
       (narrow ? 'left:6px;right:6px;bottom:6px;gap:2px 12px;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.25' : 'left:12px;right:12px;bottom:12px;gap:8px 14px;border-radius:14px;padding:10px 16px;font-size:14px;line-height:1.4');
     var t = document.createElement('span');
     t.textContent = en() ? 'Moba demo: sample data; what you change or send stays in this browser only.' : 'Demo Mobe: podaci su primer, a sve što menjaš ili pošalješ ostaje samo u ovom pregledaču.';
     var links = document.createElement('span'); links.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;align-items:center';
     function a(txt, href, fn, target) { var x = document.createElement(href ? 'a' : 'button'); x.textContent = txt; if (href) x.href = href; if (target) x.target = target; x.style.cssText = 'color:#f0c35a;font-weight:600;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-weight:600;text-decoration:underline'; if (fn) x.onclick = fn; links.appendChild(x); }
-    if (inPanel) a(en() ? 'The site' : 'Sajt Mrvica', BASE, null, 'moba-demo-sajt'); else a(en() ? 'Open the demo Moba' : 'Otvori demo Mobu', BASE + 'moba/', null, 'moba-demo-panel');
+    if (inPanel) a(en() ? 'The site' : 'Sajt Latice', BASE, null, 'moba-demo-sajt'); else a(en() ? 'Open the demo Moba' : 'Otvori demo Mobu', BASE + 'moba/', null, 'moba-demo-panel');
     a(en() ? 'Start the demo over' : 'Vrati demo na početak', null, function () { if (confirm(en() ? 'Start the demo over? Your messages and changes here are deleted.' : 'Vratiti demo na početak? Tvoje poruke i izmene ovde se brišu.')) window.mobaDemoReset(); });
     a(en() ? 'Download Moba' : 'Preuzmi Mobu', '/pristup.html#preuzimanje');
     b.appendChild(t); b.appendChild(links);
     document.body.appendChild(b);
-    document.body.style.paddingBottom = narrow ? '64px' : '86px';
-    if (inPanel) top();
-    if (inPanel && narrow) { var S0 = load(); if (!S0.phoneNoted) { S0.phoneNoted = true; save(S0); phoneNote(); } }
+    document.body.style.paddingBottom = '86px';
+    if (inPanel) top(false);
   }
   // the demo Moba on a phone: once, when the demo starts from the sample
   function phoneNote() {
@@ -389,13 +406,19 @@
     c.appendChild(h); c.appendChild(p); c.appendChild(ok); o.appendChild(c); document.body.appendChild(o); ok.focus();
   }
   // in the panel also a strip at the top, above the panel's own bars
-  function top() {
+  function top(narrow) {
     var h = 30, d = document.createElement('div');
     d.id = 'mobaDemoTop';
     d.style.cssText = 'position:sticky;top:0;z-index:40;height:' + h + 'px;display:flex;align-items:center;justify-content:center;gap:14px;background:#f0c35a;color:#2f2118;font:600 13.5px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0 calc(50% - 50vw);padding:0 12px;white-space:nowrap;overflow:hidden';
-    d.appendChild(document.createTextNode(en() ? 'Demo Moba: the panel of the made-up bakery Mrvica' : 'Demo Moba: panel izmišljene Pekare Mrvica'));
+    d.appendChild(document.createTextNode(narrow ? (en() ? 'Moba demo' : 'Demo Moba') : en() ? 'Demo Moba: the panel of the example flower shop Latica' : 'Demo Moba: panel cvećare Latica (primer)'));
     var l = document.createElement('a'); l.href = BASE; l.target = 'moba-demo-sajt'; l.textContent = en() ? 'Open the site' : 'Otvori sajt'; l.style.cssText = 'color:#2f2118;text-decoration:underline';
     d.appendChild(l);
+    if (narrow) { // without the bottom bar: starting over is here
+      var r = document.createElement('button'); r.type = 'button'; r.textContent = en() ? 'Start over' : 'Ispočetka';
+      r.style.cssText = 'color:#2f2118;text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer';
+      r.onclick = function () { if (confirm(en() ? 'Start the demo over? Your messages and changes here are deleted.' : 'Vratiti demo na početak? Tvoje poruke i izmene ovde se brišu.')) window.mobaDemoReset(); };
+      d.appendChild(r);
+    }
     var main = document.querySelector('main') || document.body;
     main.insertBefore(d, main.firstChild);
     var st = document.createElement('style');

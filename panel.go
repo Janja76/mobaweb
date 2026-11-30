@@ -650,7 +650,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 :root{--bg:#eef2f8;--line:#e2e8f1;--soft:#eaf1fd;--navy:#101b3b}
 body{background:var(--bg)}
 main{max-width:1120px}
-body{overflow-x:hidden}.topbar{position:relative;z-index:30;display:flex;align-items:center;gap:14px;height:40px;background:var(--navy);color:#c9d5f0;font-size:13px;margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%)}
+body{overflow-x:hidden;overflow-x:clip}.topbar{position:relative;z-index:30;display:flex;align-items:center;gap:14px;height:40px;background:var(--navy);color:#c9d5f0;font-size:13px;margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%)}
 .tb-st{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;flex:none}.tb-dot.down{background:#94a3b8}
 .tb-r{margin-left:auto;display:flex;align-items:center;gap:12px}.topbar a{color:#cfe0ff}
 #lang{margin:0;border:1px solid rgba(255,255,255,.25);border-radius:8px}#lang button{padding:3px 9px;font-size:12px}
@@ -790,6 +790,11 @@ main>section{max-width:none}
 .ovl{margin:-4px -18px -16px}.ovl .it{padding:9px 18px}.ovl .empty{padding:14px 18px}
 @media(max-width:1250px){.ovg3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ovg3>.card:first-child{grid-column:1/-1}.ovch{height:220px}.ovg3>.card:not(:first-child){height:auto;min-height:0}}
 @media(max-width:760px){.ovg3{grid-template-columns:minmax(0,1fr)}}
+/* 0.20.1: on a phone nothing goes past the right edge: the messages' toolbar wraps, a long "rok" goes to its own line, and booked slots are cards, not a wide table */
+.mtools,.mtools>.row{flex-wrap:wrap;gap:8px 12px}
+@media(max-width:560px){.mh .who{overflow-wrap:anywhere}.mh .due{display:block;margin-left:0;white-space:normal}.mtools #readAll{white-space:normal}
+ table.bk,table.bk tbody,table.bk tr,table.bk td{display:block;width:100%}table.bk tr:first-child{display:none}table.bk tr{border-top:1px solid var(--line);padding:8px 0}
+ table.bk td{border:0;padding:1px 2px}table.bk td:first-child{font-weight:650}table.bk td:empty{display:none}table.bk td:last-child button{margin-top:6px}.bkdays{overflow-x:auto;padding-bottom:4px}}
 
 #seoPrint{display:none}
 @media print{
@@ -985,7 +990,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <section id="t-msgs" hidden>
 <div class="card"><h2>Poruke sa sajta <span id="unread" class="badge"></span></h2>
 <div id="msgBook"></div><div class="mchips" id="msgChips" role="tablist" aria-label="Vrste poruka"></div>
-<div class="row" style="justify-content:space-between"><span class="muted" id="msgHint"></span><span class="row"><button id="spamSw" class="ghost sm" hidden></button><a href="/api/messages.csv" class="muted" style="font-size:14px">Izvoz u Excel (CSV)</a><button id="readAll" class="ghost">Označi sve kao pročitano</button></span></div>
+<div class="row mtools" style="justify-content:space-between"><span class="muted" id="msgHint"></span><span class="row"><button id="spamSw" class="ghost sm" hidden></button><a href="/api/messages.csv" class="muted" style="font-size:14px">Izvoz u Excel (CSV)</a><button id="readAll" class="ghost">Označi sve kao pročitano</button></span></div>
 <div id="msgs"></div>
 </div>
 
