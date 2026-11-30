@@ -450,3 +450,17 @@ body.sub .nav{background:rgba(246,243,237,.95);backdrop-filter:blur(12px);box-sh
   .how>div+div{border-left:0;border-top:1px dashed rgba(27,58,47,.35)}
   .demo .long{display:none}
 }
+
+/* 0.20.3: na početnoj odmah dugmad za sve što sajt radi; veća traka dema na telefonu */
+.quick{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:10px;margin:32px 0 52px}
+.quick .btn{padding:13px 20px;text-align:center}
+.demo .dl{display:flex;gap:16px;flex-wrap:wrap}
+.demo button{background:none;border:0;color:var(--rose-lt);font:inherit;font-weight:500;text-decoration:underline;cursor:pointer;padding:0}
+@media(max-width:760px){
+  .quick{grid-template-columns:1fr 1fr;gap:8px;margin:26px 0 40px}
+  .quick .btn{padding:12px 8px;font-size:.84rem}
+  .demo{font-size:.9rem}
+  .demo .wrap{min-height:44px;padding-block:9px}
+  .pg{padding-top:160px}
+  .hero{padding-top:150px}
+}

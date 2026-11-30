@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 30. 11. 2026, uz verziju **0.20.2**
+Poslednja izmena: 30. 11. 2026, uz verziju **0.20.3**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -19,6 +19,7 @@ Sve do **0.20.0** je pregledano (30. 11.).
 - [ ] **0.20.1 — demo je sada cvećara Latica.** Otvori mobaweb.net/_moba/demo/ (posle nadogradnje kapije): poruči buket (dobiješ kod), proveri ga na „Gde je moj buket?“, prijavi se na radionicu, zakaži dogovor za venčanje, ostavi utisak. U demo Mobi: porudžbina u Porukama (promeni status pa ponovo proveri kodom), prijava u Podaci → prijave, utisak čeka odobrenje u Podaci → recenzije, a u Podaci → buketi stavi „ima: ne“ nekom buketu ili mu promeni cenu i osveži sajt. Stari demo podaci iz pregledača se brišu sami (nov primer).
 - [ ] **0.20.1 — telefon.** Na telefonu nema donje trake ni na sajtu ni u demo Mobi (u Mobi „Ispočetka“ je sada u žutoj traci gore). U demo Mobi proveri Poruke (alatke i „rok“ ostaju u ekranu), Rezervacije (termini su kartice, ne široka tabela) i da gornja traka sa ☰ ostaje gore dok skroluješ. U Chrome-u na računaru (prikaz telefona) radi; ako se na tvom telefonu traka i dalje ne lepi, javi koji je telefon i pregledač.
 - [ ] **0.20.2 — meni sajta.** Klik na ime sajta gore levo: ispod spiska sajtova je samo „Zajedničko za sve sajtove“: Nalog na mobaweb.net, Prijava i 2FA (sa oznakom isključena / bez 2FA / uključena), Ključ za oporavak (jedan za celu Mobu), Telefon za obaveštenja, Pomoć. Moj sajt, Poruke, Forme, Rezervacije i Statistika su samo u levoj listi; Rezervna kopija je u Ovaj računar (pravi se po sajtu). Ostaju Zaključaj panel i Ukloni ovaj sajt iz Mobe.
+- [ ] **0.20.3 — demo i dugmad na mobaweb.net.** Na početnoj „Isprobaj demo“ je zlatan (Kako radi ostaje beo) i vodi pravo u demo Mobu; kad si prijavljen, „Moj nalog“ i „Isprobaj demo“ zamene izgled. Na demo sajtu: šest dugmadi odmah na prvom ekranu (Poruči buket, Prati porudžbinu, Zakaži dogovor, Radionica, Utisak, Piši nam); pri prvom ulasku kratak vodič „Probaj za minut“ (posle ga otvara „Kako da probam?“ u traci gore); traka gore je na telefonu veća, i u demo Mobi. Da vidiš vodič ponovo kao nov posetilac, otvori demo u privatnom prozoru.
 
 
 ---
@@ -117,6 +118,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.20.3** mobaweb.net: „Isprobaj demo“ zlatno dugme koje vodi pravo u demo Mobu; prijavljenom „Moj nalog“ i „Isprobaj demo“ zamene izgled. Demo sajt: dugmad za sve funkcije na prvom ekranu početne, kratak vodič pri prvom ulasku („Kako da probam?“ u traci), veća traka na telefonu (sajt i demo Moba). Selftest + namerne greške.
 - **0.20.2** Meni sajta (klik na ime sajta): umesto prečica za jedan sajt (Moj sajt, Poruke, Forme, Rezervacije, Statistika, Rezervna kopija) samo ono što je zajedničko za sve sajtove u Mobi: nalog na mobaweb.net, prijava na panel i 2FA sa stanjem, ključ za oporavak, telefon za obaveštenja, pomoć. Selftest + namerne greške.
 - **0.20.1** Demo: umesto Pekare Mrvica primer cvećare **Latica** (njen dizajn, sezona po mesecima i buketi; slova na samom sajtu): jedna forma za buket (porudžbina sa kodom, dostava ili preuzimanje, poruka na kartici), buket po želji (upit) i radionicu (prijava u privatnu tabelu), praćenje porudžbine kodom, dogovor za venčanje (termini), utisci uz odobrenje, ponuda iz Mobe (Podaci → buketi: cena, opis, „ima / nema“), stranica koja ističe (praznični venci), Kako radi; novi primer podaci u demo Mobi. Na telefonu bez donje trake (sajt i demo Moba). Panel na telefonu: alatke poruka i rok porudžbine ostaju u ekranu, termini kao kartice, gornja traka se lepi (`overflow-x:clip`). Selftest + namerne greške.
 - **0.20.0** Panel: sajtovi u Mobi odmah ispod tekućeg sajta u padajućem meniju, drugi sajtovi sa znakom ⇆ za prelazak, „Dodaj sajt“ sa znakom +; leva lista i traka se ne menjaju pri skrolovanju; sadržaj na celoj širini; Pregled staje na jedan ekran (stanje kao oznake u kartici sajta, grafikon visine po ekranu, poslednje poruke i preporuke u istom redu); gušća leva lista. SEO: „Izvezi PDF“ (izveštaj za štampu: nalazi po važnosti sa tabelom stranica, šta je nađeno i predlog; stranice sa ocenom i izgledom u Google rezultatu). Demo: drugi sajt u meniju. Nove slike panela na sajtu. Selftest.

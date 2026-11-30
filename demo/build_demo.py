@@ -25,7 +25,7 @@ if os.path.abspath(OUT) != os.path.abspath(ASSETS):
 os.makedirs(os.path.join(OUT, "js"), exist_ok=True)
 
 PANEL = ' <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a>' if BROWSER else ""
-STRIP = ('<span><b>Demo u pregledaču</b><span class="long">: cvećara je primer, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/" target="moba-demo-panel">Kako to vidi vlasnik, u Mobi</a>'
+STRIP = ('<span><b>Demo u pregledaču</b><span class="long">: cvećara je primer, a sve što pošalješ ostaje u tvom pregledaču.</span></span><span class="dl"><a href="#vodic" data-vodic>Kako da probam?</a><a href="moba/" target="moba-demo-panel">Demo Moba</a></span>'
          if BROWSER else
          '<span><b>Demo sajt</b><span class="long">: cvećara je primer, a forme stvarno rade preko Mobe, sa računara vlasnika.</span></span><a href="kako-radi.html">Šta ovde radi Moba?</a>')
 FOOT = ('Latica je primer cvećare. U ovom demou ništa ne napušta tvoj pregledač: porudžbine i poruke stižu u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.'
@@ -144,10 +144,14 @@ page("index.html", "Latica — cvećara | Beograd",
     <p class="eyebrow">Cvećara od 2009 · Dorćol, Beograd</p>
     <h1 class="hero__title">Cveće koje<br><em>zna koji je</em><br>mesec.</h1>
     <p class="hero__lead">Ne držimo isto cveće cele godine. Kad nešto cveta kod nas, uzimamo iz bašte. Kad ne cveta, kažemo ti odakle je stiglo — pa biraš sam.</p>
-    <div class="hero__cta">
-      <a class="btn" href="#ponuda">Pogledaj bukete</a>
-      <a class="btn btn--ghost" href="#sezona">Šta cveta sada</a>
-    </div>
+    <nav class="quick" aria-label="Šta možeš ovde">
+      <a class="btn" href="poruci.html">Poruči buket</a>
+      <a class="btn btn--ghost" href="status.html">Prati porudžbinu</a>
+      <a class="btn btn--ghost" href="zakazi.html">Zakaži dogovor</a>
+      <a class="btn btn--ghost" href="poruci.html?izbor=radionica">Prijavi se na radionicu</a>
+      <a class="btn btn--ghost" href="utisci.html">Ostavi utisak</a>
+      <a class="btn btn--ghost" href="kontakt.html">Piši nam</a>
+    </nav>
     <dl class="hero__facts">
       <div><dt>Dostava</dt><dd>istog dana do 18h</dd></div>
       <div><dt>Porudžbina</dt><dd>sa kodom za praćenje</dd></div>
