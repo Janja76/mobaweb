@@ -63,6 +63,9 @@ type Phone struct {
 	Seen      int64    `json:"seen,omitempty"` // last time the phone checked in
 	Sent      int      `json:"sent,omitempty"`
 	LastErr   string   `json:"err,omitempty"`
+	SignPub   string   `json:"sign,omitempty"`   // 0.21.0: the phone's key for its orders (ECDSA P-256)
+	BoxPub    string   `json:"box,omitempty"`    // 0.21.0: the phone's key for sealed messages (ECDH P-256)
+	Seeded    []string `json:"seeded,omitempty"` // sites whose Moba already sealed its last messages for the phone
 }
 
 type phoneOffer struct {
@@ -78,6 +81,7 @@ type phoneStore struct {
 	phones []*Phone
 	offers map[string]phoneOffer
 	tries  *rateLimiter
+	x      *phoneExtra // 0.21.0, phones2.go
 }
 
 var (
@@ -289,6 +293,9 @@ func (ps *phoneStore) remove(id string, sites []string) bool {
 		if p.ID == id && (sites == nil || overlaps(p.Sites, sites)) {
 			ps.phones = append(ps.phones[:i], ps.phones[i+1:]...)
 			ps.saveLocked()
+			ps.pruneLocked() // its sealed messages and orders go too
+			writeJSONFile(ps.extra().boxF, ps.extra().box)
+			writeJSONFile(ps.extra().cmdF, ps.extra().cmds)
 			return true
 		}
 	}
@@ -531,6 +538,8 @@ type PhoneMsg struct {
 	Slot   string              `json:"slot,omitempty"` // a booking's time, as the visitor saw it
 	Code   string              `json:"code,omitempty"`
 	Cut    bool                `json:"cut,omitempty"` // shortened: the whole message is in Moba
+	St     string              `json:"st,omitempty"`  // 0.21.0: the order's status
+	Old    bool                `json:"old,omitempty"` // 0.21.0: from before the phone was paired (sealed by Moba)
 }
 
 func phoneMsgOf(sub Submission, host string) PhoneMsg {
@@ -543,6 +552,10 @@ func phoneMsgOf(sub Submission, host string) PhoneMsg {
 	case sub.Order != nil:
 		m.Kind = "porudzbina"
 		m.Code = sub.Order.Key
+		m.St = sub.Order.Status
+		if m.St == "" {
+			m.St = "primljeno"
+		}
 	case sub.Collection != "":
 		m.Kind = "podaci"
 	}
@@ -590,6 +603,9 @@ func (g *Gateway) notifyPhones(sub Submission) {
 		if err != nil {
 			log.Printf("telefon %s (%s): %v", p.ID, sub.Site, err)
 		}
+		if !gone {
+			g.phones.keep(p, sub.ID, sub.Time, plain) // 0.21.0: also kept sealed, for a phone that missed it
+		}
 	}
 }
 
@@ -609,8 +625,9 @@ func (g *Gateway) handleOwnerPhone(w http.ResponseWriter, r *http.Request) {
 		Action string     `json:"action"`
 		ID     string     `json:"id,omitempty"`
 		Reqs   []OwnerReq `json:"reqs"`
+		Items  []BoxItem  `json:"items,omitempty"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&req); err != nil || len(req.Reqs) == 0 || len(req.Reqs) > maxSitesPerMoba {
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil || len(req.Reqs) == 0 || len(req.Reqs) > maxSitesPerMoba {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
@@ -628,6 +645,8 @@ func (g *Gateway) handleOwnerPhone(w http.ResponseWriter, r *http.Request) {
 		sites = append(sites, site)
 	}
 	switch req.Action {
+	case "cmds", "ack", "seed":
+		g.ownerPhone2(w, req.Action, req.ID, sites, req.Items)
 	case "pair":
 		code, exp := g.phones.offer(sites)
 		writeJSON(w, map[string]any{"code": code, "exp": exp.Unix(), "url": g.getBase() + "/telefon/?kod=" + code})
@@ -681,15 +700,8 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 		http.Error(w, "POST", http.StatusMethodNotAllowed)
 		return
 	}
-	var req struct {
-		Code     string `json:"code"`
-		Token    string `json:"token"`
-		Name     string `json:"name"`
-		Endpoint string `json:"endpoint"`
-		P256dh   string `json:"p256dh"`
-		Auth     string `json:"auth"`
-	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 8<<10)).Decode(&req); err != nil {
+	var req phoneAppReq
+	if err := json.NewDecoder(io.LimitReader(r.Body, 32<<10)).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
@@ -707,10 +719,22 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 			http.Error(w, tr("previše pokušaja; probaj za 10 minuta", "too many tries; try again in 10 minutes"), http.StatusTooManyRequests)
 			return
 		}
+		if req.Sign != "" || req.Box != "" {
+			if err := validPhoneKeys(req.Sign, req.Box); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
 		p, tok, err := g.phones.pair(req.Code, req.Name, req.Endpoint, req.P256dh, req.Auth)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusForbidden)
 			return
+		}
+		if req.Sign != "" {
+			g.phones.mu.Lock()
+			p.SignPub, p.BoxPub = req.Sign, req.Box
+			g.phones.saveLocked()
+			g.phones.mu.Unlock()
 		}
 		log.Printf("telefon povezan: %s (%s)", p.Name, strings.Join(p.Sites, ", "))
 		writeJSON(w, map[string]any{"id": p.ID, "token": tok, "sites": sitesOut(p)})
@@ -737,11 +761,22 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 			}
 			p.Endpoint, p.P256dh, p.Auth = req.Endpoint, req.P256dh, req.Auth
 		}
+		// 0.21.0: a phone paired before it had keys gives them once; they never change
+		if p.SignPub == "" && req.Sign != "" {
+			if err := validPhoneKeys(req.Sign, req.Box); err != nil {
+				g.phones.mu.Unlock()
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			p.SignPub, p.BoxPub = req.Sign, req.Box
+		}
 		p.Seen = time.Now().Unix()
 		g.phones.saveLocked()
 		out := sitesOut(p)
 		g.phones.mu.Unlock()
-		writeJSON(w, map[string]any{"id": p.ID, "sites": out})
+		writeJSON(w, map[string]any{"id": p.ID, "sites": out, "keys": p.SignPub != ""})
+	case "radnja", "nalozi", "sinhro":
+		g.phoneApp2(w, what, req)
 	default:
 		http.NotFound(w, r)
 	}

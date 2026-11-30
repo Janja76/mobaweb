@@ -76,3 +76,9 @@ dl.fields dd{margin:2px 0 0;white-space:pre-wrap;word-break:break-word;font-size
 .sites{margin:6px 0 0;padding:0;list-style:none}
 .sites li{padding:6px 0;border-top:1px solid var(--line);font-size:15px}
 .sites li:first-child{border-top:0}
+
+/* 0.21.0: order status and reply from the phone, the language */
+.sel{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+.sel.sm{width:auto;margin:0;padding:8px 10px}
+textarea.txt{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;resize:vertical}
+.sites li.bad{color:var(--err)}
