@@ -1,52 +1,99 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="sr">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo · Poruči · Pekara Mrvica</title>
-<meta name="description" content="Poruči hleb i peciva za preuzimanje i dobij kod za proveru porudžbine.">
+<title>Poruči buket · Latica cvećara</title>
+<meta name="description" content="Poruči buket za preuzimanje ili dostavu po Beogradu, prijavi se na radionicu ili opiši buket po želji. Posle porudžbine dobijaš kod za praćenje.">
 <link rel="icon" href="ikonica.svg" type="image/svg+xml">
-<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="css/style.css">
+<meta property="og:title" content="Poruči buket · Latica cvećara">
+<meta property="og:description" content="Poruči buket za preuzimanje ili dostavu po Beogradu, prijavi se na radionicu ili opiši buket po želji. Posle porudžbine dobijaš kod za praćenje.">
+<meta property="og:image" content="img/buket-nedeljni.jpg">
+<meta property="og:type" content="website">
 </head>
-<body>
-<div class="stick"><div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: pekara je izmišljena, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/" target="moba-demo-panel">Pogledaj kako to vidi vlasnik, u Mobi</a></div></div>
-<header class="top"><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="19" rx="14" ry="9" fill="#9a5a24"/><ellipse cx="16" cy="17.5" rx="12.5" ry="7" fill="#c07a3a"/><path d="M9 14.5c1.5 2 1.5 4 0 6M14 13.5c1.5 2.3 1.5 4.6 0 7M19 13.5c1.5 2.3 1.5 4.6 0 7M24 14.5c1.5 2 1.5 4 0 6" stroke="#f6dfb4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Pekara Mrvica</a><nav class="menu" aria-label="Meni"><a href="index.html">Početna</a><a href="poruci.html">Poruči</a><a href="zakazi.html">Zakaži</a><a href="radionica.html">Radionica</a><a href="recenzije.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav></div></header></div>
-<main>
+<body class="sub">
 
-<section class="s" style="border:0"><div class="wrap">
- <h1>Poruči za preuzimanje</h1>
- <p class="lead">Posle slanja dobijaš <b>kod porudžbine</b>. Njime u svakom trenutku proveriš da li je spremna.</p>
- <form class="f" action="_forms/porudzbina" method="post" data-ajax="Porudžbina je primljena. Javićemo kad bude spremna.">
-  <label>Ime i prezime<input name="ime" required autocomplete="name"></label>
-  <div class="two"><label>Telefon<input name="telefon" type="tel" required autocomplete="tel"></label><label>Mejl (za obaveštenja)<input name="email" type="email" autocomplete="email"></label></div>
-  <label>Šta poručuješ<textarea name="porudzbina" required placeholder="npr. 2 raženi hleba, 6 kifli sa sirom"></textarea></label>
-  <div class="two"><label>Dan preuzimanja<input name="dan" type="date" required></label>
-  <label>Vreme<select name="vreme"><option>7–9 h</option><option>9–12 h</option><option>12–16 h</option><option>16–19 h</option></select></label></div>
-  <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
-  <input type="hidden" name="_next" value="hvala.html">
-  <button class="btn" type="submit">Pošalji porudžbinu</button>
-  <div class="out msg" hidden role="status"></div>
- </form>
- <div class="how"><div><b>Posetilac</b>Šalje porudžbinu i odmah dobija kod (npr. <code>K7QX-2M4P</code>) i link za proveru statusa.</div><div><b>Vlasnik, u Mobi</b>Porudžbina stiže u Poruke, šifrovana. Pekar menja status (Primljeno, U pripremi, Spremno za preuzimanje…) i kupac to vidi kodom; uz mejl nalog Moba kupcu javlja i mejlom. <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a></div></div>
- <p style="margin-top:22px"><a href="status.html">Već imaš kod? Proveri porudžbinu.</a></p>
-</div></section>
+<a class="skip" href="#glavni">Preskoči na sadržaj</a>
 
-<section class="s"><div class="wrap">
- <h2>Pitanje ili veća narudžbina</h2>
- <p>Za proslave, ketering ili ako nisi siguran šta da poručiš: pošalji upit, bez koda, i javićemo se.</p>
- <form class="f" action="_forms/upit" method="post" data-ajax="Upit je poslat. Odgovor stiže na mejl ili telefon.">
-  <div class="two"><label>Ime<input name="ime" required></label><label>Mejl ili telefon<input name="kontakt" required></label></div>
-  <label>Za kada i za koliko osoba<input name="prilika" placeholder="npr. subota, rođendan za 20 osoba"></label>
-  <label>Upit<textarea name="poruka" required></textarea></label>
-  <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
-  <button class="btn" type="submit">Pošalji upit</button>
-  <div class="out msg" hidden role="status"></div>
- </form>
- <div class="how"><div><b>Posetilac</b>Šalje upit kao običnu poruku, bez koda.</div><div><b>Vlasnik, u Mobi</b>Upit stiže u Poruke kao svaka poruka sa forme. Moba javlja obaveštenjem, a po želji i mejlom. <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a></div></div>
+<header class="nav is-stuck" id="nav">
+  <div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: cvećara je primer, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/" target="moba-demo-panel">Kako to vidi vlasnik, u Mobi</a></div></div>
+  <div class="wrap nav__in">
+    <a class="logo" href="index.html">
+      <span class="logo__mark"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 30V13"/><path d="M16 17c-4 0-7-2-8-6 4-1 7 1 8 6z"/><path d="M16 17c4 0 7-2 8-6-4-1-7 1-8 6z"/><ellipse cx="16" cy="8" rx="3.4" ry="5.4"/></g></svg></span>
+      <span class="logo__txt">Latica</span>
+    </a>
+    <nav class="nav__links" aria-label="Glavni meni"><a href="index.html#ponuda">Buketi</a><a href="index.html#radionica">Radionica</a><a href="zakazi.html">Venčanja</a><a href="utisci.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav>
+    <a class="btn btn--sm" href="poruci.html">Poruči buket</a>
+    <button class="burger" id="burger" aria-label="Otvori meni" aria-expanded="false"><span></span><span></span></button>
+  </div>
+  <div class="drawer" id="drawer"><a href="index.html#ponuda">Buketi</a><a href="index.html#radionica">Radionica</a><a href="zakazi.html">Venčanja</a><a href="utisci.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a><a href="poruci.html">Poruči buket</a></div>
+</header>
+
+<main id="glavni">
+
+<section class="pg"><div class="wrap cols">
+  <div>
+    <p class="eyebrow">Porudžbina</p>
+    <h1>Poruči buket</h1>
+    <p class="lead">Gotov buket je porudžbina: odmah dobijaš <b>kod</b> i njime pratiš da li je vezan, poslat i isporučen. Radionica i buket po želji idu kao prijava i upit.</p>
+    <form class="form" id="form" action="_forms/porudzbina" method="post" novalidate>
+      <div class="f-row">
+        <label>Ime<input type="text" name="ime" autocomplete="name" placeholder="Ime i prezime" required></label>
+        <label>Telefon<input type="tel" name="telefon" inputmode="tel" autocomplete="tel" placeholder="064 123 4567" required></label>
+      </div>
+      <label>Mejl, za obaveštenja (nije obavezno)<input type="email" name="email" autocomplete="email" placeholder="ime@primer.rs"></label>
+      <label>Šta te zanima<select name="buket" id="buket"><option value="">— izaberi —</option><optgroup label="Buket po posebnoj želji"><option value="drugo">Opiši mi šta želiš</option></optgroup><optgroup label="Prijava za radionicu"><option value="radionica">Vezivanje buketa, subotom u 10h</option></optgroup><optgroup label="Buketi iz naše ponude — za svaki dan"><option value="Nedeljni · 2.200 din" data-id="buket-nedeljni">Nedeljni · 2.200 din</option><option value="Kuhinjski · 1.800 din" data-id="buket-kuhinjski">Kuhinjski · 1.800 din</option><option value="Bez povoda · 2.600 din" data-id="buket-bez-povoda">Bez povoda · 2.600 din</option></optgroup><optgroup label="Buketi iz naše ponude — proslave"><option value="Božurov · 6.400 din" data-id="buket-bozurov">Božurov · 6.400 din</option><option value="Rođendanski · 4.500 din" data-id="buket-rodjendanski">Rođendanski · 4.500 din</option><option value="Zahvalnica · 3.200 din" data-id="buket-zahvalnica">Zahvalnica · 3.200 din</option></optgroup><optgroup label="Buketi iz naše ponude — venčanja"><option value="Mladin buket · 9.800 din" data-id="buket-mladin">Mladin buket · 9.800 din</option><option value="Sto za goste · 3.400 din" data-id="buket-sto-gosti">Sto za goste · 3.400 din</option><option value="Reverni cvet · 900 din" data-id="buket-reverni">Reverni cvet · 900 din</option></optgroup><optgroup label="Buketi iz naše ponude — suvo cveće"><option value="Suvi venac · 3.900 din" data-id="buket-suvi-venac">Suvi venac · 3.900 din</option><option value="Snop lavande · 1.200 din" data-id="buket-snop-lavande">Snop lavande · 1.200 din</option><option value="Sušena vaza · 4.200 din" data-id="buket-susena-vaza">Sušena vaza · 4.200 din</option></optgroup></select></label>
+      <div class="pick" id="pick" hidden>
+        <img class="pick__img" id="pickImg" alt="" width="80" height="80" decoding="async">
+        <div class="pick__txt"><p class="pick__n" id="pickN"></p><p class="pick__d" id="pickD"></p></div>
+        <span class="pick__p" id="pickP"></span>
+      </div>
+      <div class="custom" id="buketBlok">
+        <div class="f-row">
+          <label>Dan<input type="date" name="dan" id="dan"></label>
+          <label>Vreme<select name="vreme"><option>9–12 h</option><option>12–15 h</option><option>15–18 h</option></select></label>
+        </div>
+        <div class="f-row">
+          <label>Preuzimanje<select name="preuzimanje" id="nacin"><option>Preuzimam u radnji</option><option>Dostava na adresu</option></select></label>
+          <label id="adresaLbl" hidden>Adresa za dostavu<input type="text" name="adresa" autocomplete="street-address" placeholder="Ulica i broj, sprat"></label>
+        </div>
+        <label>Poruka na kartici<input type="text" name="kartica" maxlength="160" placeholder="npr. Srećan rođendan, mama!"></label>
+      </div>
+      <div class="custom custom--rad" id="radBlok" hidden>
+        <div class="f-row">
+          <label>Termin<select name="termin" id="termin"></select></label>
+          <label>Broj osoba<select name="osoba"><option value="1">1 osoba</option><option value="2">2 osobe</option><option value="3">3 osobe</option><option value="4">4 osobe</option></select></label>
+        </div>
+        <p class="hint">Subotom u 10h · 2 sata · 2.400 din po osobi · materijal uključen · šest mesta</p>
+      </div>
+      <div class="custom" id="custom" hidden>
+        <label>Prilika<select name="prilika"><option>Bez posebnog povoda</option><option>Rođendan</option><option>Godišnjica</option><option>Venčanje</option><option>Sahrana</option><option>Poslovni poklon</option></select></label>
+        <label>Budžet<div class="range"><input type="range" name="budzet" min="1500" max="15000" step="500" value="4000" id="range"><output id="rangeOut">4.000 din</output></div></label>
+      </div>
+      <label><span id="porukaLbl">Napomena</span><textarea name="poruka" id="poruka" rows="4"></textarea></label>
+      <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+      <input type="hidden" name="_next" value="hvala.html">
+      <button class="btn btn--full" type="submit" id="posalji">Poruči buket</button>
+      <p class="msg" id="formNote" role="status" hidden></p>
+    </form>
+  </div>
+  <div>
+    <div class="how"><div><b class="h">Posetilac</b>Šalje jednu formu. Gotov buket postaje porudžbina sa kodom (npr. <code>K7QX-2M4P</code>), buket po želji upit, a radionica prijava.</div><div><b class="h">Vlasnik, u Mobi</b>Porudžbina i upit stižu u <b>Poruke</b>, šifrovani. Status porudžbine (Primljeno, U pripremi, Poslato, Isporučeno…) menja jednim klikom, a kupac ga vidi svojim kodom; ako je ostavio mejl, Moba mu javi i mejlom. Prijava za radionicu ide u <b>Podaci → prijave</b>. <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a></div></div>
+    <p style="margin-top:26px"><a class="card__link" href="status.html">Već imaš kod? Proveri porudžbinu →</a></p>
+  </div>
 </div></section>
 
 </main>
-<footer><div class="wrap"><span>Pekara Mrvica je izmišljena. U ovom demou ništa ne napušta tvoj pregledač: poruke i porudžbine stižu u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.</span><span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span></div></footer>
-<script src="demo.js" defer></script>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span>Latica je primer cvećare. U ovom demou ništa ne napušta tvoj pregledač: porudžbine i poruke stižu u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.</span>
+    <span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span>
+  </div>
+</footer>
+
+<script src="js/buketi.js"></script>
+<script src="js/latica.js"></script>
 </body>
 </html>

@@ -178,7 +178,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("nov sajt u istoj Mobi sam ulazi u nalog prvog sajta (potpis oba ključa), tek posle potvrde mejla i u granici naloga", t.siblingAccount)
 	t.step("jedan ključ za oporavak za celu Mobu: ostali sajtovi ga preuzimaju (svaki svoja adresa), novi ključ i isključivanje važe za sve, oporavak vraća sve sajtove na svoja mesta", t.recoveryWholeMoba)
 	t.step("uklanjanje sajta iz Mobe: kapija ga zaboravlja (ime slobodno, van naloga), podaci se pri pokretanju sklanjaju, nov sajt na tom mestu je nov; prvi sajt i tuđ ključ ne", t.siteRemove)
-	t.step("demo na kapiji: sajt Mrvica i pravi panel ove verzije, sa skriptom koji sve drži u pregledaču; kapija ništa ne upisuje", t.demoPages)
+	t.step("demo na kapiji: sajt cvećare Latica i pravi panel ove verzije, sa skriptom koji sve drži u pregledaču; kapija ništa ne upisuje", t.demoPages)
 	t.step("poruke i rezervacije se broje odvojeno; otvorena poruka i otvorene Rezervacije postaju pročitane", t.messagesApart)
 	t.step("odgovor na poruku iz panela: ide sa vlasnikovog mejla na mejl posetioca, čuva se uz poruku", t.replyFromPanel)
 	t.step("SEO: naslov, opis, H1, telefon, jezik, slike, skrivene, nepovezane i teške stranice, ocena po stranici; pri objavi Open Graph i podaci o firmi, samo gde ih nema", t.seoCheck)
@@ -2167,6 +2167,10 @@ func (t *selfTest) panelTabs() error {
 		{"if(SITES.length){m.appendChild(mk('div','sitesH',", "sajtovi u Mobi nisu odmah ispod tekućeg sajta"}, {"g.innerHTML=icon('swap');it.appendChild(g)", "drugi sajtovi nemaju znak za prelazak"},
 		{"pdf.onclick=()=>seoPrint(r,stt)", "SEO analiza ne može da se izveze u PDF"}, {"html.printing #seoPrint,html.printing #seoPrint *{visibility:visible!important}", "SEO izveštaj se ne vidi pri štampi"},
 		{".ovch{height:clamp(120px,calc(100vh - 525px),420px)}", "Pregled ne staje na ekran"},
+		// 0.20.1: on a phone nothing goes past the right edge, and the top bar stays sticky (clip, not a scroll container)
+		{"body{overflow-x:hidden;overflow-x:clip}", "telo panela pravi okvir za pomeranje (traka se ne lepi na telefonu)"}, {`<div class="row mtools"`, "alatke poruka ne prelaze u novi red"},
+		{".mtools,.mtools>.row{flex-wrap:wrap", "alatke poruka izlaze van ekrana"}, {".mh .due{display:block;margin-left:0;white-space:normal}", "rok porudžbine izlazi van ekrana na telefonu"},
+		{"table.bk,table.bk tbody,table.bk tr,table.bk td{display:block;width:100%}", "termini su na telefonu široka tabela"},
 		{"html{scrollbar-gutter:stable}", "širina sadržaja skače kad se pojavi traka za pomeranje"},
 		{"Zatvori uređivač", "uređivač formi nema dugme za zatvaranje"},
 		{"ic.replaceWith(n)", "ikonica kartice se ne crta ponovo"},

@@ -1,34 +1,73 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="sr">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo · Kontakt · Pekara Mrvica</title>
-<meta name="description" content="Kontakt Pekare Mrvica.">
+<title>Kontakt · Latica cvećara</title>
+<meta name="description" content="Latica cvećara, Cara Dušana 41, Dorćol, Beograd. Radimo od ponedeljka do subote 9–20, nedeljom 10–15.">
 <link rel="icon" href="ikonica.svg" type="image/svg+xml">
-<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="css/style.css">
+<meta property="og:title" content="Kontakt · Latica cvećara">
+<meta property="og:description" content="Latica cvećara, Cara Dušana 41, Dorćol, Beograd. Radimo od ponedeljka do subote 9–20, nedeljom 10–15.">
+<meta property="og:image" content="img/buket-nedeljni.jpg">
+<meta property="og:type" content="website">
 </head>
-<body>
-<div class="stick"><div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: pekara je izmišljena, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/" target="moba-demo-panel">Pogledaj kako to vidi vlasnik, u Mobi</a></div></div>
-<header class="top"><div class="wrap"><a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="19" rx="14" ry="9" fill="#9a5a24"/><ellipse cx="16" cy="17.5" rx="12.5" ry="7" fill="#c07a3a"/><path d="M9 14.5c1.5 2 1.5 4 0 6M14 13.5c1.5 2.3 1.5 4.6 0 7M19 13.5c1.5 2.3 1.5 4.6 0 7M24 14.5c1.5 2 1.5 4 0 6" stroke="#f6dfb4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Pekara Mrvica</a><nav class="menu" aria-label="Meni"><a href="index.html">Početna</a><a href="poruci.html">Poruči</a><a href="zakazi.html">Zakaži</a><a href="radionica.html">Radionica</a><a href="recenzije.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav></div></header></div>
-<main>
+<body class="sub">
 
-<section class="s" style="border:0"><div class="wrap">
- <h1>Kontakt</h1>
- <p class="lead">Pekara Mrvica je izmišljena; poruka ostaje u tvom pregledaču i stiže u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.</p>
- <form class="f" action="_forms/kontakt" method="post" data-ajax="Poruka je poslata.">
-  <div class="two"><label>Ime<input name="ime" required></label><label>Mejl<input name="email" type="email" required></label></div>
-  <label>Poruka<textarea name="poruka" required></textarea></label>
-  <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
-  <input type="hidden" name="_next" value="hvala.html">
-  <button class="btn" type="submit">Pošalji</button>
-  <div class="out msg" hidden role="status"></div>
- </form>
- <div class="how"><div><b>Posetilac</b>Šalje poruku; radi i bez JavaScript-a (obična HTML forma).</div><div><b>Vlasnik, u Mobi</b>Poruka stiže u Poruke, šifrovana ključem njegove Mobe. Ako je računar ugašen, čeka šifrovana na kapiji. Neželjene poruke (reči, previše linkova) Moba sama sklanja u „Neželjeno“. <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a></div></div>
+<a class="skip" href="#glavni">Preskoči na sadržaj</a>
+
+<header class="nav is-stuck" id="nav">
+  <div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: cvećara je primer, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/" target="moba-demo-panel">Kako to vidi vlasnik, u Mobi</a></div></div>
+  <div class="wrap nav__in">
+    <a class="logo" href="index.html">
+      <span class="logo__mark"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 30V13"/><path d="M16 17c-4 0-7-2-8-6 4-1 7 1 8 6z"/><path d="M16 17c4 0 7-2 8-6-4-1-7 1-8 6z"/><ellipse cx="16" cy="8" rx="3.4" ry="5.4"/></g></svg></span>
+      <span class="logo__txt">Latica</span>
+    </a>
+    <nav class="nav__links" aria-label="Glavni meni"><a href="index.html#ponuda">Buketi</a><a href="index.html#radionica">Radionica</a><a href="zakazi.html">Venčanja</a><a href="utisci.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav>
+    <a class="btn btn--sm" href="poruci.html">Poruči buket</a>
+    <button class="burger" id="burger" aria-label="Otvori meni" aria-expanded="false"><span></span><span></span></button>
+  </div>
+  <div class="drawer" id="drawer"><a href="index.html#ponuda">Buketi</a><a href="index.html#radionica">Radionica</a><a href="zakazi.html">Venčanja</a><a href="utisci.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a><a href="poruci.html">Poruči buket</a></div>
+</header>
+
+<main id="glavni">
+
+<section class="pg"><div class="wrap kontakt__in">
+  <div class="kontakt__side">
+    <p class="eyebrow">Kontakt</p>
+    <h1>Dođi ili<br>nam piši</h1>
+    <address>
+      <p><strong>Cara Dušana 41</strong><br>Dorćol, Beograd</p>
+      <p>Pon–Sub &nbsp;09–20<br>Ned &nbsp;10–15</p>
+      <p><a href="tel:+381600000000">060 000 0000</a></p>
+    </address>
+  </div>
+  <div>
+    <form class="form" action="_forms/kontakt" method="post" data-ajax="Poruka je poslata. Odgovaramo istog dana.">
+      <div class="f-row">
+        <label>Ime<input name="ime" required autocomplete="name"></label>
+        <label>Mejl<input name="email" type="email" required autocomplete="email"></label>
+      </div>
+      <label>Poruka<textarea name="poruka" required rows="5"></textarea></label>
+      <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+      <input type="hidden" name="_next" value="hvala.html">
+      <button class="btn" type="submit">Pošalji poruku</button>
+      <p class="msg" hidden role="status"></p>
+    </form>
+    <div class="how"><div><b class="h">Posetilac</b>Šalje poruku; forma radi i bez JavaScript-a (obična HTML forma).</div><div><b class="h">Vlasnik, u Mobi</b>Poruka stiže u Poruke, šifrovana ključem njene Mobe, a odgovara iz Mobe mejlom. Ako je računar ugašen, poruka čeka šifrovana na kapiji. Neželjene poruke Moba sama sklanja u „Neželjeno“. <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a></div></div>
+  </div>
 </div></section>
 
 </main>
-<footer><div class="wrap"><span>Pekara Mrvica je izmišljena. U ovom demou ništa ne napušta tvoj pregledač: poruke i porudžbine stižu u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.</span><span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span></div></footer>
-<script src="demo.js" defer></script>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span>Latica je primer cvećare. U ovom demou ništa ne napušta tvoj pregledač: porudžbine i poruke stižu u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.</span>
+    <span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span>
+  </div>
+</footer>
+
+<script src="js/buketi.js"></script>
+<script src="js/latica.js"></script>
 </body>
 </html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utisci · Latica cvećara</title>
+<meta name="description" content="Šta kažu kupci i mladenci o buketima Latice. Ostavi i ti utisak.">
+<link rel="icon" href="ikonica.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<meta property="og:title" content="Utisci · Latica cvećara">
+<meta property="og:description" content="Šta kažu kupci i mladenci o buketima Latice. Ostavi i ti utisak.">
+<meta property="og:image" content="img/buket-nedeljni.jpg">
+<meta property="og:type" content="website">
+</head>
+<body class="sub">
+
+<a class="skip" href="#glavni">Preskoči na sadržaj</a>
+
+<header class="nav is-stuck" id="nav">
+  <div class="demo"><div class="wrap"><span><b>Demo u pregledaču</b><span class="long">: cvećara je primer, a sve što pošalješ ostaje u tvom pregledaču.</span></span><a href="moba/" target="moba-demo-panel">Kako to vidi vlasnik, u Mobi</a></div></div>
+  <div class="wrap nav__in">
+    <a class="logo" href="index.html">
+      <span class="logo__mark"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 30V13"/><path d="M16 17c-4 0-7-2-8-6 4-1 7 1 8 6z"/><path d="M16 17c4 0 7-2 8-6-4-1-7 1-8 6z"/><ellipse cx="16" cy="8" rx="3.4" ry="5.4"/></g></svg></span>
+      <span class="logo__txt">Latica</span>
+    </a>
+    <nav class="nav__links" aria-label="Glavni meni"><a href="index.html#ponuda">Buketi</a><a href="index.html#radionica">Radionica</a><a href="zakazi.html">Venčanja</a><a href="utisci.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a></nav>
+    <a class="btn btn--sm" href="poruci.html">Poruči buket</a>
+    <button class="burger" id="burger" aria-label="Otvori meni" aria-expanded="false"><span></span><span></span></button>
+  </div>
+  <div class="drawer" id="drawer"><a href="index.html#ponuda">Buketi</a><a href="index.html#radionica">Radionica</a><a href="zakazi.html">Venčanja</a><a href="utisci.html">Utisci</a><a href="kontakt.html">Kontakt</a><a href="kako-radi.html">Kako radi</a><a href="poruci.html">Poruči buket</a></div>
+</header>
+
+<main id="glavni">
+
+<section class="pg"><div class="wrap">
+  <p class="eyebrow">Utisci</p>
+  <h1>Šta kažu kupci</h1>
+  <div class="revs" id="utisci">
+    <figure class="rev"><div class="stars">★★★★★</div><p>Mladin buket je izdržao celo veče, i fotografa.</p><b>Tamara</b></figure>
+    <figure class="rev"><div class="stars">★★★★★</div><p>Nedeljni buket mi stigne na posao i cela kancelarija pita odakle je.</p><b>Dušan</b></figure>
+  </div>
+</div></section>
+<section class="pg"><div class="wrap narrow">
+  <h2>Ostavi utisak</h2>
+  <form class="form" action="_data/recenzije" method="post" data-ajax="Hvala! Utisak se pojavljuje kad ga odobrimo.">
+    <div class="f-row">
+      <label>Ime<input name="ime" required maxlength="40"></label>
+      <label>Ocena<select name="ocena"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
+    </div>
+    <label>Utisak<textarea name="tekst" required maxlength="400" rows="4"></textarea></label>
+    <label class="hp" aria-hidden="true">Ne popunjavaj<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+    <button class="btn" type="submit">Pošalji utisak</button>
+    <p class="msg" hidden role="status"></p>
+  </form>
+  <div class="how"><div><b class="h">Posetilac</b>Piše utisak; ne pojavljuje se odmah.</div><div><b class="h">Vlasnik, u Mobi</b>Utisak čeka u <b>Podaci → recenzije</b> (kolekcija „uz odobrenje“). Kad ga odobri, odmah je na sajtu, bez nove objave. <a href="moba/" target="moba-demo-panel">Pogledaj u demo Mobi</a></div></div>
+</div></section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span>Latica je primer cvećare. U ovom demou ništa ne napušta tvoj pregledač: porudžbine i poruke stižu u <a href="moba/" target="moba-demo-panel">demo Mobu</a>.</span>
+    <span>Sajt objavljen <a href="https://mobaweb.net/">Mobom</a>: sa sopstvenog računara, bez hostinga.</span>
+  </div>
+</footer>
+
+<script src="js/buketi.js"></script>
+<script src="js/latica.js"></script>
+</body>
+</html>
