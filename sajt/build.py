@@ -507,6 +507,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-01", "0.26.0", "Moba se nadograđuje sama",
+     "Nova verzija Mobe sada stiže sama: noću, ili kad upališ računar ako je bio ugašen. Moba je prihvata samo ako ju je potpisao izdavač, a prethodnu verziju čuva i vraća ako nova ne radi. Na Pregledu je nova kartica Novosti za Mobu, sa tvojom verzijom i onim što donose nove. Automatsku nadogradnju možeš da isključiš u delu Ovaj računar.",
+     "Moba updates itself",
+     "A new version of Moba now arrives by itself: at night, or when you turn the computer on if it was off. Moba accepts it only if the publisher signed it, and keeps the previous version, bringing it back if the new one does not work. The Overview has a new News for Moba card, with your version and what new ones bring. You can turn automatic updates off in This computer."),
     ("2026-12-01", "0.25.0", "Preusmerenja: stara adresa vodi na novu stranicu",
      "Kad preimenuješ ili obrišeš stranicu, staru adresu sada preusmeriš na stranicu koja ju je zamenila, jednim klikom u Statistici, kod adrese koja ne postoji. Posetioci i Google stižu na pravu stranicu, a pozicija u pretrazi se ne gubi. Preusmerenje radi i kad je računar ugašen, jer ide uz objavu, potpisano ključem sajta.",
      "Redirects: an old address leads to the new page",
@@ -608,4 +612,8 @@ with open(os.path.join(HERE, "sitemap.xml"), "w") as f:
     f.write("</urlset>\n")
 with open(os.path.join(HERE, "robots.txt"), "w") as f:
     f.write(f"User-agent: *\nDisallow: /_moba/\nDisallow: /nalog\nDisallow: /s/\n\nSitemap: https://{MAIN}/sitemap.xml\n")
+# 0.26.0: novosti za panel Mobe (kartica „Novosti za Mobu“ na Pregledu), bez datuma
+import json as _json
+with open(os.path.join(HERE, "novosti.json"), "w", encoding="utf-8") as f:
+    f.write(_json.dumps([{"v": v, "sr": ts, "srt": ps, "en": te, "ent": pe} for d, v, ts, ps, te, pe in NEWS], ensure_ascii=False))
 print("ok")

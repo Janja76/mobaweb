@@ -1,4 +1,4 @@
-# 🤝 Moba 0.25.0
+# 🤝 Moba 0.26.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -468,6 +468,14 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `STA-KAD.md` (u paketu za server) opisuje svaki otkaz: šta vide korisnici, šta radi operater, koliko traje (RTO) i koliko podataka može da se izgubi (RPO). Za gubitak servera postoji `bash instaliraj.sh prelazak [DATUM]` na novom serveru: poslednja dnevna kopija iz R2 za podatke, a iz nedeljne samo fajlovi sajtova odobrenih naloga (`moba gateway-restore -sites-only`, bez sajtova uklonjenih posle te kopije). Zatim ide obična instalacija, a uz potvrdu prebacivanje A zapisa u Cloudflare-u API-jem. Kopije u oblak šalje samo server čija je oznaka u `r2:BUCKET/glavni-server`.
 
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
+
+## Automatska nadogradnja (0.26.0)
+
+- **Izdanje:** paket servera nosi `preuzimanje/izdanje.json` (verzija, i za svaki sistem ime programa, veličina i SHA-256). Izdavač ga potpisuje na svom računaru ključem izdanja (Ed25519, fajl zaključan lozinkom: PBKDF2-SHA256 600.000 + AES-GCM): `moba kljuc-izdanja novi|javni`, `moba potpisi-izdanje mobaweb-server.zip` (potpisuje tek kad je svaki program u paketu isti kao u spisku). Potpis (`izdanje.json.sig`) nije u `SHA256SUMS.txt` paketa; `moba-paket` ga propušta, a instalacija ga postavlja u `/preuzmi/`. Ključ nije na serveru.
+- **Moba:** na 3 minuta posle pokretanja, pa svakog sata, čita `/preuzmi/izdanje.json(.sig)` sa kapije. Prihvata samo noviju verziju potpisanu ključem ugrađenim u program (`releaseKeys`; bez ključa nema automatske nadogradnje). Program za svoj sistem preuzme, proveri veličinu i SHA-256 i pokrene ga sa `verzija` (mora da kaže tu verziju), pa ga stavi umesto sebe; prethodni ostaje kao `<program>.stara`.
+- **Kada:** noću (2–5 h) ili u prvih 20 minuta posle pokretanja (računar je bio ugašen), nikad usred objave. „Nadogradi sada“ u panelu odmah. Isključuje se u Ovaj računar → Nadogradnja Mobe.
+- **Povratak:** nova verzija beleži pokretanja (`nadogradnja.json`); kad se za 10 minuta ne poveže sa kapijom, ili se više od 3 puta pokrene a ne potvrdi, vraća se prethodni program, a ta verzija se preskače 24 sata.
+- **Novosti za Mobu** (Pregled): verzija i nadogradnja, pa šta donose novije verzije (`novosti.json` sa mobaweb.net, isti tekstovi kao Vesti, bez datuma).
 
 ## Verzije i ažuriranje
 

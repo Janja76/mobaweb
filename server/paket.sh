@@ -59,7 +59,8 @@ proveri() {
   fi
   (cd "$D" && sha256sum --quiet --strict -c SHA256SUMS.txt) || { echo "paket:   neki fajl je izmenjen (otisci se ne slažu sa SHA256SUMS.txt)"; return 1; }
   local have want extra missing
-  have=$(cd "$D" && find . -type f ! -name SHA256SUMS.txt ! -name SHA256SUMS.txt.sig | sed 's#^\./##' | LC_ALL=C sort)
+  # preuzimanje/izdanje.json.sig: potpis izdanja koji izdavač dodaje posle (0.26.0); proverava ga Moba korisnika
+  have=$(cd "$D" && find . -type f ! -name SHA256SUMS.txt ! -name SHA256SUMS.txt.sig ! -path ./preuzimanje/izdanje.json.sig | sed 's#^\./##' | LC_ALL=C sort)
   want=$(sed -E 's/^[0-9a-f]{64} [ *]//' "$D/SHA256SUMS.txt" | LC_ALL=C sort)
   extra=$(comm -23 <(echo "$have") <(echo "$want") | sed '/^$/d; s/^/         /')
   missing=$(comm -13 <(echo "$have") <(echo "$want") | sed '/^$/d; s/^/         /')

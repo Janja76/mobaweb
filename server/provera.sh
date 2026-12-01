@@ -101,6 +101,11 @@ bezbednost() {
     local extra; extra=$(find "$WWW/preuzmi" -mindepth 2 -type f 2>/dev/null | sed "s#^$WWW/##" | grep -vxF -f <(awk '{print $2}' $ETC/preuzimanje.sha256) || true)
     [[ -n "$extra" ]] && { los "u tajnom folderu za preuzimanje ima i fajlova koje instalacija nije postavila: $(echo $extra)"; bad=1; }
     (( bad == 0 )) && ok "Moba.exe za preuzimanje je isti kao u paketu (sha256)"
+    # 0.26.0: automatska nadogradnja traži potpis izdavača (Moba.exe potpisi-izdanje mobaweb-server.zip, na računaru izdavača)
+    if [[ -f "$WWW/preuzmi/izdanje.json" ]]; then
+      if [[ -f "$WWW/preuzmi/izdanje.json.sig" ]]; then ok "izdanje je potpisano: Moba korisnika se nadograđuje sama"
+      else upoz "izdanje nije potpisano: Moba korisnika se ne nadograđuje sama (na svom računaru: Moba.exe potpisi-izdanje mobaweb-server.zip, pa paket ponovo na server)"; fi
+    fi
   else upoz "nema zapisanog otiska za Moba.exe (zapisuje ga instalacija od 0.10.33: sudo bash instaliraj.sh nadogradnja)"; fi
   # ceo sajt: svaki fajl kao pri instalaciji
   if [[ -s $ETC/sajt.sha256 ]]; then

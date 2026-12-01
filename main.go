@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const version = "0.25.0"
+const version = "0.26.0"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -305,6 +305,18 @@ func main() {
 			os.Exit(0)
 		}
 		os.Exit(1)
+	case "verzija", "version", "--version": // 0.26.0: the update checks that a new program starts
+		fmt.Println(version)
+	case "kljuc-izdanja":
+		if err := runReleaseKey(args); err != nil {
+			fmt.Fprintln(os.Stderr, "greška:", err)
+			os.Exit(1)
+		}
+	case "potpisi-izdanje":
+		if err := runSignRelease(args); err != nil {
+			fmt.Fprintln(os.Stderr, "greška:", err)
+			os.Exit(1)
+		}
 	case "id":
 		fs := flag.NewFlagSet("id", flag.ExitOnError)
 		data := fs.String("data", defaultDataDir("node"), "folder za podatke čvora")
@@ -406,6 +418,7 @@ func runStart(quiet bool) {
 		fatal(err)
 	}
 	savePanelToken()   // lets a newer Moba ask this one to close
+	startUpdater(n)    // 0.26.0: automatic, signed update
 	refreshAutostart() // "Start with Windows" points at this program, wherever it is now
 	if isLocalGateway(n.gw()) && portFree("127.0.0.1:8080") && portFree("0.0.0.0:8080") {
 		n.mu.Lock()

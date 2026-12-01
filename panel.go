@@ -66,6 +66,8 @@ func (n *Node) panelMux() *http.ServeMux {
 	mux.HandleFunc("/api/cities", apiCities)
 	mux.HandleFunc("/api/seo", n.apiSEO)
 	mux.HandleFunc("/api/preusmerenja", n.apiRedirects) // 0.25.0
+	mux.HandleFunc("/api/nadogradnja", n.apiUpdate)     // 0.26.0
+	mux.HandleFunc("/api/novosti", n.apiNews)
 	mux.HandleFunc("/api/maptile", n.apiMapTile)
 	mux.HandleFunc("/api/geocode", n.apiGeocode)
 	mux.HandleFunc("/api/status", n.apiStatus)
@@ -498,10 +500,21 @@ func (n *Node) apiSettings(w http.ResponseWriter, r *http.Request) {
 		Auto      *int    `json:"auto_publish"`
 		OptImg    *bool   `json:"optimize_images"`
 		TourDone  *bool   `json:"tour_done"`
+		AutoUpd   *bool   `json:"auto_update"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
+	}
+	if req.AutoUpd != nil { // 0.26.0: the program is the computer's (the first site)
+		p := n
+		if n.primary != nil {
+			p = n.primary
+		}
+		p.mu.Lock()
+		p.settings.NoAutoUpdate = !*req.AutoUpd
+		p.saveSettings()
+		p.mu.Unlock()
 	}
 	if n.primary != nil {
 		// another site: space for neighbours belongs to the computer (the first site);
@@ -820,11 +833,11 @@ main>section{max-width:none}
 .ovchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:3px 11px 3px 4px;font-size:12.5px;font-weight:500}.ovchip:hover{border-color:#c5c1f2;background:#fafaff}
 .ovchip i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700}.ovchip.ok i{background:#e5f4ec;color:var(--ok)}.ovchip.warn i{background:#fff2e2;color:#b25e00}
 .ovk{gap:14px;margin-bottom:14px}.ovk .v{font-size:24px}.ovk svg.sp{margin-top:6px;height:26px}
-.ovg3{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ovg3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ovch{height:clamp(120px,calc(100vh - 525px),420px)}
 #t-over{margin-bottom:-40px}.ovg3>.card:not(:first-child){height:0;min-height:100%;overflow:hidden;display:flex;flex-direction:column}.ovg3>.card .ovl{overflow:hidden}
 .ovl{margin:-4px -18px -16px}.ovl .it{padding:9px 18px}.ovl .empty{padding:14px 18px}
-@media(max-width:1250px){.ovg3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ovg3>.card:first-child{grid-column:1/-1}.ovch{height:220px}.ovg3>.card:not(:first-child){height:auto;min-height:0}}
+@media(max-width:1250px){.ovg3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ovch{height:220px}.ovg3>.card:not(:first-child){height:auto;min-height:0}}
 @media(max-width:760px){.ovg3{grid-template-columns:minmax(0,1fr)}}
 /* 0.20.1: on a phone nothing goes past the right edge: the messages' toolbar wraps, a long "rok" goes to its own line, and booked slots are cards, not a wide table */
 .mtools,.mtools>.row{flex-wrap:wrap;gap:8px 12px}
@@ -850,6 +863,8 @@ main>section{max-width:none}
  #seoPrint .serp{border:1px solid #ddd;margin:6px 0;max-width:none}#seoPrint ul{margin:6px 0 0 18px;padding:0}#seoPrint li{margin:3px 0}
  #seoPrint .sp-foot{margin-top:16px;color:#666;font-size:9pt}
 }
+/* 0.26.0: news for Moba: a title may take two lines */
+.ovn .t{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 /* 0.25.0: redirects */
 .rdl{list-style:none;margin:12px 0;padding:0}
 .rdl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -1078,6 +1093,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <section id="t-pc" hidden>
 <div class="card" id="nalogBox"></div>
 <div class="card" id="authBox"></div>
+<div class="card" id="updCard"></div>
 <div class="card"><h2>Mejl nalog i obaveštenja</h2>
 <div class="muted" style="font-size:14px;margin:-6px 0 10px">Tvoj mejl nalog za obaveštenja o novim porukama, potvrde i podsetnike za termine i mejlove kupcima o porudžbinama.</div>
 <label class="row"><input type="checkbox" id="mOn"> Pošalji mi mejl kad stigne nova poruka</label>
@@ -1462,11 +1478,33 @@ function buildHome(){if(HOME)return;const box=$('ovBox');HOME={};
  tile('vis',T('Posete, 7 dana','Visits, 7 days'),()=>showTab('stats'));tile('todo',T('Za obradu','To do'),()=>showTab('msgs'));tile('book',T('Sledeći termin','Next booking'),()=>showTab('book'));tile('seo',T('Google i pretraga','Google and search'),()=>showTab('seo'));
  box.appendChild(k);
  // 0.19.1: one row under the numbers, so the whole overview fits on one screen
- const g1=mk('div','ovg3');const ch=mk('div','card');ch.appendChild(mk('h2','',T('Posete u poslednjih 30 dana','Visits in the last 30 days')));HOME.chart=mk('div','ovch');ch.appendChild(HOME.chart);
+ const g1=mk('div','ovg3');const ch=mk('div','card');ch.appendChild(mk('h2','',T('Posete, 30 dana','Visits, 30 days')));HOME.chart=mk('div','ovch');ch.appendChild(HOME.chart);
  const ms=mk('div','card');ms.appendChild(mk('h2','',T('Poslednje poruke','Latest messages')));HOME.msgs=mk('div','ovl');ms.appendChild(HOME.msgs);
- const rc=mk('div','card');rc.appendChild(mk('h2','',T('Preporuke','Advice')));HOME.rec=mk('div','ovl');rc.appendChild(HOME.rec);g1.append(ch,ms,rc);box.appendChild(g1);
+ const rc=mk('div','card');rc.appendChild(mk('h2','',T('Preporuke','Advice')));HOME.rec=mk('div','ovl');rc.appendChild(HOME.rec);
+ const nw=mk('div','card');nw.appendChild(mk('h2','',T('Novosti za Mobu','News for Moba')));HOME.news=mk('div','ovl ovn');nw.appendChild(HOME.news);g1.append(ch,ms,rc,nw);box.appendChild(g1);
  addEventListener('resize',()=>{if(HOME.days&&!$('t-over').hidden)ovChart(HOME.days)});setInterval(()=>{if(!$('t-over').hidden)loadOver()},5*60*1000)}
 function homeTiles(){loadOver()}
+// 0.26.0: news for Moba: the version (and the update) on top, then what new versions bring
+function updLine(s,up){const v=s.version,a=up&&up.auto;up=up||{};
+ if(up.done)return['✓','ok',T('Moba je nadograđena na ','Moba was updated to ')+v,T('Ranije: ','Before: ')+up.done,null];
+ if(up.state==='dostupna'||up.state==='preuzimam'||up.state==='spremna')return['up','info',T('Stiže Moba ','Moba ')+up.latest+T('',' is coming'),up.state!=='dostupna'?T('Preuzima se i proverava…','Downloading and checking…'):a?T('Nadograđuje se sama noću ili pri sledećem paljenju računara.','It updates itself at night or the next time the computer is turned on.'):T('Klikni da nadogradiš sada.','Click to update now.'),a||up.state!=='dostupna'?()=>goCard('pc','updCard'):updNow];
+ if(up.state==='greska')return['!','warn',T('Nadogradnja nije uspela','The update did not work'),up.err||'',()=>goCard('pc','updCard')];
+ if(up.state==='vracena')return['!','warn',T('Moba ','Moba ')+up.latest+T(' je vraćena na ',' went back to ')+v,T('Nova verzija se nije pokrenula kako treba; pokušaće ponovo sutra.','The new version did not start properly; it tries again tomorrow.'),()=>goCard('pc','updCard')];
+ if(s.latest&&s.download)return['up','info',T('Stigla je Moba ','Moba ')+s.latest+T('',' is out'),T('Preuzmi je i pokreni; ova se sama zatvori.','Download and start it; this one closes by itself.'),()=>window.open(s.download,'_blank','noopener')];
+ return['✓','ok','Moba '+v,up.state==='najnovija'?(a?T('Najnovija verzija · nadograđuje se sama','The newest version · updates itself'):T('Najnovija verzija','The newest version')):T('Verzija na ovom računaru','The version on this computer'),()=>goCard('pc','updCard')]}
+function ovNews(s,up,nws){if(!HOME||!HOME.news)return;const box=HOME.news;box.textContent='';const l=updLine(s,up);ovRow(box,l[0],l[1],l[2],l[3],'',l[4]);
+ const list=Array.isArray(nws)?nws:[],vs=list.filter(x=>x&&x.v&&newer(x.v,s.version)),show=(vs.length?vs:list).slice(0,4),gw=(s.settings.gateway||'').replace(/\/$/,'');
+ show.forEach(x=>{const r=ovRow(box,vs.length?'up':'dot',vs.length?'info':'ok',LANG==='en'?x.en:x.sr,LANG==='en'?x.ent:x.srt,'',gw?()=>window.open(gw+(LANG==='en'?'/en/news.html':'/vesti.html')+'#v'+x.v.replace(/\./g,'-'),'_blank','noopener'):null);r.title=LANG==='en'?x.ent:x.srt});
+ if(!list.length&&!nws)box.appendChild(mk('div','empty',T('Novosti sada nisu dostupne.','The news is not available now.')))}
+function newer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false}
+async function updNow(){if(!await mAsk(T('Preuzeti i postaviti novu verziju Mobe sada? Moba se zatvori i ponovo otvori za oko minut; sajt za to vreme prikazuju komšije i kapija.','Download and put the new version of Moba in place now? Moba closes and opens again in about a minute; meanwhile neighbours and the gateway show the site.'),T('Nadogradi','Update')))return;try{await post('/api/nadogradnja',{now:true});mTell(T('Nadogradnja je počela. Panel se sam vraća kad se nova Moba pokrene.','The update has started. The panel comes back by itself when the new Moba starts.'))}catch(e){mTell(e.message)}}
+async function drawUpd(){const c=$('updCard');if(!c)return;let up=null;try{const x=await fetch('/api/nadogradnja');if(x.ok)up=await x.json()}catch(e){}if(!up)return;const s=OVS;c.textContent='';
+ c.appendChild(mk('h2','',T('Nadogradnja Mobe','Updating Moba')));
+ c.appendChild(mk('div','muted',T('Moba sama preuzme novu verziju, proveri da ju je potpisao izdavač i postavi je noću, ili pri paljenju računara ako je bio ugašen. Prethodna verzija ostaje sačuvana i vraća se ako nova ne radi.','Moba downloads a new version by itself, checks that the publisher signed it and puts it in place at night, or when the computer is turned on if it was off. The previous version is kept and comes back if the new one does not work.')));
+ const lb=mk('label','row');lb.style.cssText='gap:10px;margin:12px 0;align-items:center';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!up.auto;cb.onchange=async()=>{try{await post('/api/settings',{auto_update:cb.checked});drawUpd()}catch(e){mTell(e.message)}};lb.append(cb,mk('span','',T('Nadograđuj automatski','Update automatically')));c.appendChild(lb);
+ const l=s?updLine(s,up):null;if(l){const m=mk('div','msg'+(l[1]==='warn'?' err':''));txt(m,l[2]+(l[3]?' · '+l[3]:''));c.appendChild(m)}
+ if(up.state==='bez-kljuca')c.appendChild(mk('div','muted',T('Ova verzija Mobe još ne zna ključ izdavača, pa se nova preuzima ručno (obaveštenje na Pregledu).','This version of Moba does not know the publisher’s key yet, so a new one is downloaded by hand (a notice on the Overview).')));
+ else{const b=mk('button','ghost sm',up.state==='dostupna'?T('Nadogradi sada','Update now'):T('Proveri sada','Check now'));b.onclick=async()=>{if(up.state==='dostupna')return updNow();b.disabled=true;try{await post('/api/nadogradnja',{now:true})}catch(e){}setTimeout(drawUpd,4000)};c.appendChild(b)}}
 function ovRow(box,ic,cls,title,sub,right,go){const b=mk('button','it');b.type='button';const i=mk('span','rc '+cls);if(ICONS[ic])i.innerHTML=icon(ic);else i.textContent=ic;const t=mk('div','');t.append(mk('div','t',title),mk('div','pv',sub||''));b.append(i,t,mk('div','w',right||''));if(go)b.onclick=go;else b.disabled=true;box.appendChild(b);return b}
 function spark(vals,col){const W=200,H=30,max=Math.max(1,...vals),min=Math.min(...vals);const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('class','sp');s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('preserveAspectRatio','none');s.setAttribute('aria-hidden','true');const p=document.createElementNS(ns,'path');
  p.setAttribute('d',vals.map((v,i)=>(i?'L':'M')+(i*W/Math.max(1,vals.length-1)).toFixed(1)+' '+(H-2-(v-min)/((max-min)||1)*(H-4)).toFixed(1)).join(' '));p.setAttribute('fill','none');p.setAttribute('stroke',col);p.setAttribute('stroke-width','2');p.setAttribute('vector-effect','non-scaling-stroke');s.appendChild(p);return s}
@@ -1484,7 +1522,7 @@ function ovChart(days){const box=HOME.chart;box.textContent='';const W=box.clien
   tip.textContent=dd.toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS',{weekday:'short',day:'numeric',month:'numeric'})+' · '+v[i]+T(' poseta',' visits');tip.style.left=x(i)+'px';tip.style.top=y(v[i])+'px';tip.style.opacity=1};
  box.onmouseleave=()=>{box.querySelectorAll('.cx,.cd').forEach(e=>e.setAttribute('opacity',0));tip.style.opacity=0}}
 async function loadOver(){buildHome();const s=OVS;if(!s)return;OVT=Date.now();
- const [st,mr,bk,seo]=await Promise.all(['/api/stats','/api/messages','/api/bookings','/api/seo'].map(u=>fetch(u).then(x=>x.ok?x.json():null).catch(()=>null)));
+ const [st,mr,bk,seo,up,nws]=await Promise.all(['/api/stats','/api/messages','/api/bookings','/api/seo','/api/nadogradnja','/api/novosti'].map(u=>fetch(u).then(x=>x.ok?x.json():null).catch(()=>null)));ovNews(s,up,nws);
  // visits
  {const d=(st&&st.days)||[],k=HOME.k.vis;HOME.days=d.slice(-30);const w=d.slice(-7).reduce((a,x)=>a+x.views,0),pw=d.slice(-14,-7).reduce((a,x)=>a+x.views,0);k.v.textContent=st?w.toLocaleString('sr-Latn-RS'):'–';
   k.sub.textContent=!st?T('statistika nije dostupna','statistics not available'):pw?((w>=pw?'▲ ':'▼ ')+Math.abs(Math.round(100*(w-pw)/pw))+T('% u odnosu na prošlu nedelju','% compared with last week')):T('prva nedelja','first week');
@@ -1678,7 +1716,7 @@ async function drawAuth(rec){try{AUTH=await (await fetch('/api/auth')).json()}ca
  ch.append(cg,crow);box.append(ch,msg);
  box.appendChild(p(T('Zaboravljena lozinka: na stranici za prijavu „Zaboravio si lozinku?“ i kod za oporavak. Prijavljenih pregledača: ','Forgotten password: on the login page “Forgot the password?” and the recovery code. Logged-in browsers: ')+AUTH.sessions)).style.marginTop='12px'}
 var TABS=['over','home','domain','stats','seo','msgs','forms','book','data','pc','phone','mesh','help'];
-function showTab(t,f){if(!TABS.includes(t))t='over';if(t==='stats'||t==='pc'||t==='mesh')loadStats();if(t==='phone')loadPhones();if(t==='seo')loadSEO();if(t==='over'&&OVS)loadOver();if(t==='book'){loadBookings();if(($('navBook').textContent||'')!==''){post('/api/messages',{action:'read_bookings'}).then(()=>{txt($('navBook'),'');if(typeof loadMsgs==='function')loadMsgs()}).catch(()=>{})}}if(t==='help')showHelp();
+function showTab(t,f){if(!TABS.includes(t))t='over';if(t==='stats'||t==='pc'||t==='mesh')loadStats();if(t==='phone')loadPhones();if(t==='pc')drawUpd();if(t==='seo')loadSEO();if(t==='over'&&OVS)loadOver();if(t==='book'){loadBookings();if(($('navBook').textContent||'')!==''){post('/api/messages',{action:'read_bookings'}).then(()=>{txt($('navBook'),'');if(typeof loadMsgs==='function')loadMsgs()}).catch(()=>{})}}if(t==='help')showHelp();
  if(t==='msgs'&&f!==undefined){if(MSGF!==f)OPENM.clear();MSGF=f||'';loadMsgs()}
  const nf=t==='msgs'&&MSGF==='orders'?'orders':'';let cur=null;document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.t===t&&(b.dataset.f||'')===nf;b.classList.toggle('on',on);if(on)cur=b});
  txt($('crumb'),cur?cur.querySelector('.nl').textContent:'');document.documentElement.classList.remove('snopen');

@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.25.0"
+VERSION="0.26.0"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
 # ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
 # proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
@@ -120,7 +120,8 @@ postavi_sajt() {
   # javno preuzimanje (od 0.13.16, stranica Preuzimanje): sve verzije i otisci na
   # stalnim adresama /preuzmi/<fajl>; tajni link iznad ostaje za panele starijih Moba
   local f
-  for f in MobaSetup.exe Moba.exe moba-macos-apple moba-macos-intel moba-linux-x64 moba-linux-arm64 moba-sha256.txt; do
+  # izdanje.json(.sig): spisak izdanja i potpis izdavača za automatsku nadogradnju (0.26.0)
+  for f in MobaSetup.exe Moba.exe moba-macos-apple moba-macos-intel moba-linux-x64 moba-linux-arm64 moba-sha256.txt izdanje.json izdanje.json.sig; do
     if [[ -f "$HERE/preuzimanje/$f" ]]; then install -D -m 0644 "$HERE/preuzimanje/$f" "/var/www/mobaweb.novi/preuzmi/$f"; fi
   done
   # prethodni sajt i njegovi otisci ostaju dok nadogradnja ne uspe (vrati_sajt)
