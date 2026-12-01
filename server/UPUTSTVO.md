@@ -107,10 +107,11 @@ Imena koja si zauzimao tokom proba kod kuće važila su na probnoj kapiji. Na `m
 
 ## Nadogradnja na novu verziju (već instaliran server)
 
-**Pre slanja na server, potpiši izdanje (od 0.26.0)** na svom računaru, u folderu gde je `mobaweb-server.zip` (PowerShell):
+**Pre slanja na server, potpiši izdanje (od 0.26.1)** na svom računaru, u PowerShell-u, iz foldera gde je ključ izdanja:
 
 ```
-.\Moba.exe potpisi-izdanje mobaweb-server.zip
+cd $HOME\moba-kljuc
+& "$env:LOCALAPPDATA\Programs\Moba\Moba.exe" potpisi-izdanje "$HOME\Downloads\mobaweb-server.zip"
 ```
 
 Pita lozinku ključa izdanja i doda potpis programa u zip. Tek potpisano izdanje Moba korisnika preuzme sama (noću, ili pri paljenju računara ako je bio ugašen). Bez potpisa server se nadograđuje normalno, ali Mobe korisnika ostaju na staroj verziji, a `sudo moba-provera` kaže „izdanje nije potpisano“. Detalji: „Ključ izdanja“ ispod.
@@ -134,15 +135,19 @@ Menja se program kapije, sajt i broj verzije koji se javlja korisnicima. Stari i
 
 Moba korisnika prima novu verziju samo ako je spisak programa potpisan ključem izdanja koji je ugrađen u nju. Taj ključ je samo kod tebe, na tvom računaru, nikad na serveru: ni provaljen server ne može da pošalje lažni program.
 
-**Jednom:** na svom računaru, u folderu gde ćeš čuvati ključ:
+**Jednom (urađeno 1. 12. 2026):** na svom računaru, u PowerShell-u:
 
 ```
-.\Moba.exe kljuc-izdanja novi
+mkdir $HOME\moba-kljuc
+cd $HOME\moba-kljuc
+& "$env:LOCALAPPDATA\Programs\Moba\Moba.exe" kljuc-izdanja novi
 ```
 
-Izaberi lozinku (bar 12 znakova; ne prikazuje se dok kucaš). Nastaje fajl `moba-izdanje.kljuc`, zaključan tom lozinkom. Fajl i lozinku čuvaj kao ostale tajne (menadžer lozinki, i kopija fajla na USB-u). Program ispiše **javni deo** ključa (nije tajna): pošalji ga, pa se ugradi u sledeću verziju Mobe. Javni deo kasnije: `.\Moba.exe kljuc-izdanja javni`.
+(`%LOCALAPPDATA%\Programs\Moba` je mesto gde je Moba instalirana preko `MobaSetup.exe`; ako je pokrećeš iz drugog foldera, stavi tu putanju.)
 
-**Pri svakom izdanju:** `.\Moba.exe potpisi-izdanje mobaweb-server.zip` (fajl sa ključem u istom folderu, ili kao drugi argument: `… mobaweb-server.zip D:\kljucevi\moba-izdanje.kljuc`). Program proveri da je svaki program u paketu isti kao u spisku izdanja, pa tek onda potpiše.
+Izaberi lozinku (bar 12 znakova; ne prikazuje se dok kucaš). Nastaje fajl `moba-izdanje.kljuc`, zaključan tom lozinkom. Fajl i lozinku čuvaj kao ostale tajne (menadžer lozinki, i kopija fajla na USB-u). Program ispiše **javni deo** ključa (nije tajna): pošalji ga, pa se ugradi u sledeću verziju Mobe. Javni deo kasnije: isto, sa `kljuc-izdanja javni`. Ugrađeni javni deo: `UPcLSw8Gm53xvep3mjQ633ddqIl7I4FYMWhxz2HoqQo=`.
+
+**Pri svakom izdanju:** komanda `potpisi-izdanje` iznad (fajl sa ključem u folderu iz kog je pokrećeš, ili kao drugi argument: `… mobaweb-server.zip D:\kljucevi\moba-izdanje.kljuc`). Program proveri da je svaki program u paketu isti kao u spisku izdanja, pa tek onda potpiše.
 
 **Ako izgubiš ključ ili lozinku:** Mobe korisnika se više ne nadograđuju same. Napravi nov ključ i pošalji javni deo; nova verzija sa novim ključem se tada jednom preuzima ručno, a posle opet sama.
 
