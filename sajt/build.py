@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
-VER = "1030"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1031"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -145,7 +145,7 @@ C["home"] = {
 <div class="g3">{card("shop", "Male radnje i zanatlije", "Cvećara, frizer, majstor. Sajt sa ponudom i porudžbinama, bez plaćanja klasičnog hostinga.")}{card("cap", "Škole i nastavnici", "Svaki učenik objavi svoj sajt sa svog računara i vidi ga na pravoj adresi, za jedan čas.")}{card("code", "Oni koji prave sajtove", "Statički HTML, CSS i JavaScript, uz forme i podatke bez posebnog servera i baze.")}</div></div></section>
 <section class="s alt"><div class="wrap">{hd("Zašto Moba", "Tvoj sajt ostaje tvoj", "", True)}
 <div class="g3">{card("pc", "Sve je kod tebe", "Sajt, ključ, poruke i podaci su na tvom računaru. Kapija prenosi i čuva proverenu kopiju, ali poruke ne može da pročita.")}{card("gate", "Radi i kad si ugašen", "Komšije u mreži i kapija prikazuju sajt dok ti je računar ugašen. Poruke i rezervacije te čekaju šifrovane.")}{card("eye", "Poštuje posetioce", "Statistika bez kolačića i bez pamćenja adresa. Ni Moba ni kapija ne prate tvoje posetioce.")}</div></div></section>
-<section class="s" id="mapa" hidden><div class="wrap">{hd("Mreža", "Gde su komšije", "Gradovi u kojima rade računari sa Mobom. Vidi se samo grad koji je vlasnik sam izabrao.", True)}<div class="map"><img src="{{ROOT}}img/mapa.svg?v={VER}" width="749" height="630" alt="" loading="lazy"><div class="dots"></div></div><p class="map-more" data-more="I još: "></p></div></section>
+<section class="s" id="mapa" hidden data-skriveno><div class="wrap">{hd("Mreža", "Gde su komšije", "Gradovi u kojima rade računari sa Mobom. Vidi se samo grad koji je vlasnik sam izabrao.", True)}<div class="map"><img src="{{ROOT}}img/mapa.svg?v={VER}" width="749" height="630" alt="" loading="lazy"><div class="dots"></div></div><p class="map-more" data-more="I još: "></p></div></section>
 {band("Budi online već danas!", "Preuzmi program, otvori nalog i objavi sajt. Moba je besplatna do 31. decembra 2027.", "Preuzmi Mobu")}'''),
  "en": ("Moba: your website online, straight from your own computer",
   "Publish a website from your own computer in three clicks, at your-site.mobaweb.rs. No hosting plan, no server of your own and nothing to configure.",
@@ -171,7 +171,7 @@ C["home"] = {
 <div class="g3">{card("shop", "Small shops and trades", "A florist, a hairdresser, a repairman. A site with an offer and orders, without paying for classic hosting.")}{card("cap", "Schools and teachers", "Each pupil publishes a site from their own computer and sees it at a real address within one lesson.")}{card("code", "People who build websites", "Static HTML, CSS and JavaScript, plus forms and data without a separate server or database.")}</div></div></section>
 <section class="s alt"><div class="wrap">{hd("Why Moba", "Your site stays yours", "", True)}
 <div class="g3">{card("pc", "Everything stays with you", "The site, key, messages and data are on your computer. The gateway carries and keeps a verified copy, but cannot read your messages.")}{card("gate", "Works while you are offline", "Neighbours in the network and the gateway show the site while your computer is off. Messages and bookings wait for you, encrypted.")}{card("eye", "Respects your visitors", "Statistics without cookies and without storing addresses. Neither Moba nor the gateway tracks your visitors.")}</div></div></section>
-<section class="s" id="mapa" hidden><div class="wrap">{hd("The network", "Where the neighbours are", "Cities where computers running Moba are. Only the city chosen by the owner is shown.", True)}<div class="map"><img src="{{ROOT}}img/mapa.svg?v={VER}" width="749" height="630" alt="" loading="lazy"><div class="dots"></div></div><p class="map-more" data-more="And also: "></p></div></section>
+<section class="s" id="mapa" hidden data-skriveno><div class="wrap">{hd("The network", "Where the neighbours are", "Cities where computers running Moba are. Only the city chosen by the owner is shown.", True)}<div class="map"><img src="{{ROOT}}img/mapa.svg?v={VER}" width="749" height="630" alt="" loading="lazy"><div class="dots"></div></div><p class="map-more" data-more="And also: "></p></div></section>
 {band("Get online today!", "Download the program, open an account and publish your site. Moba is free until 31 December 2027.", "Download Moba")}'''),
 }
 # ------------------------------------------------------------------ HOW

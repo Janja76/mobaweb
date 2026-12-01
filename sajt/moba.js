@@ -36,7 +36,8 @@ if(doc){var toc=document.createElement('aside');toc.className='toc';var tb=docum
 
 /* map of the network */
 var mp=document.getElementById('mapa');
-if(mp){fetch('/_moba/api/map').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(S){if(!S.length)return;
+// 1. 12. 2026: the map is hidden for now (data-skriveno on the section); remove the attribute in build.py to show it again
+if(mp&&!mp.hasAttribute('data-skriveno')){fetch('/_moba/api/map').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(S){if(!S.length)return;
  var L0=12.5,L1=30,B0=39,B1=49.5,box=mp.querySelector('.dots'),out=[],max=Math.max.apply(null,S.map(function(s){return s.n}));
  S.sort(function(a,b){return b.n-a.n});var lab=0;
  S.forEach(function(s){if(L==='en'&&s.en)s.name=s.en;if(s.lon<L0||s.lon>L1||s.lat<B0||s.lat>B1){out.push(s.name+' ('+s.n+')');return}

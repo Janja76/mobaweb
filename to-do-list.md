@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 30. 11. 2026, uz verziju **0.22.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.22.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -23,6 +23,7 @@ Sve do **0.20.0** je pregledano (30. 11.).
 - [ ] **0.21.0 — telefon, faza 2** (nadogradi i kapiju i Mobu). Otvori Mobu na telefonu (stara aplikacija se sama osveži): u Podešavanjima je **Jezik** (Kao na telefonu / Srpski / English). Pri prvom otvaranju telefon napravi svoje ključeve i javi ih kapiji; u roku od minuta Moba na telefon pošalje poslednjih 50 poruka (pojave se kao pročitane). Probaj na porudžbini sa kodom: promeni **Stanje** sa telefona (kupac ga odmah vidi na „Gde je moj buket?“/statusu), pa **Odgovori** posetiocu koji je ostavio mejl. Onda ugasi Mobu na računaru, promeni stanje i pošalji odgovor sa telefona: stanje se vidi odmah, a odgovor ode kad Mobu ponovo uključiš (na telefonu uz poruku piše „čeka da se Moba uključi“, posle „poslat“). U panelu, uz poruku, odgovor ima oznaku „sa telefona“.
 - [ ] **0.21.1 — odgovor sa telefona samo uz mejl nalog.** Kad u Mobi na računaru nije uključen mejl nalog (Ovaj računar → Mejl nalog i obaveštenja), na telefonu je „Pošalji odgovor“ sivo, uz objašnjenje gde se podešava i da do tada odgovaraš dugmetom Mejl. Uključi mejl nalog u Mobi: u roku od minuta, pri sledećem otvaranju aplikacije, odgovor postaje aktivan (i obrnuto).
 - [ ] **0.21.2 — adrese povezanih računara** (nadogradi kapiju). U upravljanju, kod sajta čiji je vlasnik povezan (zelena tačka), ispod ID-ja piše „računar: IP · Moba verzija · povezan od …“. Proveri da je adresa prava, a ne 127.0.0.1 (kapija je iza Caddy-ja; ako piše 127.0.0.1, javi mi). Na stranici Privatnost dopunjeno da operater vidi adresu dok je program povezan.
+- [ ] **0.22.1 — mapa sakrivena** (nadogradi kapiju, zbog sajta): na početnoj mobaweb.net (sr i en) više nema sekcije „Mreža · Gde su komšije“. Vraća se brisanjem `data-skriveno` u `build.py`.
 - [ ] **0.22.0** (nadogradi kapiju i Mobu):
   - **Panel u jednoj kartici:** klik na ikonicu Mobe otvara jednu karticu (dvoklik više ne otvara dve), stara kartica se zatvori ili pokaže „Moba je otvorena u drugoj kartici“; nova više ne pita „da li da koristiš ovde“, ni kad se stara osveži.
   - **Podaci (baza):** novo ime u meniju; kod polja za sliku dugme „Izaberi sliku…“ (slike iz foldera sajta, ili nova sa računara u slike/, posle čega se sajt objavi); kod cene „samo broj“; u „HTML za sajt“ izbor valute (din, €, $, KM, bez) i datum na srpskom.
@@ -128,6 +129,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.22.1** mobaweb.net: sekcija „Mreža · Gde su komšije“ (mapa) sakrivena sa početne, za sada (`data-skriveno`; skripta je tada ni ne učitava).
 - **0.22.0** Panel u jednoj kartici (otvaranje pregledača najviše jednom u 3 s, tray bez dvoklika, samo nova kartica se javlja); Podaci (baza): izbor i dodavanje slike iz foldera sajta (`/api/slike`), cena kao broj, valuta i datum u „HTML za sajt“; uočljiva dugmad u Porukama, brisanje pita; „Do 5 sajtova na jednom nalogu“; telefon: verzija i „Učitaj najnoviju“, drugi pregledači, `mobaweb.net/phone`; upravljanje: Održavanje na dnu, „Sajtovi po stanju“; sajt: Vesti (`vesti.html`, `en/news.html`, najnovija u traci), Privatnost za telefon. Selftest (106) + namerne greške.
 - **0.21.2** Upravljanje: kod povezanog vlasnika adresa računara, verzija Mobe, grad i od kada je povezan (samo u memoriji, dok je povezan); adresa više ne ide u dnevnik kapije. Privatnost dopunjena. Selftest + namerna greška.
 - **0.21.1** Telefon: „Pošalji odgovor“ je aktivan samo kad Moba ima podešen mejl nalog (Moba to javlja kapiji pri svakom preuzimanju naloga, kapija telefonu); bez njega kapija odgovor sa telefona i ne prima. Selftest + namerne greške.
