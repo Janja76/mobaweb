@@ -43,7 +43,9 @@ import (
 
 // releaseKeys: the public release keys (base64, raw Ed25519) Moba trusts. Empty:
 // no automatic updates (the panel says where to download a new version).
-var releaseKeys = []string{}
+var releaseKeys = []string{
+	"UPcLSw8Gm53xvep3mjQ633ddqIl7I4FYMWhxz2HoqQo=", // MJ, 1. 12. 2026 (0.26.1)
+}
 
 const (
 	releaseCtx     = "moba-izdanje-v1\n"

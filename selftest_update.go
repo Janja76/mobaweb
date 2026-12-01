@@ -25,6 +25,11 @@ import (
 // a version that came back is skipped, and the update waits for the night or
 // the start of the computer.
 func (t *selfTest) selfUpdate() error {
+	for _, k := range releaseKeys { // the keys built into Moba are whole Ed25519 keys
+		if p, err := base64.StdEncoding.DecodeString(k); err != nil || len(p) != ed25519.PublicKeySize {
+			return fmt.Errorf("ugrađeni ključ izdanja nije ispravan: %q", k)
+		}
+	}
 	dir := filepath.Join(t.root, "nadogradnja")
 	os.MkdirAll(dir, 0o750)
 	// the key

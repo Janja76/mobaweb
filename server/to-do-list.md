@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.26.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.26.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -35,7 +35,7 @@ Sve do **0.22.1** je pregledano (1. 12.).
 - [ ] Demo na mobaweb.net: Google i pretraga i Statistika imaju preusmerenja (ostaju samo u pregledaču).
 **0.26.0 (automatska nadogradnja, Novosti za Mobu):**
 
-- [ ] **Ključ izdanja [MJ]:** sa novom Mobom (0.26.0) na svom računaru `.\Moba.exe kljuc-izdanja novi` (UPUTSTVO, „Ključ izdanja“), fajl i lozinku u menadžer lozinki, a **javni deo pošalji meni**. Ugrađujem ga u 0.26.1; tu verziju korisnici (i ti) još preuzimaju ručno, a od sledeće se Moba nadograđuje sama. Do tada `moba-provera` kaže „izdanje nije potpisano“, i to je očekivano.
+- [ ] **0.26.1 nosi tvoj ključ izdanja:** potpiši ovaj paket pre slanja na server (UPUTSTVO, „Nadogradnja na novu verziju“), pa `sudo moba-provera` treba da kaže „izdanje je potpisano“. Mobu 0.26.1 na računarima (i svoju) još jednom preuzmi ručno; od sledeće verzije se nadograđuje sama. Ključ i lozinka su u menadžeru lozinki i na USB-u?
 - [ ] Pregled: četiri kartice dole iste širine kao četiri gore; „Novosti za Mobu“ pokazuje tvoju verziju i šta donose nove. Sve i dalje na jednom ekranu?
 - [ ] Ovaj računar → Nadogradnja Mobe: kvačica „Nadograđuj automatski“ (podrazumevano uključena) i „Proveri sada“.
 - [ ] `UPUTSTVO.md`, „Pravila za nove korisnike“: proveri da su u upravljanju upisana pravila sa strane Cene (probni period do 31. 12. 2027, 25 MB, 2 sajta bez odobrenja, do 5 na nalogu).
@@ -143,6 +143,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.26.1** Ugrađen ključ izdanja (MJ): od ove verzije Moba se nadograđuje sama; UPUTSTVO: komande za ključ i potpis sa punom putanjom do Mobe.
 - **0.26.0** Automatska nadogradnja Mobe: potpisan spisak izdanja (`izdanje.json`, ključ izdanja kod izdavača, zaključan lozinkom; `kljuc-izdanja`, `potpisi-izdanje`), Moba prima samo noviju potpisanu verziju sa tačnim otiskom koja se pokreće, postavlja je noću ili pri paljenju računara, čuva prethodni program i vraća ga ako se nova ne poveže (verzija se tada preskače dan); `moba-paket` propušta potpis, instalacija ga postavlja, `moba-provera` javlja nepotpisano izdanje. Pregled: kartica „Novosti za Mobu“ (verzija, nadogradnja, šta donose nove; `novosti.json` sa sajta), četiri kartice dole iste širine kao gore; Ovaj računar → Nadogradnja Mobe. Selftest (109) + 9 namernih grešaka.
 - **0.25.0** Preusmerenja (301): stara adresa → stranica sajta, u potpisanom manifestu, kapija ih primenjuje i kad je vlasnik ugašen (upit se prenosi, adresa važi i bez `.html`); samo putanje sajta, cilj postoji, bez lanaca i petlji, najviše 200, stranica koja postoji ima prednost; kapija odbija manifest koji krši pravila. Panel: kartica Preusmerenja (Google i pretraga), „Preusmeri na…“ u Statistici i SEO-u, Pomoć; demo. Selftest (108) + 6 namernih grešaka.
 - **0.24.0** Aplikacija za telefon u izgledu Mobe: tamnoplava traka sa znakom, mejl Moba naloga u zaglavlju (kapija ga šalje telefonu), kartice dole sa ikonicama i brojem novih, „Označi pročitano“, ikonice po vrsti poruke, dugmad Pozovi/SMS/Viber/Mejl, podešavanja u grupama (nalog, sajtovi, obaveštenja, aplikacija), dugme ✕ za zatvaranje (obaveštenja stižu i kad je zatvorena), dugme Nazad telefona radi unutar aplikacije; nova strana za dodavanje na početni ekran. Selftest (107) + namerna greška.
