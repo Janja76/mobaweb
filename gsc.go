@@ -196,7 +196,7 @@ func (s *gscStore) serviceToken() (string, error) {
 	if k == nil {
 		return "", errors.New("ključ servisnog naloga nije upisan")
 	}
-	raw, _ := json.Marshal(k)
+	raw, _ := json.Marshal(k) // #nosec G117 -- ključ se samo ponovo čita u memoriji, ne izlazi sa servera
 	_, rk, err := parseGSCKey(raw)
 	if err != nil {
 		return "", err
@@ -775,7 +775,7 @@ func (g *Gateway) adminGSC(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			k.Property = strings.TrimSpace(req.Property)
-			b, _ := json.MarshalIndent(k, "", " ")
+			b, _ := json.MarshalIndent(k, "", " ") // #nosec G117 -- upisuje se samo u gsc-kljuc.json (0600), van rezervnih kopija
 			s.mu.Lock()
 			err = syncWrite(s.keyPath(), b)
 			if err == nil {
@@ -796,7 +796,7 @@ func (g *Gateway) adminGSC(w http.ResponseWriter, r *http.Request) {
 			}
 			k := *s.key
 			k.Property = strings.TrimSpace(req.Property)
-			b, _ := json.MarshalIndent(k, "", " ")
+			b, _ := json.MarshalIndent(k, "", " ") // #nosec G117 -- upisuje se samo u gsc-kljuc.json (0600), van rezervnih kopija
 			err := syncWrite(s.keyPath(), b)
 			if err == nil {
 				s.key = &k
