@@ -507,6 +507,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-01", "0.24.0", "Nov izgled aplikacije za telefon",
+     "Moba na telefonu sada izgleda kao Moba na računaru. Dole su kartice Sve, Porudžbine, Rezervacije i Poruke sa brojem novih, u zaglavlju vidiš svoj Moba nalog, a iz poruke jednim dodirom zoveš, šalješ SMS, Viber ili mejl. Dugme ✕ zatvara aplikaciju, a obaveštenja i dalje stižu. Aplikacija se sama osvežava kad je otvoriš.",
+     "A new look for the phone app",
+     "Moba on the phone now looks like Moba on the computer. At the bottom are All, Orders, Bookings and Messages with the number of new ones, the header shows your Moba account, and from a message you call, text, Viber or e-mail with one tap. The ✕ button closes the app, and notifications keep coming. The app updates itself when you open it."),
     ("2026-12-01", "0.23.0", "Nijedna poruka se ne gubi, ni kad je disk pun",
      "Moba i kapija sada svaku izmenu prvo trajno upišu na disk, pa tek onda prihvate. Poruku koju Moba ne uspe da sačuva (pun disk) kapija čuva i šalje ponovo. Oštećen fajl se više nikad ne prepisuje: Moba ga sačuva sa strane i u panelu ponudi vraćanje iz rezervne kopije. Odgovor koji šalješ sa telefona sada je šifrovan za tvoju Mobu, pa ga kapija ne može pročitati.",
      "No message gets lost, even when the disk is full",

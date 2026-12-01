@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.23.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.24.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.24.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.25.0.
 
 ---
 
@@ -22,6 +22,11 @@ Sve do **0.22.1** je pregledano (1. 12.).
 - [ ] Panel i upravljanje rade kao i do sada (poruke, porudžbine, podaci, rezervacije, ključ za oporavak). Upozorenje o oštećenom fajlu ne treba da se pojavi; ako se pojavi, javi mi pre bilo kog klika.
 - [ ] Ključ za oporavak: posle nadogradnje, u Ovaj računar → Ključ za oporavak, „poslednja kopija“ treba da dobije novo vreme (kopija ide u nov fajl na kapiji).
 - [ ] mobaweb.net: Vesti (0.23.0), Privatnost i Cene (tekst o tome šta kapija vidi i kada treba nalog), početna (kartice).
+**0.24.0 (nov izgled aplikacije za telefon):**
+
+- [ ] Telefon: podešavanja → „Učitaj najnoviju“ (verzija 0.24.0). Pogledaj početnu (u zaglavlju mejl tvog Moba naloga), kartice dole sa brojem novih, jednu poruku (Pozovi, SMS, Viber, Mejl), podešavanja i dugme ✕. Javi da li ✕ na tvom telefonu zatvara aplikaciju ili pokazuje objašnjenje.
+- [ ] Dugme Nazad na telefonu: iz poruke i iz podešavanja vraća na spisak, a ne izlazi iz aplikacije.
+- [ ] mobaweb.net/telefon u pregledaču (pre dodavanja): nova strana sa opisom i dugmetom.
 - [ ] `UPUTSTVO.md`, „Pravila za nove korisnike“: proveri da su u upravljanju upisana pravila sa strane Cene (probni period do 31. 12. 2027, 25 MB, 2 sajta bez odobrenja, do 5 na nalogu).
 
 ---
@@ -133,6 +138,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.24.0** Aplikacija za telefon u izgledu Mobe: tamnoplava traka sa znakom, mejl Moba naloga u zaglavlju (kapija ga šalje telefonu), kartice dole sa ikonicama i brojem novih, „Označi pročitano“, ikonice po vrsti poruke, dugmad Pozovi/SMS/Viber/Mejl, podešavanja u grupama (nalog, sajtovi, obaveštenja, aplikacija), dugme ✕ za zatvaranje (obaveštenja stižu i kad je zatvorena), dugme Nazad telefona radi unutar aplikacije; nova strana za dodavanje na početni ekran. Selftest (107) + namerna greška.
 - **0.23.0** Iz revizije 1. 12.: trajan upis (fsync, zamena, fsync foldera) za sve JSON fajlove Mobe i kapije; izmena važi u memoriji tek posle uspešnog upisa; nesačuvana poruka ili stavka se ne potvrđuje kapiji, a kapija je šalje ponovo (i na 5 minuta dok je vlasnik online, samo poruke starije od minut; Moba istu poruku ne obrađuje dvaput istovremeno); telefoni: upis pre obaveštenja, vraćanje na staro kad upis ne uspe; oštećen JSON se ne prepisuje (kopija `.ostecen-…`, upozorenje u panelu i upravljanju); kopija za oporavak u novom fajlu pa tek onda brisanje stare; odgovor sa telefona šifrovan za Mobu (kapija ga ne može pročitati, čitljiv odbija); tačni tekstovi o tome šta kapija vidi (sajt, panel, README) i kada treba nalog; `izvestaj.md` brojke iz koda (`brojke.py` u izdanju), `UPUTSTVO.md` usklađen sa Cenama, `PROBA-PRELASKA.md` za 0.23.0; provera JS-a panela pri izdanju. Selftest (107) + 12 namernih grešaka.
 - **0.22.1** mobaweb.net: sekcija „Mreža · Gde su komšije“ (mapa) sakrivena sa početne, za sada (`data-skriveno`; skripta je tada ni ne učitava).
 - **0.22.0** Panel u jednoj kartici (otvaranje pregledača najviše jednom u 3 s, tray bez dvoklika, samo nova kartica se javlja); Podaci (baza): izbor i dodavanje slike iz foldera sajta (`/api/slike`), cena kao broj, valuta i datum u „HTML za sajt“; uočljiva dugmad u Porukama, brisanje pita; „Do 5 sajtova na jednom nalogu“; telefon: verzija i „Učitaj najnoviju“, drugi pregledači, `mobaweb.net/phone`; upravljanje: Održavanje na dnu, „Sajtovi po stanju“; sajt: Vesti (`vesti.html`, `en/news.html`, najnovija u traci), Privatnost za telefon. Selftest (106) + namerne greške.

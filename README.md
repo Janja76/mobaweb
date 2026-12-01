@@ -1,4 +1,4 @@
-# 🤝 Moba 0.23.0
+# 🤝 Moba 0.24.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -396,6 +396,7 @@ Poruke, porudžbine i rezervacije sa sajtova stižu na telefon vlasnika čim ih 
 - **Propuštene poruke:** svaka poruka za telefon se na kapiji čuva i zapečaćena ključem telefona (ECDH P-256, HKDF-SHA256, AES-256-GCM; `telefon-sanduce.json`, 30 dana, najviše 300 po telefonu). Kapija je posle pečaćenja ne može otvoriti. Telefon pri otvaranju preuzima ono što još nema (`/_moba/telefon/sinhro`). Odvezivanje briše i sanduče i naloge telefona.
 - **Odgovor samo uz mejl nalog (0.21.1):** Moba pri svakom preuzimanju naloga javlja kapiji da li ima podešen mejl nalog; telefon to dobija uz spisak sajtova i bez mejl naloga „Pošalji odgovor“ nije aktivan (piše gde se podešava), a kapija takav odgovor ni ne prima.
 - **Odgovor šifrovan za Mobu (0.23.0):** Moba napravi svoj par ključeva P-256 (`telefon-odgovor.key` u folderu podataka) i javni deo pošalje telefonu kao zapečaćenu poruku. Telefon tekst odgovora pečati tim ključem (isti format kao poruke za telefon: ECDH P-256, HKDF-SHA256, AES-256-GCM), pa ga kapija čuva samo šifrovanog i ne može da ga pročita; nalog sa odgovorom u čitljivom tekstu kapija odbija (piše da treba osvežiti aplikaciju).
+- **Izgled aplikacije (0.24.0):** isti kao Moba na računaru (tamnoplava traka sa znakom Mobe, bele kartice, plava dugmad). U zaglavlju je mejl Moba naloga kome sajtovi pripadaju (kapija ga šalje uz spisak sajtova: `account`). Dole su kartice Sve, Porudžbine, Rezervacije i Poruke sa ikonicom, imenom ispod i brojem novih; „Označi pročitano“. Poruka ima dugmad Pozovi, SMS, Viber i Mejl. Podešavanja su u grupama: nalog, sajtovi (da li odgovor sa telefona može), obaveštenja i jezik, aplikacija. Dugme ✕ zatvara aplikaciju gde telefon to dozvoljava, a inače objasni da obaveštenja stižu i kad je zatvorena. Dugme Nazad na telefonu vraća unutar aplikacije.
 - **Poruke od pre uparivanja:** kad Moba prvi put vidi nov telefon, zapečati mu poslednjih 50 poruka sajta (bez neželjenih); na telefonu su označene kao pročitane.
 
 ## Demo na kapiji (0.13.41)

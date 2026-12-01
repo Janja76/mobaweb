@@ -727,7 +727,9 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 		var out []map[string]any
 		for _, s := range p.Sites {
 			// 0.21.1: "mail": the site's Moba has a mail account, so a reply from the phone can go
-			out = append(out, map[string]any{"site": s, "host": hostOf(g.siteURL(s)), "mail": g.phones.mailReady(s)})
+			// 0.24.0: "account": the e-mail of the Moba account the site belongs to (shown in the app's header)
+			acc, _ := g.users.Owner(s)
+			out = append(out, map[string]any{"site": s, "host": hostOf(g.siteURL(s)), "mail": g.phones.mailReady(s), "account": acc})
 		}
 		return out
 	}

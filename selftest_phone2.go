@@ -272,6 +272,27 @@ func (t *selfTest) phoneOrders() error {
 		}
 		return nil
 	}
+	// 0.24.0: the phone shows the e-mail of the Moba account
+	if had, _ := t.g.users.Owner(t.site()); had == "" {
+		if _, err := t.g.users.LinkVerified(t.site(), "telefon.nalog@primer.rs", "google", "telefon"); err != nil {
+			return err
+		}
+		defer t.g.users.Unlink(t.site())
+	}
+	if em, _ := t.g.users.Owner(t.site()); em == "" {
+		return errors.New("probni sajt nema nalog sa potvrđenim mejlom")
+	} else {
+		_, m, _ := call("osvezi", map[string]string{"token": ph.token})
+		got := ""
+		for _, x := range m["sites"].([]any) {
+			if x.(map[string]any)["site"] == t.site() {
+				got, _ = x.(map[string]any)["account"].(string)
+			}
+		}
+		if got != em {
+			return fmt.Errorf("telefon ne dobija mejl naloga: %q (treba %q)", got, em)
+		}
+	}
 	if v := mailOf(); v != true {
 		return fmt.Errorf("telefon ne zna da Moba ima mejl nalog: %v", v)
 	}
