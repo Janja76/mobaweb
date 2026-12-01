@@ -440,7 +440,7 @@ Druga mogućnost u istoj kartici: **Ključ u tri dela**. Isti ključ (20 bajtova
 
 - **Upis:** svaki JSON fajl (podaci, poruke, rezervacije, podešavanja, nalozi i telefoni na kapiji) se piše u privremeni fajl, zapiše na disk (fsync), zameni stari i zapiše se i folder. Struja koja nestane usred upisa ostavlja stari ili novi fajl, nikad pola.
 - **Prvo disk, pa memorija:** izmena se pravi na kopiji, upiše, pa tek onda važi u programu. Kad upis ne uspe (pun disk, prava), u memoriji ostaje staro stanje, a posetilac ili panel dobija grešku.
-- **Ništa se ne gubi:** poruku ili stavku koju Moba ne uspe da sačuva ne potvrđuje kapiji; kapija je čuva i šalje ponovo (pri povezivanju i na 5 minuta dok je vlasnik online). Telefon i kapija rade isto: uparivanje, brisanje i sanduče telefona se vraćaju na staro kad upis ne uspe, a obaveštenje ide tek posle upisa.
+- **Ništa se ne gubi:** poruku ili stavku koju Moba ne uspe da sačuva ne potvrđuje kapiji; kapija je čuva i šalje ponovo (pri povezivanju, a dok je vlasnik online na 5 minuta one koje čekaju duže od minut; Moba istu poruku ne obrađuje dvaput istovremeno). Telefon i kapija rade isto: uparivanje, brisanje i sanduče telefona se vraćaju na staro kad upis ne uspe, a obaveštenje ide tek posle upisa.
 - **Oštećen fajl:** ako se JSON ne može pročitati, ostaje kakav jeste i ništa ga ne prepisuje; pored njega se pravi kopija `ime.json.ostecen-<datum>`, a panel pokazuje upozorenje sa dugmadima „Vrati rezervnu kopiju“ i „Počni taj deo ispočetka“ (stari fajl ostaje sačuvan u kopiji). Upravljanje na kapiji pokazuje spisak oštećenih fajlova kapije.
 
 ## Provere pre izdanja

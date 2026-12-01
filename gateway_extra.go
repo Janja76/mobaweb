@@ -429,7 +429,12 @@ func cleanInterruptedWrites(dataDir string) int {
 
 // deliver pushes every queued message to the owner, if connected. Messages stay
 // on disk until the owner acknowledges them, so nothing is lost on disconnect.
-func (g *Gateway) deliver(site string) {
+func (g *Gateway) deliver(site string) { g.deliverOlder(site, 0) }
+
+// deliverOlder sends the queued messages that have waited at least minAge.
+// Redelivery (0.23.0) passes a minute, so a message that is still on its way
+// to Moba (sent, not yet confirmed) is not sent a second time.
+func (g *Gateway) deliverOlder(site string, minAge time.Duration) {
 	defer guard("isporuka poruka")
 	g.mu.RLock()
 	s := g.owners[site]
@@ -440,9 +445,15 @@ func (g *Gateway) deliver(site string) {
 	es, _ := os.ReadDir(g.inboxDir(site))
 	names := make([]string, 0, len(es))
 	for _, e := range es {
-		if strings.HasSuffix(e.Name(), ".msg") {
-			names = append(names, e.Name())
+		if !strings.HasSuffix(e.Name(), ".msg") {
+			continue
 		}
+		if minAge > 0 {
+			if fi, err := e.Info(); err != nil || time.Since(fi.ModTime()) < minAge {
+				continue
+			}
+		}
+		names = append(names, e.Name())
 	}
 	sort.Strings(names)
 	for _, n := range names {

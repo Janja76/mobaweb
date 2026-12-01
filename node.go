@@ -64,20 +64,24 @@ type Settings struct {
 }
 
 type Node struct {
-	primary  *Node    // another site of this Moba (0.13.33): the first site, which holds the panel; nil for the first
-	sites    *siteSet // the first site only: every site of this Moba
-	muxOnce  sync.Once
-	muxH     *http.ServeMux
-	id       *Identity
-	inbox    *ecdh.PrivateKey
-	msgs     *MessageStore
-	auth     *authState
-	bookings *BookingStore
-	data     *DataStore
-	dataDir  string
-	store    *Store
-	hist     *History
-	preview  *previewServer
+	// inboxBusy (0.23.0): IDs of messages being handled right now. The gateway
+	// may send a message again while the first copy is still being saved; the
+	// second copy is dropped unconfirmed (the first one confirms it).
+	inboxBusy sync.Map
+	primary   *Node    // another site of this Moba (0.13.33): the first site, which holds the panel; nil for the first
+	sites     *siteSet // the first site only: every site of this Moba
+	muxOnce   sync.Once
+	muxH      *http.ServeMux
+	id        *Identity
+	inbox     *ecdh.PrivateKey
+	msgs      *MessageStore
+	auth      *authState
+	bookings  *BookingStore
+	data      *DataStore
+	dataDir   string
+	store     *Store
+	hist      *History
+	preview   *previewServer
 	// recovery copy on the gateway (recovery_node.go)
 	recMu        sync.Mutex
 	recPending   []byte
@@ -709,6 +713,10 @@ func (n *Node) handleInbox(fc *frameConn, p []byte) {
 		return
 	}
 	s.ID, s.Read = f.ID, false
+	if _, busy := n.inboxBusy.LoadOrStore(f.ID, true); busy {
+		return
+	}
+	defer n.inboxBusy.Delete(f.ID)
 	if s.Collection != "" {
 		n.handleDataSubmission(fc, f.ID, s)
 		return

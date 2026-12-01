@@ -59,6 +59,16 @@ func (t *selfTest) durability() error {
 		return errors.New("Moba je potvrdila stavku koju nije sačuvala; kapija ju je obrisala")
 	}
 	diskFail = nil
+	// a message that has waited less than redeliverAge may still be on its way
+	// to Moba: redelivery leaves it alone (no second copy in flight)
+	again()
+	time.Sleep(800 * time.Millisecond)
+	if count("porudzbine", "artikal", "TRAJNO-1") != 0 {
+		return errors.New("sveža poruka je poslata ponovo, a možda je još na putu do Mobe")
+	}
+	oldAge := redeliverAge
+	redeliverAge = 0
+	defer func() { redeliverAge = oldAge }()
 	again()
 	if err := until(10*time.Second, "stavka posle ponovne isporuke", func() bool { return count("porudzbine", "artikal", "TRAJNO-1") == 1 && queued() == 0 }); err != nil {
 		return err

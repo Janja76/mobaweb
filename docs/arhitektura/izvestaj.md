@@ -12,7 +12,7 @@ Najveći rizici nisu tehnički nego organizacioni: jedan operater i jedan izdava
 
 | | |
 |---|---|
-| Kod programa | 152 Go fajlova, oko 44.400 redova, od toga oko 10.700 redova provera |
+| Kod programa | 152 Go fajlova, oko 44.500 redova, od toga oko 10.700 redova provera |
 | Spoljne Go biblioteke | 0 (samo standardna biblioteka, Go 1.27) |
 | Skripte servera | 4 skripte, oko 2.200 redova (instalacija, provera, paket, nadzor) i OpenTofu kod za Cloudflare |
 | Program | jedan izvršni fajl oko 20 MB; Windows, Linux (amd64, arm64), macOS (Apple i Intel) |

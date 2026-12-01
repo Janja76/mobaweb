@@ -390,6 +390,10 @@ func (n *Node) apiSchedule(w http.ResponseWriter, r *http.Request) {
 // only at the next new message or connection. Moba stores each message once.
 var redeliverEvery = 5 * time.Minute
 
+// redeliverAge: only messages that have waited this long are sent again; a
+// message Moba is still saving is confirmed within seconds.
+var redeliverAge = time.Minute
+
 func (g *Gateway) redeliver() {
 	g.mu.Lock()
 	if time.Since(g.lastRedeliver) < redeliverEvery {
@@ -404,7 +408,7 @@ func (g *Gateway) redeliver() {
 	g.mu.Unlock()
 	for _, site := range sites {
 		if g.queuedCount(site) > 0 {
-			go g.deliver(site)
+			go g.deliverOlder(site, redeliverAge)
 		}
 	}
 }
