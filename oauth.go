@@ -255,6 +255,12 @@ func (g *Gateway) oauthStart(w http.ResponseWriter, r *http.Request, f oauthFlow
 	if f.Provider == "google" {
 		q.Set("prompt", "select_account")
 	}
+	if f.Purpose == "gsc" { // 0.27.0: the owner's Search Console, also when he is not there (refresh token)
+		q.Set("scope", "openid email "+gscScope)
+		q.Set("access_type", "offline")
+		q.Set("prompt", "consent select_account")
+		q.Set("include_granted_scopes", "true")
+	}
 	if f.Provider == "github" {
 		q.Set("allow_signup", "true")
 	}
@@ -418,6 +424,14 @@ func (g *Gateway) oauthCallback(w http.ResponseWriter, r *http.Request, prov str
 	label := oauthProviders[prov].Label
 	if q.Get("error") != "" || q.Get("code") == "" {
 		g.oauthPage(w, http.StatusOK, "Prijava", "Prijava preko "+label+"-a je otkazana.", "err")
+		return
+	}
+	if f.Purpose == "gsc" && prov == "google" {
+		if g.blocked(f.Site) {
+			http.Error(w, "zabranjeno", http.StatusForbidden)
+			return
+		}
+		g.gscOwnerCallback(w, r, f, q.Get("code"))
 		return
 	}
 	email, sub, err := g.oauthEmail(prov, q.Get("code"), f.Verifier)

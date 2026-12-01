@@ -68,6 +68,7 @@ func (n *Node) panelMux() *http.ServeMux {
 	mux.HandleFunc("/api/preusmerenja", n.apiRedirects) // 0.25.0
 	mux.HandleFunc("/api/nadogradnja", n.apiUpdate)     // 0.26.0
 	mux.HandleFunc("/api/novosti", n.apiNews)
+	mux.HandleFunc("/api/gsc", n.apiGSC) // 0.27.0: Search Console of the own domain
 	mux.HandleFunc("/api/maptile", n.apiMapTile)
 	mux.HandleFunc("/api/geocode", n.apiGeocode)
 	mux.HandleFunc("/api/status", n.apiStatus)
@@ -865,6 +866,15 @@ main>section{max-width:none}
 }
 /* 0.26.0: news for Moba: a title may take two lines */
 .ovn .t{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+/* 0.27.0: Search Console */
+.gsct{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.gsct th{text-align:right;font-weight:600;color:var(--muted);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.gsct th:first-child,.gsct td:first-child{text-align:left;padding-left:0}
+.gsct td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.gsct td:first-child{word-break:break-word}
+.gsct tr:last-child td{border-bottom:0}
+.gscg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:14px}
+@media(max-width:900px){.gscg{grid-template-columns:minmax(0,1fr)}}
 /* 0.25.0: redirects */
 .rdl{list-style:none;margin:12px 0;padding:0}
 .rdl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -978,6 +988,7 @@ main>section{max-width:none}
 <label class="row" style="margin-top:8px"><input type="checkbox" id="dmRedir"> Adresu na kapiji preusmeri na moj domen (posetioci i Google vide samo domen)</label>
 <div id="dmState"></div>
 <div class="msg" id="dmMsg"></div></div>
+<div class="card" id="gscOwn"></div>
 
 </section>
 <section id="t-stats" hidden>
@@ -990,6 +1001,7 @@ main>section{max-width:none}
 <div class="tiles" id="stTiles"></div><div class="chart" id="stChart"></div></div>
 <div class="grid2" style="margin-bottom:18px"><div class="card"><h2>Najčitanije stranice</h2><ul class="kv" id="stPages"></ul></div><div class="card"><h2>Odakle dolaze</h2><ul class="kv" id="stRefs"></ul></div></div>
 <div class="card"><h2>Stranice koje ne postoje</h2><div class="muted" style="font-size:14px;margin:-6px 0 10px">Posetioci su tražili ove adrese i dobili grešku 404. Najčešće je to pokvaren link na tvom ili na tuđem sajtu.</div><ul class="kv" id="stMiss"></ul></div>
+<div class="card" id="gscCard" hidden></div>
 </section>
 
 <section id="t-data" hidden>
@@ -1180,7 +1192,7 @@ async function loadStats(){if(stBusy)return;stBusy=true;const m=$('stMsg');m.cla
    const st=$('stOnStrip');st.textContent='';days.forEach(d=>{const i=document.createElement('i'),f=Math.min(1,(d.on||0)/86400);if(f>=0.9)i.className='f';else if(f>0)i.className='h';i.title=d.day+': '+(d.on>=3600?Math.round(d.on/360)/10+' h':Math.round((d.on||0)/60)+' min');st.appendChild(i)})}
   const tiles=$('stTiles');tiles.textContent='';[[sum,T('poseta za 30 dana','visits in 30 days')],[today,T('danas','today')],[fmtB(by),T('preneto za 30 dana','transferred in 30 days')],[nf,T('grešaka 404','404 errors')]].forEach(t=>{const d=document.createElement('div');d.className='tile';const a=document.createElement('div');a.className='n';a.textContent=t[0];const b=document.createElement('div');b.className='l';b.textContent=t[1];d.append(a,b);tiles.appendChild(d)});
   drawChart(days);
-  kvList($('stPages'),r.pages,T('Još nema poseta.','No visits yet.'));{const rs=(r.refs||[]).slice();if(r.direct)rs.push({k:'',t:T('Direktno (upisana adresa, aplikacije, obeleživači)','Direct (typed address, apps, bookmarks)'),n:r.direct});rs.sort((a,b)=>b.n-a.n);kvList($('stRefs'),rs,T('Još nema poseta.','No visits yet.'))}kvList($('stMiss'),r.missing,T('Nema. Svi linkovi koje su posetioci otvorili rade.','None. Every link visitors opened works.'));getRedirs().then(()=>redirBtns($('stMiss'),r.missing,loadStats));
+  kvList($('stPages'),r.pages,T('Još nema poseta.','No visits yet.'));{const rs=(r.refs||[]).slice();if(r.direct)rs.push({k:'',t:T('Direktno (upisana adresa, aplikacije, obeleživači)','Direct (typed address, apps, bookmarks)'),n:r.direct});rs.sort((a,b)=>b.n-a.n);kvList($('stRefs'),rs,T('Još nema poseta.','No visits yet.'))}kvList($('stMiss'),r.missing,T('Nema. Svi linkovi koje su posetioci otvorili rade.','None. Every link visitors opened works.'));getRedirs().then(()=>redirBtns($('stMiss'),r.missing,loadStats));drawGsc(r.google);
   const cps=r.copies||[],on=cps.filter(c=>c.online),ok=cps.filter(c=>c.state==='ok').length,box=$('stCopies');box.textContent='';
   txt($('stCopySum'),!cps.length?T('Još niko ne čuva kopiju tvog sajta. Kopije čuvaju računari sa uključenim „Čuvaj sajtove drugih“. Kad si ti van mreže, sajt i dalje prikazuje kapija iz svoje kopije.','Nobody keeps a copy of your site yet. Copies are kept by computers with “Keep other sites” on. When you are offline, the gateway still shows the site from its own copy.')
    :T('Komšije koje čuvaju kopiju (poslednjih 30 dana): '+cps.length+' · sada na mreži: '+on.length+' · sa ispravnom kopijom: '+ok+'. Kapija svaku kopiju proverava pre prikaza, pa izmenjena kopija nikad ne stiže do posetilaca.','Neighbours keeping a copy (last 30 days): '+cps.length+' · online now: '+on.length+' · with a correct copy: '+ok+'. The gateway checks every copy before showing it, so a changed copy never reaches visitors.'));
@@ -1716,7 +1728,7 @@ async function drawAuth(rec){try{AUTH=await (await fetch('/api/auth')).json()}ca
  ch.append(cg,crow);box.append(ch,msg);
  box.appendChild(p(T('Zaboravljena lozinka: na stranici za prijavu „Zaboravio si lozinku?“ i kod za oporavak. Prijavljenih pregledača: ','Forgotten password: on the login page “Forgot the password?” and the recovery code. Logged-in browsers: ')+AUTH.sessions)).style.marginTop='12px'}
 var TABS=['over','home','domain','stats','seo','msgs','forms','book','data','pc','phone','mesh','help'];
-function showTab(t,f){if(!TABS.includes(t))t='over';if(t==='stats'||t==='pc'||t==='mesh')loadStats();if(t==='phone')loadPhones();if(t==='pc')drawUpd();if(t==='seo')loadSEO();if(t==='over'&&OVS)loadOver();if(t==='book'){loadBookings();if(($('navBook').textContent||'')!==''){post('/api/messages',{action:'read_bookings'}).then(()=>{txt($('navBook'),'');if(typeof loadMsgs==='function')loadMsgs()}).catch(()=>{})}}if(t==='help')showHelp();
+function showTab(t,f){if(!TABS.includes(t))t='over';if(t==='stats'||t==='pc'||t==='mesh')loadStats();if(t==='domain')loadGscOwn();if(t==='phone')loadPhones();if(t==='pc')drawUpd();if(t==='seo')loadSEO();if(t==='over'&&OVS)loadOver();if(t==='book'){loadBookings();if(($('navBook').textContent||'')!==''){post('/api/messages',{action:'read_bookings'}).then(()=>{txt($('navBook'),'');if(typeof loadMsgs==='function')loadMsgs()}).catch(()=>{})}}if(t==='help')showHelp();
  if(t==='msgs'&&f!==undefined){if(MSGF!==f)OPENM.clear();MSGF=f||'';loadMsgs()}
  const nf=t==='msgs'&&MSGF==='orders'?'orders':'';let cur=null;document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.t===t&&(b.dataset.f||'')===nf;b.classList.toggle('on',on);if(on)cur=b});
  txt($('crumb'),cur?cur.querySelector('.nl').textContent:'');document.documentElement.classList.remove('snopen');
@@ -2139,6 +2151,40 @@ function seoPrint(r,stt){const rep=r.report;if(!rep)return;const old=$('seoPrint
  P.appendChild(mk('p','sp-foot',T('Izveštaj je napravila Moba iz fajlova u folderu sajta. Pozicije u pretrazi i broj pretraga zna samo Google: Google Search Console.','The report was made by Moba from the files in the site folder. Positions in search and the number of searches are known only to Google: Google Search Console.')));
  document.body.appendChild(P);const t0=document.title;document.title=T('SEO izvestaj ','SEO report ')+host+' '+now.toISOString().slice(0,10);document.documentElement.classList.add('printing');
  const done=()=>{document.documentElement.classList.remove('printing');document.title=t0;P.remove();removeEventListener('afterprint',done)};addEventListener('afterprint',done);setTimeout(()=>window.print(),50)}
+// ---- Search Console (0.27.0): searches on Google in Statistics, and the own domain's connection
+function gscTable(rows,head,fmt){const t=mk('table','gsct');const tr=document.createElement('tr');head.forEach(h=>tr.appendChild(mk('th','',h)));const th=document.createElement('thead');th.appendChild(tr);t.appendChild(th);const tb=document.createElement('tbody');
+ const nf=n=>Number(n).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS');rows.forEach(r=>{const x=document.createElement('tr');[fmt(r.k),nf(r.c),nf(r.i),r.pos?String(r.pos).replace('.',LANG==='en'?'.':','):'–'].forEach(v=>x.appendChild(mk('td','',String(v))));tb.appendChild(x)});t.appendChild(tb);return t}
+function drawGsc(g){const c=$('gscCard');if(!c)return;c.textContent='';if(!g){c.hidden=true;return}c.hidden=false;
+ c.appendChild(mk('h2','',T('Google pretraga (Search Console)','Google search (Search Console)')));
+ if(g.own_need&&g.source!=='vlasnik'){const m=mk('div','msg');txt(m,T('Sajt je na tvom domenu, pa Google podatke o pretrazi daje tvom Google nalogu. Poveži ga u kartici Sopstveni domen → Google Search Console.','The site is on your own domain, so Google gives the search data to your Google account. Connect it in Own domain → Google Search Console.'));m.style.cursor='pointer';m.onclick=()=>goCard('domain','gscOwn');c.appendChild(m);if(!g.days||!g.days.length)return}
+ if(g.fetching||!g.days||!g.days.length){c.appendChild(mk('div','muted',T('Podaci još stižu: Google ih daje sa 2–3 dana zakašnjenja, a novom sajtu treba i nekoliko dana da se pojavi u pretrazi.','The data is on its way: Google gives it 2–3 days late, and a new site also needs a few days to show up in search.')));return}
+ const ctr=g.impr?Math.round(1000*g.clicks/g.impr)/10:0,f=n=>n.toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS');
+ const tiles=mk('div','tiles');[[f(g.clicks),T('klikova iz Google-a','clicks from Google')],[f(g.impr),T('prikaza u rezultatima','times shown in results')],[String(ctr).replace('.',LANG==='en'?'.':',')+'%',T('klikne od prikazanih','click when shown')],[g.pos?String(g.pos).replace('.',LANG==='en'?'.':','):'–',T('prosečna pozicija','average position')]].forEach(x=>{const d=mk('div','tile');d.append(mk('div','n',x[0]),mk('div','l',x[1]));tiles.appendChild(d)});c.appendChild(tiles);
+ const until=g.until?new Date(g.until+'T12:00:00').toLocaleDateString(LANG==='en'?'en-GB':'sr-Latn-RS',{day:'numeric',month:'numeric'}):'';
+ c.appendChild(mk('div','muted',T('Poslednjih 28 dana, do '+until+' (Google kasni 2–3 dana). Retke pretrage Google ne pokazuje pojedinačno, ali su u zbiru.','The last 28 days, until '+until+' (Google is 2–3 days late). Google does not show rare searches one by one, but they are in the totals.')));
+ const gr=mk('div','gscg');const a=mk('div','');a.appendChild(mk('h3','',T('Šta su ljudi tražili','What people searched for')));
+ if(g.queries&&g.queries.length)a.appendChild(gscTable(g.queries,[T('Pretraga','Search'),T('Klikovi','Clicks'),T('Prikazi','Shown'),T('Pozicija','Position')],k=>k));else a.appendChild(mk('div','muted',T('Još nema pretraga dovoljno čestih da ih Google pokaže.','No searches frequent enough for Google to show yet.')));
+ const b=mk('div','');b.appendChild(mk('h3','',T('Stranice u pretrazi','Pages in search')));if(g.pages&&g.pages.length)b.appendChild(gscTable(g.pages,[T('Stranica','Page'),T('Klikovi','Clicks'),T('Prikazi','Shown'),T('Pozicija','Position')],k=>k==='/'?T('Početna strana','Home page'):k));else b.appendChild(mk('div','muted','–'));
+ gr.append(a,b);c.appendChild(gr);
+ if(g.source==='vlasnik')c.appendChild(mk('div','muted',T('Izvor: tvoj Google nalog (Sopstveni domen → Google Search Console).','Source: your Google account (Own domain → Google Search Console).')))}
+async function loadGscOwn(){const c=$('gscOwn');if(!c)return;let s=null,err='';try{const x=await fetch('/api/gsc');if(x.ok)s=await x.json();else err=(await x.text()).trim()}catch(e){err=e.message}drawGscOwn(s,err)}
+async function gscAct(b){try{const r=await post('/api/gsc',b);if(b.action==='link'&&r.url){window.open(r.url,'_blank','noopener');drawGscOwn(null,'',true);return}drawGscOwn(r,'')}catch(e){drawGscOwn(null,e.message)}}
+function drawGscOwn(s,err,waiting){const c=$('gscOwn');c.textContent='';c.appendChild(mk('h2','',T('Google Search Console','Google Search Console')));
+ c.appendChild(mk('div','muted',T('Za sajt na tvom domenu Google podatke o pretrazi (šta su ljudi tražili, koliko puta je sajt prikazan i kliknut, na kojoj poziciji) daje vlasniku domena. Poveži svoj Google nalog jednom, pa ih vidiš u Statistici. Kapija čuva samo dozvolu za Search Console (čita podatke i šalje sitemap tvog domena), a ti je ovde odvezuješ kad hoćeš.','For a site on your own domain Google gives the search data (what people searched for, how often the site was shown and clicked, at which position) to the owner of the domain. Connect your Google account once and you see it in Statistics. The gateway keeps only the Search Console permission (it reads the data and sends your domain’s sitemap), and you remove it here whenever you like.')));
+ const row=mk('div','row');row.style.cssText='gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center';
+ if(waiting){const m=mk('div','msg');txt(m,T('Google se otvorio u novoj kartici. Izaberi nalog i dozvoli pristup Search Console-u, pa se vrati ovde.','Google opened in a new tab. Choose the account and allow access to Search Console, then come back here.'));c.appendChild(m);const b=mk('button','ghost sm',T('Gotovo, proveri','Done, check'));b.onclick=loadGscOwn;row.appendChild(b);c.appendChild(row);return}
+ if(err){const m=mk('div','msg err');txt(m,err);c.appendChild(m)}
+ if(!s){c.appendChild(row);return}
+ if(!s.connected){if(!s.domain)c.appendChild(mk('p','muted',T('Prvo poveži domen iznad. Sajt na adresi kapije ('+(OVS&&OVS.url||'')+') Search Console dobija preko kapije, bez tvog Google naloga.','Connect a domain above first. A site on the gateway address gets Search Console through the gateway, without your Google account.')));
+  if(s.google===false){c.appendChild(mk('p','muted',T('Kapija još nema uključenu prijavu preko Google-a, pa povezivanje sada nije moguće.','The gateway does not have Google sign-in turned on yet, so connecting is not possible now.')));return}
+  const b=mk('button','',T('Poveži Google nalog','Connect a Google account'));b.disabled=!s.domain;b.onclick=()=>gscAct({action:'link'});row.appendChild(b);c.appendChild(row);
+  c.appendChild(mk('p','muted',T('Domen prvo dodaj u Search Console (search.google.com/search-console → Dodaj svojstvo → Domen, pa TXT zapis kod svog DNS-a), istim Google nalogom koji ovde povezuješ.','First add the domain in Search Console (search.google.com/search-console → Add property → Domain, then a TXT record at your DNS), with the same Google account you connect here.')));return}
+ const m=mk('div','msg'+(s.property&&!s.err?' ok':' err'));
+ txt(m,(s.email?T('Povezan Google nalog: ','Connected Google account: ')+s.email+'. ':'')+(s.property?T('Svojstvo: ','Property: ')+s.property+'.':T('Ovaj nalog nema u Search Console-u domen '+(s.domain||'')+'. Dodaj ga tamo (svojstvo „Domen“), pa klikni Proveri ponovo.','This account has no domain '+(s.domain||'')+' in Search Console. Add it there (a “Domain” property), then click Check again.'))+(s.err?' '+T('Poslednja greška: ','Last error: ')+s.err:''));c.appendChild(m);
+ if(s.props&&s.props.length>1){const sel=document.createElement('select');s.props.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;sel.appendChild(o)});sel.value=s.property||'';sel.onchange=()=>gscAct({action:'property',property:sel.value});row.appendChild(sel)}
+ const r1=mk('button','ghost sm',T('Proveri ponovo','Check again'));r1.onclick=()=>gscAct({action:'refresh'});const r2=mk('button','ghost sm danger',T('Odveži','Disconnect'));
+ r2.onclick=async()=>{if(await mAsk(T('Odvezati Google nalog? Kapija briše dozvolu i podatke o pretrazi ovog sajta, a Google povlači pristup.','Disconnect the Google account? The gateway deletes the permission and this site’s search data, and Google withdraws the access.'),T('Odveži','Disconnect')))gscAct({action:'unlink'})};
+ row.append(r1,r2);c.appendChild(row)}
 // ---- redirects (0.25.0): an old address → a page of the site (301), in the signed version
 let RDR=null;
 async function getRedirs(){try{const x=await fetch('/api/preusmerenja');if(x.ok)RDR=await x.json()}catch(e){}return RDR}

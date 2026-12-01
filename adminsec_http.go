@@ -137,7 +137,7 @@ func archiveDataDirMode(root string, mode int) ([]byte, error) {
 		if dir, f := filepath.Split(rel); mode != archiveAll && filepath.Clean(dir) == recoveryDirName && filepath.Ext(f) == ".moba" && !keep[recoverySiteOf(f)] {
 			return nil
 		}
-		secret := rel == "admin.key" || rel == "admin-2fa.json" || rel == "notify.json" || rel == "oauth.json"
+		secret := rel == "admin.key" || rel == "admin-2fa.json" || rel == "notify.json" || rel == "oauth.json" || rel == "gsc-kljuc.json" || rel == "gsc-vlasnici.json"
 		if (secret && mode != archiveAll) || rel == "backup-status.json" || rel == healthFile || rel == healthFile+".tmp" || strings.HasSuffix(rel, ".tmp") || !d.Type().IsRegular() {
 			return nil
 		}

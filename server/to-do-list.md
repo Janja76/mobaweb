@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.26.1**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.27.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.27.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.28.0.
 
 ---
 
@@ -38,6 +38,11 @@ Sve do **0.22.1** je pregledano (1. 12.).
 - [ ] **0.26.1 nosi tvoj ključ izdanja:** potpiši ovaj paket pre slanja na server (UPUTSTVO, „Nadogradnja na novu verziju“), pa `sudo moba-provera` treba da kaže „izdanje je potpisano“. Mobu 0.26.1 na računarima (i svoju) još jednom preuzmi ručno; od sledeće verzije se nadograđuje sama. Ključ i lozinka su u menadžeru lozinki i na USB-u?
 - [ ] Pregled: četiri kartice dole iste širine kao četiri gore; „Novosti za Mobu“ pokazuje tvoju verziju i šta donose nove. Sve i dalje na jednom ekranu?
 - [ ] Ovaj računar → Nadogradnja Mobe: kvačica „Nadograđuj automatski“ (podrazumevano uključena) i „Proveri sada“.
+**0.27.0 (Google Search Console):**
+
+- [ ] **Search Console [MJ]** (UPUTSTVO, „Google Search Console“): (A) potvrdi domen mobaweb.rs (TXT u Cloudflare-u), napravi servisni nalog sa Search Console API-jem, dodaj ga kao korisnika (Potpuna dozvola), JSON ključ nalepi u upravljanje → Proveri ključ → Preuzmi sada; (B) u OAuth consent screen dodaj dozvolu `…/auth/webmasters`.
+- [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
+- [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
 - [ ] `UPUTSTVO.md`, „Pravila za nove korisnike“: proveri da su u upravljanju upisana pravila sa strane Cene (probni period do 31. 12. 2027, 25 MB, 2 sajta bez odobrenja, do 5 na nalogu).
 
 ---
@@ -87,12 +92,6 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 
 - [ ] **Pregled, za razmišljanje (dogovoreno 29. 11.):** (1) „Danas“: porudžbine sa rokom danas i današnji termini, na jednom mestu; (2) zakazana objava, ako je neka postavljena; (3) novosti za Mobu: urađeno u 0.26.0 (četvrta kartica na Pregledu). Pregled sada staje na jedan ekran, pa za (1) i (2) treba smisliti gde bi išlo. **[MJ odlučuje]**
 
-- [ ] **SEO, faza 3 (dogovoreno 1. 12.):** Google Search Console za sajtove na `*.mobaweb.rs`, bez prijave korisnika. **[MJ odlučuje kada]**
-  - **MJ, jednom:** u Search Console potvrdi ceo domen mobaweb.rs (DNS TXT u Cloudflare-u; važi za sve poddomene); u Google Cloud-u napravi servisni nalog sa uključenim Search Console API-jem i dodaj ga kao korisnika na to svojstvo; JSON ključ upiši u upravljanje (nikad u čet).
-  - **Kapija:** za svaki sajt sama šalje sitemap; jednom dnevno preuzima pretrage, klikove, prikaze i prosečnu poziciju (filtrirano po adresi sajta) i čuva ih kao zbir; vlasnik u Statistici vidi samo svoj sajt.
-  - **Privatnost:** dopuniti da operater tehnički vidi Google podatke svih `*.mobaweb.rs` sajtova (pretrage i klikove).
-  - **Znati:** Google kasni 2–3 dana, a kod sajtova sa malo poseta pokazuje malo ili nimalo pretraga (retke upite sakriva).
-  - **Kasnije, posebno:** sopstveni domeni, kroz prijavu vlasnika svojim Google nalogom (OAuth aplikacija sa Google-ovom proverom, jer je pristup osetljiv); tek ako ih bude dovoljno.
 - [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
 - [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
 
@@ -143,6 +142,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.27.0** Google Search Console: servisni nalog kapije za sajtove na mobaweb.rs (ključ u upravljanju, nikad prikazan ni u kopiji; Proveri ključ, Preuzmi sada), dnevno preuzimanje po sajtu (pretrage, klikovi, prikazi, pozicija; stranice), sitemap svakog sajta; za sopstveni domen vlasnikov Google nalog (Sopstveni domen → Google Search Console: poveži, izbor svojstva, proveri ponovo, odveži uz opoziv kod Google-a). Statistika: kartica „Google pretraga“ (28 dana). Privatnost dopunjena. Demo. Selftest (110) + 8 namernih grešaka.
 - **0.26.1** Ugrađen ključ izdanja (MJ): od ove verzije Moba se nadograđuje sama; UPUTSTVO: komande za ključ i potpis sa punom putanjom do Mobe.
 - **0.26.0** Automatska nadogradnja Mobe: potpisan spisak izdanja (`izdanje.json`, ključ izdanja kod izdavača, zaključan lozinkom; `kljuc-izdanja`, `potpisi-izdanje`), Moba prima samo noviju potpisanu verziju sa tačnim otiskom koja se pokreće, postavlja je noću ili pri paljenju računara, čuva prethodni program i vraća ga ako se nova ne poveže (verzija se tada preskače dan); `moba-paket` propušta potpis, instalacija ga postavlja, `moba-provera` javlja nepotpisano izdanje. Pregled: kartica „Novosti za Mobu“ (verzija, nadogradnja, šta donose nove; `novosti.json` sa sajta), četiri kartice dole iste širine kao gore; Ovaj računar → Nadogradnja Mobe. Selftest (109) + 9 namernih grešaka.
 - **0.25.0** Preusmerenja (301): stara adresa → stranica sajta, u potpisanom manifestu, kapija ih primenjuje i kad je vlasnik ugašen (upit se prenosi, adresa važi i bez `.html`); samo putanje sajta, cilj postoji, bez lanaca i petlji, najviše 200, stranica koja postoji ima prednost; kapija odbija manifest koji krši pravila. Panel: kartica Preusmerenja (Google i pretraga), „Preusmeri na…“ u Statistici i SEO-u, Pomoć; demo. Selftest (108) + 6 namernih grešaka.
