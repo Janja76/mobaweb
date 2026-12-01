@@ -507,6 +507,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-01", "0.25.0", "Preusmerenja: stara adresa vodi na novu stranicu",
+     "Kad preimenuješ ili obrišeš stranicu, staru adresu sada preusmeriš na stranicu koja ju je zamenila, jednim klikom u Statistici, kod adrese koja ne postoji. Posetioci i Google stižu na pravu stranicu, a pozicija u pretrazi se ne gubi. Preusmerenje radi i kad je računar ugašen, jer ide uz objavu, potpisano ključem sajta.",
+     "Redirects: an old address leads to the new page",
+     "When you rename or delete a page, you now redirect the old address to the page that replaced it, with one click in Statistics, next to the address that does not exist. Visitors and Google reach the right page, and the position in search is kept. The redirect works when the computer is off too, because it goes with the publish, signed with the site key."),
     ("2026-12-01", "0.24.0", "Nov izgled aplikacije za telefon",
      "Moba na telefonu sada izgleda kao Moba na računaru. Dole su kartice Sve, Porudžbine, Rezervacije i Poruke sa brojem novih, u zaglavlju vidiš svoj Moba nalog, a iz poruke jednim dodirom zoveš, šalješ SMS, Viber ili mejl. Dugme ✕ zatvara aplikaciju, a obaveštenja i dalje stižu. Aplikacija se sama osvežava kad je otvoriš.",
      "A new look for the phone app",

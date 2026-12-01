@@ -1,4 +1,4 @@
-# 🤝 Moba 0.24.0
+# 🤝 Moba 0.25.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -188,6 +188,15 @@ Ne pamti se ništa o posetiocu (ni IP adresa, ni kolačić). Roboti se ne broje 
 
 - **Zakaži objavu:** sajt iz foldera, onakav kakav je sada, potpisuje se sa vremenom objave kao brojem verzije i čeka na kapiji (najmanje minut, najviše 60 dana unapred). U to vreme kapija ga sama objavi, i kad je računar vlasnika ugašen. Moba vlasnika ga posle preuzme u svoju kopiju i u istoriju. Po sajtu može biti jedna zakazana objava i može se otkazati. Ako se u međuvremenu objavi verzija novija od zakazanog vremena, zakazana se ne objavljuje i Moba prijavljuje razlog.
 - **Privatan sajt:** posetioci upisuju lozinku na stranici kapije. U potpisanom manifestu je samo PBKDF2 otisak lozinke (120.000 ponavljanja, so); lozinka ne napušta računar vlasnika. Posle tačne lozinke pregledač dobija kolačić `moba_pristup` (30 dana, HttpOnly, potpisan ključem kapije i vezan za otisak, pa nova lozinka odjavljuje sve). Posle 10 pogrešnih pokušaja za 10 minuta sa iste adrese kapija čeka. Zaštićeni su stranice, javni podaci (`_data`) i forme. Privatan sajt se ne nudi komšijama, postojeće kopije oni brišu, a paket sajta se ne izdaje. Privatnost uključuje i isključuje vlasnik u kartici „Pristup sajtu“; svaka promena je nova objava.
+
+## Preusmerenja (0.25.0)
+
+Stara adresa (preimenovana ili obrisana stranica) vodi na stranicu koja postoji, sa „preseljeno zauvek“ (301), pa posetioci i Google stižu na pravu stranicu, a pozicija u pretrazi se prenosi.
+
+- **Panel:** Google i pretraga → Preusmerenja (spisak, „Novo preusmerenje“, „Ukloni“), i dugme „Preusmeri na…“ u Statistici kod svake adrese koja ne postoji i u SEO-u kod adrese na koju Google šalje ljude a nema je. Posle izmene sajt se ponovo objavljuje iz foldera.
+- **Potpisano:** spisak je u manifestu objave (`redirects`), potpisan ključem sajta. Kapija ga primenjuje i kad je računar vlasnika ugašen; niko ne može da doda ili promeni preusmerenje. Upit iz adrese (`?izvor=letak`) se prenosi.
+- **Pravila:** samo putanje ovog sajta (ne tuđa adresa, ne `//host`), cilj je stranica koja postoji, bez lanaca i petlji, najviše 200, početna strana se ne preusmerava. Stranica koja postoji uvek ima prednost. Adresa važi i bez `.html` (`/stara` i `/stara.html`). U objavu idu samo preusmerenja koja rade sa tim fajlovima; panel kod ostalih piše zašto ne rade. Kapija (i svaki računar sa kopijom) odbija manifest koji krši pravila.
+- **Nadogradnja:** kapija i komšije pre 0.25.0 ne prepoznaju potpis verzije sa preusmerenjima, pa prvo nadogradi kapiju.
 
 ## Isticanje, link za ulaz i slike
 

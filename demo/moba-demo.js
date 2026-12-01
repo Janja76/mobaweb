@@ -266,6 +266,22 @@
         return json({ photos: ['buket-bez-povoda', 'buket-bozurov', 'buket-kuhinjski', 'buket-mladin', 'buket-nedeljni', 'buket-reverni', 'buket-rodjendanski', 'buket-snop-lavande', 'buket-sto-gosti', 'buket-susena-vaza', 'buket-suvi-venac', 'buket-zahvalnica'].map(function (n) { return { path: 'img/' + n + '-sm.jpg', kb: 40 }; }) });
       case '/api/geocode': // the demo does not ask OpenStreetMap: the shop is an example, Dorćol is not
         return json({ found: true, lat: 44.8227, lng: 20.4628, name: 'Cara Dušana, Dorćol, Beograd', kind: 'road', exact: true });
+      case '/api/preusmerenja': // 0.25.0: redirects (kept in the demo's own storage, like the rest)
+        var R = S.redirs || (S.redirs = { '/ponuda.html': '/akcija.html' });
+        var PG = ['/', '/akcija.html', '/hvala.html', '/kako-radi.html', '/kontakt.html', '/poruci.html', '/status.html', '/utisci.html', '/zakazi.html'];
+        if (method === 'POST') {
+          var fr = String(b.from || '').trim().split('?')[0];
+          if (!/^\/[^\s\\]/.test(fr) || fr.indexOf('//') === 0) return text(en() ? 'The old address must be a path on this site, e.g. /old-page.html' : 'Stara adresa mora biti putanja na ovom sajtu, npr. /stara-strana.html', 400);
+          if (b.delete) delete R[fr];
+          else {
+            if (PG.indexOf(fr) >= 0) return text(en() ? 'A page with that address exists; only an address that does not exist can be redirected' : 'Stranica sa tom adresom postoji; preusmerava se samo adresa koje nema', 400);
+            if (PG.indexOf(b.to) < 0) return text(en() ? 'Choose a page' : 'Izaberi stranicu', 400);
+            if (Object.keys(R).length >= 200 && !R[fr]) return text(en() ? 'At most 200 redirects' : 'Najviše 200 preusmerenja', 400);
+            R[fr] = b.to;
+          }
+          save(S);
+        }
+        return json({ list: Object.keys(R).sort().map(function (k) { return { from: k, to: R[k], active: true }; }), pages: PG, max: 200 });
       case '/api/seo':
         if (method === 'POST') {
           var bz = b.biz || {}, out = {};
