@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -67,7 +66,7 @@ func corruptGuard(p string) error {
 	if !bad {
 		return nil
 	}
-	return errors.New(fmt.Sprintf(tr("fajl %s je oštećen, pa ga Moba ne prepisuje; vrati rezervnu kopiju ili u panelu izaberi da taj deo počne ispočetka", "the file %s is damaged, so Moba does not write over it; restore a backup, or choose in the panel to start that part again"), filepath.Base(c.Path)))
+	return fmt.Errorf(tr("fajl %s je oštećen, pa ga Moba ne prepisuje; vrati rezervnu kopiju ili u panelu izaberi da taj deo počne ispočetka", "the file %s is damaged, so Moba does not write over it; restore a backup, or choose in the panel to start that part again"), filepath.Base(c.Path))
 }
 
 // corruptUnder: the damaged files in a folder (a site's data, or the gateway's).

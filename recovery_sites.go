@@ -203,7 +203,7 @@ func fetchRecoveryAll(client *http.Client, gw, key, key2 string) ([]recoveryCopy
 
 // fetchRecoveryAt: the copy at one address, opened; nil when there is none.
 func fetchRecoveryAt(client *http.Client, gw string, priv *ecdh.PrivateKey, lookup string) ([]byte, error) {
-	resp, err := client.Get(gw + "/_moba/api/oporavak/" + lookup)
+	resp, err := client.Get(gw + "/_moba/api/oporavak/" + lookup) // #nosec G704 -- adresa je kapija koju je vlasnik izabrao, lookup je heks izveden iz ključa
 	if err != nil {
 		return nil, fmt.Errorf(tr("kapija nije dostupna: %v", "the gateway is not reachable: %v"), err)
 	}
