@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -31,14 +33,27 @@ type RecoveryEntry struct {
 	// account; alone it opens nothing
 	Share     string `json:"share,omitempty"`
 	ShareTime int64  `json:"share_time,omitempty"`
+	// 0.23.0: the copy's own file, a new name for every copy ("<site>.<version>.moba");
+	// empty for a copy from before, which is "<site>.moba"
+	File string `json:"file,omitempty"`
 }
 
 const recoveryDirName = "oporavak"
 
 func openRecoveryVault(dataDir string) *RecoveryVault {
 	v := &RecoveryVault{dir: filepath.Join(dataDir, recoveryDirName), bySit: map[string]RecoveryEntry{}}
-	if b, err := os.ReadFile(filepath.Join(v.dir, "index.json")); err == nil {
-		json.Unmarshal(b, &v.bySit)
+	if !loadJSON(filepath.Join(v.dir, "index.json"), &v.bySit) || v.bySit == nil {
+		v.bySit = map[string]RecoveryEntry{}
+	}
+	// a copy written but never put in the index (a crash in between): it goes
+	if es, err := os.ReadDir(v.dir); err == nil {
+		for _, de := range es {
+			n := de.Name()
+			// only next to a current copy of the same site (never when the index is missing or damaged)
+			if e, ok := v.bySit[recoverySiteOf(n)]; ok && e.File != "" && e.File != n && strings.HasSuffix(n, ".moba") && strings.Count(n, ".") == 2 {
+				os.Remove(filepath.Join(v.dir, n))
+			}
+		}
 	}
 	for site, e := range v.bySit { // e.g. after the gateway came back from a backup without this copy
 		if _, err := os.Stat(v.file(site)); err != nil && e.Lookup != "" {
@@ -53,7 +68,22 @@ func openRecoveryVault(dataDir string) *RecoveryVault {
 	return v
 }
 
-func (v *RecoveryVault) file(site string) string { return filepath.Join(v.dir, site+".moba") }
+// file: the site's current copy (v.mu held, or a moment when nothing changes).
+func (v *RecoveryVault) file(site string) string {
+	if e, ok := v.bySit[site]; ok && e.File != "" {
+		return filepath.Join(v.dir, e.File)
+	}
+	return filepath.Join(v.dir, site+".moba")
+}
+
+// recoverySiteOf: the site a copy's file name belongs to ("<site>.moba" or "<site>.<version>.moba").
+func recoverySiteOf(name string) string {
+	s := strings.TrimSuffix(name, ".moba")
+	if i := strings.IndexByte(s, '.'); i >= 0 {
+		s = s[:i]
+	}
+	return s
+}
 
 // writeRecoveryIndex: a variable so the self-test can make the index write fail.
 var writeRecoveryIndex = writeDurable
@@ -69,26 +99,32 @@ func (v *RecoveryVault) Put(site, lookup string, blob []byte) error {
 	if err := os.MkdirAll(v.dir, 0o700); err != nil {
 		return err
 	}
-	// the new copy goes under a temporary name, the index is saved, and only
-	// then the copy takes its place: a failed index save leaves the old copy and
-	// the old index together (revision 0.13.21, 3.2)
-	tmp := v.file(site) + ".novo"
-	if err := writeDurable(tmp, blob); err != nil {
-		os.Remove(tmp)
+	// 0.23.0 (revision 1. 12., 2.5): every copy has its own file name. The new
+	// copy is written whole first, then the index points to it, and only then
+	// the old copy goes. A failure or a crash at any step leaves an index that
+	// points to a copy that is really there (at worst an extra new file).
+	name := site + "." + strconv.FormatInt(time.Now().UnixNano(), 36) + ".moba"
+	path := filepath.Join(v.dir, name)
+	if err := writeDurable(path, blob); err != nil {
+		os.Remove(path)
 		return err
 	}
+	oldFile := v.file(site)
 	old, had := v.bySit[site]
-	v.bySit[site] = RecoveryEntry{Lookup: lookup, Size: int64(len(blob)), Time: time.Now().Unix(), Share: old.Share, ShareTime: old.ShareTime}
+	v.bySit[site] = RecoveryEntry{Lookup: lookup, Size: int64(len(blob)), Time: time.Now().Unix(), Share: old.Share, ShareTime: old.ShareTime, File: name}
 	if err := v.saveIndex(); err != nil {
 		if had {
 			v.bySit[site] = old
 		} else {
 			delete(v.bySit, site)
 		}
-		os.Remove(tmp)
+		os.Remove(path)
 		return err
 	}
-	return os.Rename(tmp, v.file(site))
+	if oldFile != path {
+		os.Remove(oldFile)
+	}
+	return nil
 }
 
 func (v *RecoveryVault) Remove(site string) {
@@ -97,9 +133,10 @@ func (v *RecoveryVault) Remove(site string) {
 	if _, ok := v.bySit[site]; !ok {
 		return
 	}
+	f := v.file(site)
 	delete(v.bySit, site)
 	v.saveIndex()
-	os.Remove(v.file(site))
+	os.Remove(f)
 }
 
 // SetShare keeps (or, with "", forgets) part 3 of the site's key.

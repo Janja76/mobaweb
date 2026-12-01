@@ -85,6 +85,8 @@ type Gateway struct {
 	mu       sync.RWMutex
 	owners   map[string]*session   // site → owner's session
 	sessions map[*session]struct{} // all connected nodes
+
+	lastRedeliver time.Time // scheduled.go, under mu
 }
 
 type session struct {

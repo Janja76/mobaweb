@@ -8,7 +8,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -150,19 +149,25 @@ const maxMessages = 5000
 
 func openMessages(dataDir string) *MessageStore {
 	m := &MessageStore{path: filepath.Join(dataDir, "messages.json")}
-	if b, err := os.ReadFile(m.path); err == nil {
-		json.Unmarshal(b, &m.msgs)
-	}
+	loadJSON(m.path, &m.msgs) // a damaged file is kept and not written over (corrupt.go)
 	return m
 }
 
-func (m *MessageStore) saveLocked() error {
-	b, _ := json.MarshalIndent(m.msgs, "", " ")
-	tmp := m.path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+// commitLocked (0.23.0): the new list is written durably first, and only then
+// becomes the one in memory; a failed write changes nothing.
+func (m *MessageStore) commitLocked(next []Submission) error {
+	if err := writeJSONFile(m.path, next); err != nil {
 		return err
 	}
-	return os.Rename(tmp, m.path)
+	m.msgs = next
+	return nil
+}
+
+// cloneLocked: a copy that can be changed without touching the stored list.
+func (m *MessageStore) cloneLocked() []Submission {
+	out := make([]Submission, len(m.msgs))
+	copy(out, m.msgs)
+	return out
 }
 
 // Add stores a message; returns false if it was already stored (re-delivery).
@@ -174,12 +179,15 @@ func (m *MessageStore) Add(s Submission) (bool, error) {
 			return false, nil
 		}
 	}
-	m.msgs = append(m.msgs, s)
-	sort.Slice(m.msgs, func(i, j int) bool { return m.msgs[i].Time < m.msgs[j].Time })
-	if len(m.msgs) > maxMessages {
-		m.msgs = m.msgs[len(m.msgs)-maxMessages:]
+	next := append(m.cloneLocked(), s)
+	sort.Slice(next, func(i, j int) bool { return next[i].Time < next[j].Time })
+	if len(next) > maxMessages {
+		next = next[len(next)-maxMessages:]
 	}
-	return true, m.saveLocked()
+	if err := m.commitLocked(next); err != nil {
+		return false, err // not stored: the gateway delivers it again
+	}
+	return true, nil
 }
 
 func (m *MessageStore) List() (out []Submission, unread int) {
@@ -216,24 +224,26 @@ func (m *MessageStore) MarkRead(id string, bookings bool) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	found := false
-	for i := range m.msgs {
-		if (bookings && m.msgs[i].Booking != nil) || (!bookings && m.msgs[i].ID == id) {
-			m.msgs[i].Read, found = true, true
+	next := m.cloneLocked()
+	for i := range next {
+		if (bookings && next[i].Booking != nil) || (!bookings && next[i].ID == id) {
+			next[i].Read, found = true, true
 		}
 	}
 	if !found && !bookings {
 		return errors.New("nema te poruke")
 	}
-	return m.saveLocked()
+	return m.commitLocked(next)
 }
 
 func (m *MessageStore) MarkAllRead() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for i := range m.msgs {
-		m.msgs[i].Read = true
+	next := m.cloneLocked()
+	for i := range next {
+		next[i].Read = true
 	}
-	return m.saveLocked()
+	return m.commitLocked(next)
 }
 
 func (m *MessageStore) Delete(id string) error {
@@ -241,8 +251,8 @@ func (m *MessageStore) Delete(id string) error {
 	defer m.mu.Unlock()
 	for i, x := range m.msgs {
 		if x.ID == id {
-			m.msgs = append(m.msgs[:i], m.msgs[i+1:]...)
-			return m.saveLocked()
+			next := append(append([]Submission{}, m.msgs[:i]...), m.msgs[i+1:]...)
+			return m.commitLocked(next)
 		}
 	}
 	return nil
@@ -270,8 +280,19 @@ func (m *MessageStore) Update(id string, fn func(*Submission)) error {
 	defer m.mu.Unlock()
 	for i := range m.msgs {
 		if m.msgs[i].ID == id {
-			fn(&m.msgs[i])
-			return m.saveLocked()
+			next := m.cloneLocked()
+			x := &next[i] // its own copies of what fn may change in place
+			if x.Order != nil {
+				o := *x.Order
+				x.Order = &o
+			}
+			if x.Booking != nil {
+				b := *x.Booking
+				x.Booking = &b
+			}
+			x.Replies = append([]MsgReply(nil), x.Replies...)
+			fn(x)
+			return m.commitLocked(next)
 		}
 	}
 	return errors.New(tr("poruka ne postoji", "the message does not exist"))

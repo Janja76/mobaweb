@@ -162,8 +162,9 @@ func openAccounts(dataDir string, existing []string) (*Accounts, error) {
 	default:
 		return nil, err
 	}
-	if b, err := os.ReadFile(a.usedPath()); err == nil {
-		json.Unmarshal(b, &a.used)
+	loadJSON(a.usedPath(), &a.used) // a damaged file is kept and not written over (corrupt.go)
+	if a.used == nil {
+		a.used = map[string]int64{}
 	}
 	grew := false
 	for site, x := range a.acc { // accounts opened before this list existed
@@ -785,7 +786,7 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 	nodes := len(g.sessions)
 	g.mu.RUnlock()
 	tv, tn := g.totals.Get()
-	writeJSON(w, map[string]any{"contacts": g.contacts.List(), "total_views": tv, "total_nodes": tn, "views": views, "accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase()})
+	writeJSON(w, map[string]any{"contacts": g.contacts.List(), "total_views": tv, "total_nodes": tn, "views": views, "accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase(), "broken": brokenView(g.dataDir)}) // broken: 0.23.0, damaged files
 }
 
 func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {

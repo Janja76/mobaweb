@@ -255,7 +255,7 @@ func (t *selfTest) recoveryCopy() error {
 	if err != nil {
 		return err
 	}
-	inArch := tarHasPath(arch, recoveryDirName+"/"+site+".moba")
+	inArch := tarHasPath(arch, recoveryDirName+"/"+filepath.Base(t.g.recovery.file(site)))
 	if keep := keptSites(t.g.dataDir); inArch != keep[site] {
 		return fmt.Errorf("kopija za oporavak u kopiji kapije: %v, a nalog je odobren: %v", inArch, keep[site])
 	}
@@ -268,7 +268,7 @@ func (t *selfTest) recoveryCopy() error {
 			return err
 		}
 		keep := keptSites(t.g.dataDir)[site]
-		got := tarHasPath(arch, recoveryDirName+"/"+site+".moba")
+		got := tarHasPath(arch, recoveryDirName+"/"+filepath.Base(t.g.recovery.file(site)))
 		if got != keep || (status == accTrial && got) {
 			t.g.accounts.Update(site, func(x *Account) { x.Status = acc.Status })
 			return fmt.Errorf("nalog %s: kopija za oporavak u kopiji kapije u oblaku: %v", status, got)
@@ -279,7 +279,7 @@ func (t *selfTest) recoveryCopy() error {
 		}
 	}
 	t.g.accounts.Update(site, func(x *Account) { x.Status = acc.Status })
-	if all, _ := archiveDataDirMode(t.g.dataDir, archiveAll); !tarHasPath(all, recoveryDirName+"/"+site+".moba") {
+	if all, _ := archiveDataDirMode(t.g.dataDir, archiveAll); !tarHasPath(all, recoveryDirName+"/"+filepath.Base(t.g.recovery.file(site))) {
 		return errors.New("lokalna kopija kapije nema kopiju za oporavak")
 	}
 

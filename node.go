@@ -149,8 +149,8 @@ func newNode(cfg nodeConfig) (*Node, error) {
 	n := &Node{id: id, inbox: ik, msgs: openMessages(cfg.dataDir), auth: openAuthState(cfg.dataDir), bookings: openBookingStore(cfg.dataDir), data: openData(cfg.dataDir), dataDir: cfg.dataDir, store: st, hist: openHistory(cfg.dataDir),
 		client: &http.Client{Timeout: 5 * time.Minute}}
 	n.settings = Settings{Replicate: cfg.replicate, ReplicaMB: 500, ReplicaMax: 20}
-	if b, err := os.ReadFile(filepath.Join(cfg.dataDir, "settings.json")); err == nil {
-		json.Unmarshal(b, &n.settings)
+	if !loadJSON(filepath.Join(cfg.dataDir, "settings.json"), &n.settings) { // damaged: kept, not written over
+		n.settings = Settings{Replicate: cfg.replicate, ReplicaMB: 500, ReplicaMax: 20}
 	}
 	switch {
 	case cfg.gatewayExplicit:
@@ -195,8 +195,9 @@ func trimSlash(s string) string {
 }
 
 func (n *Node) saveSettings() {
-	b, _ := json.MarshalIndent(n.settings, "", "  ")
-	os.WriteFile(filepath.Join(n.dataDir, "settings.json"), b, 0o600)
+	if err := writeJSONFile(filepath.Join(n.dataDir, "settings.json"), n.settings); err != nil {
+		log.Printf("podešavanja nisu sačuvana: %v", err)
+	}
 }
 
 func (n *Node) logf(format string, a ...any) {
@@ -743,8 +744,8 @@ func (n *Node) handleInbox(fc *frameConn, p []byte) {
 	}
 	added, err := n.msgs.Add(s)
 	if err != nil {
-		n.logf("poruka nije sačuvana: %v", err)
-		return
+		n.logf("poruka nije sačuvana (%v); kapija je čuva i šalje ponovo", err)
+		return // not confirmed: the gateway delivers it again
 	}
 	if added && s.Booking != nil {
 		if s.Booking.Cancelled != "" {
@@ -774,6 +775,12 @@ func (n *Node) handleDataSubmission(fc *frameConn, msgID string, s Submission) {
 		data[k] = strings.Join(v, ", ")
 	}
 	added, mode, err := n.data.AddFromVisitor(s.Collection, msgID, s.Time, data)
+	if errors.Is(err, errDataSave) {
+		// 0.23.0: not saved (disk, a damaged file): not confirmed, so the gateway
+		// keeps it and delivers it again (revision 1. 12., 2.1)
+		n.logf("stavka za „%s“ nije sačuvana (%v); kapija je čuva i šalje ponovo", s.Collection, err)
+		return
+	}
 	if err != nil {
 		n.logf("stavka za „%s“ odbijena: %v", s.Collection, err)
 	} else if added {
@@ -787,7 +794,7 @@ func (n *Node) handleDataSubmission(fc *frameConn, msgID string, s Submission) {
 			go func() { defer guard("obaveštenje"); n.OnMessage(s) }()
 		}
 	}
-	// ack even when rejected: re-delivering a bad record would never succeed
+	// ack also when rejected as wrong: delivering a bad record again would never succeed
 	fc.write(fInboxAck, 0, []byte(msgID))
 }
 

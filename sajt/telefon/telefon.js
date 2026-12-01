@@ -89,7 +89,7 @@ const STATES = () => [['primljeno', T('Primljeno', 'Received')], ['u-pripremi', 
 // two P-256 key pairs made on the phone; the private halves cannot be read out
 // (not even by this page), only used: one signs the owner's orders, the other
 // opens messages the gateway keeps sealed for this phone
-const APP_VER = '0.22.0'; // shown in the settings; the app updates itself (every opening loads the newest from mobaweb.net)
+const APP_VER = '0.23.0'; // shown in the settings; the app updates itself (every opening loads the newest from mobaweb.net)
 const enc = new TextEncoder();
 function b64e(buf) { let s = ''; new Uint8Array(buf).forEach(x => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 async function keys() {
@@ -106,6 +106,21 @@ async function signed(order) {
   const raw = JSON.stringify(order);
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k.sign.privateKey, enc.encode(raw));
   return { cmd: raw, sig: b64e(sig) };
+}
+// sealFor (0.23.0): the reply sealed for the site's Moba (ECDH P-256 + HKDF + AES-GCM),
+// so the gateway keeps it only sealed until Moba fetches it
+async function sealFor(pubB64, text) {
+  const peer = await crypto.subtle.importKey('raw', b64u(pubB64), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: peer }, eph.privateKey, 256);
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('moba-telefon-v1') }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(text)));
+  const ep = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const out = new Uint8Array(ep.length + 16 + 12 + ct.length);
+  out.set(ep, 0); out.set(salt, 65); out.set(iv, 81); out.set(ct, 93);
+  return b64e(out);
 }
 async function openBox(s) {
   const k = await keys(), b = b64u(s);
@@ -133,6 +148,8 @@ async function sync() {
       for (const it of r.items || []) {
         try {
           const m = await openBox(it.box);
+          // 0.23.0: the key of the site's Moba for replies (from Moba itself, sealed for this phone)
+          if (m && m.t === 'key' && m.site && m.pub) { await kvSet('mkey:' + m.site, m.pub); fresh++; }
           if (m && m.t === 'msg' && m.id) {
             const have = (await allMsgs()).find(x => x.id === m.id);
             if (!have) { m.read = !!m.old; await putMsg(m); fresh++; }
@@ -290,12 +307,14 @@ function replyCard(m, mail) {
     c.append(ta, go, mk('div', 'msg', T('Odgovor sa telefona šalje Moba sa tvog mejl naloga, a on još nije podešen. U Mobi na računaru: Ovaj računar → Mejl nalog i obaveštenja. Do tada odgovori dugmetom Mejl iznad, iz mejl aplikacije telefona.', 'Moba sends a reply from the phone from your mail account, which is not set up yet. In Moba on the computer: This computer → Mail account and notifications. Until then, reply with the E-mail button above, from the phone\'s mail app.')));
     return c;
   }
-  c.append(ta, go, mk('div', 'muted', T('Odgovor šalje Moba sa tvog mejl naloga, kao iz panela. Ako je računar ugašen, odlazi kad se uključi.', 'Moba sends the reply from your mail account, as from the panel. If the computer is off, it goes when it is on.')), out);
+  c.append(ta, go, mk('div', 'muted', T('Odgovor se šifruje ključem tvoje Mobe, pa ga ni kapija ne može pročitati; šalje ga Moba sa tvog mejl naloga, kao iz panela. Ako je računar ugašen, odlazi kad se uključi.', 'The reply is encrypted with your Moba\'s key, so not even the gateway can read it; Moba sends it from your mail account, as from the panel. If the computer is off, it goes when it is on.')), out);
   go.onclick = async () => {
     const text = ta.value.trim(); if (!text) { ta.focus(); return; }
     go.disabled = true; out.className = ''; out.textContent = '';
     try {
-      const s = await signed({ v: 1, phone: ME.id, site: m.site, msg: m.id, act: 'reply', text, t: Math.floor(Date.now() / 1000), n: b64e(crypto.getRandomValues(new Uint8Array(12))) });
+      const pub = await kvGet('mkey:' + m.site);
+      if (!pub) throw new Error(T('Telefon još nema ključ tvoje Mobe za šifrovanje odgovora. Stiže čim se Moba na računaru uključi; pokušaj tada ponovo.', 'The phone does not have your Moba\'s key for encrypting replies yet. It arrives as soon as Moba on the computer is on; try again then.'));
+      const s = await signed({ v: 1, phone: ME.id, site: m.site, msg: m.id, act: 'reply', enc: await sealFor(pub, text), t: Math.floor(Date.now() / 1000), n: b64e(crypto.getRandomValues(new Uint8Array(12))) });
       await post('radnja', s);
       ta.value = ''; out.className = 'msg ok'; out.textContent = T('Primljeno. Moba šalje odgovor; stanje vidiš ispod.', 'Received. Moba sends the reply; you see how it went below.');
       sync().then(() => setTimeout(() => { if (!$('v-msg').hidden) showMsg(m.id, true); }, 300));

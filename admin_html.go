@@ -112,6 +112,7 @@ dialog.mdl .mdl-row{display:flex;gap:10px;justify-content:flex-end}
 <section id="v-home">
  <div class="card" id="hlCard" style="margin-bottom:16px"><header><h2>Zdravlje servera</h2><span class="sub" id="hlSum"></span><span class="sp"></span><button class="ghost" id="hlTg" type="button" aria-expanded="false" aria-controls="hlBody">Prikaži stavke</button><button class="ghost" id="hlRe" type="button">Osveži</button></header><div id="hlBody" hidden><div id="hlRows"></div>
   <div class="muted" style="font-size:12.5px;margin-top:10px">Proveru servera (DNS, sertifikati, kopije, proba oporavka) radi dnevni nadzor svakog jutra; disk, odbijene posete i verzija su trenutni. Ceo izveštaj na serveru: <code>sudo moba-provera --brzo</code></div></div></div>
+ <div class="card" id="brokenCard" hidden style="border-color:#f3b4ab;background:#fde8e6;margin-bottom:16px"></div>
  <div class="kpis" id="kpis"></div>
  <div class="grid">
   <div class="card"><header><h2>Prikazi stranica</h2><span class="sub">po danima, poslednjih 30 dana</span><span class="sp"></span><span class="sub" id="vTot"></span></header>
@@ -263,6 +264,7 @@ function linePlot(box,data){box.textContent='';const W=Math.max(320,box.clientWi
 function renderHome(){
  const A=S.accounts,cnt=f=>A.filter(f).length,V=S.views||[];
  const today=V.length?V[V.length-1].n:0,kb=A.reduce((s,a)=>s+(a.kb||0),0),att=cnt(attention);
+ {const bc=$('brokenCard'),bl=S.broken||[];bc.hidden=!bl.length;bc.textContent='';if(bl.length){bc.appendChild(mk('b','','Oštećeni fajlovi na kapiji (kapija ih ne prepisuje)'));bl.forEach(f=>bc.appendChild(mk('div','',f.name+' · kopija: '+(f.copy||'—')+' · '+dt(f.at))));bc.appendChild(mk('div','sub','Vrati rezervnu kopiju (UPUTSTVO, „Vraćanje iz kopije“) ili, ako taj fajl nije važan, premesti ga i ponovo pokreni kapiju.'))}}
  const k=$('kpis');k.textContent='';
  k.append(kpi('globe',nf(A.length),'Sajtova'),kpi('pc',nf(S.nodes),'Povezanih računara · ukupno '+nf(S.total_nodes||0)),kpi('bell',nf(att),'Traži pažnju',att>0),kpi('eye',nf(today),'Prikaza danas · ukupno '+nf(S.total_views||0)),kpi('disk',kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB','Zauzeto na kapiji'));
  const tot=V.reduce((s,d)=>s+d.n,0);$('vTot').textContent='ukupno '+nf(tot);

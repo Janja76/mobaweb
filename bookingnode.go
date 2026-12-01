@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log"
 	"net/http"
 	"net/mail"
 	"net/url"
@@ -45,9 +46,7 @@ type BookingStore struct {
 
 func openBookingStore(dataDir string) *BookingStore {
 	b := &BookingStore{path: filepath.Join(dataDir, "bookings.json")}
-	if raw, err := os.ReadFile(b.path); err == nil {
-		json.Unmarshal(raw, &b.list)
-	}
+	loadJSON(b.path, &b.list) // a damaged file is kept and not written over (corrupt.go)
 	return b
 }
 
@@ -61,9 +60,8 @@ func (b *BookingStore) saveLocked() {
 		}
 	}
 	b.list = out
-	raw, _ := json.MarshalIndent(b.list, "", " ")
-	if os.WriteFile(b.path+".tmp", raw, 0o600) == nil {
-		os.Rename(b.path+".tmp", b.path)
+	if err := writeJSONFile(b.path, b.list); err != nil {
+		log.Printf("rezervacije nisu sačuvane: %v", err)
 	}
 }
 

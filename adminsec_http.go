@@ -134,7 +134,7 @@ func archiveDataDirMode(root string, mode int) ([]byte, error) {
 			return nil
 		}
 		// oporavak/<site>.moba: like the sites' files, only for approved, working accounts
-		if dir, f := filepath.Split(rel); mode != archiveAll && filepath.Clean(dir) == recoveryDirName && filepath.Ext(f) == ".moba" && !keep[strings.TrimSuffix(f, ".moba")] {
+		if dir, f := filepath.Split(rel); mode != archiveAll && filepath.Clean(dir) == recoveryDirName && filepath.Ext(f) == ".moba" && !keep[recoverySiteOf(f)] {
 			return nil
 		}
 		secret := rel == "admin.key" || rel == "admin-2fa.json" || rel == "notify.json" || rel == "oauth.json"

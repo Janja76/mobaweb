@@ -1,4 +1,4 @@
-# 🤝 Moba 0.22.1
+# 🤝 Moba 0.23.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -19,7 +19,7 @@ Posetilac ──HTTPS──▶ Kapija ──tunel──▶ Tvoj kompjuter   (vla
 - **Komšije.** Svaki čvor (ako je uključeno) preuzima sajtove koji imaju najmanje kopija, do zadatog prostora. Kapija prihvata odgovor komšije samo ako se hash poklapa sa potpisanim manifestom. Izmenjena ili zastarela kopija se odbija i loguje.
 - **Čitljiva imena.** U panelu biraš ime (npr. `latica`). Ko ga prvi zauzme, njegovo je, a ime je vezano za tvoj ključ. Jedan identitet ima jedno ime, a kad uzmeš novo, staro se oslobađa. Rezervisana imena (`www`, `api`, `admin`…) ne mogu da se zauzmu.
 - **Prijateljski prema pretraživačima.** Kad sajt postoji, ali ga trenutno niko ne može servirati, kapija vraća **503 + Retry-After** („privremeno, dođi kasnije“), a ne 404, pa Google ne izbacuje stranice iz indeksa. 404 dobija samo ime koje ne postoji.
-- **Kontakt forme.** Forma na sajtu šalje na `_forms/<ime>`. Kapija poruku šifruje tvojim ključem (X25519 + AES-256-GCM), čuva je u redu i isporučuje kroz tunel čim si online. Kapija ne može da pročita poruke, a nijedna se ne gubi ako si offline. Poruke vidiš u panelu.
+- **Kontakt forme.** Forma na sajtu šalje na `_forms/<ime>`. Kapija poruku šifruje tvojim ključem (X25519 + AES-256-GCM), čuva je u redu i isporučuje kroz tunel čim si online. Kapija poruku vidi samo u trenutku prijema, odmah je šifruje i dalje je drži samo šifrovanu, pa je kasnije ne može otvoriti; nijedna se ne gubi ako si offline, a ni kad Moba ne može da je sačuva (pun disk): Moba je tada ne potvrđuje, pa je kapija šalje ponovo. Poruke vidiš u panelu.
 - **Zaštita.** Za botove postoji skriveno polje `_gotcha`, uz ograničenje od 10 slanja na 10 minuta po IP adresi i sajtu i najviše 64 KB po poruci. Operater kapije uklanja sajt dodavanjem imena u `blocklist.txt`, nakon čega sajt vraća 410, a objava, forme, ime i replikacija se odbijaju.
 - **Podaci (baza).** U panelu praviš kolekcije (npr. proizvodi, porudžbine, recenzije), a sajt ih čita sa `_data/<ime>` kao JSON. Piše samo vlasnik, pa nema sukoba. Javni podaci idu u potpisani paket i rade i kad si offline, jer ih služe komšije, koje kapija odmah obaveštava o novoj verziji. Posetioci mogu samo da dodaju stavke u kolekcije koje to dozvoljavaju, šifrovano, kroz isti red kao forme. Više u odeljku „Podaci“.
 - **Obaveštenje mejlom.** U panelu upišeš SMTP podatke (za Gmail: `smtp.gmail.com`, port 587, „App password“) i za svaku novu poruku stiže ti mejl. Ako forma ima polje sa mejlom, „Odgovori“ ide pravo pošiljaocu. Lozinka se čuva samo na tvom računaru, a panel je nikad ne prikazuje.
@@ -395,6 +395,7 @@ Poruke, porudžbine i rezervacije sa sajtova stižu na telefon vlasnika čim ih 
 - **Stanje porudžbine i odgovor sa telefona, i kad je računar ugašen:** telefon šalje potpisan nalog (`/_moba/telefon/radnja`): sajt, poruka, radnja, vreme i jednokratan broj. Kapija proverava token, potpis, sajt telefona, vreme (±10 minuta) i da isti nalog nije već primljen, i čuva ga 7 dana (`telefon-nalozi.json`). Novo stanje porudžbine kapija upisuje odmah (kupac ga vidi svojim kodom). Moba svakog minuta preuzima naloge svog sajta, proverava potpis ključem koji je zakucala kad je prvi put videla telefon (`telefoni-kljucevi.json`; drugi ključ za isti telefon se odbija), izvršava nalog kao iz panela (stanje i mejl kupcu; odgovor sa mejl naloga vlasnika, zapisan uz poruku sa imenom telefona) i javlja kapiji ishod, koji telefon pokazuje uz poruku. Već izvršen nalog se ne ponavlja ni kad se odgovor kapiji izgubi.
 - **Propuštene poruke:** svaka poruka za telefon se na kapiji čuva i zapečaćena ključem telefona (ECDH P-256, HKDF-SHA256, AES-256-GCM; `telefon-sanduce.json`, 30 dana, najviše 300 po telefonu). Kapija je posle pečaćenja ne može otvoriti. Telefon pri otvaranju preuzima ono što još nema (`/_moba/telefon/sinhro`). Odvezivanje briše i sanduče i naloge telefona.
 - **Odgovor samo uz mejl nalog (0.21.1):** Moba pri svakom preuzimanju naloga javlja kapiji da li ima podešen mejl nalog; telefon to dobija uz spisak sajtova i bez mejl naloga „Pošalji odgovor“ nije aktivan (piše gde se podešava), a kapija takav odgovor ni ne prima.
+- **Odgovor šifrovan za Mobu (0.23.0):** Moba napravi svoj par ključeva P-256 (`telefon-odgovor.key` u folderu podataka) i javni deo pošalje telefonu kao zapečaćenu poruku. Telefon tekst odgovora pečati tim ključem (isti format kao poruke za telefon: ECDH P-256, HKDF-SHA256, AES-256-GCM), pa ga kapija čuva samo šifrovanog i ne može da ga pročita; nalog sa odgovorom u čitljivom tekstu kapija odbija (piše da treba osvežiti aplikaciju).
 - **Poruke od pre uparivanja:** kad Moba prvi put vidi nov telefon, zapečati mu poslednjih 50 poruka sajta (bez neželjenih); na telefonu su označene kao pročitane.
 
 ## Demo na kapiji (0.13.41)
@@ -420,8 +421,9 @@ Kartica **Ključ za oporavak** (Ovaj računar) uključuje šifrovanu kopiju na k
 - **Ključ:** „Napravi ključ za oporavak“ pokaže ključ od 9 grupa po 4 znaka (npr. `6JC7-HE78-…-3Z80`) i QR kod. „Odštampaj ključ“ štampa list sa ključem i uputstvom. Ključ se prikazuje samo tada: Moba ga ne čuva, a kapija ga nikad ne vidi. Uključuje se tek kad upišeš poslednja 4 znaka (potvrda da je sačuvan). Ključ ima proveru, pa se pogrešno prepisan znak primeti; crtice, mala slova, O umesto 0 i I/L umesto 1 nisu bitni.
 - **Šta je u kopiji:** ključ sajta, ključ za poruke, podešavanja, podaci i poruke (kao u fajlu rezervne kopije, bez fajlova sajta: objavljenu verziju kapija već ima). Najviše 20 MB.
 - **Šifrovanje:** iz ključa nastaju X25519 par ključeva i adresa kopije na kapiji (128 bita). Moba čuva samo javni deo i adresu (`recovery.json`), pa ni ovaj računar ni kapija ne mogu da otvore kopiju (X25519 + HKDF-SHA256 + AES-256-GCM, nov privremeni ključ za svako slanje).
-- **Slanje:** odmah po uključivanju, posle svake objave i na 10 minuta ako se nešto promenilo (bar jednom nedeljno i bez promena). Kapija prima kopiju samo uz potpis ključem sajta i samo za sajt koji ima nalog; čuva jednu, najnoviju (`oporavak/<sajt>.moba`). U kopiji kapije u oblaku su samo kopije odobrenih naloga, kao i fajlovi sajtova.
+- **Slanje:** odmah po uključivanju, posle svake objave i na 10 minuta ako se nešto promenilo (bar jednom nedeljno i bez promena). Kapija prima kopiju samo uz potpis ključem sajta i samo za sajt koji ima nalog; čuva jednu, najnoviju. U kopiji kapije u oblaku su samo kopije odobrenih naloga, kao i fajlovi sajtova.
 - **Vraćanje:** na novom računaru, „Vrati sajt sa drugog računara“ → „Nemaš fajl? Vrati sa kapije ključem za oporavak“. Moba ključem nađe i otvori kopiju, ponovo se pokrene sa identitetom sajta, a objavljenu verziju sajta preuzme sa kapije (potpisanim zahtevom, i za privatan ili ugašen sajt). Postojeći podaci ostaju u `node-pre-restore-<datum>`.
+- **Zamena bez praznine (0.23.0):** svaka nova kopija ide u nov fajl (`oporavak/<sajt>.<oznaka>.moba`); tek kad je zapisana i indeks sačuvan, briše se stara. Ako upis ne uspe, stara kopija ostaje važeća.
 - **Novi ključ** zamenjuje kopiju na kapiji, pa stari odštampani ključ više ništa ne otvara. **Isključi** briše kopiju sa kapije. Brisanje naloga u upravljanju briše i kopiju.
 - Ko ima odštampani ključ, može da preuzme sajt: čuva se kao ključ od kuće.
 
@@ -433,6 +435,13 @@ Druga mogućnost u istoj kartici: **Ključ u tri dela**. Isti ključ (20 bajtova
 - **Vraćanje:** u istom polju „Vrati sa kapije ključem za oporavak“ upiše se jedan deo, pojavi se polje za drugi. Bilo koji par (1+2, 1+3, 2+3).
 - Šta to znači za bezbednost: kapija (i operater) ima deo 3 i šifrovanu kopiju, ali bez papira ili telefona ne može da je otvori. Ko nađe papir, ne može ništa bez telefona ili prijave na nalog. Gubitak jednog dela ne gubi sajt.
 - Prelazak između načina: „Novi ključ“ pravi ključ istog načina; za drugi način isključi, pa napravi. Ključ u jednom delu briše deo 3 sa kapije. Isključivanje i brisanje naloga brišu i deo 3.
+
+## Trajan upis i oštećeni fajlovi (0.23.0)
+
+- **Upis:** svaki JSON fajl (podaci, poruke, rezervacije, podešavanja, nalozi i telefoni na kapiji) se piše u privremeni fajl, zapiše na disk (fsync), zameni stari i zapiše se i folder. Struja koja nestane usred upisa ostavlja stari ili novi fajl, nikad pola.
+- **Prvo disk, pa memorija:** izmena se pravi na kopiji, upiše, pa tek onda važi u programu. Kad upis ne uspe (pun disk, prava), u memoriji ostaje staro stanje, a posetilac ili panel dobija grešku.
+- **Ništa se ne gubi:** poruku ili stavku koju Moba ne uspe da sačuva ne potvrđuje kapiji; kapija je čuva i šalje ponovo (pri povezivanju i na 5 minuta dok je vlasnik online). Telefon i kapija rade isto: uparivanje, brisanje i sanduče telefona se vraćaju na staro kad upis ne uspe, a obaveštenje ide tek posle upisa.
+- **Oštećen fajl:** ako se JSON ne može pročitati, ostaje kakav jeste i ništa ga ne prepisuje; pored njega se pravi kopija `ime.json.ostecen-<datum>`, a panel pokazuje upozorenje sa dugmadima „Vrati rezervnu kopiju“ i „Počni taj deo ispočetka“ (stari fajl ostaje sačuvan u kopiji). Upravljanje na kapiji pokazuje spisak oštećenih fajlova kapije.
 
 ## Provere pre izdanja
 
