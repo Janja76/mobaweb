@@ -151,6 +151,36 @@ Izaberi lozinku (bar 12 znakova; ne prikazuje se dok kucaš). Nastaje fajl `moba
 
 **Ako izgubiš ključ ili lozinku:** Mobe korisnika se više ne nadograđuju same. Napravi nov ključ i pošalji javni deo; nova verzija sa novim ključem se tada jednom preuzima ručno, a posle opet sama.
 
+## Google Search Console (od 0.27.0)
+
+Vlasnici u Statistici vide šta su ljudi tražili na Google-u, koliko puta je sajt prikazan i kliknut i na kojoj poziciji. Kapija jednom dnevno preuzima podatke (Google kasni 2–3 dana) i Google-u šalje sitemap svakog sajta.
+
+### A) Sajtovi na mobaweb.rs: servisni nalog (jednom, oko 20 minuta)
+
+1. **Potvrdi domen u Search Console-u.** Otvori search.google.com/search-console (Google nalog koji ćeš koristiti za Mobu) → **Dodaj svojstvo** → levo **Domen** → upiši `mobaweb.rs` → Nastavi. Google pokaže TXT zapis (`google-site-verification=…`).
+   - U Cloudflare-u, zona **mobaweb.rs** → DNS → **Add record**: Type `TXT`, Name `@`, Content: ceo tekst od Google-a, Proxy nema. Sačuvaj.
+   - Vrati se u Search Console i klikni **Potvrdi** (ako ne prođe odmah, sačekaj 5–10 minuta). Zapis ostavi zauvek. OpenTofu (`instaliraj.sh dns`) ga ne dira, jer upravlja samo svojim zapisima.
+2. **Napravi servisni nalog.** console.cloud.google.com, isti projekat u kome je prijava preko Google-a (ili nov):
+   - **APIs & Services → Library** → potraži **Google Search Console API** → **Enable**.
+   - **IAM & Admin → Service accounts → Create service account**: ime npr. `moba-search-console`, bez uloga (Skip), **Done**.
+   - Otvori ga → **Keys → Add key → Create new key → JSON**. Preuzme se fajl `….json`. To je tajna: ne šalji ga nikome i ne lepi ga u čet.
+   - Prepiši **mejl servisnog naloga** (`moba-search-console@….iam.gserviceaccount.com`).
+3. **Dodaj servisni nalog u Search Console.** search.google.com/search-console → svojstvo `mobaweb.rs` → **Podešavanja → Korisnici i dozvole → Dodaj korisnika**: mejl servisnog naloga, dozvola **Potpuna** (Full; potrebna za slanje sitemap-a).
+4. **Upiši ključ u upravljanje.** mobaweb.net/_moba/admin → Pravila → **Google Search Console**: otvori JSON fajl u Notepad-u, kopiraj ceo sadržaj i nalepi ga u polje, svojstvo ostavi prazno (podrazumevano `sc-domain:mobaweb.rs`) → **Sačuvaj** → **Proveri ključ** (treba da kaže „Ključ radi i servisni nalog vidi sc-domain:mobaweb.rs“) → **Preuzmi sada**.
+5. Preuzeti JSON fajl posle toga obriši sa računara (ili ga čuvaj u menadžeru lozinki). Ključ je samo na serveru (`gsc-kljuc.json`, 0600) i ne ulazi u rezervne kopije. Posle prelaska na novi server upiši ga ponovo.
+
+Prvi podaci se pojavljuju za 2–3 dana, a kod sajtova sa malo poseta ih je malo ili nimalo. Retke pretrage Google ne pokazuje pojedinačno.
+
+### B) Sajtovi na sopstvenim domenima: vlasnikov Google nalog
+
+Vlasnik u Mobi (Sopstveni domen → Google Search Console) klikne **Poveži Google nalog** i dozvoli pristup. Koristi se prijava preko Google-a iz upravljanja (isti Client ID), pa ona mora biti uključena. Jednom, u Google Cloud-u:
+
+1. **APIs & Services → OAuth consent screen** (ili **Google Auth Platform → Data access**) → **Add or remove scopes** → dodaj `https://www.googleapis.com/auth/webmasters` (Search Console API) → Sačuvaj. Search Console API mora biti uključen (korak A2).
+2. To je „osetljiva“ dozvola. Dok Google ne proveri aplikaciju, vlasnik pri povezivanju vidi upozorenje „Google nije potvrdio ovu aplikaciju“ (nastavlja preko „Napredno“), a najviše 100 korisnika može da je poveže. Kad bude više takvih vlasnika: **Verification center → Prepare for verification** (početna strana, politika privatnosti mobaweb.net/privatnost.html, potvrđen domen, kratak video kako se dozvola koristi). Provera traje od nekoliko dana do nekoliko nedelja.
+3. Vlasnik mora sam da doda svoj domen u Search Console (svojstvo „Domen“, TXT zapis kod svog DNS-a), istim Google nalogom. Moba mu to piše u kartici.
+
+Kapija čuva samo dozvolu (refresh token) u `gsc-vlasnici.json` (0600, ne ulazi u kopije). Kad vlasnik klikne **Odveži**, kapija je briše, a Google povlači pristup.
+
 ## Prelazak na dva domena (nadogradnja na 0.11.0)
 
 Pre nadogradnje u Cloudflare-u mora postojati `mobaweb.net` sa A zapisom `@` na adresu servera (siv oblak) i `www` (CNAME na `mobaweb.net`, siv oblak). Cloudflare token se ne menja: `mobaweb.net` dobija sertifikat preko porta 80.

@@ -91,7 +91,11 @@
       refs: [{ k: 'instagram.com', n: 188 }, { k: 'google.com', n: 141 }, { k: 'facebook.com', n: 57 }], missing: [{ k: '/cenovnik.pdf', n: 3 }, { k: '/vencanja.html', n: 4 }],
       search: [{ k: '/', n: 92 }, { k: '/zakazi.html', n: 31 }, { k: '/akcija.html', n: 14 }, { k: '/utisci.html', n: 6 }], search_total: 143, search_miss: [{ k: '/vencanja.html', n: 4 }],
       copies: [{ city: 'beograd', online: true, state: 'ok', seen: now() - 60 }, { city: 'novi-sad', online: true, state: 'ok', seen: now() - 300 }, { city: 'nis', online: false, state: 'offline', seen: now() - 40000 }],
-      want: 3, since: ymd(day(-29)), online_sec: 30 * 86400 * 0.82, window_sec: 30 * 86400 };
+      want: 3, since: ymd(day(-29)), online_sec: 30 * 86400 * 0.82, window_sec: 30 * 86400,
+      // 0.27.0: Search Console (made up)
+      google: { source: 'kapija', clicks: 143, impr: 2860, pos: 7.4, delay: 3, until: ymd(day(-3)), days: days.slice(0, 28).map(function (d, i) { return { k: d.day, c: 3 + i % 5, i: 80 + (i * 13) % 40, pos: 7 }; }),
+        queries: [{ k: 'cvećara dorćol', c: 41, i: 380, pos: 2.1 }, { k: 'buket za rođendan beograd', c: 23, i: 510, pos: 6.8 }, { k: 'cveće za venčanje', c: 17, i: 420, pos: 9.3 }, { k: 'latica cvećara', c: 15, i: 22, pos: 1 }, { k: 'radionica aranžiranja cveća', c: 9, i: 140, pos: 5.2 }],
+        pages: [{ k: '/', c: 71, i: 1300, pos: 5.9 }, { k: '/zakazi.html', c: 31, i: 690, pos: 8.1 }, { k: '/akcija.html', c: 22, i: 470, pos: 7.7 }, { k: '/utisci.html', c: 12, i: 260, pos: 9.4 }] } };
     S.history = [{ v: now() - 3600, files: 64, kb: 2140, change: { added: [], changed: ['index.html'], removed: [] } }, { v: now() - 86400 * 3, files: 64, kb: 2140, change: { added: ['akcija.html'], changed: ['css/style.css'], removed: [] } }, { v: now() - 86400 * 20, files: 63, kb: 2120, first: true, change: { added: [], changed: [], removed: [] } }];
     return S;
   }
@@ -266,6 +270,9 @@
         return json({ photos: ['buket-bez-povoda', 'buket-bozurov', 'buket-kuhinjski', 'buket-mladin', 'buket-nedeljni', 'buket-reverni', 'buket-rodjendanski', 'buket-snop-lavande', 'buket-sto-gosti', 'buket-susena-vaza', 'buket-suvi-venac', 'buket-zahvalnica'].map(function (n) { return { path: 'img/' + n + '-sm.jpg', kb: 40 }; }) });
       case '/api/geocode': // the demo does not ask OpenStreetMap: the shop is an example, Dorćol is not
         return json({ found: true, lat: 44.8227, lng: 20.4628, name: 'Cara Dušana, Dorćol, Beograd', kind: 'road', exact: true });
+      case '/api/gsc': // 0.27.0: the demo has no own domain and connects no Google account
+        if (method === 'POST') return text(en() ? 'In the demo no Google account is connected.' : 'U demou se Google nalog ne povezuje.', 400);
+        return json({ connected: false, google: true, domain: '' });
       case '/api/nadogradnja': return json({ state: 'najnovija', latest: window.MOBA_DEMO_VERSION || '', auto: true }); // 0.26.0
       case '/api/novosti': return realFetch('/novosti.json');
       case '/api/preusmerenja': // 0.25.0: redirects (kept in the demo's own storage, like the rest)

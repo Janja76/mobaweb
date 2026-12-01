@@ -433,9 +433,10 @@ type OwnerReport struct {
 	SearchMiss  []kv        `json:"search_miss"`
 	Missing     []kv        `json:"missing"`
 	Copies      []CopyState `json:"copies"`
-	Want        int         `json:"want"`    // copy goal (0 = none)
-	Version     int64       `json:"version"` // the version the gateway accepted
-	Since       string      `json:"since"`   // first day with data
+	Want        int         `json:"want"`             // copy goal (0 = none)
+	Version     int64       `json:"version"`          // the version the gateway accepted
+	Since       string      `json:"since"`            // first day with data
+	Google      *GSCReport  `json:"google,omitempty"` // 0.27.0: Search Console (gsc.go)
 	// the owner's Moba connected in the last 30 days: seconds online of the
 	// seconds counted (from when the gateway started counting, or the site's first day)
 	OnlineSec int64 `json:"online_sec"`
@@ -545,6 +546,7 @@ func (g *Gateway) handleOwnerStats(w http.ResponseWriter, r *http.Request) {
 	}
 	rep.Copies = g.checkCopies(site)
 	rep.Want = g.copyGoals.Get(site)
+	rep.Google = g.gscReport(site, time.Now())
 	writeJSON(w, rep)
 }
 

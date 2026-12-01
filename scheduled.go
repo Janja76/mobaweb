@@ -123,6 +123,7 @@ func (g *Gateway) runSchedules() {
 	g.runExpiries()
 	g.bookings.prune()
 	g.redeliver()
+	g.gscDaily() // 0.27.0: Search Console, once a day
 	for _, site := range g.schedules.due() {
 		raw, err := os.ReadFile(g.schedules.bundlePath(site))
 		if err != nil {

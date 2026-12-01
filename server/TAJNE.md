@@ -22,6 +22,8 @@ sudo bash instaliraj.sh tajne
 | `/var/lib/moba/admin-2fa.json` | tajna za prijavu u dva koraka | ne | upravljanje → Bezbednost: isključi, pa uključi |
 | `/var/lib/moba/notify.json` | SMTP lozinka za obaveštenja | ne | nova lozinka kod mejl servisa, pa upravljanje → Obaveštenja mejlom |
 | `/var/lib/moba/oauth.json` | Google i GitHub: Client ID i Client secret (prijava korisnika) | ne | nova tajna u Google Cloud Console, odnosno na GitHub-u, pa upravljanje → Pravila → „Prijava preko Google-a i GitHub-a“ |
+| `/var/lib/moba/gsc-kljuc.json` | Google Search Console: JSON ključ servisnog naloga (od 0.27.0) | ne | nov ključ u Google Cloud-u (IAM → Service accounts → Keys), stari obriši, pa upravljanje → Pravila → „Google Search Console“ |
+| `/var/lib/moba/gsc-vlasnici.json` | dozvole vlasnika za Search Console sopstvenih domena (refresh token) | ne | ne menja se ručno; posle selidbe vlasnici ponovo kliknu „Poveži Google nalog“ |
 | `/var/lib/moba/private.key` | ključ kapije (potpisuje odgovore kapije) | da, šifrovano | ne menja se: Mobe korisnika ga poznaju |
 
 Van servera:

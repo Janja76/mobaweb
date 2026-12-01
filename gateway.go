@@ -30,6 +30,7 @@ import (
 //   the signed manifest);  else its own cache.
 
 type Gateway struct {
+	gsc           *gscStore // 0.27.0: Google Search Console (gsc.go)
 	oauth         *oauthStore
 	ledger        *Ledger     // deleted accounts and sites (obrisano.go)
 	maint         *maintStore // server maintenance (maint.go)
@@ -161,6 +162,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.copyGoals = openCopyGoals(cfg.dataDir)
 	g.bookings = openBookings(cfg.dataDir)
 	g.phones = openPhones(cfg.dataDir)
+	g.gsc = openGSC(cfg.dataDir) // 0.27.0: Google Search Console
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
 	g.lookupCNAME, g.lookupIPs, g.lookupNS, g.certCheck = defaultLookupCNAME, defaultLookupIPs, defaultLookupNS, defaultCertCheck
 	g.lookupMX = defaultLookupMX
@@ -353,6 +355,8 @@ func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 		g.handleRecoveryGet(w, r, strings.TrimPrefix(p, "/_moba/api/oporavak/"))
 	case p == "/_moba/api/owner/stats" && r.Method == http.MethodPost:
 		g.handleOwnerStats(w, r)
+	case p == "/_moba/api/owner/gsc" && r.Method == http.MethodPost: // 0.27.0
+		g.handleOwnerGSC(w, r)
 	case p == "/_moba/api/owner/phone" && r.Method == http.MethodPost:
 		g.handleOwnerPhone(w, r)
 	case strings.HasPrefix(p, "/_moba/telefon/"):

@@ -200,6 +200,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("prijava preko Google-a i GitHub-a: povezivanje iz Mobe bez mejla za potvrdu, prijava na sajtu, brisanje naloga bez lozinke", t.oauthLogin)
 	t.step("rezervna kopija kapije: šifrovanje, lozinka, bez tajnih fajlova", t.gatewayBackup)
 	t.step("nadogradnja: ključ izdanja pod lozinkom, potpis samo kad su programi kao u spisku, Moba prima samo noviju verziju potpisanu poznatim ključem i program sa tačnim otiskom, prethodni program ostaje i vraća se, vraćena verzija se preskače, noću ili pri paljenju", t.selfUpdate)
+	t.step("Search Console: ključ servisnog naloga u upravljanju (nikad prikazan ni u kopiji), dnevno preuzimanje po sajtu, sitemap, izveštaj za vlasnika; sopstveni domen: vlasnikov Google nalog, svojstvo domena, odvezivanje opoziva pristup", t.searchConsole)
 	t.step("preusmerenja: stara adresa vodi na stranicu sajta (301) i kad je vlasnik ugašen, samo unutar sajta, bez lanaca i petlji, stranica koja postoji ima prednost, kapija odbija neispravan spisak", t.redirects)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
 	t.step("komšija briše kopiju uklonjenog sajta", t.neighbourDrops)
