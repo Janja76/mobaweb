@@ -460,7 +460,7 @@ func updateWindow(now, started time.Time) bool {
 }
 
 func (u *updater) get(name string, max int64) ([]byte, error) {
-	resp, err := u.client.Get(strings.TrimRight(u.base(), "/") + "/preuzmi/" + name) // #nosec G107 -- adresa je kapija koju je vlasnik podesio, ime je iz potpisanog spiska
+	resp, err := u.client.Get(strings.TrimRight(u.base(), "/") + "/preuzmi/" + name) // #nosec G107 G704 -- adresa je kapija koju je vlasnik podesio, ime je iz potpisanog spiska
 	if err != nil {
 		return nil, err
 	}
@@ -686,7 +686,7 @@ func (n *Node) apiNews(w http.ResponseWriter, r *http.Request) {
 	defer newsCache.Unlock()
 	if newsCache.raw == nil || time.Since(newsCache.at) > time.Hour {
 		c := &http.Client{Timeout: 10 * time.Second}
-		resp, err := c.Get(strings.TrimRight(n.gw(), "/") + "/novosti.json") // #nosec G107 -- adresa je kapija koju je vlasnik podesio
+		resp, err := c.Get(strings.TrimRight(n.gw(), "/") + "/novosti.json") // #nosec G107 G704 -- adresa je kapija koju je vlasnik podesio
 		if err == nil {
 			b, rerr := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
 			resp.Body.Close()
