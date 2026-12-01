@@ -16,7 +16,6 @@ import (
 	"log"
 	"math/big"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -81,7 +80,8 @@ type phoneOrder struct {
 	Act    string `json:"act"` // status, reply
 	Status string `json:"status,omitempty"`
 	Note   string `json:"note,omitempty"`
-	Text   string `json:"text,omitempty"`
+	Text   string `json:"text,omitempty"` // before 0.23.0: a reply in the clear (no longer taken)
+	Enc    string `json:"enc,omitempty"`  // 0.23.0: the reply, sealed on the phone for the site's Moba
 	Code   string `json:"code,omitempty"` // the order's code, so the gateway finds its status
 	T      int64  `json:"t"`
 	N      string `json:"n"`
@@ -109,14 +109,12 @@ func (ps *phoneStore) extra() *phoneExtra {
 	if ps.x == nil {
 		dir := filepath.Dir(ps.file)
 		x := &phoneExtra{cmdF: filepath.Join(dir, "telefon-nalozi.json"), boxF: filepath.Join(dir, "telefon-sanduce.json"), mailF: filepath.Join(dir, "telefon-mejl.json"), box: map[string][]BoxItem{}, mail: map[string]bool{}, acts: newRateLimiter(60, time.Hour)}
-		if b, err := os.ReadFile(x.mailF); err == nil {
-			json.Unmarshal(b, &x.mail)
+		if !loadJSON(x.mailF, &x.mail) || x.mail == nil {
+			x.mail = map[string]bool{}
 		}
-		if b, err := os.ReadFile(x.cmdF); err == nil {
-			json.Unmarshal(b, &x.cmds)
-		}
-		if b, err := os.ReadFile(x.boxF); err == nil {
-			json.Unmarshal(b, &x.box)
+		loadJSON(x.cmdF, &x.cmds)
+		if !loadJSON(x.boxF, &x.box) || x.box == nil {
+			x.box = map[string][]BoxItem{}
 		}
 		for _, l := range x.box {
 			for _, it := range l {
@@ -256,29 +254,33 @@ func openForPhone(k *ecdh.PrivateKey, box string) ([]byte, error) {
 	return gcm.Open(nil, b[81:93], b[93:], nil)
 }
 
-// keep: a message sealed for each phone with a box key (one already there is not added again).
-func (ps *phoneStore) keep(p Phone, id string, t int64, plain []byte) {
+// keep: a message sealed for the phone (one already there is not added again).
+// 0.23.0: the error comes back; a failed save leaves the box as it was.
+func (ps *phoneStore) keep(p Phone, id string, t int64, plain []byte) error {
 	if p.BoxPub == "" {
-		return
+		return nil
 	}
 	box, err := sealForPhone(p.BoxPub, plain)
 	if err != nil {
-		return
+		return err
 	}
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
 	x := ps.extra()
 	for _, it := range x.box[p.ID] {
 		if it.ID == id {
-			return
+			return nil
 		}
 	}
+	old := x.box[p.ID]
 	x.seq++
-	x.box[p.ID] = append(x.box[p.ID], BoxItem{Seq: x.seq, ID: id, T: t, Box: box})
+	x.box[p.ID] = append(append([]BoxItem(nil), old...), BoxItem{Seq: x.seq, ID: id, T: t, Box: box})
 	ps.pruneLocked()
 	if err := writeJSONFile(x.boxF, x.box); err != nil {
-		log.Printf("telefon: sanduče nije sačuvano: %v", err)
+		x.box[p.ID] = old
+		return err
 	}
+	return nil
 }
 
 // mailReady: whether the site's Moba said it has a mail account (unknown: no).
@@ -297,7 +299,7 @@ func (g *Gateway) takeOrder(p *Phone, cmdRaw, sig string) (*PhoneCmd, error) {
 	if p.SignPub == "" {
 		return nil, errors.New(tr("telefon još nema ključ za potpis; otvori Mobu na telefonu ponovo", "the phone has no signing key yet; open Moba on the phone again"))
 	}
-	if len(cmdRaw) > 24<<10 || !verifyPhoneSig(p.SignPub, []byte(cmdRaw), sig) {
+	if len(cmdRaw) > 80<<10 || !verifyPhoneSig(p.SignPub, []byte(cmdRaw), sig) {
 		return nil, errors.New(tr("potpis telefona nije ispravan", "the phone's signature is not valid"))
 	}
 	var o phoneOrder
@@ -316,8 +318,12 @@ func (g *Gateway) takeOrder(p *Phone, cmdRaw, sig string) (*PhoneCmd, error) {
 			return nil, errors.New(tr("nepoznat status ili predugačka napomena", "unknown status or too long a note"))
 		}
 	case "reply":
-		if strings.TrimSpace(o.Text) == "" || utf8.RuneCountInString(o.Text) > phoneReplyMax {
-			return nil, errors.New(tr("odgovor je prazan ili predugačak", "the reply is empty or too long"))
+		// 0.23.0: only sealed for Moba; the gateway never has the text (revision 1. 12., 2.3)
+		if o.Text != "" || o.Enc == "" {
+			return nil, errors.New(tr("ova verzija aplikacije na telefonu je stara; zatvori je i otvori ponovo", "this version of the phone app is old; close it and open it again"))
+		}
+		if len(o.Enc) > 64<<10 {
+			return nil, errors.New(tr("odgovor je predugačak", "the reply is too long"))
 		}
 		if !ps.mailReady(o.Site) {
 			return nil, errors.New(tr("u Mobi na računaru nije podešen mejl nalog (Ovaj računar → Mejl nalog i obaveštenja), pa odgovor ne može da ode", "no mail account is set up in Moba on the computer (This computer → Mail account and notifications), so the reply cannot go"))
@@ -471,13 +477,18 @@ func (g *Gateway) ownerPhone2(w http.ResponseWriter, action, id string, sites []
 		cid, res, _ := strings.Cut(id, "|")
 		for _, c := range x.cmds {
 			if c.ID == cid && contains(sites, c.Site) {
+				prev := *c
 				c.Done = time.Now().Unix()
 				if res == "ok" {
 					c.State, c.Err = "ok", ""
 				} else {
 					c.State, c.Err = "greska", strings.TrimPrefix(res, "greska:")
 				}
-				writeJSONFile(x.cmdF, x.cmds)
+				if err := writeJSONFile(x.cmdF, x.cmds); err != nil {
+					*c = prev // Moba says it again at its next fetch
+					http.Error(w, tr(diskFailSR, "the gateway cannot save it right now; try again in a few minutes"), http.StatusServiceUnavailable)
+					return
+				}
 				writeJSON(w, map[string]any{"ok": true})
 				return
 			}
@@ -505,6 +516,7 @@ func (g *Gateway) ownerPhone2(w http.ResponseWriter, action, id string, sites []
 		for _, it := range x.box[p.ID] {
 			have[it.ID] = true
 		}
+		oldBox, oldSeq, oldSeeded := append([]BoxItem(nil), x.box[p.ID]...), x.seq, append([]string(nil), p.Seeded...)
 		for _, it := range items {
 			if have[it.ID] || it.ID == "" || len(it.Box) > 8<<10 {
 				continue
@@ -519,8 +531,14 @@ func (g *Gateway) ownerPhone2(w http.ResponseWriter, action, id string, sites []
 			}
 		}
 		ps.pruneLocked()
-		writeJSONFile(x.boxF, x.box)
-		ps.saveLocked()
+		if err := writeJSONFile(x.boxF, x.box); err != nil {
+			x.box[p.ID], x.seq, p.Seeded = oldBox, oldSeq, oldSeeded // Moba tries again at its next fetch
+			http.Error(w, tr(diskFailSR, "the gateway cannot save it right now; try again in a few minutes"), http.StatusServiceUnavailable)
+			return
+		}
+		if err := ps.saveLocked(); err != nil {
+			p.Seeded = oldSeeded // the messages are in the box once; a second seed adds nothing twice
+		}
 		writeJSON(w, map[string]any{"ok": true})
 	}
 }

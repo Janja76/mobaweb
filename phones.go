@@ -101,9 +101,7 @@ var (
 
 func openPhones(dataDir string) *phoneStore {
 	ps := &phoneStore{file: filepath.Join(dataDir, "telefoni.json"), keyF: filepath.Join(dataDir, "telefoni-vapid.pem"), offers: map[string]phoneOffer{}, tries: newRateLimiter(10, 10*time.Minute)}
-	if b, err := os.ReadFile(ps.file); err == nil {
-		json.Unmarshal(b, &ps.phones)
-	}
+	loadJSON(ps.file, &ps.phones) // a damaged file is kept and not written over (corrupt.go)
 	if b, err := os.ReadFile(ps.keyF); err == nil {
 		if blk, _ := pem.Decode(b); blk != nil {
 			if k, err := x509.ParsePKCS8PrivateKey(blk.Bytes); err == nil {
@@ -124,12 +122,7 @@ func openPhones(dataDir string) *phoneStore {
 }
 
 func (ps *phoneStore) saveLocked() error {
-	b, _ := json.MarshalIndent(ps.phones, "", " ")
-	tmp := ps.file + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, ps.file)
+	return writeJSONFile(ps.file, ps.phones) // durable; not over a damaged file
 }
 
 // vapidPublic: the gateway's public key (uncompressed P-256, base64url) that
@@ -208,7 +201,7 @@ func validSub(endpoint, p256dh, auth string) error {
 }
 
 // pair: the phone sends the code and its push subscription; it gets its id and token.
-func (ps *phoneStore) pair(code, name, endpoint, p256dh, auth string) (*Phone, string, error) {
+func (ps *phoneStore) pair(code, name, endpoint, p256dh, auth, sign, box string) (*Phone, string, error) {
 	if err := validSub(endpoint, p256dh, auth); err != nil {
 		return nil, "", err
 	}
@@ -218,7 +211,6 @@ func (ps *phoneStore) pair(code, name, endpoint, p256dh, auth string) (*Phone, s
 	if !ok || time.Now().After(o.exp) {
 		return nil, "", errors.New(tr("kod nije ispravan ili je istekao; u Mobi napravi novi", "the code is wrong or has expired; make a new one in Moba"))
 	}
-	delete(ps.offers, normCode(code))
 	for _, s := range o.sites {
 		n := 0
 		for _, p := range ps.phones {
@@ -231,13 +223,12 @@ func (ps *phoneStore) pair(code, name, endpoint, p256dh, auth string) (*Phone, s
 		}
 	}
 	// the same browser again: the old pairing goes
-	kept := ps.phones[:0]
+	var kept []*Phone
 	for _, p := range ps.phones {
 		if p.Endpoint != endpoint {
 			kept = append(kept, p)
 		}
 	}
-	ps.phones = kept
 	name = strings.TrimSpace(name)
 	if utf8.RuneCountInString(name) > 60 {
 		name = string([]rune(name)[:60])
@@ -246,9 +237,17 @@ func (ps *phoneStore) pair(code, name, endpoint, p256dh, auth string) (*Phone, s
 		name = tr("Telefon", "Phone")
 	}
 	tok := phoneToken()
-	p := &Phone{ID: newMsgID(), TokenHash: hashToken(tok), Name: name, Sites: append([]string(nil), o.sites...), Endpoint: endpoint, P256dh: p256dh, Auth: auth, Created: time.Now().Unix(), Seen: time.Now().Unix()}
-	ps.phones = append(ps.phones, p)
-	return p, tok, ps.saveLocked()
+	p := &Phone{ID: newMsgID(), TokenHash: hashToken(tok), Name: name, Sites: append([]string(nil), o.sites...), Endpoint: endpoint, P256dh: p256dh, Auth: auth, SignPub: sign, BoxPub: box, Created: time.Now().Unix(), Seen: time.Now().Unix()}
+	// 0.23.0: saved first, and only then the phone is paired and the code used up;
+	// a failed save changes nothing (revision 1. 12., 2.4)
+	old := ps.phones
+	ps.phones = append(kept, p)
+	if err := ps.saveLocked(); err != nil {
+		ps.phones = old
+		return nil, "", errors.New(tr("kapija trenutno ne može da sačuva telefon; pokušaj ponovo za nekoliko minuta", "the gateway cannot save the phone right now; try again in a few minutes"))
+	}
+	delete(ps.offers, normCode(code))
+	return p, tok, nil
 }
 
 func contains(l []string, s string) bool {
@@ -286,20 +285,31 @@ func (ps *phoneStore) forSite(site string) []Phone {
 	return out
 }
 
-func (ps *phoneStore) remove(id string, sites []string) bool {
+// remove: unpair a phone. 0.23.0: saved first; when that fails the phone stays
+// (and the error says so) rather than coming back after a restart.
+func (ps *phoneStore) remove(id string, sites []string) (bool, error) {
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
 	for i, p := range ps.phones {
 		if p.ID == id && (sites == nil || overlaps(p.Sites, sites)) {
-			ps.phones = append(ps.phones[:i], ps.phones[i+1:]...)
-			ps.saveLocked()
+			old := ps.phones
+			ps.phones = append(append([]*Phone(nil), old[:i]...), old[i+1:]...)
+			if err := ps.saveLocked(); err != nil {
+				ps.phones = old
+				return false, err
+			}
 			ps.pruneLocked() // its sealed messages and orders go too
-			writeJSONFile(ps.extra().boxF, ps.extra().box)
-			writeJSONFile(ps.extra().cmdF, ps.extra().cmds)
-			return true
+			x := ps.extra()
+			if err := writeJSONFile(x.boxF, x.box); err != nil {
+				log.Printf("telefon %s: sanduče nije očišćeno: %v", id, err)
+			}
+			if err := writeJSONFile(x.cmdF, x.cmds); err != nil {
+				log.Printf("telefon %s: nalozi nisu očišćeni: %v", id, err)
+			}
+			return true, nil
 		}
 	}
-	return false
+	return false, nil
 }
 
 func overlaps(a, b []string) bool {
@@ -598,13 +608,16 @@ func (g *Gateway) notifyPhones(sub Submission) {
 	}
 	plain, _ := json.Marshal(phoneMsgOf(sub, hostOf(g.siteURL(sub.Site))))
 	for _, p := range ph {
+		// 0.23.0: first kept sealed (for a phone that misses the notification),
+		// then sent: a notification never goes out for a message the phone
+		// could not fetch later (revision 1. 12., 2.4)
+		if err := g.phones.keep(p, sub.ID, sub.Time, plain); err != nil {
+			log.Printf("telefon %s (%s): poruka nije sačuvana za kasnije preuzimanje: %v", p.ID, sub.Site, err)
+		}
 		gone, err := g.phones.sendPush(p, plain, true)
 		g.phones.noted(p.ID, err, gone)
 		if err != nil {
 			log.Printf("telefon %s (%s): %v", p.ID, sub.Site, err)
-		}
-		if !gone {
-			g.phones.keep(p, sub.ID, sub.Time, plain) // 0.21.0: also kept sealed, for a phone that missed it
 		}
 	}
 }
@@ -661,7 +674,12 @@ func (g *Gateway) handleOwnerPhone(w http.ResponseWriter, r *http.Request) {
 		g.phones.mu.Unlock()
 		writeJSON(w, map[string]any{"phones": out})
 	case "remove":
-		if !g.phones.remove(req.ID, sites) {
+		ok, err := g.phones.remove(req.ID, sites)
+		if err != nil {
+			http.Error(w, tr("kapija trenutno ne može da sačuva izmenu; pokušaj ponovo", "the gateway cannot save the change right now; try again"), http.StatusServiceUnavailable)
+			return
+		}
+		if !ok {
 			http.Error(w, tr("nema takvog telefona", "no such phone"), http.StatusNotFound)
 			return
 		}
@@ -701,7 +719,7 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 		return
 	}
 	var req phoneAppReq
-	if err := json.NewDecoder(io.LimitReader(r.Body, 32<<10)).Decode(&req); err != nil {
+	if err := json.NewDecoder(io.LimitReader(r.Body, 128<<10)).Decode(&req); err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
 		return
 	}
@@ -726,16 +744,10 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 				return
 			}
 		}
-		p, tok, err := g.phones.pair(req.Code, req.Name, req.Endpoint, req.P256dh, req.Auth)
+		p, tok, err := g.phones.pair(req.Code, req.Name, req.Endpoint, req.P256dh, req.Auth, req.Sign, req.Box)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusForbidden)
 			return
-		}
-		if req.Sign != "" {
-			g.phones.mu.Lock()
-			p.SignPub, p.BoxPub = req.Sign, req.Box
-			g.phones.saveLocked()
-			g.phones.mu.Unlock()
 		}
 		log.Printf("telefon povezan: %s (%s)", p.Name, strings.Join(p.Sites, ", "))
 		writeJSON(w, map[string]any{"id": p.ID, "token": tok, "sites": sitesOut(p)})
@@ -750,7 +762,10 @@ func (g *Gateway) handlePhoneApp(w http.ResponseWriter, r *http.Request, what st
 		if what == "odjavi" {
 			id := p.ID
 			g.phones.mu.Unlock()
-			g.phones.remove(id, nil)
+			if _, err := g.phones.remove(id, nil); err != nil {
+				http.Error(w, tr("kapija trenutno ne može da sačuva izmenu; pokušaj ponovo", "the gateway cannot save the change right now; try again"), http.StatusServiceUnavailable)
+				return
+			}
 			writeJSON(w, map[string]any{"ok": true})
 			return
 		}

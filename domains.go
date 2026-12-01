@@ -13,7 +13,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -68,16 +67,15 @@ type Domains struct {
 
 func openDomains(dataDir string) *Domains {
 	d := &Domains{path: filepath.Join(dataDir, "domains.json"), bySite: map[string]*DomainEntry{}}
-	if b, err := os.ReadFile(d.path); err == nil {
-		json.Unmarshal(b, &d.bySite)
+	if !loadJSON(d.path, &d.bySite) || d.bySite == nil {
+		d.bySite = map[string]*DomainEntry{}
 	}
 	return d
 }
 
 func (d *Domains) saveLocked() {
-	b, _ := json.MarshalIndent(d.bySite, "", " ")
-	if os.WriteFile(d.path+".tmp", b, 0o600) == nil {
-		os.Rename(d.path+".tmp", d.path)
+	if err := writeJSONFile(d.path, d.bySite); err != nil {
+		log.Printf("domeni nisu sačuvani: %v", err)
 	}
 }
 

@@ -188,6 +188,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("statistika iz pretrage: stranice na koje ljudi dolaze iz pretraživača i adrese iz pretrage koje ne postoje", t.searchStats)
 	t.step("telefon vlasnika: kod iz panela, uparivanje, poruka sa sajta stiže na telefon šifrovana (Web Push, VAPID), odvezivanje, nestali telefon, probno obaveštenje", t.phoneFlow)
 	t.step("telefon: šifrovanje u oba smera, duga poruka skraćena, uklonjen sajt, samo poznate usluge za obaveštenja, ključ kapije ostaje", t.phoneParts)
+	t.step("trajnost: pun disk ne gubi stavku ni poruku (kapija ih čuva i šalje ponovo, sačuvane jednom), neuspela izmena ne ostaje u memoriji, oštećen fajl se čuva i ne prepisuje, kopija za oporavak se menja tek kad je nova cela", t.durability)
 	t.step("slike za podatke: dodavanje u slike/ pod bezbednim imenom, spisak i pregled, ne-slika i putanja van foldera odbijeni", t.dataPhotos)
 	t.step("telefon, faza 2: ključevi telefona, poslednje poruke za nov telefon, propuštene poruke zapečaćene na kapiji, stanje porudžbine i odgovor sa telefona (potpisano), lažan, ponovljen, star i tuđ nalog odbijeni, Moba proverava zakucan ključ", t.phoneOrders)
 	t.step("na mreži za vlasnika: vreme povezane Mobe po danima (i preko ponoći), veza koja traje se broji, prozor od početka brojanja", t.ownerOnline)

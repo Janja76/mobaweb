@@ -174,9 +174,7 @@ func (b *Bookings) siteLocked(site string) *siteBookings {
 		return s
 	}
 	s := &siteBookings{}
-	if raw, err := os.ReadFile(filepath.Join(b.dir, site+".json")); err == nil { // #nosec G703 -- putanju pravi Moba iz proverenog imena (validPath, heš ili ID sajta), ne iz zahteva
-		json.Unmarshal(raw, s)
-	}
+	loadJSON(filepath.Join(b.dir, site+".json"), s) // a damaged file is kept and not written over (corrupt.go)
 	if s.Cals == nil {
 		s.Cals = map[string]*BookingCal{}
 	}
@@ -238,6 +236,20 @@ var durableCrash func(stage string)
 func writeDurable(p string, raw []byte) error {
 	if bookingDiskFail != nil {
 		if err := bookingDiskFail(); err != nil {
+			return err
+		}
+	}
+	return syncWrite(p, raw)
+}
+
+// syncWrite: the durable write itself, for every state file (0.23.0): not over
+// a file found damaged (corrupt.go), and with a hook for the self-test.
+func syncWrite(p string, raw []byte) error {
+	if err := corruptGuard(p); err != nil {
+		return err
+	}
+	if diskFail != nil {
+		if err := diskFail(p); err != nil {
 			return err
 		}
 	}

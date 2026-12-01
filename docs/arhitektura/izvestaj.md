@@ -1,10 +1,10 @@
 # Izveštaj o projektu Moba
 
-Stanje: 1. 12. 2026, verzija 0.22.1. Arhitektura: [`README.md`](README.md).
+Stanje: 1. 12. 2026, verzija 0.23.0. Arhitektura: [`README.md`](README.md).
 
 ## Ukratko
 
-Moba radi u produkciji na jednom serveru (`mobaweb.net` i `*.mobaweb.rs`), sa programom za Windows koji se deli lično. Osnovno je završeno: objava sa računara, sajt dok je vlasnik ugašen, forme, podaci, rezervacije, sopstveni domeni, nalozi, rezervne kopije i oporavak. Poslednjih nedelja težište je bilo na pouzdanosti i bezbednosti: provere pre izdanja, putanje otkaza i prelazak na novi server, ograničenja opterećenja i tajne.
+Moba radi u produkciji na jednom serveru (`mobaweb.net` i `*.mobaweb.rs`), sa programom za Windows, macOS i Linux koji se preuzima sa sajta (objava traži nalog sa potvrđenim mejlom). Osnovno je završeno: objava sa računara, sajt dok je vlasnik ugašen, forme, podaci, rezervacije, sopstveni domeni, nalozi, rezervne kopije i oporavak. Poslednjih nedelja težište je bilo na pouzdanosti i bezbednosti: provere pre izdanja, putanje otkaza i prelazak na novi server, ograničenja opterećenja i tajne.
 
 Najveći rizici nisu tehnički nego organizacioni: jedan operater i jedan izdavač, pravni i poslovni deo (uslovi, cene) još nije gotov, a domeni i tajne zavise od toga da su sačuvani i van servera.
 
@@ -12,14 +12,14 @@ Najveći rizici nisu tehnički nego organizacioni: jedan operater i jedan izdava
 
 | | |
 |---|---|
-| Kod programa | 105 Go fajlova, oko 30.800 redova, od toga oko 6.350 redova provera |
+| Kod programa | 152 Go fajlova, oko 44.400 redova, od toga oko 10.700 redova provera |
 | Spoljne Go biblioteke | 0 (samo standardna biblioteka, Go 1.27) |
 | Skripte servera | 4 skripte, oko 2.200 redova (instalacija, provera, paket, nadzor) i OpenTofu kod za Cloudflare |
-| Program | jedan izvršni fajl oko 20 MB; Windows, Linux (amd64, arm64), macOS (arm64) |
-| Selftest | 76 koraka (oko 50 s), uključuje nagli prekid (kill -9), opterećenje, dva domena, oporavak |
+| Program | jedan izvršni fajl oko 20 MB; Windows, Linux (amd64, arm64), macOS (Apple i Intel) |
+| Selftest | 107 koraka, uključuje nagli prekid (kill -9), pun disk, oštećene fajlove, opterećenje, dva domena, oporavak |
 | Go testovi | 27 |
 | Provere pre izdanja | gofmt, go vet, testovi, shellcheck, traženje tajni u kodu; na GitHub-u još staticcheck, govulncheck, gosec, gitleaks i selftest |
-| Izdanja | od 0.10.0 do 0.13.11; svako je u repou (`Janja76/mobaweb`) |
+| Izdanja | od 0.10.0 do 0.23.0; svako je u repou (`Janja76/mobaweb`) |
 | Panel | 9 kartica, srpski i engleski |
 
 Brojke o korisnicima (broj naloga, sajtova, poseta, zauzeće diska) su na stranici za upravljanje i u `sudo moba-provera`. Ovde se ne prepisuju, jer zastarevaju za jedan dan.

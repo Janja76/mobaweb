@@ -122,6 +122,7 @@ func (g *Gateway) scheduleLoop() {
 func (g *Gateway) runSchedules() {
 	g.runExpiries()
 	g.bookings.prune()
+	g.redeliver()
 	for _, site := range g.schedules.due() {
 		raw, err := os.ReadFile(g.schedules.bundlePath(site))
 		if err != nil {
@@ -382,4 +383,28 @@ func (n *Node) apiSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, si)
+}
+
+// redeliver (0.23.0): messages a connected Moba has not confirmed (it could not
+// save them: a full disk, a damaged file) go to it again every few minutes, not
+// only at the next new message or connection. Moba stores each message once.
+var redeliverEvery = 5 * time.Minute
+
+func (g *Gateway) redeliver() {
+	g.mu.Lock()
+	if time.Since(g.lastRedeliver) < redeliverEvery {
+		g.mu.Unlock()
+		return
+	}
+	g.lastRedeliver = time.Now()
+	var sites []string
+	for site := range g.owners {
+		sites = append(sites, site)
+	}
+	g.mu.Unlock()
+	for _, site := range sites {
+		if g.queuedCount(site) > 0 {
+			go g.deliver(site)
+		}
+	}
 }

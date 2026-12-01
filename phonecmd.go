@@ -2,7 +2,10 @@ package main
 
 import (
 	"bytes"
+	"crypto/ecdh"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -49,6 +52,26 @@ func (n *Node) phoneOwner(action, id string, items []BoxItem) (json.RawMessage, 
 type phonePins struct {
 	Keys map[string]string `json:"keys"` // phone id → its signing key, as first seen
 	Done map[string]int64  `json:"done"` // orders already done (so a lost answer does not repeat them)
+	Sent map[string]bool   `json:"sent"` // 0.23.0: phones that have this site's key for replies
+}
+
+// phoneReplyKey (0.23.0, revision 1. 12., 2.3): the site's own key for replies
+// from the phone. The phone seals the text of a reply to it, so the gateway
+// keeps only a sealed reply until Moba fetches it. The phone gets the public
+// half from Moba itself, sealed for the phone, not from the gateway.
+func (n *Node) phoneReplyKey() (*ecdh.PrivateKey, error) {
+	p := filepath.Join(n.dataDir, "telefon-odgovor.key")
+	if b, err := os.ReadFile(p); err == nil { // #nosec G304 -- Moba's own key file
+		return ecdh.P256().NewPrivateKey(b)
+	}
+	k, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	if err := syncWrite(p, k.Bytes()); err != nil {
+		return nil, err
+	}
+	return k, nil
 }
 
 func (n *Node) phonePinsFile() string { return filepath.Join(n.dataDir, "telefoni-kljucevi.json") }
@@ -63,6 +86,9 @@ func (n *Node) loadPhonePins() phonePins {
 	}
 	if p.Done == nil {
 		p.Done = map[string]int64{}
+	}
+	if p.Sent == nil {
+		p.Sent = map[string]bool{}
 	}
 	for id, t := range p.Done {
 		if time.Since(time.Unix(t, 0)) > 8*24*time.Hour {
@@ -121,8 +147,14 @@ func (n *Node) phoneSync() {
 			}
 			continue
 		}
-		if !p.Seeded && p.Box != "" {
-			n.seedPhone(p.ID, p.Box)
+		seeded := p.Seeded
+		if !seeded && p.Box != "" {
+			seeded = n.seedPhone(p.ID, p.Box)
+		}
+		// the key only after the last messages (its own seed would mark the phone as seeded)
+		if seeded && !pins.Sent[p.ID] && p.Box != "" && n.sendReplyKey(p.ID, p.Box) {
+			pins.Sent[p.ID] = true
+			changed = true
 		}
 	}
 	for _, c := range r.Cmds {
@@ -139,8 +171,9 @@ func (n *Node) phoneSync() {
 		n.phoneOwner("ack", c.ID+"|"+res, nil)
 	}
 	if changed {
-		b, _ := json.Marshal(pins)
-		os.WriteFile(n.phonePinsFile(), b, 0o600)
+		if err := writeJSONFile(n.phonePinsFile(), pins); err != nil {
+			n.logf("telefon: stanje naloga nije sačuvano: %v", err)
+		}
 	}
 }
 
@@ -176,7 +209,15 @@ func (n *Node) doPhoneOrder(phone, name, pin, cmd, sig string, got int64) (res s
 		}
 		n.logf("sa telefona „%s“: porudžbina je sada „%s“", name, orderStateLabel(o.Status, false))
 	case "reply":
-		to, err := n.ReplyMessage(o.Msg, o.Text)
+		k, err := n.phoneReplyKey()
+		if err != nil {
+			return fail(err)
+		}
+		pt, err := openForPhone(k, o.Enc) // sealed on the phone for this Moba
+		if err != nil || !utf8.Valid(pt) || strings.TrimSpace(string(pt)) == "" || utf8.RuneCount(pt) > phoneReplyMax {
+			return fail(errors.New(tr("odgovor sa telefona ne može da se otvori", "the reply from the phone cannot be opened")))
+		}
+		to, err := n.ReplyMessage(o.Msg, string(pt))
 		if err != nil {
 			return fail(err)
 		}
@@ -192,8 +233,26 @@ func (n *Node) doPhoneOrder(phone, name, pin, cmd, sig string, got int64) (res s
 	return "ok", false
 }
 
+// sendReplyKey: the public half of the reply key, sealed for the phone.
+func (n *Node) sendReplyKey(phone, box string) bool {
+	k, err := n.phoneReplyKey()
+	if err != nil {
+		return false
+	}
+	plain, _ := json.Marshal(map[string]any{"t": "key", "site": n.id.SiteID(), "pub": base64.RawURLEncoding.EncodeToString(k.PublicKey().Bytes())})
+	sealed, err := sealForPhone(box, plain)
+	if err != nil {
+		return false
+	}
+	items := []BoxItem{{ID: "kljuc-" + n.id.SiteID(), T: time.Now().Unix(), Box: sealed}}
+	raw, _ := json.Marshal(items)
+	sum := sha256.Sum256(raw)
+	_, err = n.phoneOwner("seed", phone+"|"+hex.EncodeToString(sum[:]), items)
+	return err == nil
+}
+
 // seedPhone: the site's last messages, sealed for a phone that just paired.
-func (n *Node) seedPhone(phone, box string) {
+func (n *Node) seedPhone(phone, box string) bool {
 	list, _ := n.msgs.List() // newest first
 	base, _ := n.siteBase()
 	var items []BoxItem
@@ -209,7 +268,7 @@ func (n *Node) seedPhone(phone, box string) {
 		plain, _ := json.Marshal(m)
 		sealed, err := sealForPhone(box, plain)
 		if err != nil {
-			return
+			return false
 		}
 		items = append(items, BoxItem{ID: s.ID, T: s.Time, Box: sealed})
 	}
@@ -221,9 +280,10 @@ func (n *Node) seedPhone(phone, box string) {
 	sum := sha256.Sum256(raw)
 	if _, err := n.phoneOwner("seed", phone+"|"+hex.EncodeToString(sum[:]), items); err != nil {
 		n.logf("telefon: poslednje poruke nisu poslate na telefon: %v", err)
-		return
+		return false
 	}
 	if len(items) > 0 {
 		n.logf("telefon: %s", fmt.Sprintf(tr("poslednjih %d poruka je poslato na nov telefon (šifrovano za njega)", "the last %d messages went to the new phone (encrypted for it)"), len(items)))
 	}
+	return true
 }

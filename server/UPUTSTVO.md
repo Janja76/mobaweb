@@ -153,7 +153,10 @@ Ključ čuvaj kao lozinku: ko ga ima, upravlja kapijom.
 
 Na toj strani:
 
-- **Pravila za nove korisnike.** Podrazumevano: probni period 30 dana, sajt do 10 MB, poček 5 dana posle isteka, najviše 3 probna naloga sa iste adrese. Upiši i **kontakt** (mejl ili telefon), jer ga korisnici vide u svom panelu kad im rok ističe.
+- **Pravila za nove korisnike.** Posle nove instalacije: probni period 30 dana, sajt do 10 MB, poček 5 dana posle isteka, najviše 3 probna naloga sa iste adrese, do 5 sajtova na nalogu, 1 bez odobrenja.
+  - **Za probno izdanje upiši ono što piše na strani Cene:** „Probni period do“ 31. 12. 2027, sajt do **25 MB**, sajtova bez odobrenja **2**, sajtova na nalogu **5**. Čuvanje pravila produžava i postojeće probne naloge do tog dana.
+  - Kad menjaš Cene na sajtu, promeni i ovde (i obrnuto): korisnik vidi ono što piše na sajtu, a kapija primenjuje ono što piše ovde.
+  - Upiši i **kontakt** (mejl ili telefon), jer ga korisnici vide u svom panelu kad im rok ističe.
 - **Sajtovi.** Za svaki vidiš stanje, do kada važi, veličinu i napomenu.
   - **Odobri…** produžava za 1, 3 ili 12 meseci ili skida rok. Produženje se nadovezuje na preostalo vreme.
   - **Izmeni** postavlja tačan datum, najveću veličinu sajta i napomenu (ime, telefon, da li je platio).
@@ -162,7 +165,7 @@ Na toj strani:
 
 Tok naplate: korisnik ti se javi i plati, a ti klikneš „Odobri… + 12 meseci“ i po potrebi povećaš MB. Sajt koji si objavio pre ove verzije ostaje aktivan, bez roka.
 
-Program deliš lično. I ako ga neko prosledi dalje, bez tvog odobrenja sajt radi najviše 30 dana i 5 dana počeka.
+Program se preuzima sa sajta, ali bez naloga sa potvrđenim mejlom sajt se ne objavljuje. Bez tvog odobrenja sajt radi samo do kraja probnog perioda (sada 31. 12. 2027) i 5 dana počeka.
 
 ## Održavanje
 

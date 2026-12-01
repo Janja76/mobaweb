@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.22.1**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.23.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.21.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.24.0.
 
 ---
 
@@ -14,25 +14,15 @@ Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **sr
 
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
-Sve do **0.20.0** je pregledano (30. 11.).
+Sve do **0.22.1** je pregledano (1. 12.).
 
-- [ ] **0.20.1 — demo je sada cvećara Latica.** Otvori mobaweb.net/_moba/demo/ (posle nadogradnje kapije): poruči buket (dobiješ kod), proveri ga na „Gde je moj buket?“, prijavi se na radionicu, zakaži dogovor za venčanje, ostavi utisak. U demo Mobi: porudžbina u Porukama (promeni status pa ponovo proveri kodom), prijava u Podaci → prijave, utisak čeka odobrenje u Podaci → recenzije, a u Podaci → buketi stavi „ima: ne“ nekom buketu ili mu promeni cenu i osveži sajt. Stari demo podaci iz pregledača se brišu sami (nov primer).
-- [ ] **0.20.1 — telefon.** Na telefonu nema donje trake ni na sajtu ni u demo Mobi (u Mobi „Ispočetka“ je sada u žutoj traci gore). U demo Mobi proveri Poruke (alatke i „rok“ ostaju u ekranu), Rezervacije (termini su kartice, ne široka tabela) i da gornja traka sa ☰ ostaje gore dok skroluješ. U Chrome-u na računaru (prikaz telefona) radi; ako se na tvom telefonu traka i dalje ne lepi, javi koji je telefon i pregledač.
-- [ ] **0.20.2 — meni sajta.** Klik na ime sajta gore levo: ispod spiska sajtova je samo „Zajedničko za sve sajtove“: Nalog na mobaweb.net, Prijava i 2FA (sa oznakom isključena / bez 2FA / uključena), Ključ za oporavak (jedan za celu Mobu), Telefon za obaveštenja, Pomoć. Moj sajt, Poruke, Forme, Rezervacije i Statistika su samo u levoj listi; Rezervna kopija je u Ovaj računar (pravi se po sajtu). Ostaju Zaključaj panel i Ukloni ovaj sajt iz Mobe.
-- [ ] **0.20.3 — demo i dugmad na mobaweb.net.** Na početnoj „Isprobaj demo“ je zlatan (Kako radi ostaje beo) i vodi pravo u demo Mobu; kad si prijavljen, „Moj nalog“ i „Isprobaj demo“ zamene izgled. Na demo sajtu: šest dugmadi odmah na prvom ekranu (Poruči buket, Prati porudžbinu, Zakaži dogovor, Radionica, Utisak, Piši nam); pri prvom ulasku kratak vodič „Probaj za minut“ (posle ga otvara „Kako da probam?“ u traci gore); traka gore je na telefonu veća, i u demo Mobi. Da vidiš vodič ponovo kao nov posetilac, otvori demo u privatnom prozoru.
-- [ ] **0.21.0 — telefon, faza 2** (nadogradi i kapiju i Mobu). Otvori Mobu na telefonu (stara aplikacija se sama osveži): u Podešavanjima je **Jezik** (Kao na telefonu / Srpski / English). Pri prvom otvaranju telefon napravi svoje ključeve i javi ih kapiji; u roku od minuta Moba na telefon pošalje poslednjih 50 poruka (pojave se kao pročitane). Probaj na porudžbini sa kodom: promeni **Stanje** sa telefona (kupac ga odmah vidi na „Gde je moj buket?“/statusu), pa **Odgovori** posetiocu koji je ostavio mejl. Onda ugasi Mobu na računaru, promeni stanje i pošalji odgovor sa telefona: stanje se vidi odmah, a odgovor ode kad Mobu ponovo uključiš (na telefonu uz poruku piše „čeka da se Moba uključi“, posle „poslat“). U panelu, uz poruku, odgovor ima oznaku „sa telefona“.
-- [ ] **0.21.1 — odgovor sa telefona samo uz mejl nalog.** Kad u Mobi na računaru nije uključen mejl nalog (Ovaj računar → Mejl nalog i obaveštenja), na telefonu je „Pošalji odgovor“ sivo, uz objašnjenje gde se podešava i da do tada odgovaraš dugmetom Mejl. Uključi mejl nalog u Mobi: u roku od minuta, pri sledećem otvaranju aplikacije, odgovor postaje aktivan (i obrnuto).
-- [ ] **0.21.2 — adrese povezanih računara** (nadogradi kapiju). U upravljanju, kod sajta čiji je vlasnik povezan (zelena tačka), ispod ID-ja piše „računar: IP · Moba verzija · povezan od …“. Proveri da je adresa prava, a ne 127.0.0.1 (kapija je iza Caddy-ja; ako piše 127.0.0.1, javi mi). Na stranici Privatnost dopunjeno da operater vidi adresu dok je program povezan.
-- [ ] **0.22.1 — mapa sakrivena** (nadogradi kapiju, zbog sajta): na početnoj mobaweb.net (sr i en) više nema sekcije „Mreža · Gde su komšije“. Vraća se brisanjem `data-skriveno` u `build.py`.
-- [ ] **0.22.0** (nadogradi kapiju i Mobu):
-  - **Panel u jednoj kartici:** klik na ikonicu Mobe otvara jednu karticu (dvoklik više ne otvara dve), stara kartica se zatvori ili pokaže „Moba je otvorena u drugoj kartici“; nova više ne pita „da li da koristiš ovde“, ni kad se stara osveži.
-  - **Podaci (baza):** novo ime u meniju; kod polja za sliku dugme „Izaberi sliku…“ (slike iz foldera sajta, ili nova sa računara u slike/, posle čega se sajt objavi); kod cene „samo broj“; u „HTML za sajt“ izbor valute (din, €, $, KM, bez) i datum na srpskom.
-  - **Poruke:** „Označi kao neželjeno“ i „Obriši“ su prava dugmad; brisanje pita.
-  - **Meni sajta:** „Do 5 sajtova na jednom nalogu“.
-  - **Telefon:** u Podešavanjima „Verzija“ i „Učitaj najnoviju“ (aplikacija se sama osvežava, ne treba je brisati); dodavanje iz Firefox-a, Samsung Interneta, Edge-a (uputstvo po pregledaču, i adresa je već ona koja otvara aplikaciju); mobaweb.net/phone vodi na englesku aplikaciju.
-  - **Upravljanje:** Održavanje servera je na dnu Pregleda; „Sajtovi po stanju“ (broji sajtove; korisnici su u kartici Korisnici).
-  - **Sajt:** nova strana Vesti (u traci gore najnovija vest, i u podnožju); Privatnost dopunjena za zapečaćene poruke i naloge telefona.
+**0.23.0 (iz revizije: trajan upis, oštećeni fajlovi, šifrovan odgovor sa telefona):**
 
+- [ ] Posle nadogradnje kapije i Mobe: **telefon** otvori, pa u podešavanjima „Učitaj najnoviju“ (verzija 0.23.0). Moba telefonu pošalje svoj ključ za odgovore u roku od minut; zatim pošalji odgovor posetiocu sa telefona i proveri da je stigao mejlom. Stara aplikacija na telefonu (pre osvežavanja) ne može da pošalje odgovor: kapija kaže da treba osvežiti aplikaciju.
+- [ ] Panel i upravljanje rade kao i do sada (poruke, porudžbine, podaci, rezervacije, ključ za oporavak). Upozorenje o oštećenom fajlu ne treba da se pojavi; ako se pojavi, javi mi pre bilo kog klika.
+- [ ] Ključ za oporavak: posle nadogradnje, u Ovaj računar → Ključ za oporavak, „poslednja kopija“ treba da dobije novo vreme (kopija ide u nov fajl na kapiji).
+- [ ] mobaweb.net: Vesti (0.23.0), Privatnost i Cene (tekst o tome šta kapija vidi i kada treba nalog), početna (kartice).
+- [ ] `UPUTSTVO.md`, „Pravila za nove korisnike“: proveri da su u upravljanju upisana pravila sa strane Cene (probni period do 31. 12. 2027, 25 MB, 2 sajta bez odobrenja, do 5 na nalogu).
 
 ---
 
@@ -41,8 +31,7 @@ Sve do **0.20.0** je pregledano (30. 11.).
 Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su proverene u kodu. Redosled je njegov predlog, sa kojim se slažemo: prvo popravke i probe, pa tek onda nove funkcije.
 
 - [ ] **Posle toga [MJ]:** proba prelaska na drugi VPS (vreme oporavka od ~1 sat je cilj, ne garancija dok se ne proba) (probe oporavka korisnika ključem i ključem u tri dela su uspele 23. i 24. 11.). Vidi tačku 4.
-- [ ] **Predlozi iz revizije, kasnije [C]:**
-- Revizor preporučuje da se **Public Suffix List** ne odlaže do prvih problema (odobrenje traje nedeljama). Vidi tačku 6. **[MJ odlučuje]**
+- [ ] **Iz revizije 1. 12. [MJ]** (javljaš kad završiš): (1) proba prelaska na drugi VPS (tačka 4); (2) prijava na **Public Suffix List** (tačka 6, postupak tamo); (3) digitalni potpis programa za Windows (tačka 2) i Apple potpis za macOS; (4) **drugi čovek od poverenja** sa pristupom menadžeru lozinki i uputstvima (`TAJNE.md`, `STA-KAD.md`), da Moba ne zavisi samo od tebe.
 - Revizor savetuje da se Microsoft prijava i nove veće funkcije ne rade dok se postojeće ne isprobaju u stvarnom radu (tačka 6).
 
 ## 2. Pravno i poslovno [MJ]
@@ -59,7 +48,7 @@ Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su prove
 - [ ] **Trajni besplatan paket?** Predlog „MOBA Advanced" savetuje trajni besplatni paket (jedan sajt, mali prostor, poddomen, ručno objavljivanje) i plaćeni napredni paket (sopstveni domen, automatsko objavljivanje, poslovne funkcije). Ti si ranije odlučio: bez besplatnog paketa, samo probni period. Odluka ostaje tvoja.
 - [ ] **Depozit autorskog dela** (Zavod za intelektualnu svojinu).
 - [ ] **Žig** na „mobaweb" i na logo, kad logo bude konačan.
-- [ ] **Digitalni potpis programa** (Authenticode sertifikat, plaća se godišnje). Uklanja upozorenje Windowsa; stranica Pristup sada savetuje „Run anyway". *(revizija)*
+- [ ] **Digitalni potpis programa** (Authenticode sertifikat, plaća se godišnje). Uklanja upozorenje Windowsa; stranica Pristup sada savetuje „Run anyway". Za macOS: Apple Developer nalog (godišnje) za potpis i notarizaciju, bez kojih macOS traži „Open Anyway“. *(revizija 22. 11. i 1. 12.)*
 
 ## 3. Izgled i sadržaj sajta
 
@@ -70,9 +59,6 @@ Revizor je pregledao kod 0.13.21 i uporedio ga sa 0.10.34. Sve primedbe su prove
 
 Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: prvo ključ za oporavak, jer od njega zavisi drugi deo oporavka (tačka 5).
 
-- [ ] Probaj uređivač formi: Forme → „Uređivač formi“ → „+ Nova forma…“ → Kontakt ili Porudžbina → promeni polja → „Sačuvaj formu“ → „Napravi stranicu“ → dodaj link u meni → objavi → pošalji formu sa sajta.
-- [ ] Probaj porudžbine sa kodom: Forme → „Pravila za poruke i porudžbine“ → upiši ime forme (npr. porudzbina) → sačuvaj → objavi sajt sa tom formom → pošalji porudžbinu → proveri status linkom → promeni status u Mobi → osveži stranicu statusa. Probaj i „Neželjeno“ (upiši neku reč pa pošalji poruku sa njom).
-- [ ] Probaj rezervacije: Rezervacije → podesi radno vreme (po želji i pauzu) → „Uključi rezervacije“ → „Napravi stranicu zakazi.html“ → dodaj link u meni → objavi → na sajtu rezerviši termin sa svojim mejlom (uključi „Pošalji posetiocu potvrdu mejlom“; mejl nalog mora biti podešen u Ovaj računar → „Mejl nalog i obaveštenja“) → stiže potvrda sa kodom i linkom → otkaži linkom. Probaj i „Upiši termin ručno“.
 
 
 - [ ] **Tajne u menadžer lozinki** (Bitwarden ili KeePassXC): spisak za štikliranje je u `TAJNE.md`, „Šta mora da bude u menadžeru lozinki“. Najvažnije: lozinka kopija, R2 podaci i ključ za upravljanje. Bez njih `instaliraj.sh prelazak` ne može da vrati kapiju.
@@ -85,10 +71,17 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 
 - [ ] **Pregled, za razmišljanje (dogovoreno 29. 11.):** (1) „Danas“: porudžbine sa rokom danas i današnji termini, na jednom mestu; (2) zakazana objava, ako je neka postavljena; (3) novosti za Mobu (nova verzija i šta donosi), kad bude automatska nadogradnja. Pregled sada staje na jedan ekran, pa treba smisliti gde bi išlo. **[MJ odlučuje]**
 - [ ] Probni period za svaki sajt na nalogu, kao izbor u Pravilima (sada ga ima samo prvi sajt na nalogu; MJ: „možda u budućnosti“). **[MJ odlučuje]**
-- [ ] „Ukloni sajt iz ove Mobe“ za dodatne sajtove (sada se sajt dodaje, a uklanja samo brisanjem naloga ili foldera `sajtovi\N`), uz upozorenje i predlog rezervne kopije pre toga.
 
-- [ ] **Preusmerenja** (stara adresa → nova, 301), da 404 iz pretrage može da se reši bez kopije stranice; npr. fajl `_preusmerenja` u folderu sajta ili spisak u panelu, potpisan u manifestu.
-- [ ] **SEO, faza 3:** Google Search Console iz Mobe (potvrda vlasništva preko meta oznake ili DNS-a za sopstveni domen, slanje sitemap-a, pozicije i pretrage u Statistici). Traži Google OAuth sa pristupom Search Console. **[MJ odlučuje]**
+- [ ] **Preusmerenja (dogovoreno 1. 12.):** stara adresa → nova, „preseljeno zauvek“ (301), da posetioci i Google sa preimenovane ili obrisane stranice stignu na pravu, bez kopije stranice i bez gubitka pozicije u pretrazi.
+  - **U panelu:** u Statistici, kod svake nepostojeće stranice (i one na koju se stiže iz pretrage) dugme „Preusmeri na…“ sa izborom postojeće stranice; spisak preusmerenja sa brisanjem (npr. u Objava ili SEO).
+  - **Potpisano u objavi:** spisak ide uz objavu, potpisan ključem sajta kao ostale stranice; kapija i računari sa kopijom ga primenjuju i kad je računar vlasnika ugašen, a ne mogu da podmetnu svoje.
+  - **Pravila:** samo putanje unutar sajta (bez preusmerenja na tuđe adrese), bez lanaca i petlji, najviše npr. 200 redova; postojeća stranica ima prednost nad preusmerenjem.
+- [ ] **SEO, faza 3 (dogovoreno 1. 12.):** Google Search Console za sajtove na `*.mobaweb.rs`, bez prijave korisnika. **[MJ odlučuje kada]**
+  - **MJ, jednom:** u Search Console potvrdi ceo domen mobaweb.rs (DNS TXT u Cloudflare-u; važi za sve poddomene); u Google Cloud-u napravi servisni nalog sa uključenim Search Console API-jem i dodaj ga kao korisnika na to svojstvo; JSON ključ upiši u upravljanje (nikad u čet).
+  - **Kapija:** za svaki sajt sama šalje sitemap; jednom dnevno preuzima pretrage, klikove, prikaze i prosečnu poziciju (filtrirano po adresi sajta) i čuva ih kao zbir; vlasnik u Statistici vidi samo svoj sajt.
+  - **Privatnost:** dopuniti da operater tehnički vidi Google podatke svih `*.mobaweb.rs` sajtova (pretrage i klikove).
+  - **Znati:** Google kasni 2–3 dana, a kod sajtova sa malo poseta pokazuje malo ili nimalo pretraga (retke upite sakriva).
+  - **Kasnije, posebno:** sopstveni domeni, kroz prijavu vlasnika svojim Google nalogom (OAuth aplikacija sa Google-ovom proverom, jer je pristup osetljiv); tek ako ih bude dovoljno.
 - [ ] Kod za razred (učenici se prijavljuju kodom umesto izuzetka po adresi), ako izuzetak po adresi ne bude dovoljan.
 - [ ] Veoma veliki sajtovi: kapija fajlove preko 1 MB sada daje iz svoje kopije (ne čita ih sa vlasnikovog računara u memoriju), ali sam paket pri objavi i dalje prolazi kroz memoriju. Strimovanje paketa traži izmenu protokola; vredi tek kad dozvolimo sajtove veće od 100 MB.
 
@@ -105,7 +98,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 - [ ] **Online plaćanje i produženje naloga** (pitanje MJ, 20. 11.; posle cena, ugovora sa bankom i knjigovođe iz tačke 2). Plaćanje na stranici naloga na mobaweb.net; provajder potvrdi plaćanje kapiji (potpisana poruka), kapija sama produži rok i paket prema plaćenom iznosu, Moba novi rok vidi odmah, bez koda. U upravljanju uz nalog: „plaćeno online“, iznos, broj transakcije; operater može da poništi (povraćaj). Ručno odobravanje ostaje („odobrio operater“). Za uplatnicu, gotovinu, poklon ili školu: kod za produženje koji operater napravi u upravljanju (jednokratan, sa rokom važenja), a korisnik ga upiše u panel ili na stranici naloga; isti sistem kodova može da posluži i za „kod za razred“. Uz to: elektronski fiskalni račun za plaćanja fizičkih lica (preko ESIR provajdera), Stripe ne radi za firme u Srbiji (provajder preko domaće banke).
 - [ ] **mobaweb.net preko Cloudflare-a (narandžast oblak)**, tek kad Moba bude imala mnogo korisnika i stvarne napade na glavni sajt. Preduslovi (procena 20. 11.): (1) tunel Moba ne prolazi kroz Cloudflare proxy (nije WebSocket), pa prvo poseban siv naziv za tunel (npr. `tunel.mobaweb.net`) i nova Moba kod svih korisnika; (2) adresa servera se vidi preko sivih zapisa (`*.mobaweb.rs`, tunel), pa zaštita važi tek uz novu adresu servera koju zna samo Cloudflare, ili firewall koji za `mobaweb.net` pušta samo Cloudflare adrese; (3) objava preko 100 MB ne prolazi kroz besplatni plan; (4) sertifikat za `mobaweb.net` preko DNS provere (token već ima obe zone). Do tada: ograničenja u kapiji i `dns zastita` za sajtove. **[MJ odlučuje kada]**
-- [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odloženo do prvih stvarnih korisnika (odluka MJ, 15. 11.). Tada: produžiti mobaweb.rs na bar 2 godine do isteka, pull request na `publicsuffix/list` (opis priprema C), TXT zapis `_psl.mobaweb.rs` sa adresom pull request-a, ostaviti ga zauvek. Besplatno, odobrenje traje nedeljama. **[MJ + C]**
+- [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odlučeno 1. 12. da se radi sada (revizija). Postupak: (1) mobaweb.rs produžen tako da do isteka ima bar 2 godine; (2) GitHub nalog, fork `publicsuffix/list`, u `public_suffix_list.dat` u PRIVATE delu blok sa komentarom (ime usluge, ime i mejl odgovornog) i redom `mobaweb.rs`; (3) pull request sa obrazloženjem (tekst priprema C); (4) u Cloudflare-u TXT `_psl.mobaweb.rs` = adresa pull request-a, zauvek; (5) čekanje na pregled (nedeljama), pa još meseci dok pregledači ne preuzmu novu listu. **[MJ + C]**
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
 - [ ] Ograničenja po paketu: broj fajlova (sada 20.000 za sve) i protok po nalogu. Posete po adresi i po sajtu su ograničene od 0.13.8, objave od 0.10.37. Vezano za cene (tačka 2). *(revizija)*
 - [ ] Nadzor češći od dnevnog za disk i sertifikat (da li kapija odgovara, UptimeRobot već proverava na 5 minuta), ako dnevna provera ne bude dovoljna. *(revizija)*
@@ -114,6 +107,17 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
 - [ ] Kapija bez pune kopije svih sajtova (za veliki broj korisnika).
 - [ ] SQLite umesto JSON fajlova na kapiji, kad bude više korisnika.
+
+## Za kasnije, ako hoćeš [C]
+
+Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
+
+- [ ] **Šifrovanje u pregledaču posetioca** za JS forme, kao dodatak: poruka se šifruje ključem sajta pre slanja, pa je ni kapija ne vidi u trenutku prijema. Obična HTML forma (bez JS-a) ostaje kao sada.
+- [ ] **Nacrt Uslova korišćenja** na osnovu stvarnog rada Mobe (za pravnika iz tačke 2; nije pravni savet dok ga pravnik ne pregleda).
+- [ ] **Šabloni sajtova / sajt iz podataka:** gotov sajt (npr. radnja, cvećara, majstor) koji se puni iz Podataka (baza), bez pisanja HTML-a.
+- [ ] **Čarobnjak za mejl:** prepozna provajdera po adresi (Gmail, Outlook, domaći), popuni server i port, objasni lozinku za aplikacije i pošalje probni mejl.
+- [ ] **Stranica stanja:** javna strana sa dostupnošću kapije, a u panelu za vlasnika poslednja objava, broj kopija kod komšija i stanje rezervne kopije na jednom mestu.
+- [ ] **Zaposleni sa ograničenim pristupom:** drugi korisnik panela koji vidi samo poruke i porudžbine (bez objave, podešavanja i ključeva).
 
 ## 7. Odlučeno da se ne radi sada
 
@@ -129,6 +133,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 ## Urađeno po verzijama
 
+- **0.23.0** Iz revizije 1. 12.: trajan upis (fsync, zamena, fsync foldera) za sve JSON fajlove Mobe i kapije; izmena važi u memoriji tek posle uspešnog upisa; nesačuvana poruka ili stavka se ne potvrđuje kapiji, a kapija je šalje ponovo (i na 5 minuta dok je vlasnik online); telefoni: upis pre obaveštenja, vraćanje na staro kad upis ne uspe; oštećen JSON se ne prepisuje (kopija `.ostecen-…`, upozorenje u panelu i upravljanju); kopija za oporavak u novom fajlu pa tek onda brisanje stare; odgovor sa telefona šifrovan za Mobu (kapija ga ne može pročitati, čitljiv odbija); tačni tekstovi o tome šta kapija vidi (sajt, panel, README) i kada treba nalog; `izvestaj.md` brojke iz koda (`brojke.py` u izdanju), `UPUTSTVO.md` usklađen sa Cenama, `PROBA-PRELASKA.md` za 0.23.0; provera JS-a panela pri izdanju. Selftest (107) + 10 namernih grešaka.
 - **0.22.1** mobaweb.net: sekcija „Mreža · Gde su komšije“ (mapa) sakrivena sa početne, za sada (`data-skriveno`; skripta je tada ni ne učitava).
 - **0.22.0** Panel u jednoj kartici (otvaranje pregledača najviše jednom u 3 s, tray bez dvoklika, samo nova kartica se javlja); Podaci (baza): izbor i dodavanje slike iz foldera sajta (`/api/slike`), cena kao broj, valuta i datum u „HTML za sajt“; uočljiva dugmad u Porukama, brisanje pita; „Do 5 sajtova na jednom nalogu“; telefon: verzija i „Učitaj najnoviju“, drugi pregledači, `mobaweb.net/phone`; upravljanje: Održavanje na dnu, „Sajtovi po stanju“; sajt: Vesti (`vesti.html`, `en/news.html`, najnovija u traci), Privatnost za telefon. Selftest (106) + namerne greške.
 - **0.21.2** Upravljanje: kod povezanog vlasnika adresa računara, verzija Mobe, grad i od kada je povezan (samo u memoriji, dok je povezan); adresa više ne ide u dnevnik kapije. Privatnost dopunjena. Selftest + namerna greška.

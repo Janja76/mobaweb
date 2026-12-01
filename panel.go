@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -106,7 +107,8 @@ func (n *Node) panelMux() *http.ServeMux {
 	mux.HandleFunc("/api/import", n.apiImport)
 	mux.HandleFunc("/api/data", n.apiData)
 	mux.HandleFunc("/api/data/", n.apiData)
-	mux.HandleFunc("/api/slike", n.apiPhotos) // 0.22.0: pictures for the data
+	mux.HandleFunc("/api/slike", n.apiPhotos)   // 0.22.0: pictures for the data
+	mux.HandleFunc("/api/ostecen", n.apiBroken) // 0.23.0: a damaged file, started again
 	mux.HandleFunc("/api/mail", n.apiMail)
 	return mux
 }
@@ -211,8 +213,33 @@ func (n *Node) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"last_error": n.lastErr, "settings": n.publicSettings(), "own": ownInfo, "replicas": reps,
 		"log": n.log, "version": version, "boot": bootID,
 		"restore_pending": restorePending(n.dataDir), "restart_err": n.restartErr,
-		"brand": map[string]any{"product": brand.Product, "support": brand.Support, "managed": brand.Gateway != "", "gateway": brand.Gateway},
+		"broken": brokenView(n.dataDir),
+		"brand":  map[string]any{"product": brand.Product, "support": brand.Support, "managed": brand.Gateway != "", "gateway": brand.Gateway},
 	})
+}
+
+// brokenView: this site's damaged files, for the panel (corrupt.go).
+func brokenView(dir string) []map[string]any {
+	out := []map[string]any{}
+	for _, c := range corruptUnder(dir) {
+		out = append(out, map[string]any{"name": filepath.Base(c.Path), "copy": filepath.Base(c.Copy), "at": c.At})
+	}
+	return out
+}
+
+// apiBroken: the owner starts a damaged part again (the damaged copy stays).
+func (n *Node) apiBroken(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct{ Name string }
+	if json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req) != nil || !corruptRelease(n.dataDir, filepath.Base(req.Name)) {
+		http.Error(w, tr("nema takvog oštećenog fajla", "no such damaged file"), http.StatusNotFound)
+		return
+	}
+	n.logf("oštećen fajl %s: vlasnik je izabrao da taj deo počne ispočetka", filepath.Base(req.Name))
+	writeJSON(w, map[string]any{"ok": true})
 }
 
 func (n *Node) apiPublish(w http.ResponseWriter, r *http.Request) {
@@ -849,6 +876,7 @@ main>section{max-width:none}
 <main>
 <div class="topbar"><button class="burger" id="burger" type="button" aria-label="Meni">☰</button><div class="crumbs"><span id="crSite"></span><span class="crs" aria-hidden="true">/</span><b id="crumb">Pregled</b></div><span class="tb-r"><a id="support" hidden target="_blank" rel="noopener">Podrška</a><div id="lang" role="group" aria-label="Jezik / Language"><button data-l="sr">SR</button><button data-l="en">EN</button></div><button id="topPub" type="button" class="sm">Objavi</button></span></div>
 <div id="updBox" class="warn" hidden style="margin:-6px 0 18px"></div>
+<div id="brokenBox" class="warn" hidden style="margin:-6px 0 18px;background:#fde8e6;border-color:#f3b4ab;color:#7d1d14"></div>
 
 
 <section id="t-over"><div id="ovBox"></div></section>
@@ -1022,7 +1050,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
   &lt;input type="hidden" name="_next" value="/hvala.html"&gt;
   &lt;button&gt;Pošalji&lt;/button&gt;
 &lt;/form&gt;</pre>
-<div class="muted" style="font-size:13px">„kontakt“ je ime forme (može ih biti više). <code>_gotcha</code> hvata botove, <code>_next</code> je opciona strana posle slanja. Poruke se šifruju tvojim ključem: kapija ne može da ih pročita, a čuva ih dok ti ne budeš online.</div></details></div>
+<div class="muted" style="font-size:13px">„kontakt“ je ime forme (može ih biti više). <code>_gotcha</code> hvata botove, <code>_next</code> je opciona strana posle slanja. Kapija poruku vidi samo dok je prima, odmah je šifruje tvojim ključem i čuva šifrovanu dok ti ne budeš online.</div></details></div>
 
 <div class="card" id="bizBox"></div>
 
@@ -1664,11 +1692,23 @@ $('cityGeo').onclick=()=>{const m=$('cityMsg');if(!navigator.geolocation||!CITIE
  navigator.geolocation.getCurrentPosition(p=>{let best=null,bd=1e9;const k=Math.cos(p.coords.latitude*Math.PI/180);CITIES.forEach(c=>{const d=Math.hypot((c.lon-p.coords.longitude)*k,c.lat-p.coords.latitude);if(d<bd){bd=d;best=c}});
   if(best&&bd<1.2){$('city').value=best.id;saveCity(best.id)}else txt(m,'Nema grada sa spiska u tvojoj blizini. Izaberi najbliži ručno.')},()=>txt(m,'Lokacija nije dozvoljena ili nije dostupna. Izaberi grad sa spiska.'),{timeout:10000,maximumAge:600000})};
 let SITEN=0;
+// 0.23.0: a damaged file of this site: Moba does not write over it; restore a backup or start that part again
+let BROKEN_K='';
+function drawBroken(list){const box=$('brokenBox'),k=JSON.stringify(list)+LANG;if(k===BROKEN_K)return;BROKEN_K=k;box.hidden=!list.length;box.textContent='';if(!list.length)return;
+ const WHAT={'messages.json':T('poruke','messages'),'settings.json':T('podešavanja','settings'),'bookings.json':T('rezervacije','bookings'),'collections.json':T('spisak kolekcija','the list of collections')};
+ box.appendChild(mk('b','',T('Oštećen fajl, Moba ga ne prepisuje','A damaged file; Moba does not write over it')));
+ list.forEach(f=>{const nm=f.name,what=WHAT[nm]||(T('podaci „','data “')+nm.replace(/\.json$/,'')+T('“','”'));
+  const row=mk('div','');row.style.margin='8px 0';
+  row.appendChild(mk('div','',T('Ne može da se pročita: ','Cannot be read: ')+what+' ('+nm+T('). Dok se ovo ne reši, izmene tog dela se ne čuvaju. Oštećeni sadržaj je sačuvan kao ','). Until this is solved, changes to that part are not saved. The damaged content is kept as ')+(f.copy||'—')+'.'));
+  const go=mk('button','sm ghost',T('Vrati rezervnu kopiju','Restore a backup'));go.onclick=()=>goCard('pc','bkCard');
+  const re=mk('button','sm danger',T('Počni taj deo ispočetka','Start that part again'));re.onclick=async()=>{if(!await mAsk(T('Početi „'+what+'“ ispočetka? Ono što je bilo u oštećenom fajlu ostaje samo u kopiji '+(f.copy||'')+'.','Start “'+what+'” again? What was in the damaged file stays only in the copy '+(f.copy||'')+'.'),T('Počni ispočetka','Start again')))return;try{await post('/api/ostecen',{name:nm});BROKEN_K='';refresh()}catch(e){alert(e.message)}};
+  const r2=mk('div','row');r2.style.gap='8px';r2.style.marginTop='6px';r2.append(go,re);row.appendChild(r2);box.appendChild(row)})}
 async function refresh(){
  if(SITEN++%10===0)await loadSites();
  try{const s=await (await fetch('/api/status')).json();
  if(window._ver&&s.version!==window._ver){location.reload();return}window._ver=s.version; // a newer Moba took over: its own panel
  homeUpd(s);
+ drawBroken(s.broken||[]);
  {const nb=$('nbCard');if(nb)nb.hidden=s.first===false} // space for neighbours belongs to the computer: the first site
  txt($('sub'),'identitet '+s.site+' · v'+s.version);markState(s.connected?'':'nogw');
  const u=$('url');u.textContent='';

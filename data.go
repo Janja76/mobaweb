@@ -63,35 +63,56 @@ type DataStore struct {
 func openData(dataDir string) *DataStore {
 	d := &DataStore{dir: filepath.Join(dataDir, "data"), recs: map[string][]Record{}}
 	os.MkdirAll(d.dir, 0o700)
-	if b, err := os.ReadFile(filepath.Join(d.dir, "collections.json")); err == nil {
-		json.Unmarshal(b, &d.colls)
-	}
+	loadJSON(filepath.Join(d.dir, "collections.json"), &d.colls) // a damaged file is kept and not written over (corrupt.go)
 	for _, c := range d.colls {
 		var rs []Record
-		if b, err := os.ReadFile(filepath.Join(d.dir, c.Name+".json")); err == nil {
-			json.Unmarshal(b, &rs)
-		}
+		loadJSON(filepath.Join(d.dir, c.Name+".json"), &rs)
 		d.recs[c.Name] = rs
 	}
 	return d
 }
 
+// writeJSONFile: a state file, written durably (synced to the disk before it
+// replaces the old one; 0.23.0, revision 1. 12., 2.1).
 func writeJSONFile(p string, v any) error {
-	b, _ := json.MarshalIndent(v, "", " ")
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil { // #nosec G703 -- ime kolekcije je provereno sa collNameRe
+	b, err := json.MarshalIndent(v, "", " ")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, p) // #nosec G703 -- ime kolekcije je provereno sa collNameRe
+	return syncWrite(p, b)
 }
 
-func (d *DataStore) saveCollsLocked() error {
-	return writeJSONFile(filepath.Join(d.dir, "collections.json"), d.colls)
+// errDataSave: the data could not be written (disk, permissions, a damaged
+// file); nothing changed, and an item from a visitor is not confirmed to the
+// gateway, which delivers it again (0.23.0, revision 1. 12., 2.1).
+var errDataSave = errors.New(tr("podaci nisu sačuvani na disk", "the data was not saved to the disk"))
+
+func saveErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%w: %v", errDataSave, err)
 }
 
-func (d *DataStore) saveRecsLocked(name string) error {
-	return writeJSONFile(filepath.Join(d.dir, name+".json"), d.recs[name])
+// commitRecsLocked: the new list is written durably first and only then
+// replaces the one in memory.
+func (d *DataStore) commitRecsLocked(name string, next []Record) error {
+	if err := writeJSONFile(filepath.Join(d.dir, name+".json"), next); err != nil {
+		return saveErr(err)
+	}
+	d.recs[name] = next
+	return nil
 }
+
+func (d *DataStore) commitCollsLocked(next []Collection) error {
+	if err := writeJSONFile(filepath.Join(d.dir, "collections.json"), next); err != nil {
+		return saveErr(err)
+	}
+	d.colls = next
+	return nil
+}
+
+func cloneRecs(rs []Record) []Record { return append([]Record(nil), rs...) }
 
 func (d *DataStore) findLocked(name string) int {
 	for i, c := range d.colls {
@@ -138,17 +159,24 @@ func (d *DataStore) SaveCollection(c Collection) error {
 	c.Fields = f
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	next := append([]Collection(nil), d.colls...)
 	if i := d.findLocked(c.Name); i >= 0 {
-		d.colls[i] = c
-	} else {
-		if len(d.colls) >= maxCollections {
-			return errors.New("previše kolekcija")
-		}
-		d.colls = append(d.colls, c)
-		d.recs[c.Name] = nil
-		d.saveRecsLocked(c.Name)
+		next[i] = c
+		return d.commitCollsLocked(next)
 	}
-	return d.saveCollsLocked()
+	if len(d.colls) >= maxCollections {
+		return errors.New("previše kolekcija")
+	}
+	// a new one: its (empty) records first, then the list of collections
+	if err := d.commitRecsLocked(c.Name, nil); err != nil {
+		return err
+	}
+	if err := d.commitCollsLocked(append(next, c)); err != nil {
+		delete(d.recs, c.Name)
+		os.Remove(filepath.Join(d.dir, c.Name+".json")) // #nosec G703 -- ime kolekcije je provereno sa collNameRe
+		return err
+	}
+	return nil
 }
 
 func (d *DataStore) DeleteCollection(name string) error {
@@ -158,10 +186,13 @@ func (d *DataStore) DeleteCollection(name string) error {
 	if i < 0 {
 		return errors.New("nema te kolekcije")
 	}
-	d.colls = append(d.colls[:i], d.colls[i+1:]...)
+	next := append(append([]Collection(nil), d.colls[:i]...), d.colls[i+1:]...)
+	if err := d.commitCollsLocked(next); err != nil {
+		return err
+	}
 	delete(d.recs, name)
-	os.Remove(filepath.Join(d.dir, name+".json"))
-	return d.saveCollsLocked()
+	os.Remove(filepath.Join(d.dir, name+".json")) // #nosec G703 -- ime kolekcije je provereno sa collNameRe
+	return nil
 }
 
 func newRecordID() string {
@@ -206,13 +237,12 @@ func (d *DataStore) Upsert(name, id string, data map[string]string) (Record, err
 		return Record{}, errors.New("nema te kolekcije")
 	}
 	now := time.Now().Unix()
-	rs := d.recs[name]
+	rs := cloneRecs(d.recs[name])
 	if id != "" {
 		for i := range rs {
 			if rs[i].ID == id {
 				rs[i].Data, rs[i].Updated = data, now
-				d.recs[name] = rs
-				return rs[i], d.saveRecsLocked(name)
+				return rs[i], d.commitRecsLocked(name, rs)
 			}
 		}
 		return Record{}, errors.New("stavka ne postoji")
@@ -221,8 +251,7 @@ func (d *DataStore) Upsert(name, id string, data map[string]string) (Record, err
 		return Record{}, errors.New("kolekcija je puna")
 	}
 	r := Record{ID: newRecordID(), Created: now, Updated: now, Data: data}
-	d.recs[name] = append(rs, r)
-	return r, d.saveRecsLocked(name)
+	return r, d.commitRecsLocked(name, append(rs, r))
 }
 
 // AddFromVisitor stores a record that arrived through the gateway queue.
@@ -251,8 +280,10 @@ func (d *DataStore) AddFromVisitor(name, msgID string, created int64, data map[s
 		return false, mode, errors.New("kolekcija je puna")
 	}
 	r := Record{ID: msgID, Created: created, Updated: created, Data: data, New: true, Pending: mode == modeModerated}
-	d.recs[name] = append(d.recs[name], r)
-	return true, mode, d.saveRecsLocked(name)
+	if err := d.commitRecsLocked(name, append(cloneRecs(d.recs[name]), r)); err != nil {
+		return false, mode, err // errDataSave: not confirmed, the gateway delivers it again
+	}
+	return true, mode, nil
 }
 
 // Act: delete / approve / seen_all.
@@ -262,7 +293,7 @@ func (d *DataStore) Act(name, action, id string) error {
 	if d.findLocked(name) < 0 {
 		return errors.New("nema te kolekcije")
 	}
-	rs := d.recs[name]
+	rs := cloneRecs(d.recs[name])
 	switch action {
 	case "seen_all":
 		for i := range rs {
@@ -288,8 +319,7 @@ func (d *DataStore) Act(name, action, id string) error {
 	default:
 		return errors.New("nepoznata akcija")
 	}
-	d.recs[name] = rs
-	return d.saveRecsLocked(name)
+	return d.commitRecsLocked(name, rs)
 }
 
 type CollectionInfo struct {

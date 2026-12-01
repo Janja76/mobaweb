@@ -315,7 +315,7 @@ func (t *selfTest) phoneParts() error {
 	os.MkdirAll(dir, 0o700)
 	ps := openPhones(dir)
 	ps.phones = []*Phone{{ID: "1", Sites: []string{"a", "b"}}, {ID: "2", Sites: []string{"a"}}}
-	if ps.remove("2", []string{"b"}) {
+	if ok, _ := ps.remove("2", []string{"b"}); ok {
 		return errors.New("vlasnik sajta b je odvezao telefon sajta a")
 	}
 	ps.dropSite("a")

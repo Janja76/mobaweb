@@ -501,7 +501,7 @@ func (d *DataStore) Import(name string, recs []map[string]string, replace bool) 
 	if d.findLocked(name) < 0 {
 		return 0, errors.New("nema te kolekcije")
 	}
-	rs := d.recs[name]
+	rs := cloneRecs(d.recs[name])
 	if replace {
 		rs = nil
 	}
@@ -513,6 +513,8 @@ func (d *DataStore) Import(name string, recs []map[string]string, replace bool) 
 		// keep file order: created rises by row
 		rs = append(rs, Record{ID: newRecordID(), Created: now, Updated: now + int64(i), Data: c})
 	}
-	d.recs[name] = rs
-	return len(clean), d.saveRecsLocked(name)
+	if err := d.commitRecsLocked(name, rs); err != nil {
+		return 0, err
+	}
+	return len(clean), nil
 }

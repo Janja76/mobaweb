@@ -94,7 +94,7 @@ Proba radi samo sa onim što je **van servera**. Zato sve uzimaš iz menadžera 
 | **R2: Account ID i ime bucket-a** | Cloudflare → R2 → Overview (Account ID) i ime bucket-a (npr. `moba-kopije`) | Account ID i ime se samo prepišu. |
 | **Prijava na Cloudflare** (mejl, lozinka, rezervni kodovi za prijavu u dva koraka) | tvoj nalog | Bez naloga nema ni novih tokena. |
 | **Pristup GitHub-u** (stranica repozitorijuma, README, odeljak „Ključ izdavača“) | github.com/Janja76/mobaweb | Otisak ključa: `ca0e 7c0e 86b1 7a2b fea4 50ce c9b7 0e56`. |
-| **Poslednji `mobaweb-server.zip`** | tvoj računar | Ista verzija koja je na serveru (sada 0.13.32). |
+| **Poslednji `mobaweb-server.zip`** | tvoj računar | Ista verzija koja je na serveru (vidi se na vrhu upravljanja; ovo uputstvo je provereno za 0.23.0). |
 
 Ceo spisak tajni je u `TAJNE.md`, u odeljku „Šta mora da bude u menadžeru lozinki“.
 

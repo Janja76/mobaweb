@@ -153,6 +153,7 @@ func (t *selfTest) phoneOrders() error {
 
 	// Moba sees the new phone, pins its key and seals its last messages for it
 	t.owner.phoneSync()
+	mkey := "" // 0.23.0: the key of the site's Moba for replies, from Moba sealed for the phone
 	pull := func(after float64) ([]PhoneMsg, float64, error) {
 		c, m, body := call("sinhro", map[string]any{"token": ph.token, "after": after})
 		if c != 200 {
@@ -168,6 +169,11 @@ func (t *selfTest) phoneOrders() error {
 			}
 			var pm PhoneMsg
 			json.Unmarshal(pt, &pm)
+			var k struct{ T, Site, Pub string }
+			if json.Unmarshal(pt, &k) == nil && k.T == "key" && k.Site == t.site() {
+				mkey = k.Pub
+				continue
+			}
 			out = append(out, pm)
 		}
 		last, _ := m["last"].(float64)
@@ -276,7 +282,14 @@ func (t *selfTest) phoneOrders() error {
 	if v := mailOf(); v != false {
 		return fmt.Errorf("telefon misli da Moba može da pošalje odgovor bez mejl naloga: %v", v)
 	}
-	if c, _, _ := act(ph.order(phoneOrder{Site: t.site(), Msg: ord.ID, Act: "reply", Text: "bez mejla"})); c != http.StatusBadRequest {
+	if mkey == "" {
+		return errors.New("telefon nije dobio ključ Mobe za odgovore")
+	}
+	seal := func(text string) string {
+		b, _ := sealForPhone(mkey, []byte(text))
+		return b
+	}
+	if c, _, _ := act(ph.order(phoneOrder{Site: t.site(), Msg: ord.ID, Act: "reply", Enc: seal("bez mejla")})); c != http.StatusBadRequest {
 		return fmt.Errorf("odgovor bez mejl naloga je primljen: %d", c)
 	}
 	t.owner.mu.Lock()
@@ -284,8 +297,18 @@ func (t *selfTest) phoneOrders() error {
 	t.owner.mu.Unlock()
 	t.owner.phoneSync()
 	// a reply from the phone goes from the owner's mail account
-	if c, _, body := act(ph.order(phoneOrder{Site: t.site(), Msg: ord.ID, Act: "reply", Text: "ODGOVOR-SA-TELEFONA"})); c != 200 {
+	// 0.23.0: a reply in the clear is not taken; a sealed one is, and the gateway never has its text
+	if mkey == "" {
+		return errors.New("telefon nije dobio ključ Mobe za odgovore")
+	}
+	if c, _, _ := act(ph.order(phoneOrder{Site: t.site(), Msg: ord.ID, Act: "reply", Text: "ODGOVOR-U-CITLJIVOM"})); c != http.StatusBadRequest {
+		return fmt.Errorf("odgovor u čitljivom obliku je primljen: %d", c)
+	}
+	if c, _, body := act(ph.order(phoneOrder{Site: t.site(), Msg: ord.ID, Act: "reply", Enc: seal("ODGOVOR-SA-TELEFONA")})); c != 200 {
 		return fmt.Errorf("nalog za odgovor: %d %s", c, body)
+	}
+	if b, _ := os.ReadFile(filepath.Join(t.g.dataDir, "telefon-nalozi.json")); bytes.Contains(b, []byte("ODGOVOR-SA-TELEFONA")) {
+		return errors.New("kapija čuva odgovor sa telefona čitljiv")
 	}
 	t.owner.phoneSync()
 	mu.Lock()
