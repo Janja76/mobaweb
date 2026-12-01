@@ -41,6 +41,7 @@ type Settings struct {
 	GatewayCustom    bool              `json:"gateway_custom,omitempty"`     // the user chose another gateway under "Napredno"
 	Unpublished      bool              `json:"unpublished,omitempty"`        // the owner took the site off the network
 	City             string            `json:"city,omitempty"`               // shown on the public map of the network; "" = not shown
+	NoAutoUpdate     bool              `json:"no_auto_update,omitempty"`     // 0.26.0: the computer's Moba updates itself unless turned off (first site)
 	NoOptimizeImages bool              `json:"no_optimize_images,omitempty"` // image optimization is on unless the owner turns it off
 	DomainAlert      string            `json:"domain_alert,omitempty"`       // the domain problem already reported
 	BookingCals      []BookingCal      `json:"booking_cals,omitempty"`
@@ -328,6 +329,8 @@ func (n *Node) publish(dir string, remember bool) (*Manifest, error) {
 // publishFrom: restoredFrom ≠ 0 when an older version from the history is
 // published again (shown as such in the history list).
 func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Manifest, error) {
+	publishing.Add(1) // an update waits until the publish is done
+	defer publishing.Add(-1)
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err

@@ -266,6 +266,8 @@
         return json({ photos: ['buket-bez-povoda', 'buket-bozurov', 'buket-kuhinjski', 'buket-mladin', 'buket-nedeljni', 'buket-reverni', 'buket-rodjendanski', 'buket-snop-lavande', 'buket-sto-gosti', 'buket-susena-vaza', 'buket-suvi-venac', 'buket-zahvalnica'].map(function (n) { return { path: 'img/' + n + '-sm.jpg', kb: 40 }; }) });
       case '/api/geocode': // the demo does not ask OpenStreetMap: the shop is an example, Dorćol is not
         return json({ found: true, lat: 44.8227, lng: 20.4628, name: 'Cara Dušana, Dorćol, Beograd', kind: 'road', exact: true });
+      case '/api/nadogradnja': return json({ state: 'najnovija', latest: window.MOBA_DEMO_VERSION || '', auto: true }); // 0.26.0
+      case '/api/novosti': return realFetch('/novosti.json');
       case '/api/preusmerenja': // 0.25.0: redirects (kept in the demo's own storage, like the rest)
         var R = S.redirs || (S.redirs = { '/ponuda.html': '/akcija.html' });
         var PG = ['/', '/akcija.html', '/hvala.html', '/kako-radi.html', '/kontakt.html', '/poruci.html', '/status.html', '/utisci.html', '/zakazi.html'];

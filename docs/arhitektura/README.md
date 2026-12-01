@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.25.0, 1. 12. 2026.
+Stanje: Moba 0.26.0, 1. 12. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -208,7 +208,7 @@ flowchart TB
 | Nalog i domen | `nalognode.go`, `domainextra.go` | Veza sa nalogom na mobaweb.net, sopstveni domeni iz panela. |
 | Poruke, kolekcije, rezervacije | `inbox.go`, `mail.go`, `biznode.go`, `data.go`, `sitephotos.go`, `import.go`, `bookingnode.go`, `corrupt.go` | Dešifrovanje poruka, mejl vlasnika, status porudžbina, podaci sajta, uvoz iz Excel/CSV/JSON. Upis je trajan (fsync, zamena, fsync foldera), a memorija se menja tek posle uspešnog upisa; stavka koja nije sačuvana se ne potvrđuje kapiji, pa je kapija šalje ponovo. Oštećen JSON se ne prepisuje: čuva se kopija `*.ostecen-…` i panel ga pokazuje (`corrupt.go`). |
 | Kopija i oporavak | `backup.go`, `recovery.go`, `recovery_node.go`, `recovery_sites.go` | Rezervna kopija pod lozinkom, ključ za oporavak i kopija u sefu kapije. Od 0.13.39 jedan ključ važi za sve sajtove u Mobi: ostali sajtovi preuzimaju isti javni ključ, svaki sa svojom adresom (`siblingLookup(adresa ključa, mesto)`), a oporavak vraća sve na svoja mesta (`recoveryTarget`). |
-| Pokretanje | `main.go`, `cli.go`, `localgw.go`, `brand.go`, `tray_*.go`, `splash*.go`, `update*.go`, `pickdir_*.go`, `sysinfo_*.go`, `appicon.go`, `icon.go` | Dupli klik (sa lokalnom kapijom za probu), komandna linija, ime proizvoda i kapija za distribuciju, ikonica pored sata, izbor foldera, slobodan prostor na disku, znak Mobe. |
+| Pokretanje | `main.go`, `cli.go`, `localgw.go`, `brand.go`, `tray_*.go`, `splash*.go`, `update*.go`, `selfupdate.go`, `releasecli.go`, `pwprompt_*.go`, `pickdir_*.go`, `sysinfo_*.go`, `appicon.go`, `icon.go` | Dupli klik (sa lokalnom kapijom za probu), komandna linija, ime proizvoda i kapija za distribuciju, ikonica pored sata, izbor foldera, slobodan prostor na disku, znak Mobe. Automatska nadogradnja: potpisan spisak izdanja (ključ izdanja je kod izdavača, ne na serveru), provera otiska i pokretanja, zamena programa sa povratkom na prethodni. |
 | Probe | `selftest*.go`, `crashtest.go`, `loadtest.go`, `loadcmd.go` | `moba selftest`, nagli prekid (kill -9), proba opterećenja. |
 
 ## Tokovi

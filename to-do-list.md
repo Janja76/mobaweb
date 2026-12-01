@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.25.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.26.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.26.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.27.0.
 
 ---
 
@@ -33,6 +33,11 @@ Sve do **0.22.1** je pregledano (1. 12.).
 - [ ] Na svom sajtu: Statistika → „Stranice koje ne postoje“ → „Preusmeri na…“ kod neke adrese, izaberi stranicu, „Preusmeri i objavi“. Otvori staru adresu u pregledaču: treba da te odvede na izabranu stranicu, i kad je računar ugašen.
 - [ ] Google i pretraga → Preusmerenja: spisak, „Novo preusmerenje“, „Ukloni“ (stara adresa opet daje 404). Probaj i nedozvoljeno (adresa stranice koja postoji, `https://…`): poruka mora da kaže zašto.
 - [ ] Demo na mobaweb.net: Google i pretraga i Statistika imaju preusmerenja (ostaju samo u pregledaču).
+**0.26.0 (automatska nadogradnja, Novosti za Mobu):**
+
+- [ ] **Ključ izdanja [MJ]:** sa novom Mobom (0.26.0) na svom računaru `.\Moba.exe kljuc-izdanja novi` (UPUTSTVO, „Ključ izdanja“), fajl i lozinku u menadžer lozinki, a **javni deo pošalji meni**. Ugrađujem ga u 0.26.1; tu verziju korisnici (i ti) još preuzimaju ručno, a od sledeće se Moba nadograđuje sama. Do tada `moba-provera` kaže „izdanje nije potpisano“, i to je očekivano.
+- [ ] Pregled: četiri kartice dole iste širine kao četiri gore; „Novosti za Mobu“ pokazuje tvoju verziju i šta donose nove. Sve i dalje na jednom ekranu?
+- [ ] Ovaj računar → Nadogradnja Mobe: kvačica „Nadograđuj automatski“ (podrazumevano uključena) i „Proveri sada“.
 - [ ] `UPUTSTVO.md`, „Pravila za nove korisnike“: proveri da su u upravljanju upisana pravila sa strane Cene (probni period do 31. 12. 2027, 25 MB, 2 sajta bez odobrenja, do 5 na nalogu).
 
 ---
@@ -80,8 +85,7 @@ Probe funkcija koje su već na serveru i u Mobi (od 0.12.x i 0.13.x). Redosled: 
 
 ## 4a. Moba: manje stvari za kasnije [C]
 
-- [ ] **Pregled, za razmišljanje (dogovoreno 29. 11.):** (1) „Danas“: porudžbine sa rokom danas i današnji termini, na jednom mestu; (2) zakazana objava, ako je neka postavljena; (3) novosti za Mobu (nova verzija i šta donosi), kad bude automatska nadogradnja. Pregled sada staje na jedan ekran, pa treba smisliti gde bi išlo. **[MJ odlučuje]**
-- [ ] Probni period za svaki sajt na nalogu, kao izbor u Pravilima (sada ga ima samo prvi sajt na nalogu; MJ: „možda u budućnosti“). **[MJ odlučuje]**
+- [ ] **Pregled, za razmišljanje (dogovoreno 29. 11.):** (1) „Danas“: porudžbine sa rokom danas i današnji termini, na jednom mestu; (2) zakazana objava, ako je neka postavljena; (3) novosti za Mobu: urađeno u 0.26.0 (četvrta kartica na Pregledu). Pregled sada staje na jedan ekran, pa za (1) i (2) treba smisliti gde bi išlo. **[MJ odlučuje]**
 
 - [ ] **SEO, faza 3 (dogovoreno 1. 12.):** Google Search Console za sajtove na `*.mobaweb.rs`, bez prijave korisnika. **[MJ odlučuje kada]**
   - **MJ, jednom:** u Search Console potvrdi ceo domen mobaweb.rs (DNS TXT u Cloudflare-u; važi za sve poddomene); u Google Cloud-u napravi servisni nalog sa uključenim Search Console API-jem i dodaj ga kao korisnika na to svojstvo; JSON ključ upiši u upravljanje (nikad u čet).
@@ -109,7 +113,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
 - [ ] Ograničenja po paketu: broj fajlova (sada 20.000 za sve) i protok po nalogu. Posete po adresi i po sajtu su ograničene od 0.13.8, objave od 0.10.37. Vezano za cene (tačka 2). *(revizija)*
 - [ ] Nadzor češći od dnevnog za disk i sertifikat (da li kapija odgovara, UptimeRobot već proverava na 5 minuta), ako dnevna provera ne bude dovoljna. *(revizija)*
-- [ ] Automatsko, potpisano ažuriranje programa kod korisnika. *(revizija)*
 - [ ] Instalacija i za macOS (`.app` u `.dmg`, bez Apple potpisa i dalje sa upozorenjem) i Linux (`.deb`, servis za korisnika), kao `MobaSetup.exe` na Windowsu (0.13.30).
 - [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
 - [ ] Kapija bez pune kopije svih sajtova (za veliki broj korisnika).
@@ -140,6 +143,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.26.0** Automatska nadogradnja Mobe: potpisan spisak izdanja (`izdanje.json`, ključ izdanja kod izdavača, zaključan lozinkom; `kljuc-izdanja`, `potpisi-izdanje`), Moba prima samo noviju potpisanu verziju sa tačnim otiskom koja se pokreće, postavlja je noću ili pri paljenju računara, čuva prethodni program i vraća ga ako se nova ne poveže (verzija se tada preskače dan); `moba-paket` propušta potpis, instalacija ga postavlja, `moba-provera` javlja nepotpisano izdanje. Pregled: kartica „Novosti za Mobu“ (verzija, nadogradnja, šta donose nove; `novosti.json` sa sajta), četiri kartice dole iste širine kao gore; Ovaj računar → Nadogradnja Mobe. Selftest (109) + 9 namernih grešaka.
 - **0.25.0** Preusmerenja (301): stara adresa → stranica sajta, u potpisanom manifestu, kapija ih primenjuje i kad je vlasnik ugašen (upit se prenosi, adresa važi i bez `.html`); samo putanje sajta, cilj postoji, bez lanaca i petlji, najviše 200, stranica koja postoji ima prednost; kapija odbija manifest koji krši pravila. Panel: kartica Preusmerenja (Google i pretraga), „Preusmeri na…“ u Statistici i SEO-u, Pomoć; demo. Selftest (108) + 6 namernih grešaka.
 - **0.24.0** Aplikacija za telefon u izgledu Mobe: tamnoplava traka sa znakom, mejl Moba naloga u zaglavlju (kapija ga šalje telefonu), kartice dole sa ikonicama i brojem novih, „Označi pročitano“, ikonice po vrsti poruke, dugmad Pozovi/SMS/Viber/Mejl, podešavanja u grupama (nalog, sajtovi, obaveštenja, aplikacija), dugme ✕ za zatvaranje (obaveštenja stižu i kad je zatvorena), dugme Nazad telefona radi unutar aplikacije; nova strana za dodavanje na početni ekran. Selftest (107) + namerna greška.
 - **0.23.0** Iz revizije 1. 12.: trajan upis (fsync, zamena, fsync foldera) za sve JSON fajlove Mobe i kapije; izmena važi u memoriji tek posle uspešnog upisa; nesačuvana poruka ili stavka se ne potvrđuje kapiji, a kapija je šalje ponovo (i na 5 minuta dok je vlasnik online, samo poruke starije od minut; Moba istu poruku ne obrađuje dvaput istovremeno); telefoni: upis pre obaveštenja, vraćanje na staro kad upis ne uspe; oštećen JSON se ne prepisuje (kopija `.ostecen-…`, upozorenje u panelu i upravljanju); kopija za oporavak u novom fajlu pa tek onda brisanje stare; odgovor sa telefona šifrovan za Mobu (kapija ga ne može pročitati, čitljiv odbija); tačni tekstovi o tome šta kapija vidi (sajt, panel, README) i kada treba nalog; `izvestaj.md` brojke iz koda (`brojke.py` u izdanju), `UPUTSTVO.md` usklađen sa Cenama, `PROBA-PRELASKA.md` za 0.23.0; provera JS-a panela pri izdanju. Selftest (107) + 12 namernih grešaka.
