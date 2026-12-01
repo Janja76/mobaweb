@@ -199,6 +199,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("održavanje servera: svi sajtovi pokazuju stranicu održavanja (503) sa očekivanim povratkom, kapija radi, Moba vlasnika zna", t.maintenanceMode)
 	t.step("prijava preko Google-a i GitHub-a: povezivanje iz Mobe bez mejla za potvrdu, prijava na sajtu, brisanje naloga bez lozinke", t.oauthLogin)
 	t.step("rezervna kopija kapije: šifrovanje, lozinka, bez tajnih fajlova", t.gatewayBackup)
+	t.step("preusmerenja: stara adresa vodi na stranicu sajta (301) i kad je vlasnik ugašen, samo unutar sajta, bez lanaca i petlji, stranica koja postoji ima prednost, kapija odbija neispravan spisak", t.redirects)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
 	t.step("komšija briše kopiju uklonjenog sajta", t.neighbourDrops)
 	t.step("ponovna objava posle uklanjanja", t.republish)

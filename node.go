@@ -28,6 +28,8 @@ import (
 // keeps replicas of neighbours' sites, and offers a local control panel.
 
 type Settings struct {
+	// Redirects (0.25.0): old address → page of the site, published in the signed manifest
+	Redirects        map[string]string `json:"redirects,omitempty"`
 	SiteDir          string            `json:"site_dir"`
 	Name             string            `json:"name"`
 	Replicate        bool              `json:"replicate"`
@@ -199,9 +201,14 @@ func trimSlash(s string) string {
 }
 
 func (n *Node) saveSettings() {
-	if err := writeJSONFile(filepath.Join(n.dataDir, "settings.json"), n.settings); err != nil {
+	if err := n.saveSettingsErr(); err != nil {
 		log.Printf("podešavanja nisu sačuvana: %v", err)
 	}
+}
+
+// saveSettingsErr: the same, for a change that must fail whole when it is not saved.
+func (n *Node) saveSettingsErr() error {
+	return writeJSONFile(filepath.Join(n.dataDir, "settings.json"), n.settings)
 }
 
 func (n *Node) logf(format string, a ...any) {
@@ -325,7 +332,7 @@ func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Mani
 	if err != nil {
 		return nil, err
 	}
-	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.publishTransform(), n.accessOpt())
+	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.publishTransform(), n.accessOpt(), n.redirectOpt())
 	if err != nil {
 		return nil, err
 	}

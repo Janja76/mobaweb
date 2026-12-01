@@ -232,7 +232,7 @@ func (n *Node) Schedule(dir string, at time.Time) (*SchedInfo, error) {
 		return nil, errors.New(tr("već je objavljena novija verzija od tog vremena", "a version newer than that time is already published"))
 	}
 	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.publishTransform(),
-		func(m *Manifest) { m.Version = sec * 1e9 }, n.accessOpt())
+		func(m *Manifest) { m.Version = sec * 1e9 }, n.accessOpt(), n.redirectOpt())
 	if err != nil {
 		return nil, err
 	}

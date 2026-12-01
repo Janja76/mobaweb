@@ -46,7 +46,11 @@ type Manifest struct {
 	Submit  map[string]string    `json:"submit,omitempty"`  // data collections visitors may add to (name → mode)
 	Access  *Access              `json:"access,omitempty"`  // private site: visitors need the password
 	Expires map[string]int64     `json:"expires,omitempty"` // page → unix time after which it is gone (<meta name="moba-expires">)
-	Sig     string               `json:"sig,omitempty"`
+	// Redirects (0.25.0): old address → page of this site, 301 (redirects.go)
+	Redirects map[string]string `json:"redirects,omitempty"`
+	Sig       string            `json:"sig,omitempty"`
+
+	wantRedirects map[string]string // buildBundle: the owner's list, before it is checked against the files
 }
 
 // Access: a private site. Only a salted PBKDF2 hash of the password is in the
@@ -92,7 +96,7 @@ func (m *Manifest) Verify() error {
 			return fmt.Errorf("neispravna putanja %q", p)
 		}
 	}
-	return nil
+	return checkRedirects(m.Redirects)
 }
 
 // validPath accepts only clean, relative, forward-slash paths.
@@ -228,6 +232,9 @@ func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extr
 	}
 	if _, ok := m.Files["index.html"]; !ok {
 		return nil, nil, errors.New("u folderu nema index.html")
+	}
+	if m.wantRedirects != nil {
+		m.Redirects = liveRedirects(m, m.wantRedirects) // only the ones that work with these files
 	}
 	m.Sig = base64.StdEncoding.EncodeToString(ed25519.Sign(id.Priv, m.signingBytes()))
 

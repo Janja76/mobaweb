@@ -691,6 +691,9 @@ func (g *Gateway) serveSite(w http.ResponseWriter, r *http.Request, site, urlPat
 			}
 		}()
 	}
+	if g.serveRedirect(w, r, site, urlPath) { // 0.25.0: an old address → a page of the site (301)
+		return
+	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 10<<20))
 	if err != nil {
 		http.Error(w, "loš zahtev", http.StatusBadRequest)
