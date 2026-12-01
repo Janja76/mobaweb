@@ -26,7 +26,7 @@ import (
 // the start of the computer.
 func (t *selfTest) selfUpdate() error {
 	dir := filepath.Join(t.root, "nadogradnja")
-	os.MkdirAll(dir, 0o755)
+	os.MkdirAll(dir, 0o750)
 	// the key
 	if _, _, err := newReleaseKey("kratka"); err == nil {
 		return errors.New("prihvaćena kratka lozinka ključa izdanja")
@@ -66,7 +66,7 @@ func (t *selfTest) selfUpdate() error {
 			w.Write(b)
 		}
 		zw.Close()
-		os.WriteFile(zp, buf.Bytes(), 0o644)
+		os.WriteFile(zp, buf.Bytes(), 0o600)
 		return zp
 	}
 	if _, err := signReleaseZip(mkzip(append([]byte("Y"), prog[1:]...)), priv); err == nil {
@@ -163,7 +163,7 @@ func (t *selfTest) selfUpdate() error {
 	writeMarker(updMarker{})
 	// swapping keeps the previous program; going back restores it
 	exe := filepath.Join(dir, "moba")
-	os.WriteFile(exe, []byte("stari"), 0o755)
+	os.WriteFile(exe, []byte("stari"), 0o600)
 	if err := swapBinary(exe, []byte("novi")); err != nil {
 		return err
 	}
