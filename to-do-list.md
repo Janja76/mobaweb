@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.29.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.29.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -24,7 +24,7 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] **UptimeRobot [MJ]:** nov monitor tipa Keyword na `https://mobaweb.net/_moba/zdravlje`, reč `ok`, „alert when not exists“, 5 minuta (UPUTSTVO, „Zdravlje kapije za spoljni nadzor“). Otvori adresu u pregledaču: treba da piše `ok`.
 - [ ] Upravljanje → Zdravlje: nov red „Sertifikat glavnog domena“ (važi još N dana).
-**0.29.0 (macOS i Linux kao aplikacija, fuzz, trke, unavailable_after):**
+**0.29.0 / 0.29.1 (macOS i Linux kao aplikacija, fuzz, trke, unavailable_after):**
 
 - [ ] **Mac [MJ, ako imaš pristup Macu]:** sa mobaweb.net preuzmi `Moba-macos-apple.zip` (ili Intel), prevuci Moba.app u Aplikacije, otvori dvoklikom → „Open Anyway“ u Privacy & Security → panel u pregledaču. Proveri: Ovaj računar → „Pokreni Mobu sa računarom“ (posle ponovnog prijavljivanja Moba radi), „Zatvori Mobu“, ponovni dvoklik otvara panel. Ovo nisam mogao da probam na pravom Macu; javi šta se desi, naročito kod ponovnog dvoklika dok Moba već radi.
 - [ ] **Linux:** `chmod +x moba-linux-x64 && ./moba-linux-x64` → Ovaj računar → „Pokreni Mobu sa računarom“ (posle prijave Moba radi, a ima je i u meniju); na serveru `./moba-linux-x64 linux-servis`.
@@ -144,6 +144,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.29.1** Search Console: „Preuzmi sada“ dok dnevno preuzimanje već traje sada sačeka da se ono završi umesto da ništa ne uradi (uhvatio CI kao povremeni pad selftesta).
 - **0.29.0** macOS: `Moba.app` (Apple i Intel, zip, ikonica, bez Terminala; uputstvo „Open Anyway“ umesto `xattr`; upozorenje kad je pokrenuta iz Preuzimanja). macOS i Linux: „Pokreni Mobu sa računarom“ (LaunchAgent, XDG autostart, meni aplikacija) i „Zatvori Mobu“ u panelu; `moba linux-servis` (systemd --user). Fuzz testovi (objava, manifest, preusmerenja, poruke forme, vreme u stranici, izdanje) i `go test -race` u CI-ju; ograničenja objave atomična (trke u selftestu). `unavailable_after` za stranice sa rokom. Caddy iz paketa čeka dozvolu za Go module.
 - **0.28.1** Licenca FSL-1.1-ALv2 (`LICENSE`, README). Paket sa kodom bez zastarelog `deploy/instaliraj.sh` (0.10.30) i duplikata, sa važećim serverskim skriptama (`server/`), potpisan (`SHA256SUMS.txt` svih fajlova + `.sig` + `paket.pub`); skripta za izdanje u repou i paketu (`izdanje/`); `-buildvcs=false`; README: kako nastaje izdanje i kako ga proveriti. Predlozi iz pregleda paketa upisani.
 - **0.28.0** Zdravlje za spoljni nadzor: `/_moba/zdravlje` (samo ok / problem, 503) za disk sa manje od 15% slobodnog, sertifikat glavnog domena pred istekom (čita se od Caddy-ja jednom na sat; nov red na kartici Zdravlje) i neuspelu ili staru kopiju; UPUTSTVO i STA-KAD: drugi UptimeRobot monitor. Selftest (111) + 4 namerne greške.

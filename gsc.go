@@ -108,6 +108,7 @@ type gscStore struct {
 	tok     string
 	tokExp  time.Time
 	running bool
+	runMu   sync.Mutex // one run at a time; a second waits instead of being skipped
 	client  *http.Client
 }
 
@@ -459,13 +460,13 @@ func (s *gscStore) pruneLocked(now time.Time) {
 
 // gscRun: the daily work. Days not fetched yet (at most a week back), the
 // sitemaps of sites not sent in 30 days, and the owners' own properties.
+// A run asked for while another is going waits for it (before 0.29.1 it
+// returned at once, so "fetch now" right after saving the key did nothing).
 func (g *Gateway) gscRun(now time.Time) error {
 	s := g.gsc
+	s.runMu.Lock() // a run already going (the daily one) finishes first; its days are then skipped
+	defer s.runMu.Unlock()
 	s.mu.Lock()
-	if s.running {
-		s.mu.Unlock()
-		return nil
-	}
 	s.running = true
 	hasKey := s.key != nil
 	s.mu.Unlock()
