@@ -53,12 +53,12 @@ func buildICNS() []byte {
 	}{{"ic07", 128}, {"ic08", 256}, {"ic09", 512}, {"ic10", 1024}} {
 		png := iconPNG(e.sz)
 		body.WriteString(e.typ)
-		binary.Write(&body, binary.BigEndian, uint32(8+len(png)))
+		binary.Write(&body, binary.BigEndian, uint32(8+len(png))) // #nosec G115 -- icon PNG is a few hundred KB
 		body.Write(png)
 	}
 	var out bytes.Buffer
 	out.WriteString("icns")
-	binary.Write(&out, binary.BigEndian, uint32(8+body.Len()))
+	binary.Write(&out, binary.BigEndian, uint32(8+body.Len())) // #nosec G115 -- four icons, well under 4 GB
 	out.Write(body.Bytes())
 	return out.Bytes()
 }
