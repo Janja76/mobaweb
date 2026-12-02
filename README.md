@@ -1,4 +1,4 @@
-# 🤝 Moba 0.28.0
+# 🤝 Moba 0.28.1
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -458,6 +458,27 @@ Druga mogućnost u istoj kartici: **Ključ u tri dela**. Isti ključ (20 bajtova
 `provere.sh` pokreće `izdanje.sh` pre pravljenja paketa: gofmt, go vet, testovi, shellcheck za skripte servera, potraga za tajnama (privatni ključevi, poznati tokeni, fajlovi sa ključevima) i provera da oznake `#nosec` budu komentari. Ako bilo šta ne prođe, izdanja nema. Na GitHub-u (`.github/workflows/provere.yml`) iste provere rade na svaki push i ponedeljkom, uz staticcheck, govulncheck (poznate ranjivosti u kodu i verziji Go-a), gosec, gitleaks (i u istoriji) i ceo selftest na čistoj mašini. Izuzeci su zapisani uz razlog: `staticcheck.conf` (poruke grešaka su srpske rečenice), `.gitleaks.toml` (izmišljene lozinke u testovima), a za gosec pravila o putanjama fajlova u `provere.sh` i `// #nosec … -- razlog` u kodu.
 
 Dokumentacija prati kod (od 0.13.12): `provere.sh` ne pušta izdanje ako neki Go fajl, mod `instaliraj.sh` ili systemd jedinica servera nije opisan u `docs/arhitektura/README.md` (modovi mogu i u UPUTSTVU), ili ako arhitektura pominje fajl kog više nema. Izuzeci se navode u `DOK_IZUZECI` u `provere.sh`. Verziju i datum u arhitekturi i izveštaju upisuje `izdanje.sh`.
+
+## Kako nastaje izdanje i kako ga proveriti (0.28.1)
+
+Oba paketa (`moba-x.y.z.zip` sa kodom i `mobaweb-server.zip`) pravi jedna skripta, `izdanje/izdanje.sh` (kopija je u repou i u paketu sa kodom), iz istog stabla:
+1. `provere.sh` (gofmt, vet, testovi, shellcheck, tajne, dokumentacija). Kad bilo šta ne prođe, izdanja nema.
+2. Programi za sve sisteme: `go build -trimpath -buildvcs=false`, Go iz `GOROOT` (najmanja verzija je u `go.mod`; izdanja se prave sa Go 1.27.4, i upravljanje kapije je pokazuje), sa `-ldflags "-X main.defaultGateway=https://mobaweb.net"` za programe sa stranice Preuzimanje.
+3. `moba selftest` i provera JavaScript-a panela, upravljanja, demoa i telefona (`izdanje/proba-js.sh`).
+4. `izdanje.json`: spisak programa za automatsku nadogradnju. Potpisuje ga izdavač na svom računaru (`potpisi-izdanje`).
+5. `SHA256SUMS.txt` za svaki fajl paketa sa kodom i serverskog paketa, potpisan ključem paketa (Ed25519; javni deo je `paket.pub`).
+
+**Provera paketa sa kodom:**
+```
+openssl pkeyutl -verify -pubin -inkey paket.pub -rawin -in SHA256SUMS.txt -sigfile SHA256SUMS.txt.sig
+sha256sum -c SHA256SUMS.txt
+```
+
+**Isti kod daje isti program.** Iz `src/` sa istom verzijom Go-a, istom komandom (korak 2) i `CGO_ENABLED=0` dobija se program sa istim SHA-256 kao u `bin/` i `izdanje-mobaweb/`. Tako se proverava da je objavljeni program napravljen iz objavljenog koda.
+
+## Licenca
+
+Moba je pod licencom **FSL-1.1-ALv2** (Functional Source License, fajl `LICENSE`). Kod sme slobodno da se čita, menja i koristi za sebe, za svoju firmu ili školu i za sopstvenu kapiju. Zabranjeno je samo da se od njega napravi konkurentska usluga. Svaka verzija dve godine posle objave sama prelazi na Apache 2.0. Slova Inter su pod licencom SIL Open Font License (`fonts/OFL-Inter.txt`).
 
 ## Ograničenja opterećenja
 
