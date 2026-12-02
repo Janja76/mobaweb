@@ -260,7 +260,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/_moba/tunnel": // a computer's long-lived connection: no deadline
 	case "/_moba/api/publish", "/_moba/api/preview", "/_moba/api/schedule", "/_moba/api/oporavak":
-		limitBody(w, r, publishReadLimit)
+		limitBody(w, r, time.Duration(publishReadLimit.Load()))
 	default:
 		limitBody(w, r, bodyReadLimit)
 	}

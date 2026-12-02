@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const version = "0.28.1"
+const version = "0.29.0"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -307,6 +307,16 @@ func main() {
 		os.Exit(1)
 	case "verzija", "version", "--version": // 0.26.0: the update checks that a new program starts
 		fmt.Println(version)
+	case "napravi-mac-app": // 0.29.0: Moba.app for macOS (izdanje.sh)
+		if err := runMakeMacApp(args); err != nil {
+			fmt.Fprintln(os.Stderr, "greška:", err)
+			os.Exit(1)
+		}
+	case "linux-servis": // 0.29.0: Moba as a systemd --user service (a computer without a desktop)
+		if err := runLinuxService(); err != nil {
+			fmt.Fprintln(os.Stderr, "greška:", err)
+			os.Exit(1)
+		}
 	case "kljuc-izdanja":
 		if err := runReleaseKey(args); err != nil {
 			fmt.Fprintln(os.Stderr, "greška:", err)

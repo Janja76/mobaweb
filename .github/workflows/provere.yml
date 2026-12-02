@@ -36,6 +36,15 @@ jobs:
         run: |
           CGO_ENABLED=0 go build -trimpath -o /tmp/moba .
           cd /tmp && ./moba selftest
+      - name: Trke (go test -race)
+        # 0.29.0: istovremeni pristup podacima; -race traži CGO, samo za ovaj korak
+        run: CGO_ENABLED=1 go test -race -count=1 ./...
+      - name: Fuzz
+        # 0.29.0: granica poverenja (objava, šifrovane poruke, preusmerenja, izdanje), po 20 s
+        run: |
+          for f in FuzzReadBundle FuzzManifestJSON FuzzRedirectPath FuzzInbox FuzzPageExpiry FuzzRelease; do
+            go test -run '^$' -fuzz "^$f\$" -fuzztime 20s . || exit 1
+          done
   infra:
     # Cloudflare kao kod (server/infra/cloudflare): pravi OpenTofu i pravi Cloudflare
     # provider protiv lažnog Cloudflare-a; uvoz, primena, gubitak stanja, CAA, prelazak.

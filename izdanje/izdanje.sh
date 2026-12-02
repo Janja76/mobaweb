@@ -32,7 +32,10 @@ GOOS=darwin GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags "$MW" -o $D
 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags "$MW" -o $D/izdanje-mobaweb/moba-linux-x64 .
 GOOS=linux GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags "$MW" -o $D/izdanje-mobaweb/moba-linux-arm64 .
 cp $D/izdanje-mobaweb/Moba.exe $D/izdanje-mobaweb/MobaSetup.exe   # isti program: pod imenom sa „setup“ se instalira (0.13.30)
-(cd $D/izdanje-mobaweb && sha256sum MobaSetup.exe Moba.exe moba-macos-apple moba-macos-intel moba-linux-x64 moba-linux-arm64 > moba-sha256.txt)
+# 0.29.0: Moba.app za macOS (dvoklik iz Findera), isti program kao moba-macos-* (njih koristi automatska nadogradnja)
+$D/bin/moba-linux-amd64 napravi-mac-app $D/izdanje-mobaweb/moba-macos-apple $D/izdanje-mobaweb/Moba-macos-apple.zip "$V"
+$D/bin/moba-linux-amd64 napravi-mac-app $D/izdanje-mobaweb/moba-macos-intel $D/izdanje-mobaweb/Moba-macos-intel.zip "$V"
+(cd $D/izdanje-mobaweb && sha256sum MobaSetup.exe Moba.exe Moba-macos-apple.zip Moba-macos-intel.zip moba-macos-apple moba-macos-intel moba-linux-x64 moba-linux-arm64 > moba-sha256.txt)
 # 0.26.0: spisak izdanja za automatsku nadogradnju; potpis (izdanje.json.sig) dodaje MJ na svom računaru: Moba.exe potpisi-izdanje mobaweb-server.zip
 python3 - "$D/izdanje-mobaweb" "$V" <<'PY'
 import hashlib, json, os, sys

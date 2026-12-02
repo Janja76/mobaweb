@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.28.1**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.29.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.29.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.30.0.
 
 ---
 
@@ -24,6 +24,12 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] **UptimeRobot [MJ]:** nov monitor tipa Keyword na `https://mobaweb.net/_moba/zdravlje`, reč `ok`, „alert when not exists“, 5 minuta (UPUTSTVO, „Zdravlje kapije za spoljni nadzor“). Otvori adresu u pregledaču: treba da piše `ok`.
 - [ ] Upravljanje → Zdravlje: nov red „Sertifikat glavnog domena“ (važi još N dana).
+**0.29.0 (macOS i Linux kao aplikacija, fuzz, trke, unavailable_after):**
+
+- [ ] **Mac [MJ, ako imaš pristup Macu]:** sa mobaweb.net preuzmi `Moba-macos-apple.zip` (ili Intel), prevuci Moba.app u Aplikacije, otvori dvoklikom → „Open Anyway“ u Privacy & Security → panel u pregledaču. Proveri: Ovaj računar → „Pokreni Mobu sa računarom“ (posle ponovnog prijavljivanja Moba radi), „Zatvori Mobu“, ponovni dvoklik otvara panel. Ovo nisam mogao da probam na pravom Macu; javi šta se desi, naročito kod ponovnog dvoklika dok Moba već radi.
+- [ ] **Linux:** `chmod +x moba-linux-x64 && ./moba-linux-x64` → Ovaj računar → „Pokreni Mobu sa računarom“ (posle prijave Moba radi, a ima je i u meniju); na serveru `./moba-linux-x64 linux-servis`.
+- [ ] Stranica sa `moba-expires`: posle objave u izvornom kodu stranice (Ctrl+U) stoji i `unavailable_after`.
+- [ ] Sajt mobaweb.net → Preuzmi: dugmad za Mac vode na `Moba-macos-*.zip`, uputstvo bez Terminala.
 - [ ] `UPUTSTVO.md`, „Pravila za nove korisnike“: proveri da su u upravljanju upisana pravila sa strane Cene (probni period do 31. 12. 2027, 25 MB, 2 sajta bez odobrenja, do 5 na nalogu).
 
 ---
@@ -101,13 +107,7 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 Drug je pregledao pakete 0.27.0. Proverene su sve tvrdnje: stoje zastareo instalater u paketu sa kodom, nepotpisan paket sa kodom, nedostajuća licenca i sve za macOS. Ne stoje „automatska nadogradnja samo na Windowsu“ (`selfupdate.go` je za sve sisteme), „nedostaju četiri fajla“ i „prava 0666“ (u našim zipovima su tu, 755) i „izdanje.sh ne postoji“ (postoji, samo nije bio u repou; od 0.28.1 jeste). Popravke iz 0.28.1 su u istoriji.
 
-- [ ] **0.29.0, Moba na macOS-u kao prava aplikacija:**
-  - `Moba.app` za Apple i Intel: pokreće se dvoklikom iz Findera, bez Terminala; pokretanje sa računarom (LaunchAgent), kao na Windowsu; nadogradnja menja program unutar `.app`;
-  - uputstvo na sajtu: „System Settings → Privacy & Security → Open Anyway“ umesto `xattr -d com.apple.quarantine`;
-  - isto za Linux: `.desktop` i `systemd --user` jedinica.
-- [ ] **0.29.x, sigurnost:** fuzz testovi (manifest, provera potpisa objave, forme) i `go test -race` u CI-ju (CGO samo za taj korak).
-- [ ] **0.29.x:** `<meta name="robots" content="unavailable_after: …">` za stranice sa `moba-expires`, da Google unapred zna kad da ih izbaci.
-- [ ] **Caddy iz paketa:** Caddy sa Cloudflare modulom se sada preuzima pri instalaciji (otisak se pamti posle, ali se ne zna unapred). Bolje: praviti ga pri izdanju (xcaddy) i staviti u potpisan serverski paket.
+- [ ] **Caddy iz paketa:** Caddy sa Cloudflare modulom se sada preuzima pri instalaciji (otisak se pamti posle, ali se ne zna unapred). Bolje: praviti ga pri izdanju (xcaddy) i staviti u potpisan serverski paket. **Čeka [MJ]:** okruženje u kome pravim izdanja ne sme na `proxy.golang.org` i `sum.golang.org` (Caddy ima stotinak Go modula). Ako ih dozvoliš u Claude podešavanjima (Settings → Capabilities → dozvoljeni domeni), Caddy pravim pri svakom izdanju i ide u potpisan paket.
 - [ ] **Repo je privatan [MJ odlučuje]:** licenca važi za paket sa kodom koji deliš. Da kod bude stvarno javan (poenta FSL-a i poverenja), `Janja76/mobaweb` treba prebaciti na Public (gitleaks u CI-ju već proverava da u njemu nema tajni). Tada na sajt rečenica o licenci i link na kod.
 
 ## Za kasnije, ako hoćeš [C]
@@ -116,15 +116,16 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 - [ ] **Šifrovanje u pregledaču posetioca** za JS forme, kao dodatak: poruka se šifruje ključem sajta pre slanja, pa je ni kapija ne vidi u trenutku prijema. Obična HTML forma (bez JS-a) ostaje kao sada.
 - [ ] **Nacrt Uslova korišćenja** na osnovu stvarnog rada Mobe (za pravnika iz tačke 2; nije pravni savet dok ga pravnik ne pregleda).
-- [ ] **Šabloni sajtova / sajt iz podataka:** gotov sajt (npr. radnja, cvećara, majstor) koji se puni iz Podataka (baza), bez pisanja HTML-a.
+- [ ] **Šabloni sajtova / sajt iz podataka:** gotov sajt (npr. radnja, cvećara, majstor) koji se puni iz Podataka (baza), bez pisanja HTML-a. Predlaže ga i pregled 2. 12. (frizer, restoran, škola, majstor, sa formama, cenovnikom, rezervacijama i preusmerenjima).
 - [ ] **Čarobnjak za mejl:** prepozna provajdera po adresi (Gmail, Outlook, domaći), popuni server i port, objasni lozinku za aplikacije i pošalje probni mejl.
 - [ ] **Stranica stanja:** javna strana sa dostupnošću kapije, a u panelu za vlasnika poslednja objava, broj kopija kod komšija i stanje rezervne kopije na jednom mestu.
 - [ ] **Zaposleni sa ograničenim pristupom:** drugi korisnik panela koji vidi samo poruke i porudžbine (bez objave, podešavanja i ključeva). Drug predlaže i ključeve po uređaju: glavni ključ potpisuje podključeve sa ograničenjem (objava, poruke, samo statistika). To su dva puta do istog cilja; birati kad dođe red.
-- [ ] **Usmeravanje po blizini** (pregled 2. 12.): posetilac ide kod najbliže kopije, po gradu i vremenu odziva komšije. Ima smisla kad bude više komšija u više gradova.
+- [ ] **Usmeravanje po blizini** (pregled 2. 12.): posetilac ide kod najbliže kopije, po gradu i vremenu odziva komšije. Dobra ideja; ima smisla kad bude više komšija u više gradova.
 - [ ] **Prikaz razlika između dve objave:** „šta se promenilo između 14. i 15. objave“; izvodljivo i sa sadašnjom istorijom.
-- [ ] **Obaveštenja ka spoljnim alatima** (`_events`): potpisani događaji ka Telegramu, n8n-u ili mejlu („nova porudžbina“, „sajt 3 dana bez kopije“), bez API ključa u sajtu.
-- [ ] **Keširana verzija pod napadom:** pri preopterećenju kapija daje poslednju verziju iz keša umesto 503.
-- [ ] **Skladište po delovima fajla** (deduplikacija, objava u delovima): isplati se tek kod velikih sajtova i duge istorije.
+- [ ] **Obaveštenja ka spoljnim alatima** (`_events`): potpisani događaji ka Telegramu, n8n-u ili mejlu („nova porudžbina“, „sajt 3 dana bez kopije“), bez API ključa u sajtu. Dobar korak ka poslovnom alatu.
+- [ ] **Keširana verzija pod napadom:** pri preopterećenju kapija daje poslednju verziju iz keša umesto 503. Dobra ideja, kad se pokaže potreba.
+- [ ] **Skladište po delovima fajla** (deduplikacija, objava u delovima): isplati se tek kod velikih sajtova i duge istorije; danas je ograničenje 25 MB.
+- [ ] **Dostupnost sajta iz komšija** (pregled 2. 12.): iz uspešnih i neuspešnih isporuka komšija „dostupnost 99,7% u 30 dana“ po sajtu i upozorenje vlasniku kad kopija ima manje od cilja. Delimično već postoji (Statistika: „Moba na mreži“, kopije kod komšija). Spoljni nadzor (UptimeRobot) ostaje, jer jedini javlja kad je ceo server ugašen.
 - [ ] **Metrike za operatera:** red poruka, kašnjenje kopija, stopa 503, trajanje objave, sajtovi bez dovoljno kopija.
 - [ ] **Merenje brzine kod posetilaca (Web Vitals):** samo kao opcija koju vlasnik sam uključi, jer znači skriptu koja meri posetioce, a obećavamo da praćenja nema.
 - [ ] **Oporavak preko komšija:** dva od tri dela ključa za oporavak čuvaju komšije (šifrovano njihovim ključem).
@@ -143,6 +144,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.29.0** macOS: `Moba.app` (Apple i Intel, zip, ikonica, bez Terminala; uputstvo „Open Anyway“ umesto `xattr`; upozorenje kad je pokrenuta iz Preuzimanja). macOS i Linux: „Pokreni Mobu sa računarom“ (LaunchAgent, XDG autostart, meni aplikacija) i „Zatvori Mobu“ u panelu; `moba linux-servis` (systemd --user). Fuzz testovi (objava, manifest, preusmerenja, poruke forme, vreme u stranici, izdanje) i `go test -race` u CI-ju; ograničenja objave atomična (trke u selftestu). `unavailable_after` za stranice sa rokom. Caddy iz paketa čeka dozvolu za Go module.
 - **0.28.1** Licenca FSL-1.1-ALv2 (`LICENSE`, README). Paket sa kodom bez zastarelog `deploy/instaliraj.sh` (0.10.30) i duplikata, sa važećim serverskim skriptama (`server/`), potpisan (`SHA256SUMS.txt` svih fajlova + `.sig` + `paket.pub`); skripta za izdanje u repou i paketu (`izdanje/`); `-buildvcs=false`; README: kako nastaje izdanje i kako ga proveriti. Predlozi iz pregleda paketa upisani.
 - **0.28.0** Zdravlje za spoljni nadzor: `/_moba/zdravlje` (samo ok / problem, 503) za disk sa manje od 15% slobodnog, sertifikat glavnog domena pred istekom (čita se od Caddy-ja jednom na sat; nov red na kartici Zdravlje) i neuspelu ili staru kopiju; UPUTSTVO i STA-KAD: drugi UptimeRobot monitor. Selftest (111) + 4 namerne greške.
 - **0.27.0** Google Search Console: servisni nalog kapije za sajtove na mobaweb.rs (ključ u upravljanju, nikad prikazan ni u kopiji; Proveri ključ, Preuzmi sada), dnevno preuzimanje po sajtu (pretrage, klikovi, prikazi, pozicija; stranice), sitemap svakog sajta; za sopstveni domen vlasnikov Google nalog (Sopstveni domen → Google Search Console: poveži, izbor svojstva, proveri ponovo, odveži uz opoziv kod Google-a). Statistika: kartica „Google pretraga“ (28 dana). Privatnost dopunjena. Demo. Selftest (110) + 8 namernih grešaka.
