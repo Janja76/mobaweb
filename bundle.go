@@ -217,6 +217,8 @@ func buildBundle(id *Identity, inboxPub string, dir string, maxBytes int64, extr
 					m.Expires = map[string]int64{}
 				}
 				m.Expires[rel] = exp
+				b = addUnavailableAfter(b, exp) // 0.29.0: Google knows ahead when the page goes away
+				contents[rel] = b
 			}
 		}
 		sum := sha256.Sum256(b)
@@ -401,6 +403,24 @@ func signManifest(id *Identity, m *Manifest) string {
 
 var reExpiresMeta = regexp.MustCompile(`(?is)<meta[^>]+name\s*=\s*["']moba-expires["'][^>]*>`)
 var reMetaContent = regexp.MustCompile(`(?is)content\s*=\s*["']\s*([^"']+?)\s*["']`)
+
+// addUnavailableAfter puts <meta name="robots" content="unavailable_after: …">
+// right after the moba-expires tag (unless the page already has one), so
+// search engines drop the page at that time instead of showing a dead result.
+func addUnavailableAfter(b []byte, exp int64) []byte {
+	if bytes.Contains(bytes.ToLower(b), []byte("unavailable_after")) {
+		return b
+	}
+	loc := reExpiresMeta.FindIndex(b)
+	if loc == nil {
+		return b
+	}
+	tag := []byte(`<meta name="robots" content="unavailable_after: ` + time.Unix(exp, 0).Format(time.RFC3339) + `">`)
+	out := make([]byte, 0, len(b)+len(tag))
+	out = append(out, b[:loc[1]]...)
+	out = append(out, tag...)
+	return append(out, b[loc[1]:]...)
+}
 
 // pageExpiry reads <meta name="moba-expires" content="2026-12-31 23:59"> (time
 // on the owner's computer; a date alone means the end of that day).

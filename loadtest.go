@@ -142,9 +142,15 @@ func (t *selfTest) loadLimits() error {
 	}
 
 	// 5) publishing: at most 2 at once from one address, at most 3 in all; the rest get 503
-	oldPM, oldPIP, oldPW, oldPR := publishMax, publishPerIP, publishWait, publishReadLimit
-	publishWait, publishReadLimit = 300*time.Millisecond, 1500*time.Millisecond
-	defer func() { publishMax, publishPerIP, publishWait, publishReadLimit = oldPM, oldPIP, oldPW, oldPR }()
+	oldPM, oldPIP, oldPW, oldPR := publishMax.Load(), publishPerIP.Load(), publishWait.Load(), publishReadLimit.Load()
+	publishWait.Store(int64(300 * time.Millisecond))
+	publishReadLimit.Store(int64(1500 * time.Millisecond))
+	defer func() {
+		publishMax.Store(oldPM)
+		publishPerIP.Store(oldPIP)
+		publishWait.Store(oldPW)
+		publishReadLimit.Store(oldPR)
+	}()
 	publishSlow := func(k int) error {
 		for i := 0; i < k; i++ {
 			c, err := slowRequest(t.gwURL, strings.TrimPrefix(t.gwURL, "http://"), "POST", "/_moba/api/publish")
@@ -167,7 +173,8 @@ func (t *selfTest) loadLimits() error {
 		}
 		return resp.StatusCode, string(b)
 	}
-	publishMax, publishPerIP = 3, 2
+	publishMax.Store(3)
+	publishPerIP.Store(2)
 	t.g.limits = newLoadLimits()
 	if err := publishSlow(2); err != nil {
 		return err
@@ -175,7 +182,7 @@ func (t *selfTest) loadLimits() error {
 	if code, body := tryPublish(); code != 503 || !strings.Contains(body, "ove adrese") {
 		return fmt.Errorf("treća objava sa iste adrese: očekivan 503, stiglo %d %s", code, short(body))
 	}
-	publishPerIP = 10
+	publishPerIP.Store(10)
 	t.g.limits = newLoadLimits()
 	if err := publishSlow(3); err != nil {
 		return err

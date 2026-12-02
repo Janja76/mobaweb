@@ -2621,9 +2621,9 @@ func (t *selfTest) replaceOld() error {
 	panelURL := "http://" + t.panelAddr + "/"
 	tokFile := filepath.Join(t.root, "panel.token")
 	origPath, origQuit, origVer := panelTokenPath, quitApp, myVersion
-	quits := 0
+	var quits atomic.Int32
 	panelTokenPath = func() string { return tokFile }
-	quitApp = func() { quits++ }
+	quitApp = func() { quits.Add(1) }
 	defer func() { panelTokenPath, quitApp, myVersion = origPath, origQuit, origVer }()
 	savePanelToken()
 	if askOlderToQuit(panelURL) {
@@ -2647,7 +2647,7 @@ func (t *selfTest) replaceOld() error {
 	if !askOlderToQuit(panelURL) {
 		return errors.New("starija Moba sa lozinkom na panelu nije pristala da se zatvori")
 	}
-	if err := until(3*time.Second, "starija Moba se zatvara", func() bool { return quits == 1 }); err != nil {
+	if err := until(3*time.Second, "starija Moba se zatvara", func() bool { return quits.Load() == 1 }); err != nil {
 		return err
 	}
 	if !strings.Contains(t.owner.logText(), "ova ("+origVer+") se zatvara") {

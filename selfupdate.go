@@ -557,6 +557,9 @@ func (u *updater) apply(info *releaseInfo) error {
 	if exe == "" {
 		return errors.New(tr("ne znam gde je program", "the program's location is not known"))
 	}
+	if translocated(exe) { // 0.29.0: macOS runs it from a read-only copy of Downloads
+		return errors.New(tr("premesti Moba.app u folder Aplikacije (Applications) i otvori je odande; iz Preuzimanja macOS ne dozvoljava nadogradnju", "move Moba.app to the Applications folder and open it from there; from Downloads macOS does not allow updating"))
+	}
 	// the new program must start on this computer and say its version
 	probe := exe + ".proba"
 	if err := os.WriteFile(probe, b, 0o755); err != nil { // #nosec G306 -- program mora da bude izvršan

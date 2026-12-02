@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"net"
 	"net/http"
 	"os"
@@ -245,3 +246,7 @@ func quitRunning(panelURL, panelAddr string) bool {
 	}
 	return false
 }
+
+// 0.29.0: the same names as on macOS and Linux (autostart_unix.go); setAutostart is in tray_windows.go.
+func translocated(string) bool { return false }
+func runLinuxService() error   { return errors.New("ovo je za Linux") }

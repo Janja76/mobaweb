@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -19,14 +20,16 @@ import (
 //   - Reading a request has a deadline: a client that sends a body very slowly
 //     cannot hold a connection forever.
 
+// The publishing limits are read by request handlers while the self-test may
+// change them, so they are atomic (0.29.0: go test -race).
 var (
-	publishMax       = 3                // publications checked at the same time
-	publishPerIP     = 2                // … of them from one address
-	publishWait      = 10 * time.Second // how long a publication may wait for its turn
-	publishReadLimit = 10 * time.Minute // a whole bundle must arrive within this time
-	siteMax          = 48               // requests of one site served at the same time
-	siteWait         = 3 * time.Second  // how long a visitor waits for a free place
-	bodyReadLimit    = time.Minute      // other requests: the body within a minute
+	publishMax       = tunable(3)                       // publications checked at the same time
+	publishPerIP     = tunable(2)                       // … of them from one address
+	publishWait      = tunable(int64(10 * time.Second)) // how long a publication may wait for its turn
+	publishReadLimit = tunable(int64(10 * time.Minute)) // a whole bundle must arrive within this time
+	siteMax          = 48                               // requests of one site served at the same time
+	siteWait         = 3 * time.Second                  // how long a visitor waits for a free place
+	bodyReadLimit    = time.Minute                      // other requests: the body within a minute
 )
 
 type loadLimits struct {
@@ -38,7 +41,7 @@ type loadLimits struct {
 }
 
 func newLoadLimits() *loadLimits {
-	return &loadLimits{publish: make(chan struct{}, publishMax), perIP: map[string]int{}, sites: map[string]*siteGate{}}
+	return &loadLimits{publish: make(chan struct{}, publishMax.Load()), perIP: map[string]int{}, sites: map[string]*siteGate{}}
 }
 
 func tryAcquire(c chan struct{}, d time.Duration) bool {
@@ -60,7 +63,7 @@ func tryAcquire(c chan struct{}, d time.Duration) bool {
 // publishSlot reserves a place for one publication; ok=false: answered with 503.
 func (l *loadLimits) publishSlot(w http.ResponseWriter, ip string) (release func(), ok bool) {
 	l.mu.Lock()
-	if ip != "" && l.perIP[ip] >= publishPerIP {
+	if ip != "" && int64(l.perIP[ip]) >= publishPerIP.Load() {
 		l.mu.Unlock()
 		busy(w, 30, "S ove adrese se već objavljuje. Sačekaj da se završi, pa pokušaj ponovo.")
 		return nil, false
@@ -74,7 +77,7 @@ func (l *loadLimits) publishSlot(w http.ResponseWriter, ip string) (release func
 		}
 		l.mu.Unlock()
 	}
-	if !tryAcquire(l.publish, publishWait) {
+	if !tryAcquire(l.publish, time.Duration(publishWait.Load())) {
 		undoIP()
 		busy(w, 60, "Kapija upravo prima druge objave. Pokušaj ponovo za minut.")
 		return nil, false
@@ -174,4 +177,10 @@ func (b *deadlineBody) Read(p []byte) (int, error) {
 		b.rc.SetReadDeadline(time.Time{})
 	}
 	return n, err
+}
+
+func tunable(v int64) *atomic.Int64 {
+	a := new(atomic.Int64)
+	a.Store(v)
+	return a
 }
