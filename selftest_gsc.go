@@ -184,7 +184,18 @@ func (t *selfTest) searchConsole() error {
 	}
 	// ---- the daily fetch ----
 	now := time.Now()
-	if err := g.gscRun(now); err != nil {
+	// a run asked for while another is going (the daily one) waits for it, not skipped
+	g.gsc.runMu.Lock()
+	done := make(chan error, 1)
+	go func() { done <- g.gscRun(now) }()
+	select {
+	case <-done:
+		g.gsc.runMu.Unlock()
+		return errors.New("preuzimanje dok drugo traje je preskočeno umesto da sačeka")
+	case <-time.After(50 * time.Millisecond):
+	}
+	g.gsc.runMu.Unlock()
+	if err := <-done; err != nil {
 		return err
 	}
 	rep := g.gscReport(site, now)
