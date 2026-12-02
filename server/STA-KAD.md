@@ -20,7 +20,7 @@ Važi od Mobe 0.13.8. Vremena su procena za jednog operatera i server kakav je s
 
 ## Kako saznaješ da nešto ne radi
 
-- **Spoljni nadzor (UptimeRobot):** proverava `https://mobaweb.net/_moba/api/public` svakih 5 minuta. Jedini javlja i kad je ceo server ugašen.
+- **Spoljni nadzor (UptimeRobot):** proverava `https://mobaweb.net/_moba/api/public` svakih 5 minuta. Jedini javlja i kad je ceo server ugašen. Drugi monitor (od 0.28.0) proverava `https://mobaweb.net/_moba/zdravlje` (reč `ok`): javlja disk skoro pun, sertifikat pred istekom i neuspelu ili staru kopiju. Razlog piše u upravljanju → Zdravlje.
 - **Dnevni nadzor na serveru** (`moba-nadzor`, svako jutro, i mejlom): disk, sertifikati, kopije (i da li je ova kopija iz oblaka glavna), firewall, nepoznate promene.
 - **Mesečna proba oporavka** (`moba-proba-kopije`): poslednja nedeljna kopija iz oblaka se otvori i proveri.
 - **Upravljanje → Pregled → „Zdravlje servera“** (od 0.13.29): sve ovo na jednom mestu, uz disk, odbijene posete i verziju; zelena, žuta ili crvena tačka po stavci. Podaci sa servera stižu jednom dnevno (dnevni nadzor) i odmah posle nadogradnje.

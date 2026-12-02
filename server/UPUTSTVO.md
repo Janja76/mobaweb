@@ -583,6 +583,15 @@ Mejl ide preko podešavanja iz Upravljanja kapijom → „Obaveštenja mejlom“
 
 Dnevni nadzor ne može da javi kad je ceo server ugašen. Za to: besplatan spoljni nadzor (npr. UptimeRobot) koji na 5 minuta proverava `https://mobaweb.net/_moba/api/public`.
 
+**Zdravlje kapije za spoljni nadzor (od 0.28.0).** `https://mobaweb.net/_moba/zdravlje` odgovara samo `ok`, ili `problem` sa greškom 503. Problem je:
+- disk skoro pun (manje od 15% slobodno; objave se odbijaju tek kasnije);
+- sertifikat glavnog domena ističe za manje od 7 dana;
+- noćna kopija nije uspela, nije stigla u oblak ili je starija od 30 sati.
+
+Razlog se javno ne vidi; piše u upravljanju, na kartici Zdravlje (red „Sertifikat glavnog domena“ i ostali).
+
+U UptimeRobot-u, jednom: **+ New monitor** → tip **Keyword** → URL `https://mobaweb.net/_moba/zdravlje` → Keyword `ok`, „Alert when keyword **not exists**“ → interval 5 minuta → obaveštenja kao za postojeći monitor → **Create**. Tako za 5 minuta saznaš ono što bi jutarnja provera javila tek sutradan. Postojeći monitor (`/_moba/api/public`) ostaje: on javlja kad server uopšte ne odgovara.
+
 ### Proba opterećenja preko interneta (od 0.11.1)
 
 Sa druge mašine (npr. virtuelne kod kuće), samo za svoj sajt:

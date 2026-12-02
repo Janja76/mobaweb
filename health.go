@@ -237,6 +237,20 @@ func (g *Gateway) healthReport(now time.Time) (rows []healthRow, overall string)
 	fromSection("dns", "DNS", "DNS", "sva imena vode na ovaj server")
 	fromSection("https", "Dostupnost i sertifikati", "HTTPS i sertifikati", "sajtovi i upravljanje odgovaraju preko HTTPS-a, sertifikati važe")
 
+	// 5b. the main domain's certificate, as Caddy holds it now (checked hourly; 0.28.0)
+	if d, ok := g.certDays(); ok {
+		r = healthRow{Key: "sertifikat", Label: "Sertifikat glavnog domena", At: n}
+		switch {
+		case d < 7:
+			r.State, r.Text = "bad", fmt.Sprintf("ističe za %d dana; Caddy ga nije obnovio (journalctl -u caddy)", d)
+		case d < 14:
+			r.State, r.Text = "warn", fmt.Sprintf("ističe za %d dana; Caddy treba sam da ga obnovi", d)
+		default:
+			r.State, r.Text = "ok", fmt.Sprintf("važi još %d dana", d)
+		}
+		rows = append(rows, r)
+	}
+
 	// 6. disk, as the gateway sees it now
 	free, total := healthDisk(g.dataDir)
 	r = healthRow{Key: "disk", Label: "Prostor na disku", At: n}

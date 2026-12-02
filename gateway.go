@@ -305,6 +305,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (g *Gateway) serveMain(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	switch {
+	case p == "/_moba/zdravlje": // 0.28.0: ok / problem for the uptime monitor
+		g.handleHealth(w, r)
 	case p == "/_moba/tunnel":
 		g.handleTunnel(w, r)
 	case p == "/_moba/api/publish" && r.Method == http.MethodPost:

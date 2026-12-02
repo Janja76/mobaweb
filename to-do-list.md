@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.27.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.28.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.28.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.29.0.
 
 ---
 
@@ -14,35 +14,16 @@ Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **sr
 
 Od 24. 11. nove verzije ne postavljaš odmah, nego kad se skupi veća promena. Ovde je sve što je izašlo od poslednje postavljene verzije i što treba da pogledaš i javiš. Svaka nova verzija dopisuje svoje stavke ovde.
 
-Sve do **0.22.1** je pregledano (1. 12.).
+Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je urađeno.
 
-**0.23.0 (iz revizije: trajan upis, oštećeni fajlovi, šifrovan odgovor sa telefona):**
-
-- [ ] Posle nadogradnje kapije i Mobe: **telefon** otvori, pa u podešavanjima „Učitaj najnoviju“ (verzija 0.23.0). Moba telefonu pošalje svoj ključ za odgovore u roku od minut; zatim pošalji odgovor posetiocu sa telefona i proveri da je stigao mejlom. Stara aplikacija na telefonu (pre osvežavanja) ne može da pošalje odgovor: kapija kaže da treba osvežiti aplikaciju.
-- [ ] Panel i upravljanje rade kao i do sada (poruke, porudžbine, podaci, rezervacije, ključ za oporavak). Upozorenje o oštećenom fajlu ne treba da se pojavi; ako se pojavi, javi mi pre bilo kog klika.
-- [ ] Ključ za oporavak: posle nadogradnje, u Ovaj računar → Ključ za oporavak, „poslednja kopija“ treba da dobije novo vreme (kopija ide u nov fajl na kapiji).
-- [ ] mobaweb.net: Vesti (0.23.0), Privatnost i Cene (tekst o tome šta kapija vidi i kada treba nalog), početna (kartice).
-**0.24.0 (nov izgled aplikacije za telefon):**
-
-- [ ] Telefon: podešavanja → „Učitaj najnoviju“ (verzija 0.24.0). Pogledaj početnu (u zaglavlju mejl tvog Moba naloga), kartice dole sa brojem novih, jednu poruku (Pozovi, SMS, Viber, Mejl), podešavanja i dugme ✕. Javi da li ✕ na tvom telefonu zatvara aplikaciju ili pokazuje objašnjenje.
-- [ ] Dugme Nazad na telefonu: iz poruke i iz podešavanja vraća na spisak, a ne izlazi iz aplikacije.
-- [ ] mobaweb.net/telefon u pregledaču (pre dodavanja): nova strana sa opisom i dugmetom.
-**0.25.0 (preusmerenja):**
-
-- [ ] **Prvo kapija, pa Moba:** kapija pre 0.25.0 odbija objavu sa preusmerenjima („potpis nije ispravan“). Komšije sa Mobom starijom od 0.25.0 ne čuvaju kopiju sajta koji ima preusmerenja, dok se ne nadograde.
-- [ ] Na svom sajtu: Statistika → „Stranice koje ne postoje“ → „Preusmeri na…“ kod neke adrese, izaberi stranicu, „Preusmeri i objavi“. Otvori staru adresu u pregledaču: treba da te odvede na izabranu stranicu, i kad je računar ugašen.
-- [ ] Google i pretraga → Preusmerenja: spisak, „Novo preusmerenje“, „Ukloni“ (stara adresa opet daje 404). Probaj i nedozvoljeno (adresa stranice koja postoji, `https://…`): poruka mora da kaže zašto.
-- [ ] Demo na mobaweb.net: Google i pretraga i Statistika imaju preusmerenja (ostaju samo u pregledaču).
-**0.26.0 (automatska nadogradnja, Novosti za Mobu):**
-
-- [ ] **0.26.1 nosi tvoj ključ izdanja:** potpiši ovaj paket pre slanja na server (UPUTSTVO, „Nadogradnja na novu verziju“), pa `sudo moba-provera` treba da kaže „izdanje je potpisano“. Mobu 0.26.1 na računarima (i svoju) još jednom preuzmi ručno; od sledeće verzije se nadograđuje sama. Ključ i lozinka su u menadžeru lozinki i na USB-u?
-- [ ] Pregled: četiri kartice dole iste širine kao četiri gore; „Novosti za Mobu“ pokazuje tvoju verziju i šta donose nove. Sve i dalje na jednom ekranu?
-- [ ] Ovaj računar → Nadogradnja Mobe: kvačica „Nadograđuj automatski“ (podrazumevano uključena) i „Proveri sada“.
 **0.27.0 (Google Search Console):**
 
-- [ ] **Search Console [MJ]** (UPUTSTVO, „Google Search Console“): (A) potvrdi domen mobaweb.rs (TXT u Cloudflare-u), napravi servisni nalog sa Search Console API-jem, dodaj ga kao korisnika (Potpuna dozvola), JSON ključ nalepi u upravljanje → Proveri ključ → Preuzmi sada; (B) u OAuth consent screen dodaj dozvolu `…/auth/webmasters`.
 - [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
 - [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
+**0.28.0 (zdravlje za spoljni nadzor):**
+
+- [ ] **UptimeRobot [MJ]:** nov monitor tipa Keyword na `https://mobaweb.net/_moba/zdravlje`, reč `ok`, „alert when not exists“, 5 minuta (UPUTSTVO, „Zdravlje kapije za spoljni nadzor“). Otvori adresu u pregledaču: treba da piše `ok`.
+- [ ] Upravljanje → Zdravlje: nov red „Sertifikat glavnog domena“ (važi još N dana).
 - [ ] `UPUTSTVO.md`, „Pravila za nove korisnike“: proveri da su u upravljanju upisana pravila sa strane Cene (probni period do 31. 12. 2027, 25 MB, 2 sajta bez odobrenja, do 5 na nalogu).
 
 ---
@@ -111,7 +92,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odlučeno 1. 12. da se radi sada (revizija). Postupak: (1) mobaweb.rs produžen tako da do isteka ima bar 2 godine; (2) GitHub nalog, fork `publicsuffix/list`, u `public_suffix_list.dat` u PRIVATE delu blok sa komentarom (ime usluge, ime i mejl odgovornog) i redom `mobaweb.rs`; (3) pull request sa obrazloženjem (tekst priprema C); (4) u Cloudflare-u TXT `_psl.mobaweb.rs` = adresa pull request-a, zauvek; (5) čekanje na pregled (nedeljama), pa još meseci dok pregledači ne preuzmu novu listu. **[MJ + C]**
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
 - [ ] Ograničenja po paketu: broj fajlova (sada 20.000 za sve) i protok po nalogu. Posete po adresi i po sajtu su ograničene od 0.13.8, objave od 0.10.37. Vezano za cene (tačka 2). *(revizija)*
-- [ ] Nadzor češći od dnevnog za disk i sertifikat (da li kapija odgovara, UptimeRobot već proverava na 5 minuta), ako dnevna provera ne bude dovoljna. *(revizija)*
 - [ ] Instalacija i za macOS (`.app` u `.dmg`, bez Apple potpisa i dalje sa upozorenjem) i Linux (`.deb`, servis za korisnika), kao `MobaSetup.exe` na Windowsu (0.13.30).
 - [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
 - [ ] Kapija bez pune kopije svih sajtova (za veliki broj korisnika).
@@ -142,6 +122,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.28.0** Zdravlje za spoljni nadzor: `/_moba/zdravlje` (samo ok / problem, 503) za disk sa manje od 15% slobodnog, sertifikat glavnog domena pred istekom (čita se od Caddy-ja jednom na sat; nov red na kartici Zdravlje) i neuspelu ili staru kopiju; UPUTSTVO i STA-KAD: drugi UptimeRobot monitor. Selftest (111) + 4 namerne greške.
 - **0.27.0** Google Search Console: servisni nalog kapije za sajtove na mobaweb.rs (ključ u upravljanju, nikad prikazan ni u kopiji; Proveri ključ, Preuzmi sada), dnevno preuzimanje po sajtu (pretrage, klikovi, prikazi, pozicija; stranice), sitemap svakog sajta; za sopstveni domen vlasnikov Google nalog (Sopstveni domen → Google Search Console: poveži, izbor svojstva, proveri ponovo, odveži uz opoziv kod Google-a). Statistika: kartica „Google pretraga“ (28 dana). Privatnost dopunjena. Demo. Selftest (110) + 8 namernih grešaka.
 - **0.26.1** Ugrađen ključ izdanja (MJ): od ove verzije Moba se nadograđuje sama; UPUTSTVO: komande za ključ i potpis sa punom putanjom do Mobe.
 - **0.26.0** Automatska nadogradnja Mobe: potpisan spisak izdanja (`izdanje.json`, ključ izdanja kod izdavača, zaključan lozinkom; `kljuc-izdanja`, `potpisi-izdanje`), Moba prima samo noviju potpisanu verziju sa tačnim otiskom koja se pokreće, postavlja je noću ili pri paljenju računara, čuva prethodni program i vraća ga ako se nova ne poveže (verzija se tada preskače dan); `moba-paket` propušta potpis, instalacija ga postavlja, `moba-provera` javlja nepotpisano izdanje. Pregled: kartica „Novosti za Mobu“ (verzija, nadogradnja, šta donose nove; `novosti.json` sa sajta), četiri kartice dole iste širine kao gore; Ovaj računar → Nadogradnja Mobe. Selftest (109) + 9 namernih grešaka.

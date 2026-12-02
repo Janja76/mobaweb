@@ -1,4 +1,4 @@
-# 🤝 Moba 0.27.0
+# 🤝 Moba 0.28.0
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -468,6 +468,10 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `STA-KAD.md` (u paketu za server) opisuje svaki otkaz: šta vide korisnici, šta radi operater, koliko traje (RTO) i koliko podataka može da se izgubi (RPO). Za gubitak servera postoji `bash instaliraj.sh prelazak [DATUM]` na novom serveru: poslednja dnevna kopija iz R2 za podatke, a iz nedeljne samo fajlovi sajtova odobrenih naloga (`moba gateway-restore -sites-only`, bez sajtova uklonjenih posle te kopije). Zatim ide obična instalacija, a uz potvrdu prebacivanje A zapisa u Cloudflare-u API-jem. Kopije u oblak šalje samo server čija je oznaka u `r2:BUCKET/glavni-server`.
 
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
+
+## Zdravlje za spoljni nadzor (0.28.0)
+
+`/_moba/zdravlje` vraća samo `ok` (200) ili `problem` (503), bez razloga, za monitor sa ključnom reči (UptimeRobot, na 5 minuta). Problem je: disk sa manje od 15% slobodnog, sertifikat glavnog domena koji ističe za manje od 7 dana (kapija ga čita od Caddy-ja na 127.0.0.1:443, jednom na sat; red „Sertifikat glavnog domena“ na kartici Zdravlje) i kopija koja nije uspela, nije stigla u oblak ili je starija od 30 sati. Razlozi su na kartici Zdravlje u upravljanju.
 
 ## Google Search Console (0.27.0)
 
