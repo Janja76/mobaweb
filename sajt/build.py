@@ -507,6 +507,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-02", "0.28.0", "Brže upozorenje kad serveru nešto fali",
+     "Server Mobe sada na pet minuta javlja ako mu ponestaje mesta na disku, ako sertifikat za HTTPS ne bude obnovljen na vreme ili ako noćna rezervna kopija ne uspe. Tako operater reaguje pre nego što bilo šta primetiš. Za tebe se ništa ne menja.",
+     "Faster warning when the server is short of something",
+     "The Moba server now reports within five minutes if it runs short of disk space, if the HTTPS certificate is not renewed in time, or if the nightly backup fails. So the operator acts before you notice anything. Nothing changes for you."),
     ("2026-12-02", "0.27.0", "Google pretraga u Statistici",
      "U Statistici sada vidiš šta su ljudi tražili na Google-u pre nego što su došli na tvoj sajt, koliko puta je sajt prikazan i kliknut i na kojoj je poziciji. Za sajtove na adresi mobaweb.rs to stiže samo; za sajt na svom domenu povežeš svoj Google nalog jednim klikom u kartici Sopstveni domen. Google podatke daje sa 2–3 dana zakašnjenja.",
      "Google search in Statistics",
