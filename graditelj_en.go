@@ -14,8 +14,7 @@ var gEN = map[string]string{
 	"Preskoči na sadržaj": "Skip to the content", "Meni": "Menu", "Pozovi": "Call", "Brze veze": "Quick links", "Mapa": "Map",
 	"Adresa": "Address", "Telefon": "Phone", "Mejl": "E-mail", "Mreže": "Social", "Radno vreme": "Opening hours",
 	"zatvoreno": "closed", "non-stop": "open 24 hours", "Sve": "All", "Dodaj u upit": "Add to the enquiry",
-	"Uputstva do nas": "Directions", "Otvori u Google mapama": "Open in Google Maps", "Prikaži Google mapu": "Show the Google map",
-	"Slika mape © OpenStreetMap. Google mapa se učitava tek na tvoj klik.": "Map picture © OpenStreetMap. The Google map loads only when you click.",
+	"Uputstva do nas": "Directions", "Otvori u Google mapama": "Open in Google Maps",
 	"Sajt radi iz Mobe": "This site runs on Moba", "slobodno": "free", "zauzeto": "booked",
 	"Ponedeljak": "Monday", "Utorak": "Tuesday", "Sreda": "Wednesday", "Četvrtak": "Thursday", "Petak": "Friday", "Subota": "Saturday", "Nedelja": "Sunday",
 	// placeholders in the preview

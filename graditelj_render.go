@@ -546,20 +546,17 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 			}
 			w("</div>")
 			if s.Lat != "" && s.Lon != "" {
-				// the picture from this computer; Google only when the visitor asks for it
+				// the Google map right away; the picture from this computer shows while it loads
 				ll := s.Lat + "," + s.Lon
 				gm := "https://www.google.com/maps/search/?api=1&query=" + ll
-				w("<figure class=\"map\"><div class=\"map-box\" data-ugradi=\"%s\"><a href=\"%s\" rel=\"noopener\" target=\"_blank\">", html.EscapeString("https://www.google.com/maps?q="+ll+"&z=16&output=embed"), html.EscapeString(gm))
+				bg := ""
 				if in.HasMap {
-					w("<img src=\"%smapa.png\" alt=\"%s\" loading=\"lazy\" width=\"768\" height=\"512\">", root, t.e(t.s("Mapa")+": "+s.Address))
-				} else {
-					w("<span class=\"map-ph\">%s</span>", t.e("Otvori u Google mapama"))
+					bg = " style=\"background-image:url(" + root + "mapa.png)\""
 				}
-				w("</a></div><div class=\"map-acts\"><a class=\"btn sm\" href=\"%s\" rel=\"noopener\" target=\"_blank\">%s</a><a class=\"btn sm ghost\" href=\"%s\" rel=\"noopener\" target=\"_blank\">%s</a><button class=\"btn sm ghost\" type=\"button\" data-prikazi-mapu>%s</button></div>",
-					html.EscapeString("https://www.google.com/maps/dir/?api=1&destination="+ll), t.e("Uputstva do nas"), html.EscapeString(gm), t.e("Otvori u Google mapama"), t.e("Prikaži Google mapu"))
-				if in.HasMap {
-					w("<figcaption>%s</figcaption>", t.e("Slika mape © OpenStreetMap. Google mapa se učitava tek na tvoj klik."))
-				}
+				w("<figure class=\"map\"><div class=\"map-box\"%s><iframe src=\"%s\" title=\"%s\" loading=\"lazy\" referrerpolicy=\"no-referrer-when-downgrade\" allowfullscreen></iframe></div>",
+					bg, html.EscapeString("https://www.google.com/maps?q="+ll+"&z=16&output=embed"), t.e(t.s("Mapa")+": "+s.Address))
+				w("<div class=\"map-acts\"><a class=\"btn sm\" href=\"%s\" rel=\"noopener\" target=\"_blank\">%s</a><a class=\"btn sm ghost\" href=\"%s\" rel=\"noopener\" target=\"_blank\">%s</a></div>",
+					html.EscapeString("https://www.google.com/maps/dir/?api=1&destination="+ll), t.e("Uputstva do nas"), html.EscapeString(gm), t.e("Otvori u Google mapama"))
 				w("</figure>")
 			} else if in.Preview {
 				w("<figure class=\"map ph\"><span>%s</span></figure>", t.e("Mapa se pojavi kad upišeš adresu i potvrdiš mesto"))

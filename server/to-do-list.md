@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.33.0**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.33.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -28,6 +28,11 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] U delu → „Ćirilica ovog dela…“: ispravi jednu reč, pregled ЋИР pokazuje ispravku.
 - [ ] „Izvezi u folder“ → izaberi prazan folder: u njemu index.html, cir/, en/, slike/ i PROCITAJ.txt; otvori index.html u pregledaču.
 - [ ] Posle objave: forma na /en/ i /cir/ posle slanja kaže hvala na tom jeziku.
+
+**0.33.1 (prekidač dela, Google mapa):**
+
+- [ ] Napravi sajt: isključi deo prekidačem, pa ga odmah ponovo uključi (bez klika na traku) – deo se vrati u pregled. Probaj i nekoliko puta zaredom, i kucanje u polje odmah posle toga.
+- [ ] Deo Kontakt sa potvrđenim mestom: Google mapa je odmah prikazana u pregledu i na objavljenom sajtu, bez dugmeta.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -172,6 +177,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.33.1** Graditelj: prekidač „Prikaži na sajtu“ radi i kad se deo ponovo uključi odmah posle isključivanja (posle čuvanja panel je radio sa starom kopijom delova); Google mapa se prikazuje odmah, bez dugmeta.
 - **0.33.0** Graditelj: delovi Tim, Recenzije (samo prave) i Česta pitanja (sa FAQPage za Google), svaki iz svoje kolekcije; engleska verzija sajta (/en/, polje za engleski pored svakog teksta, reči stranice i formi prevedene, prekidač LAT/ЋИР/EN); ručna ćirilica za deo („Ćirilica ovog dela…“); „Izvezi u folder“ (prazan folder, obični fajlovi, traži nalog); poruke posle slanja forme na jeziku stranice. Selftest: rezervacije više ne padaju povremeno (dve potvrde).
 - **0.32.0** Graditelj: radno vreme biraš po danima (predlozi, pauza, „isto za Uto–Pet“, non-stop 0–24; na sajtu „Otvoreno non-stop“, za Google 00:00–23:59), i u kartici za Google; mesto na mapi se čuva odmah i slika mape se pojavi u pregledu; dve boje (glavna i druga) sa 10 gotovih paleta i „Predloži“ (komplementarna, podeljena, trijada, susedna); oblik slike (4:5, 3:4, kvadrat, 4:3, 3:2, 16:9, cela) i tačka koja mora da se vidi; traka sa Sačuvaj / Pregled sajta / Objavi uvek na vrhu; klik na deo pomera pregled na taj deo, otvoren deo ostaje zalepljen na vrhu; trake delova u boji; deo „Kontakt i mapa“ je sada „Kontakt“. Nadogradnja: „Nadogradi sada“ umesto „Preuzmi novu verziju“ u traci i na Pregledu, gde se Moba sama nadograđuje.
 - **0.31.1** Graditelj je slobodan za probu, a „Objavi sajt“ bez naloga vodi na otvaranje naloga i posle potvrde vraća u graditelj (i Moba i kapija traže nalog). Neuspela objava više ne menja folder sajta. Izvoz u folder (0.33.0) takođe traži nalog.
