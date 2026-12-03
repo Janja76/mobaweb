@@ -40,15 +40,21 @@ func gCSS(s GSite, st gStyle) string {
 			fmt.Fprintf(&b, "@font-face{font-family:'%s';font-style:normal;font-display:swap;font-weight:200 900;src:url(slova/%s-%s-wght-normal.woff2) format('woff2');unicode-range:%s}\n", fam, slug, sub.name, sub.rng)
 		}
 	}
-	fmt.Fprintf(&b, ":root{--acc2:%s}\n", s.accent2(st))
-	fmt.Fprintf(&b, ":root{--acc:%s;--acc-ink:%s;--paper:%s;--ink:%s;--muted:%s;--line:%s;--soft:%s;--r:%dpx;--hw:%d;--ht:%s;--fh:'%s',Georgia,serif;--fb:'%s',system-ui,-apple-system,'Segoe UI',sans-serif}\n",
-		acc, accentInk(acc), st.Paper, st.Ink, st.Muted, st.Line, st.Soft, st.Radius, st.HeadWeight, st.Tracking, st.Head, st.Body)
-	if st.Soft == "" { // the light background made from the owner's colour
-		b.WriteString(":root{--soft:color-mix(in srgb,var(--acc) 7%,var(--paper))}\n")
+	fall := func(f string) string {
+		if gSerif[f] {
+			return "'" + f + "',Georgia,serif"
+		}
+		return "'" + f + "',system-ui,-apple-system,'Segoe UI',sans-serif"
 	}
-	if st.Head == "Manrope" || st.Head == "Unbounded" {
-		b.WriteString(":root{--fh:'" + st.Head + "',system-ui,sans-serif}\n")
+	// 0.34.0, about 60-30-10: the paper and the ink are most of the page, the second
+	// colour tints the bands, the footer and the details, the first is on the buttons
+	base := st.Soft
+	if base == "" {
+		base = st.Paper
 	}
+	fmt.Fprintf(&b, ":root{--acc2:%s;--acc2-t:color-mix(in srgb,var(--acc2) 78%%,var(--ink))}\n", s.accent2(st))
+	fmt.Fprintf(&b, ":root{--acc:%s;--acc-ink:%s;--paper:%s;--ink:%s;--muted:%s;--line:%s;--soft:color-mix(in srgb,var(--acc2) 9%%,%s);--r:%dpx;--hw:%d;--ht:%s;--fh:%s;--fb:%s}\n",
+		acc, accentInk(acc), st.Paper, st.Ink, st.Muted, st.Line, base, st.Radius, st.HeadWeight, st.Tracking, fall(st.Head), fall(st.Body))
 	b.WriteString(gCSSBase)
 	return b.String()
 }
@@ -104,7 +110,7 @@ section[id]{scroll-margin-top:64px}
 .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,64px);align-items:center}
 .hero-type .wrap{grid-template-columns:1fr}
 .hero-type .hero-txt{max-width:820px}
-.hero .firm{font-weight:700;color:var(--acc2);margin:-.2em 0 1em;font-size:1.05rem}
+.hero .firm{font-weight:700;color:var(--acc2-t);margin:-.2em 0 1em;font-size:1.05rem}
 .lead{font-size:clamp(1.08rem,1.6vw,1.25rem);color:var(--muted);max-width:36em}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
 .facts{color:var(--muted);font-size:.95rem;margin:0}
@@ -130,7 +136,7 @@ section[id]{scroll-margin-top:64px}
 
 /* prices */
 .head{max-width:640px;margin-bottom:28px}.head p{color:var(--muted)}
-.cat{font-size:1.05rem;margin:34px 0 4px;color:var(--acc2);font-family:var(--fb);font-weight:800;letter-spacing:0}
+.cat{font-size:1.05rem;margin:34px 0 4px;color:var(--acc2-t);font-family:var(--fb);font-weight:800;letter-spacing:0}
 .prices{list-style:none;padding:0;margin:0;columns:2;column-gap:56px}
 @media (max-width:760px){.prices{columns:1}}
 .prices li{break-inside:avoid;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -149,7 +155,7 @@ section[id]{scroll-margin-top:64px}
 .card-f{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .add{font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--ink)}
 .add:hover,.add.on{border-color:var(--acc);color:var(--acc)}
-.tag{align-self:flex-start;font-size:.75rem;font-weight:700;color:var(--acc2);margin-bottom:6px}
+.tag{align-self:flex-start;font-size:.75rem;font-weight:700;color:var(--acc2-t);margin-bottom:6px}
 .filt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
 .filt button{font:inherit;font-size:.9rem;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
 .filt button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -163,17 +169,17 @@ section[id]{scroll-margin-top:64px}
 /* team, reviews, questions (0.33.0) */
 .team{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:26px}
 .team img,.team .card-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r);margin-bottom:14px}
-.team h3{margin:0 0 2px;font-size:1.15rem}.team .role{color:var(--acc2);font-weight:700;font-size:.92rem;margin:0 0 6px}.team p{color:var(--muted);font-size:.95rem}
+.team h3{margin:0 0 2px;font-size:1.15rem}.team .role{color:var(--acc2-t);font-weight:700;font-size:.92rem;margin:0 0 6px}.team p{color:var(--muted);font-size:.95rem}
 .reviews{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
 .reviews figure{margin:0;height:100%;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px}
-.stars{color:var(--acc2);letter-spacing:2px;font-size:1.05rem}.stars span{opacity:.25}
+.stars{color:var(--acc2-t);letter-spacing:2px;font-size:1.05rem}.stars span{opacity:.25}
 .reviews blockquote{margin:0;font-family:var(--fh);font-size:1.08rem;line-height:1.5;flex:1}
 .reviews figcaption{font-weight:700;font-size:.92rem}.reviews figcaption span{font-weight:400;color:var(--muted)}
 .faq{margin-top:20px;border-top:1px solid var(--line)}
 .faq details{border-bottom:1px solid var(--line)}
 .faq summary{cursor:pointer;list-style:none;padding:18px 36px 18px 0;font-weight:700;position:relative}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:1.4rem;color:var(--acc2);font-weight:400}
+.faq summary::after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:1.4rem;color:var(--acc2-t);font-weight:400}
 .faq details[open] summary::after{content:"–"}
 .faq details>div{padding:0 0 16px;color:var(--muted)}
 
@@ -205,7 +211,7 @@ section[id]{scroll-margin-top:64px}
 .hours{border-collapse:collapse;width:100%;max-width:420px;font-variant-numeric:tabular-nums}
 .hours th,.hours td{text-align:left;padding:8px 0;border-bottom:1px solid var(--line);font-weight:500}
 .hours td{text-align:right}
-.hours tr.today th,.hours tr.today td{font-weight:800;color:var(--acc2)}
+.hours tr.today th,.hours tr.today td{font-weight:800;color:var(--acc2-t)}
 .note{color:var(--muted);font-size:.92rem;margin-top:12px}
 .map{margin:0}.map-box{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--soft) center/cover no-repeat}
 .map-box iframe{display:block;width:100%;aspect-ratio:3/2;border:0}
@@ -214,7 +220,7 @@ section[id]{scroll-margin-top:64px}
 .map.ph{aspect-ratio:3/2;border-radius:var(--r)}
 
 /* footer, phone bar */
-.foot{border-top:1px solid var(--line);padding:36px 0 110px;font-size:.92rem;color:var(--muted)}
+.foot{border-top:3px solid var(--acc2);background:color-mix(in srgb,var(--acc2) 16%,var(--paper));padding:36px 0 110px;font-size:.92rem;color:var(--ink)}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px}
 .foot b{color:var(--ink);font-family:var(--fh);font-weight:var(--hw);font-size:1.1rem}
 .foot-r{text-align:right}.made{font-size:.8rem;opacity:.75}
@@ -247,7 +253,7 @@ section[id]{scroll-margin-top:64px}
 .st-gostoprimstvo .usluge.cenovnik .head p,.st-gostoprimstvo .usluge.cenovnik small{color:color-mix(in srgb,var(--paper) 70%,transparent)}
 .st-gostoprimstvo .usluge.cenovnik .prices li{border-color:color-mix(in srgb,var(--paper) 18%,transparent)}
 .st-gostoprimstvo .usluge.cenovnik .d{border-color:color-mix(in srgb,var(--paper) 35%,transparent)}
-.st-gostoprimstvo .usluge.cenovnik .cat{color:var(--acc2);text-align:center;font-family:var(--fh);font-style:italic;font-weight:500;font-size:1.4rem}
+.st-gostoprimstvo .usluge.cenovnik .cat{color:var(--acc2-t);text-align:center;font-family:var(--fh);font-style:italic;font-weight:500;font-size:1.4rem}
 .st-gostoprimstvo .hero{border-bottom:1px solid var(--line)}
 .st-gostoprimstvo .hero-img{border-radius:0;box-shadow:14px 14px 0 color-mix(in srgb,var(--acc2) 45%,transparent)}
 .st-gostoprimstvo .galerija h2{margin-bottom:0}

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.33.1
+# 🤝 Moba 0.34.0
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -495,6 +495,8 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
 
 ## Graditelj sajta (0.31.0)
+
+**0.34.0:** sajt se objavljuje samo preko izvezenog foldera (dugme „Objavi sajt“ u graditelju je uklonjeno, `/api/graditelj/objavi` takođe): izvoz ostavlja oznaku `.moba-graditelj` sa spiskom napisanih fajlova, i dok je folder povezan, svaka objava tog foldera (i objava posle izmene Podataka) prvo ponovo izveze stranice; ponovni izvoz u isti folder je dozvoljen, fajlovi koji više ne nastaju se brišu. **Obriši ovaj sajt** (`/api/graditelj/obrisi`, `graditelj_brisanje.go`): opis, folder graditelja i označeno od onoga što sajt koristi (kolekcije, forme, kalendari termina; kalendar se uklanja i sa kapije, `BookingReq.Remove`); nova delatnost ide kroz isto brisanje. Izbor slova (`GSite.Font`, `gFonts`; dodati Montserrat, EB Garamond i Nunito, OFL), „Resetuj stil“ (stil, slova i boje delatnosti; tekst ostaje), 16 paleta sa imenima i pravilo 60-30-10 (`--soft` i podnožje iz druge boje, tekst u drugoj boji kroz `--acc2-t` zbog kontrasta). Meni ima link samo za deo koji je na stranici (galerija bez slika nema link), Zakazivanje bez postojećeg kalendara nije na sajtu (ni u meniju ni na dugmetu). Potpis „Moba Website“. Panel: kartice graditelja kao harmonika, bez dugmeta Sačuvaj (sve se čuva samo), izbor fotografije samo na dugme, pregled se osvežava bez skoka na vrh (nova stranica se učita iza stare).
 
 **0.33.1:** Google mapa se na sajtu prikazuje odmah (slika sa ovog računara je ispod dok se učitava; dugme „Prikaži Google mapu“ je uklonjeno). Panel posle čuvanja više ne menja `GB.site` kopijom sa servera, pa prekidač i polja otvorenog dela ne ostaju vezani za stare objekte.
 

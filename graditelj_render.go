@@ -26,6 +26,7 @@ type gInput struct {
 	HasMap  bool        // mapa.png is in the site folder
 	Preview bool        // in the panel: empty parts show where content goes
 	Now     time.Time
+	Cals    map[string]bool // 0.34.0: the booking calendars there are (nil: not known)
 }
 
 var hexColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -88,7 +89,16 @@ var gDays = []string{"Ponedeljak", "Utorak", "Sreda", "Četvrtak", "Petak", "Sub
 // renderGSite: the files of the site.
 func renderGSite(s GSite, in gInput) map[string][]byte {
 	files := map[string][]byte{}
-	st := gStyleByID(s.Style)
+	st := s.style()
+	if in.Cals != nil && !in.Preview { // booking without its calendar is not on the site (nor in the menu or the button)
+		secs := append([]GSection(nil), s.Sections...)
+		for i := range secs {
+			if secs[i].Type == "termini" && !in.Cals[secs[i].F["kalendar"]] {
+				secs[i].On = false
+			}
+		}
+		s.Sections = secs
+	}
 	files["index.html"] = []byte(renderGPage(s, st, in, gText{}))
 	files["cir/index.html"] = []byte(renderGPage(s, st, in, gText{cyr: true, hand: s.Cyr}))
 	if s.English {
@@ -242,23 +252,33 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 		w("<img src=\"%s%s\" alt=\"\" width=\"40\" height=\"40\">", root, html.EscapeString(s.Logo))
 	}
 	w("<span>%s</span></a>\n<nav class=\"menu\" id=\"meni\" aria-label=\"%s\">", t.e(s.Name), t.e("Meni"))
-	seenLabel := map[string]bool{}
-	for _, x := range secs {
-		lab := t.f(x.F, "meni")
-		if lab == "" {
-			lab = gMenuLabel[x.Type]
-			if x.Type == "usluge" && t.f(x.F, "naslov") != "" && len([]rune(t.f(x.F, "naslov"))) <= 16 {
-				lab = t.f(x.F, "naslov")
+	// the menu is written once the parts are: a part with nothing to show (a gallery
+	// without photos) has no link (0.34.0)
+	menuAt := b.Len()
+	menu := func(shown func(id string) bool) string {
+		var m strings.Builder
+		seenLabel := map[string]bool{}
+		for _, x := range secs {
+			if !shown(x.ID) {
+				continue
 			}
-			if x.Type == "upit" && t.f(x.F, "naslov") != "" && len([]rune(t.f(x.F, "naslov"))) <= 18 {
-				lab = t.f(x.F, "naslov")
+			lab := t.f(x.F, "meni")
+			if lab == "" {
+				lab = gMenuLabel[x.Type]
+				if x.Type == "usluge" && t.f(x.F, "naslov") != "" && len([]rune(t.f(x.F, "naslov"))) <= 16 {
+					lab = t.f(x.F, "naslov")
+				}
+				if x.Type == "upit" && t.f(x.F, "naslov") != "" && len([]rune(t.f(x.F, "naslov"))) <= 18 {
+					lab = t.f(x.F, "naslov")
+				}
 			}
+			if lab == "" || seenLabel[lab] {
+				continue
+			}
+			seenLabel[lab] = true
+			fmt.Fprintf(&m, "<a href=\"#%s\">%s</a>", x.ID, t.e(lab))
 		}
-		if lab == "" || seenLabel[lab] {
-			continue
-		}
-		seenLabel[lab] = true
-		w("<a href=\"#%s\">%s</a>", x.ID, t.e(lab))
+		return m.String()
 	}
 	w("</nav>\n<div class=\"top-r\">")
 	for _, o := range others {
@@ -464,6 +484,12 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 			}
 			w("</div>\n</div></section>\n")
 		case "termini":
+			if in.Cals != nil && !in.Cals[f["kalendar"]] {
+				if in.Preview {
+					w("<section class=\"sec termini\" id=\"%s\"><div class=\"wrap narrow\">\n<h2>%s</h2><div class=\"ph-box\">%s</div>\n</div></section>\n", x.ID, t.e(nz(t.f(f, "naslov"), "Zakaži termin")), t.e("Napravi kalendar u Rezervacijama i izaberi ga u ovom delu. Do tada se ovaj deo ne vidi na sajtu."))
+				}
+				continue
+			}
 			w("<section class=\"sec termini\" id=\"%s\"><div class=\"wrap narrow\">\n<h2>%s</h2>%s", x.ID, t.e(nz(t.f(f, "naslov"), "Zakaži termin")), t.para(t.f(f, "tekst")))
 			if in.Preview {
 				w("<div class=\"ph-box\">%s</div>", t.e("Ovde posetioci biraju slobodan termin (kalendar „"+f["kalendar"]+"“ iz Rezervacija)."))
@@ -564,6 +590,12 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 			w("\n</div></section>\n")
 		}
 	}
+	{
+		page := b.String()
+		m := menu(func(id string) bool { return strings.Contains(page, " id=\""+id+"\"><div class=\"wrap") })
+		b.Reset()
+		b.WriteString(page[:menuAt] + m + page[menuAt:])
+	}
 	w("</main>\n<footer class=\"foot\"><div class=\"wrap\">\n<div><b>%s</b>", t.e(s.Name))
 	if s.Address != "" {
 		w("<br>%s", t.e(strings.TrimSuffix(s.Address+", "+s.City, ", ")))
@@ -576,7 +608,7 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 	for _, o := range others {
 		w("<a href=\"%s\" lang=\"%s\">%s</a> · ", o[0], o[2], names[o[2]])
 	}
-	w("© <span data-god>%d</span> %s<br><a class=\"made\" href=\"https://mobaweb.net\">%s</a></div>\n</div></footer>\n", in.Now.Year(), t.e(s.Name), t.e("Sajt radi iz Mobe"))
+	w("© <span data-god>%d</span> %s<br><a class=\"made\" href=\"https://mobaweb.net\" lang=\"en\">Moba Website</a></div>\n</div></footer>\n", in.Now.Year(), t.e(s.Name))
 	// the bar on phones
 	w("<nav class=\"dock\" aria-label=\"%s\">", t.e("Brze veze"))
 	if s.Phone != "" {
