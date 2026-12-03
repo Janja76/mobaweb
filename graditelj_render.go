@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"html"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -699,14 +698,4 @@ func priceNumber(s string) string {
 		}
 	}
 	return d.String()
-}
-
-// sortedKeys is used by tests and the panel
-func sortedKeys(m map[string][]map[string]string) []string {
-	var k []string
-	for x := range m {
-		k = append(k, x)
-	}
-	sort.Strings(k)
-	return k
 }
