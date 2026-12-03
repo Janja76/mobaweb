@@ -40,6 +40,7 @@ func gCSS(s GSite, st gStyle) string {
 			fmt.Fprintf(&b, "@font-face{font-family:'%s';font-style:normal;font-display:swap;font-weight:200 900;src:url(slova/%s-%s-wght-normal.woff2) format('woff2');unicode-range:%s}\n", fam, slug, sub.name, sub.rng)
 		}
 	}
+	fmt.Fprintf(&b, ":root{--acc2:%s}\n", s.accent2(st))
 	fmt.Fprintf(&b, ":root{--acc:%s;--acc-ink:%s;--paper:%s;--ink:%s;--muted:%s;--line:%s;--soft:%s;--r:%dpx;--hw:%d;--ht:%s;--fh:'%s',Georgia,serif;--fb:'%s',system-ui,-apple-system,'Segoe UI',sans-serif}\n",
 		acc, accentInk(acc), st.Paper, st.Ink, st.Muted, st.Line, st.Soft, st.Radius, st.HeadWeight, st.Tracking, st.Head, st.Body)
 	if st.Soft == "" { // the light background made from the owner's colour
@@ -103,13 +104,15 @@ section[id]{scroll-margin-top:64px}
 .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,64px);align-items:center}
 .hero-type .wrap{grid-template-columns:1fr}
 .hero-type .hero-txt{max-width:820px}
-.hero .firm{font-weight:700;color:var(--acc);margin:-.2em 0 1em;font-size:1.05rem}
+.hero .firm{font-weight:700;color:var(--acc2);margin:-.2em 0 1em;font-size:1.05rem}
 .lead{font-size:clamp(1.08rem,1.6vw,1.25rem);color:var(--muted);max-width:36em}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
 .facts{color:var(--muted);font-size:.95rem;margin:0}
 .now[hidden]{display:none}.now{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;font-weight:700;margin:0 0 18px;padding:6px 12px;border-radius:999px;background:var(--soft)}
 .now::before{content:"";width:9px;height:9px;border-radius:50%;background:#9aa0a6}
 .now.open::before{background:#1f9d55;box-shadow:0 0 0 4px rgba(31,157,85,.18)}
+.hero-img img[style*=object-position],.pic img[style*=object-position]{object-fit:cover}
+.hero-img[style*="aspect-ratio:auto"] img,.pic[style*="aspect-ratio:auto"] img{height:auto}
 .hero-img{margin:0;aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;background:var(--soft)}
 .hero-img img{width:100%;height:100%;object-fit:cover}
 @media (max-width:860px){.hero .wrap{grid-template-columns:1fr}.hero-img{aspect-ratio:4/3;order:-1}}
@@ -123,11 +126,11 @@ section[id]{scroll-margin-top:64px}
 @media (max-width:860px){.split{grid-template-columns:1fr}}
 .pic{margin:0;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden}.pic img{width:100%;height:100%;object-fit:cover}
 .chips{list-style:none;padding:0;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px}
-.chips li{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:.9rem;background:var(--paper)}
+.chips li{padding:6px 12px;border:1px solid color-mix(in srgb,var(--acc2) 35%,var(--line));border-radius:999px;font-size:.9rem;background:var(--paper)}
 
 /* prices */
 .head{max-width:640px;margin-bottom:28px}.head p{color:var(--muted)}
-.cat{font-size:1.05rem;margin:34px 0 4px;color:var(--acc);font-family:var(--fb);font-weight:800;letter-spacing:0}
+.cat{font-size:1.05rem;margin:34px 0 4px;color:var(--acc2);font-family:var(--fb);font-weight:800;letter-spacing:0}
 .prices{list-style:none;padding:0;margin:0;columns:2;column-gap:56px}
 @media (max-width:760px){.prices{columns:1}}
 .prices li{break-inside:avoid;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -146,7 +149,7 @@ section[id]{scroll-margin-top:64px}
 .card-f{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .add{font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--ink)}
 .add:hover,.add.on{border-color:var(--acc);color:var(--acc)}
-.tag{align-self:flex-start;font-size:.75rem;font-weight:700;color:var(--acc);margin-bottom:6px}
+.tag{align-self:flex-start;font-size:.75rem;font-weight:700;color:var(--acc2);margin-bottom:6px}
 .filt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
 .filt button{font:inherit;font-size:.9rem;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
 .filt button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -185,7 +188,7 @@ section[id]{scroll-margin-top:64px}
 .hours{border-collapse:collapse;width:100%;max-width:420px;font-variant-numeric:tabular-nums}
 .hours th,.hours td{text-align:left;padding:8px 0;border-bottom:1px solid var(--line);font-weight:500}
 .hours td{text-align:right}
-.hours tr.today th,.hours tr.today td{font-weight:800;color:var(--acc)}
+.hours tr.today th,.hours tr.today td{font-weight:800;color:var(--acc2)}
 .note{color:var(--muted);font-size:.92rem;margin-top:12px}
 .map{margin:0}.map-box a,.map-box iframe{display:block;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
 .map-box iframe{width:100%;aspect-ratio:3/2;border:0}
@@ -209,14 +212,14 @@ section[id]{scroll-margin-top:64px}
 
 /* ---- styles ---- */
 /* Klasika: quiet, a thin rule under headings, italic lead */
-.st-klasika h2::after{content:"";display:block;width:48px;height:2px;background:var(--acc);margin-top:.45em}
+.st-klasika h2::after{content:"";display:block;width:48px;height:2px;background:var(--acc2);margin-top:.45em}
 .st-klasika .lead{font-family:var(--fh);font-style:normal}
 .st-klasika .hero-img{border-radius:999px 999px var(--r) var(--r)}
 /* Moderno: big type, the accent as a block */
 .st-moderno h1{font-size:clamp(2.6rem,7.4vw,5.4rem);line-height:1.02}
 .st-moderno .hero-type h1{max-width:13ch}
 .st-moderno h2{position:relative;padding-left:22px}
-.st-moderno h2::before{content:"";position:absolute;left:0;top:.18em;bottom:.18em;width:8px;background:var(--acc)}
+.st-moderno h2::before{content:"";position:absolute;left:0;top:.18em;bottom:.18em;width:8px;background:var(--acc2)}
 .st-moderno .sec:nth-of-type(even){background:var(--paper)}
 .st-moderno .sec{border-top:1px solid var(--line)}
 .st-moderno .prices li{padding:16px 0}
@@ -228,14 +231,14 @@ section[id]{scroll-margin-top:64px}
 .st-gostoprimstvo .usluge.cenovnik .head p,.st-gostoprimstvo .usluge.cenovnik small{color:color-mix(in srgb,var(--paper) 70%,transparent)}
 .st-gostoprimstvo .usluge.cenovnik .prices li{border-color:color-mix(in srgb,var(--paper) 18%,transparent)}
 .st-gostoprimstvo .usluge.cenovnik .d{border-color:color-mix(in srgb,var(--paper) 35%,transparent)}
-.st-gostoprimstvo .usluge.cenovnik .cat{color:var(--acc);text-align:center;font-family:var(--fh);font-style:italic;font-weight:500;font-size:1.4rem}
+.st-gostoprimstvo .usluge.cenovnik .cat{color:var(--acc2);text-align:center;font-family:var(--fh);font-style:italic;font-weight:500;font-size:1.4rem}
 .st-gostoprimstvo .hero{border-bottom:1px solid var(--line)}
-.st-gostoprimstvo .hero-img{border-radius:0;box-shadow:14px 14px 0 color-mix(in srgb,var(--acc) 35%,transparent)}
+.st-gostoprimstvo .hero-img{border-radius:0;box-shadow:14px 14px 0 color-mix(in srgb,var(--acc2) 45%,transparent)}
 .st-gostoprimstvo .galerija h2{margin-bottom:0}
 /* Proslava: round, bright, the accent behind the hero */
 .st-proslava .btn{border-radius:999px}
 .st-proslava .hero{position:relative;overflow:hidden}
-.st-proslava .hero::before{content:"";position:absolute;width:min(60vw,640px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc) 40%,transparent),transparent 65%);right:-12%;top:-18%;z-index:-1}
+.st-proslava .hero::before{content:"";position:absolute;width:min(60vw,640px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc2) 40%,transparent),transparent 65%);right:-12%;top:-18%;z-index:-1}
 .st-proslava h1{font-size:clamp(2.1rem,5.6vw,3.9rem)}
 .st-proslava .card{border-radius:var(--r);box-shadow:0 8px 24px color-mix(in srgb,var(--acc) 12%,transparent);border-color:transparent}
 .st-proslava .chips li{background:color-mix(in srgb,var(--acc) 10%,var(--paper));border-color:transparent}
@@ -255,7 +258,7 @@ function ranges(s){return(s||'').split(',').map(function(r){var a=r.trim().split
 var now=document.querySelector('.now[data-sati]');
 if(now){try{var H=JSON.parse(now.getAttribute('data-sati'));var today=ranges(H[N.day]),open=null;today.forEach(function(r){if(N.min>=r[0]&&N.min<r[1])open=r});
  var hm=function(x){return Math.floor(x/60)+':'+('0'+x%60).slice(-2)};
- if(open){now.textContent=T('Otvoreno do ','Отворено до ')+hm(open[1]);now.className='now open';now.hidden=false}
+ if(open){var all=H.every(function(x){return(x||'').trim()==='00:00-24:00'});now.textContent=all?T('Otvoreno non-stop','Отворено нон-стоп'):open[1]>=1440&&open[0]===0?T('Otvoreno ceo dan','Отворено цео дан'):T('Otvoreno do ','Отворено до ')+hm(open[1]);now.className='now open';now.hidden=false}
  else{var next=null;for(var i=0;i<7&&!next;i++){var d=(N.day+i)%7;ranges(H[d]).forEach(function(r){if(!next&&(i>0||r[0]>N.min))next=[i,r[0]]})}
   if(next){now.textContent=T('Zatvoreno · otvaramo ','Затворено · отварамо ')+(next[0]===0?T('danas u ','данас у '):next[0]===1?T('sutra u ','сутра у '):'')+(next[0]>1?T(['ponedeljak','utorak','sredu','četvrtak','petak','subotu','nedelju'][(N.day+next[0])%7],['понедељак','уторак','среду','четвртак','петак','суботу','недељу'][(N.day+next[0])%7])+T(' u ',' у '):'')+hm(next[1]);now.hidden=false}}
 }catch(e){}}

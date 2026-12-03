@@ -15,10 +15,11 @@ import (
 
 // GSite: the whole site as the owner described it (graditelj.json).
 type GSite struct {
-	Kind      string `json:"kind"`           // frizer, restoran, radnja, majstor, skola, smestaj, proslave, oprema, prazno
-	Style     string `json:"style"`          // klasika, moderno, gostoprimstvo, proslava
-	Accent    string `json:"accent"`         // #rrggbb, empty: the style's own
-	Logo      string `json:"logo,omitempty"` // a picture in the site folder
+	Kind      string `json:"kind"`              // frizer, restoran, radnja, majstor, skola, smestaj, proslave, oprema, prazno
+	Style     string `json:"style"`             // klasika, moderno, gostoprimstvo, proslava
+	Accent    string `json:"accent"`            // #rrggbb, empty: the style's own
+	Accent2   string `json:"accent2,omitempty"` // 0.32.0: the second colour (details); empty: the first
+	Logo      string `json:"logo,omitempty"`    // a picture in the site folder
 	Viber     bool   `json:"viber,omitempty"`
 	Instagram string `json:"instagram,omitempty"`
 	Facebook  string `json:"facebook,omitempty"`

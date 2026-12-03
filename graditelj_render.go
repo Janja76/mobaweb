@@ -253,7 +253,7 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 			}
 			w("</div>")
 			if img != "" {
-				w("<figure class=\"hero-img\"><img src=\"%s%s\" alt=\"%s\" fetchpriority=\"high\"></figure>", root, html.EscapeString(img), t.e(nz(f["opis_slike"], s.Name)))
+				w("<figure class=\"hero-img\"%s><img src=\"%s%s\" alt=\"%s\" fetchpriority=\"high\"%s></figure>", gRatio(f), root, html.EscapeString(img), t.e(nz(f["opis_slike"], s.Name)), gPos(f))
 			} else if in.Preview {
 				w("<figure class=\"hero-img ph\"><span>%s</span></figure>", t.e("Ovde ide tvoja fotografija"))
 			}
@@ -270,7 +270,7 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 			}
 			w("</div>")
 			if f["slika"] != "" {
-				w("<figure class=\"pic\"><img src=\"%s%s\" alt=\"%s\" loading=\"lazy\"></figure>", root, html.EscapeString(f["slika"]), t.e(nz(f["opis_slike"], f["naslov"])))
+				w("<figure class=\"pic\"%s><img src=\"%s%s\" alt=\"%s\" loading=\"lazy\"%s></figure>", gRatio(f), root, html.EscapeString(f["slika"]), t.e(nz(f["opis_slike"], f["naslov"])), gPos(f))
 			} else if in.Preview {
 				w("<figure class=\"pic ph\"><span>%s</span></figure>", t.e("Fotografija (nije obavezna)"))
 			}
@@ -417,11 +417,13 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 			if s.hasHours() {
 				w("<h3>%s</h3><table class=\"hours\" data-danas>", t.e("Radno vreme"))
 				for i, d := range gDays {
-					v := s.Hours[i]
+					v := strings.ReplaceAll(s.Hours[i], "-", "–")
 					if v == "" {
 						v = "zatvoreno"
+					} else if is24(s.Hours[i]) {
+						v = "non-stop"
 					}
-					w("<tr data-d=\"%d\"><th>%s</th><td>%s</td></tr>", i, t.e(d), t.e(strings.ReplaceAll(v, "-", "–")))
+					w("<tr data-d=\"%d\"><th>%s</th><td>%s</td></tr>", i, t.e(d), t.e(v))
 				}
 				w("</table>")
 				if s.HoursNote != "" {
@@ -554,6 +556,35 @@ func (s GSite) hasHours() bool {
 	return false
 }
 
+// 0.32.0: the picture's shape and which part of it stays in view
+var gRatioRe = regexp.MustCompile(`^(1/1|4/3|3/2|16/9|4/5|3/4|auto)$`)
+var gPosRe = regexp.MustCompile(`^\d{1,3}% \d{1,3}%$`)
+
+func gRatio(f map[string]string) string {
+	if r := f["slika_odnos"]; gRatioRe.MatchString(r) {
+		return ` style="aspect-ratio:` + r + `"`
+	}
+	return ""
+}
+
+func gPos(f map[string]string) string {
+	if p := f["slika_poz"]; gPosRe.MatchString(p) {
+		return ` style="object-position:` + p + `"`
+	}
+	return ""
+}
+
+// is24: open round the clock that day
+func is24(h string) bool { return strings.TrimSpace(h) == "00:00-24:00" }
+
+// accent2: the second colour, or the first
+func (s GSite) accent2(st gStyle) string {
+	if hexColorRe.MatchString(s.Accent2) {
+		return strings.ToLower(s.Accent2)
+	}
+	return s.accent(st)
+}
+
 func (s GSite) accent(st gStyle) string {
 	if hexColorRe.MatchString(s.Accent) {
 		return strings.ToLower(s.Accent)
@@ -645,6 +676,9 @@ func (s GSite) jsonLD(t gText, in gInput) string {
 		for _, rng := range strings.Split(h, ",") {
 			a, z, ok := strings.Cut(strings.TrimSpace(rng), "-")
 			if ok && hhmm(a) && hhmm(z) {
+				if a == "00:00" && z == "24:00" {
+					z = "23:59" // Google's way of saying round the clock
+				}
 				spec = append(spec, map[string]any{"@type": "OpeningHoursSpecification", "dayOfWeek": dayNames[i], "opens": a, "closes": z})
 			}
 		}

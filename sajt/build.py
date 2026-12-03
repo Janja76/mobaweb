@@ -513,6 +513,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-03", "0.32.0", "Graditelj sajta: radno vreme, boje i fotografije",
+     "Radno vreme biraš po danima, sa pauzom ili non-stop. Sajt dobija dve boje, sa gotovim paletama ili predlogom druge boje uz tvoju. Za fotografiju biraš oblik i deo koji mora da se vidi. Pregled sam ode na deo koji uređuješ, a nadogradnja Mobe je jedan klik.",
+     "Site builder: opening hours, colours and photos",
+     "You choose the opening hours by day, with a break or round the clock. The site gets two colours, from ready palettes or a suggested second colour to go with yours. For a photo you choose its shape and the part that must stay in view. The preview jumps to the part you are editing, and updating Moba is one click."),
     ("2026-12-03", "0.31.0", "Napravi sajt bez pisanja koda",
      "Nemaš sajt? U Mobi izaberi čime se baviš (frizer, restoran, radnja, majstor, škola, smeštaj, prostor za proslave, iznajmljivanje opreme) i dobiješ celu stranicu sa primerom teksta, cenama i formom. Menjaš tekst, fotografije, boje i redosled delova i odmah vidiš kako izgleda. Sajt ima i ćirilicu, radno vreme sa „otvoreno sada“ i mapu. Cene menjaš u Podacima, a sajt se sam osveži.",
      "Build a site without writing code",
