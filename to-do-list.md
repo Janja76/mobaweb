@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.29.1**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.29.2**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -24,6 +24,10 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] **UptimeRobot [MJ]:** nov monitor tipa Keyword na `https://mobaweb.net/_moba/zdravlje`, reč `ok`, „alert when not exists“, 5 minuta (UPUTSTVO, „Zdravlje kapije za spoljni nadzor“). Otvori adresu u pregledaču: treba da piše `ok`.
 - [ ] Upravljanje → Zdravlje: nov red „Sertifikat glavnog domena“ (važi još N dana).
+**0.29.2 (Caddy iz paketa):**
+
+- [ ] Nadogradnja ne dira Caddy koji već radi (to je ista verzija, samo preuzeta sa caddyserver.com), pa posle nje nema šta da se vidi. Program iz paketa se koristi pri novoj instalaciji, prelasku na novi server i `caddy-program` kada Caddy treba zameniti; tada ispis kaže „caddy: iz paketa, proveren“. U paketu je `mobaweb-server/caddy/caddy-linux-amd64`.
+
 **0.29.0 / 0.29.1 (macOS i Linux kao aplikacija, fuzz, trke, unavailable_after):**
 
 - [ ] **Mac [MJ, ako imaš pristup Macu]:** sa mobaweb.net preuzmi `Moba-macos-apple.zip` (ili Intel), prevuci Moba.app u Aplikacije, otvori dvoklikom → „Open Anyway“ u Privacy & Security → panel u pregledaču. Proveri: Ovaj računar → „Pokreni Mobu sa računarom“ (posle ponovnog prijavljivanja Moba radi), „Zatvori Mobu“, ponovni dvoklik otvara panel. Ovo nisam mogao da probam na pravom Macu; javi šta se desi, naročito kod ponovnog dvoklika dok Moba već radi.
@@ -107,7 +111,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 Drug je pregledao pakete 0.27.0. Proverene su sve tvrdnje: stoje zastareo instalater u paketu sa kodom, nepotpisan paket sa kodom, nedostajuća licenca i sve za macOS. Ne stoje „automatska nadogradnja samo na Windowsu“ (`selfupdate.go` je za sve sisteme), „nedostaju četiri fajla“ i „prava 0666“ (u našim zipovima su tu, 755) i „izdanje.sh ne postoji“ (postoji, samo nije bio u repou; od 0.28.1 jeste). Popravke iz 0.28.1 su u istoriji.
 
-- [ ] **Caddy iz paketa:** Caddy sa Cloudflare modulom se sada preuzima pri instalaciji (otisak se pamti posle, ali se ne zna unapred). Bolje: praviti ga pri izdanju (xcaddy) i staviti u potpisan serverski paket. **Čeka [MJ]:** okruženje u kome pravim izdanja ne sme na `proxy.golang.org` i `sum.golang.org` (Caddy ima stotinak Go modula). Ako ih dozvoliš u Claude podešavanjima (Settings → Capabilities → dozvoljeni domeni), Caddy pravim pri svakom izdanju i ide u potpisan paket.
 - [ ] **Repo je privatan [MJ odlučuje]:** licenca važi za paket sa kodom koji deliš. Da kod bude stvarno javan (poenta FSL-a i poverenja), `Janja76/mobaweb` treba prebaciti na Public (gitleaks u CI-ju već proverava da u njemu nema tajni). Tada na sajt rečenica o licenci i link na kod.
 
 ## Za kasnije, ako hoćeš [C]
@@ -144,6 +147,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.29.2** Caddy se pravi pri izdanju (`caddy/napravi.sh`, verzije iz `caddy/go.sum`: Caddy v2.11.9, Cloudflare modul v0.2.4), isti program bajt po bajt, i ide u potpisan serverski paket (`caddy/caddy-linux-amd64`). Instalacija, prelazak i `caddy-program` ga uzimaju iz paketa, a sa caddyserver.com samo ako ga nema. `proba-caddy.sh` (paket, odbijanje druge verzije i zamenjenih modula, rezerva) u proverama, gradnja Caddy-ja u CI-ju.
 - **0.29.1** Search Console: „Preuzmi sada“ dok dnevno preuzimanje već traje sada sačeka da se ono završi umesto da ništa ne uradi (uhvatio CI kao povremeni pad selftesta).
 - **0.29.0** macOS: `Moba.app` (Apple i Intel, zip, ikonica, bez Terminala; uputstvo „Open Anyway“ umesto `xattr`; upozorenje kad je pokrenuta iz Preuzimanja). macOS i Linux: „Pokreni Mobu sa računarom“ (LaunchAgent, XDG autostart, meni aplikacija) i „Zatvori Mobu“ u panelu; `moba linux-servis` (systemd --user). Fuzz testovi (objava, manifest, preusmerenja, poruke forme, vreme u stranici, izdanje) i `go test -race` u CI-ju; ograničenja objave atomična (trke u selftestu). `unavailable_after` za stranice sa rokom. Caddy iz paketa čeka dozvolu za Go module.
 - **0.28.1** Licenca FSL-1.1-ALv2 (`LICENSE`, README). Paket sa kodom bez zastarelog `deploy/instaliraj.sh` (0.10.30) i duplikata, sa važećim serverskim skriptama (`server/`), potpisan (`SHA256SUMS.txt` svih fajlova + `.sig` + `paket.pub`); skripta za izdanje u repou i paketu (`izdanje/`); `-buildvcs=false`; README: kako nastaje izdanje i kako ga proveriti. Predlozi iz pregleda paketa upisani.

@@ -1,4 +1,4 @@
-# 🤝 Moba 0.29.1
+# 🤝 Moba 0.29.2
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -369,6 +369,7 @@ Kapija radi na dva domena: `-public https://mobaweb.net` je njen domen (sajt o M
 ## Potpisan serverski paket, proveren Caddy, firewall (0.10.38)
 
 - `SHA256SUMS.txt` serverskog paketa navodi svaki fajl i potpisan je ključem Ed25519 (`SHA256SUMS.txt.sig`, javni ključ `paket.pub`). Na serveru `moba-paket` proverava paket ključem koji server već ima (`/etc/moba/paket.pub`): `sudo moba-paket nadogradi FOLDER`.
+- Od 0.29.2 Caddy dolazi u potpisanom serverskom paketu (napravljen pri izdanju, vidi „Kako nastaje izdanje“); sa caddyserver.com se preuzima samo ako ga u paketu nema.
 - Caddy se pre postavljanja proveri iz `caddy build-info`: mora biti napravljen od proverenih verzija (0.10.39: Caddy v2.11.9, Cloudflare modul v0.2.4) (verzije i h1 otisci kao u go.sum, bez zamenjenih modula). `instaliraj.sh caddy-program` menja postojeći Caddy sa vraćanjem ako HTTPS ne radi.
 - Prva instalacija uključuje ufw: SSH na portu na kom stvarno radi, 80, 443 i 443/udp. Za postojeći server: `instaliraj.sh firewall`.
 
@@ -466,7 +467,8 @@ Oba paketa (`moba-x.y.z.zip` sa kodom i `mobaweb-server.zip`) pravi jedna skript
 2. Programi za sve sisteme: `go build -trimpath -buildvcs=false`, Go iz `GOROOT` (najmanja verzija je u `go.mod`; izdanja se prave sa Go 1.27.4, i upravljanje kapije je pokazuje), sa `-ldflags "-X main.defaultGateway=https://mobaweb.net"` za programe sa stranice Preuzimanje.
 3. `moba selftest` i provera JavaScript-a panela, upravljanja, demoa i telefona (`izdanje/proba-js.sh`).
 4. `izdanje.json`: spisak programa za automatsku nadogradnju. Potpisuje ga izdavač na svom računaru (`potpisi-izdanje`).
-5. `SHA256SUMS.txt` za svaki fajl paketa sa kodom i serverskog paketa, potpisan ključem paketa (Ed25519; javni deo je `paket.pub`).
+5. Caddy za server (0.29.2): `caddy/napravi.sh` ga pravi od verzija iz `caddy/go.mod` i `caddy/go.sum` (Caddy v2.11.9, Cloudflare modul v0.2.4), `-trimpath -buildvcs=false -ldflags "-s -w"`. Ide u serverski paket kao `caddy/caddy-linux-amd64`, a `proba-caddy.sh` pre toga proveri da ga server prihvata. Isti Go daje isti program, bajt po bajt.
+6. `SHA256SUMS.txt` za svaki fajl paketa sa kodom i serverskog paketa, potpisan ključem paketa (Ed25519; javni deo je `paket.pub`).
 
 **Provera paketa sa kodom:**
 ```

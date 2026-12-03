@@ -45,10 +45,12 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.29.1"
-# Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). caddyserver.com
-# ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, a pre upotrebe se
-# proveri da je program napravljen baš od jedne od ovih verzija (caddy build-info).
+VERSION="0.29.2"
+# Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). Od 0.29.2 Caddy
+# dolazi u potpisanom paketu (caddy/caddy-linux-amd64, napravljen pri izdanju od ovih
+# verzija); samo paket bez njega preuzima sa caddyserver.com, koji ne nudi zadatu verziju.
+# Pre upotrebe se svaki put proveri da je program napravljen baš od jedne od ovih
+# verzija (caddy build-info).
 # Drugačiji program se ne postavlja; nova verzija Caddy-ja ulazi tek sa novim paketom Mobe.
 # Za isti modul može biti više redova (bilo koji od njih važi).
 CADDY_PIN="github.com/caddyserver/caddy/v2 v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=
@@ -324,10 +326,17 @@ proveri_caddy() {
   "$f" list-modules 2>/dev/null | grep -q '^dns.providers.cloudflare$' || { echo "caddy:   nema Cloudflare modula"; return 1; }
 }
 caddy_url() { echo "https://caddyserver.com/api/download?os=linux&arch=${ARCH}&p=github.com%2Fcaddy-dns%2Fcloudflare"; }
-# preuzmi_caddy FAJL: preuzme proverenu verziju u FAJL (ili ne uspe i ništa ne ostavi)
+# preuzmi_caddy FAJL: proverena verzija u FAJL (ili ne uspe i ništa ne ostavi). Iz paketa
+# ako je u njemu (0.29.2, pokriven potpisom paketa), inače sa caddyserver.com.
 preuzmi_caddy() {
-  local out=$1
+  local out=$1 pk="$HERE/caddy/caddy-linux-$ARCH"
   rm -f "$out"
+  if [[ -f $pk ]]; then
+    install -m 0755 "$pk" "$out"
+    proveri_caddy "$out" || { rm -f "$out"; echo "caddy:   program iz paketa nije prošao proveru"; return 1; }
+    echo "caddy:   iz paketa, proveren: $("$out" version 2>/dev/null | cut -d" " -f1), sa Cloudflare modulom"
+    return 0
+  fi
   curl -fsSL --retry 3 --max-time 300 -o "$out" "$(caddy_url)" || { rm -f "$out"; echo "caddy:   preuzimanje nije uspelo"; return 1; }
   chmod 0755 "$out"
   proveri_caddy "$out" || { rm -f "$out"; echo "caddy:   caddyserver.com sada daje verziju koju ovaj paket Mobe još ne poznaje; potreban je noviji paket Mobe"; return 1; }
@@ -1747,7 +1756,7 @@ korak "Caddy sa Cloudflare modulom"
 if [[ -x /usr/local/bin/caddy ]] && proveri_caddy /usr/local/bin/caddy >/dev/null; then
   echo "caddy:   već je postavljena proverena verzija"
 else
-  preuzmi_caddy /usr/local/bin/caddy.novo || die "Caddy proverene verzije nije preuzet. Pokušaj ponovo za par minuta; ako se ponovi, javi mi poruku iznad."
+  preuzmi_caddy /usr/local/bin/caddy.novo || die "Caddy proverene verzije nije postavljen. Pokušaj ponovo za par minuta; ako se ponovi, javi mi poruku iznad."
   mv /usr/local/bin/caddy.novo /usr/local/bin/caddy
 fi
 printf '%s\n' "$CADDY_PIN" > /etc/moba/caddy.verzije; chmod 644 /etc/moba/caddy.verzije

@@ -501,7 +501,7 @@ U nuždi proveru preskače `MOBA_BEZ_PROVERE=1 sudo -E moba-paket nadogradi FOLD
 
 ## Caddy: proverena verzija
 
-caddyserver.com ne nudi preuzimanje zadate verzije, pa se preuzme ono što daje, ali se pre postavljanja iz samog programa (`caddy build-info`) proveri da je napravljen od jedne od proverenih verzija (u `instaliraj.sh`: Caddy v2.11.9, Cloudflare modul v0.2.4), sa otiscima izvornog koda kao u Go-ovoj bazi otisaka. Drugačiji program se ne postavlja; kad izađe novi Caddy, ulazi tek sa novim paketom Mobe. Otisak postavljenog programa je u `/etc/moba/caddy.sha256`, a `moba-provera` kaže da li je Caddy proverena verzija.
+Od 0.29.2 Caddy dolazi u potpisanom serverskom paketu (`caddy/caddy-linux-amd64`), napravljen pri izdanju iz `caddy/` u kodu (`napravi.sh`), tačno od proverenih verzija; isti kod i isti Go daju isti program, bajt po bajt. Instalacija i `caddy-program` uzimaju taj program, a sa caddyserver.com preuzimaju samo ako ga u paketu nema (caddyserver.com ne nudi zadatu verziju, pa se preuzme ono što daje). U oba slučaja se pre postavljanja iz samog programa (`caddy build-info`) proveri da je napravljen od jedne od proverenih verzija (u `instaliraj.sh`: Caddy v2.11.9, Cloudflare modul v0.2.4), sa otiscima izvornog koda kao u Go-ovoj bazi otisaka. Drugačiji program se ne postavlja; kad izađe novi Caddy, ulazi tek sa novim paketom Mobe. Otisak postavljenog programa je u `/etc/moba/caddy.sha256`, a `moba-provera` kaže da li je Caddy proverena verzija.
 
 Zamena postojećeg Caddy-ja proverenom verzijom (npr. na serveru instaliranom pre 0.10.38):
 

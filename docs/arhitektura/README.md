@@ -1,6 +1,6 @@
 # Arhitektura Mobe (C4 model)
 
-Stanje: Moba 0.29.1, 2. 12. 2026.
+Stanje: Moba 0.29.2, 3. 12. 2026.
 
 C4 model opisuje sistem u četiri nivoa, od najšireg ka najužem: **kontekst** (ko koristi sistem i sa kojim spoljnim sistemima radi), **kontejneri** (programi i skladišta koji rade odvojeno), **komponente** (delovi unutar jednog kontejnera) i **kod**. Četvrti nivo je sam kod; ovde su prva tri, uz tokove za najvažnije radnje i raspored na serveru.
 
@@ -91,7 +91,7 @@ flowchart LR
 | Moba (čvor) | Go, samo standardna biblioteka; jedan izvršni fajl za Windows, Linux i macOS | Panel, provera i objava sajta, tunel ka kapiji, služenje sajta kroz tunel, prijem i dešifrovanje poruka, kolekcije, rezervacije, kopije tuđih sajtova (komšije), rezervna kopija i ključ za oporavak. |
 | Panel | HTML i JS koje služi Moba, samo na `127.0.0.1` | Sve što vlasnik radi. Prijava lozinkom je opciona; POST zahtevi traže zaglavlje koje drugi sajt ne može da pošalje. |
 | Kapija | Isti program (`moba gateway`) pod korisnikom `moba` | Javni ulaz: imena, nalozi, provera potpisa, keš prihvaćenih verzija, izbor izvora (vlasnik, komšija, keš), forme, rezervacije, statistika, ograničenja opterećenja, stranica za upravljanje. |
-| Caddy | Caddy sa Cloudflare DNS modulom, proverena verzija | TLS za sve domene, HSTS, kompresija, statički sajt `mobaweb.net`, prosleđivanje kapiji. |
+| Caddy | Caddy sa Cloudflare DNS modulom, proverena verzija; od 0.29.2 napravljen pri izdanju iz `caddy/` (`napravi.sh`, verzije u `caddy/go.sum`) i u potpisanom serverskom paketu | TLS za sve domene, HSTS, kompresija, statički sajt `mobaweb.net`, prosleđivanje kapiji. |
 | Sajt mobaweb.net | Statički HTML/CSS/JS, font Inter u paketu | Predstavljanje, cene, uputstva, nalozi korisnika (`/nalog`, preko API-ja kapije). |
 | Noćna kopija, nadzor, proba oporavka | Bash skripte + systemd tajmeri | Šifrovana kopija u R2 (dnevna, nedeljna sa sajtovima), dnevna provera sa mejlom, mesečna proba vraćanja. |
 

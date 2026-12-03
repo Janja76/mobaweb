@@ -62,6 +62,8 @@ cp $H/.moba-potpis/paket.pub $D/paket.pub
 openssl pkeyutl -sign -inkey $H/.moba-potpis/paket.key -rawin -in $D/SHA256SUMS.txt -out $D/SHA256SUMS.txt.sig
 openssl pkeyutl -verify -pubin -inkey $D/paket.pub -rawin -in $D/SHA256SUMS.txt -sigfile $D/SHA256SUMS.txt.sig >/dev/null
 P=$H/pak/mobaweb-server
+# 0.29.2: Caddy se pravi ovde, od verzija iz caddy/go.sum, i ide u potpisan paket (server ga više ne preuzima)
+rm -rf $P/caddy; mkdir -p $P/caddy; bash $H/moba/caddy/napravi.sh $P/caddy/caddy-linux-amd64 && bash $H/moba/proba-caddy.sh $P/instaliraj.sh $P/caddy/caddy-linux-amd64
 cp $D/bin/moba-linux-amd64 $P/bin/moba; rm -rf $P/preuzimanje; mkdir -p $P/preuzimanje; cp $D/izdanje-mobaweb/* $P/preuzimanje/; cp $H/moba/to-do-list.md $P/
 grep -q "^VERSION=\"$V\"" $P/instaliraj.sh
 # every file of the server package is listed and the list is signed (Ed25519)
@@ -72,8 +74,8 @@ MOBA_PAKET_KLJUC=$H/.moba-potpis/paket.pub bash $P/paket.sh proveri $P
 mkdir -p $H/dist/Moba-$V-mobaweb; cp $D/izdanje-mobaweb/* $H/dist/Moba-$V-mobaweb/
 cd $H/dist; rm -f moba-$V.zip Moba-$V-mobaweb.zip mobaweb-server.zip
 zip -qr moba-$V.zip moba-$V; zip -qr Moba-$V-mobaweb.zip Moba-$V-mobaweb; (cd $H/pak && zip -qr $H/dist/mobaweb-server.zip mobaweb-server)
-cd $H/moba-git; cp $H/moba/*.go $H/moba/go.mod $H/moba/README.md $H/moba/LICENSE $H/moba/to-do-list.md $H/moba/provere.sh $H/moba/proba-dns.sh $H/moba/proba-paket.sh $H/moba/proba-posle.sh $H/moba/proba-token.sh $H/moba/proba-kopija.sh $H/moba/staticcheck.conf $H/moba/.gitleaks.toml .
-rm -rf fonts .github sajt docs demo; cp -r $H/moba/fonts $H/moba/.github $H/moba/docs $H/moba/demo .; cp -r $H/sajt2 sajt
+cd $H/moba-git; cp $H/moba/*.go $H/moba/go.mod $H/moba/README.md $H/moba/LICENSE $H/moba/to-do-list.md $H/moba/provere.sh $H/moba/proba-dns.sh $H/moba/proba-paket.sh $H/moba/proba-posle.sh $H/moba/proba-token.sh $H/moba/proba-kopija.sh $H/moba/proba-caddy.sh $H/moba/staticcheck.conf $H/moba/.gitleaks.toml .
+rm -rf fonts .github sajt docs demo caddy; cp -r $H/moba/fonts $H/moba/.github $H/moba/docs $H/moba/demo $H/moba/caddy .; cp -r $H/sajt2 sajt
 mkdir -p server; cp $H/pak/mobaweb-server/*.sh $H/pak/mobaweb-server/*.md $H/pak/mobaweb-server/paket.pub server/
 mkdir -p izdanje; cp $H/izdanje.sh $H/proba-js.sh izdanje/
 rm -rf server/infra infra-proba; cp -r $H/pak/mobaweb-server/infra server/; cp -r $H/moba/infra-proba .
