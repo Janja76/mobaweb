@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.29.2**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.29.3**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -20,10 +20,14 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
 - [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
-**0.28.0 (zdravlje za spoljni nadzor):**
 
-- [ ] **UptimeRobot [MJ]:** nov monitor tipa Keyword na `https://mobaweb.net/_moba/zdravlje`, reč `ok`, „alert when not exists“, 5 minuta (UPUTSTVO, „Zdravlje kapije za spoljni nadzor“). Otvori adresu u pregledaču: treba da piše `ok`.
-- [ ] Upravljanje → Zdravlje: nov red „Sertifikat glavnog domena“ (važi još N dana).
+**0.29.3 (javan kod):**
+
+- [ ] **GitHub [MJ]:** na github.com/Janja76/mobaweb, zupčanik pored „About“ (desno gore): Description „Moba: objavi sajt sa svog računara, bez hostinga. Publish a website from your own computer.“, Website `https://mobaweb.net`, Topics `self-hosting`, `static-site`, `p2p`, `go`. (Podešavanja repoa ne mogu da menjam odavde.)
+- [ ] Sajt: u podnožju „Kod na GitHub-u“ i „Kod je javan, pod licencom FSL-1.1-ALv2“; na Preuzimanju i u pitanjima („Mogu li da vidim kod Mobe?“) linkovi rade.
+- [ ] Moba → Ovaj računar → Nadogradnja Mobe: red „Kod Mobe je javan … GitHub“ otvara repo.
+- [ ] Na GitHub-u se vide `SECURITY.md` i README sa linkovima na vrhu; nema više `deploy/install-gateway.sh`.
+
 **0.29.2 (Caddy iz paketa):**
 
 - [ ] Nadogradnja ne dira Caddy koji već radi (to je ista verzija, samo preuzeta sa caddyserver.com), pa posle nje nema šta da se vidi. Program iz paketa se koristi pri novoj instalaciji, prelasku na novi server i `caddy-program` kada Caddy treba zameniti; tada ispis kaže „caddy: iz paketa, proveren“. U paketu je `mobaweb-server/caddy/caddy-linux-amd64`.
@@ -102,7 +106,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 - [ ] **Public Suffix List** (pregledači tretiraju poddomene kao odvojene sajtove, kao kod GitHub Pages). Odlučeno 1. 12. da se radi sada (revizija). Postupak: (1) mobaweb.rs produžen tako da do isteka ima bar 2 godine; (2) GitHub nalog, fork `publicsuffix/list`, u `public_suffix_list.dat` u PRIVATE delu blok sa komentarom (ime usluge, ime i mejl odgovornog) i redom `mobaweb.rs`; (3) pull request sa obrazloženjem (tekst priprema C); (4) u Cloudflare-u TXT `_psl.mobaweb.rs` = adresa pull request-a, zauvek; (5) čekanje na pregled (nedeljama), pa još meseci dok pregledači ne preuzmu novu listu. **[MJ + C]**
 - [ ] **Moba na tuđem domenu** (prodaja podešene Mobe, „opcija 2"): paket i postupak.
 - [ ] Ograničenja po paketu: broj fajlova (sada 20.000 za sve) i protok po nalogu. Posete po adresi i po sajtu su ograničene od 0.13.8, objave od 0.10.37. Vezano za cene (tačka 2). *(revizija)*
-- [ ] Instalacija i za macOS (`.app` u `.dmg`, bez Apple potpisa i dalje sa upozorenjem) i Linux (`.deb`, servis za korisnika), kao `MobaSetup.exe` na Windowsu (0.13.30).
 - [ ] Druga kapija, deljenje imena između kapija i automatsko prebacivanje. *(revizija, faza 4)*
 - [ ] Kapija bez pune kopije svih sajtova (za veliki broj korisnika).
 - [ ] SQLite umesto JSON fajlova na kapiji, kad bude više korisnika.
@@ -111,7 +114,6 @@ Načelo: osnovni rad ostaje jednostavan kao sada, a sve ovo je u posebnom delu �
 
 Drug je pregledao pakete 0.27.0. Proverene su sve tvrdnje: stoje zastareo instalater u paketu sa kodom, nepotpisan paket sa kodom, nedostajuća licenca i sve za macOS. Ne stoje „automatska nadogradnja samo na Windowsu“ (`selfupdate.go` je za sve sisteme), „nedostaju četiri fajla“ i „prava 0666“ (u našim zipovima su tu, 755) i „izdanje.sh ne postoji“ (postoji, samo nije bio u repou; od 0.28.1 jeste). Popravke iz 0.28.1 su u istoriji.
 
-- [ ] **Repo je privatan [MJ odlučuje]:** licenca važi za paket sa kodom koji deliš. Da kod bude stvarno javan (poenta FSL-a i poverenja), `Janja76/mobaweb` treba prebaciti na Public (gitleaks u CI-ju već proverava da u njemu nema tajni). Tada na sajt rečenica o licenci i link na kod.
 
 ## Za kasnije, ako hoćeš [C]
 
@@ -147,6 +149,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.29.3** Repo je javan: na sajtu link na kod i licencu (podnožje, Preuzimanje, pitanje „Mogu li da vidim kod Mobe?“), u Mobi link u kartici „Nadogradnja Mobe“, README sa linkovima, `SECURITY.md` (prijava propusta na mobaweb.admin@gmail.com), uklonjen zastareli `deploy/` (stari instaler, Caddyfile, docker; ostao primer `moba-config.json`). Vest „Kod Mobe je javan“. Instalacija za macOS/Linux zatvorena: `Moba.app` u zipu (0.29.0) radi isto što i `.dmg`; `.deb` bi se sudarao sa automatskom nadogradnjom.
 - **0.29.2** Caddy se pravi pri izdanju (`caddy/napravi.sh`, verzije iz `caddy/go.sum`: Caddy v2.11.9, Cloudflare modul v0.2.4), isti program bajt po bajt, i ide u potpisan serverski paket (`caddy/caddy-linux-amd64`). Instalacija, prelazak i `caddy-program` ga uzimaju iz paketa, a sa caddyserver.com samo ako ga nema. `proba-caddy.sh` (paket, odbijanje druge verzije i zamenjenih modula, rezerva) u proverama, gradnja Caddy-ja u CI-ju. Test vremena više ne menja `time.Local` (povremena trka u CI-ju).
 - **0.29.1** Search Console: „Preuzmi sada“ dok dnevno preuzimanje već traje sada sačeka da se ono završi umesto da ništa ne uradi (uhvatio CI kao povremeni pad selftesta).
 - **0.29.0** macOS: `Moba.app` (Apple i Intel, zip, ikonica, bez Terminala; uputstvo „Open Anyway“ umesto `xattr`; upozorenje kad je pokrenuta iz Preuzimanja). macOS i Linux: „Pokreni Mobu sa računarom“ (LaunchAgent, XDG autostart, meni aplikacija) i „Zatvori Mobu“ u panelu; `moba linux-servis` (systemd --user). Fuzz testovi (objava, manifest, preusmerenja, poruke forme, vreme u stranici, izdanje) i `go test -race` u CI-ju; ograničenja objave atomična (trke u selftestu). `unavailable_after` za stranice sa rokom. Caddy iz paketa čeka dozvolu za Go module.
