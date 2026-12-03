@@ -665,14 +665,19 @@ dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wi
 .mwiz{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px}.mwiz .msg a{font-weight:600}
 .gbhint{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:14.5px}.gbhint span{flex:1;min-width:200px}
 .gbkinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.gbkinds button{background:#fff;color:var(--ink);border:1.5px solid var(--line);text-align:left;padding:14px;border-radius:12px;font-weight:600;line-height:1.3}.gbkinds button:hover{border-color:var(--fire);background:var(--soft)}.gbkinds small{display:block;font-weight:400;color:var(--muted);margin-top:4px}
+.gbtop{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:-4px 0 12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(16,27,59,.06)}
+.gbcol{-webkit-appearance:none;appearance:none;width:46px!important;height:32px;padding:0!important;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}.gbcol::-webkit-color-swatch-wrapper{padding:3px}.gbcol::-webkit-color-swatch{border:0;border-radius:5px}.gbcol::-moz-color-swatch{border:0;border-radius:5px}
+.gbpal{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.gbpal button{width:44px;height:26px;padding:0;border-radius:7px;border:1.5px solid var(--line);overflow:hidden;display:flex;background:#fff}.gbpal button i{flex:1}.gbpal button.on{outline:2px solid var(--fire);outline-offset:1px}
 .gbw{display:grid;grid-template-columns:minmax(340px,420px) 1fr;gap:18px;align-items:start}@media (max-width:1100px){.gbw{grid-template-columns:1fr}}
-.gbw>*{min-width:0}.gbr{position:sticky;top:12px}.gbpv{padding:0;overflow:hidden}.gbbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}.gbbar #gbPub{margin-left:auto}
+.gbw>*{min-width:0}.gbr{position:sticky;top:70px}.gbpv{padding:0;overflow:hidden}.gbbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}.gbbar #gbPub{margin-left:auto}
 .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{background:#fff;color:var(--ink);border-radius:0;padding:5px 11px;font-size:13px;font-weight:500}.seg button.on{background:var(--navy);color:#fff}
-.gbframe{height:calc(100vh - 150px);min-height:480px;overflow:hidden;background:#e9edf4;display:flex;justify-content:center}.gbframe iframe{border:0;background:#fff;width:1280px;height:calc((100vh - 150px)/var(--z,1));transform:scale(var(--z,1));transform-origin:top center;flex:none}.gbframe.tel iframe{width:390px;--z:1;transform:none;height:100%;box-shadow:0 0 0 1px var(--line)}
+.gbframe{height:calc(100vh - 110px);min-height:480px;overflow:hidden;background:#e9edf4;display:flex;justify-content:center}.gbframe iframe{border:0;background:#fff;width:1280px;height:calc((100vh - 110px)/var(--z,1));transform:scale(var(--z,1));transform-origin:top center;flex:none}.gbframe.tel iframe{width:390px;--z:1;transform:none;height:100%;box-shadow:0 0 0 1px var(--line)}
 .gbstyles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.gbstyles button{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:8px 4px;font-size:12.5px;font-weight:600}.gbstyles button.on{border-color:var(--fire);background:var(--soft)}.gbstyles i{display:block;height:18px;border-radius:5px;margin-bottom:5px}
-.gbp{border-top:1px solid var(--line)}.gbp:first-child{border-top:0}.gbh{display:flex;align-items:center;gap:6px;padding:9px 2px}.gbh .n{flex:1;cursor:pointer;min-width:0}.gbh .n b{display:block;font-weight:600}.gbh .n small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbp{margin:0 0 6px}.gbh{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;background:#eef3fc;border:1px solid #d6e2f7;border-left:4px solid var(--fire);border-radius:10px}.gbh:hover{background:#e4edfb}.gbp.open .gbh{background:var(--fire);border-color:var(--fire);color:#fff;position:sticky;top:66px;z-index:5}.gbp.open .gbh .n small{color:rgba(255,255,255,.8)}.gbp.open .gbh .mv{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)}
+.gbaddrow{display:flex;gap:8px;margin-top:10px;padding:8px 8px 8px 12px;background:#eef3fc;border:1px dashed #b9cdf0;border-left:4px solid var(--fire);border-radius:10px;align-items:center}.gbaddrow select{flex:1}.gbh .n{flex:1;cursor:pointer;min-width:0}.gbh .n b{display:block;font-weight:600}.gbh .n small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gbh .mv{background:#fff;color:var(--muted);border:1px solid var(--line);width:28px;height:28px;padding:0;border-radius:7px}.gbp.off .n{opacity:.5}
-.gbf{display:grid;gap:8px;padding:4px 2px 14px}.gbf label{font-size:12.5px;font-weight:600;color:var(--muted);display:grid;gap:4px}.gbf textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:70px}
+.gbf{display:grid;gap:8px;padding:10px 4px 14px}
+.gbfoc{position:relative;display:inline-block;cursor:crosshair}.gbfoc img{width:220px;max-width:100%;border-radius:8px;display:block}.gbfoc i{position:absolute;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--fire);transform:translate(-50%,-50%);pointer-events:none}.gbf label{font-size:12.5px;font-weight:600;color:var(--muted);display:grid;gap:4px}.gbf textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:70px}
 .gbpics{display:flex;flex-wrap:wrap;gap:6px}.gbpics img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .gbpick{position:fixed;inset:5% 8%;background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);z-index:90;display:flex;flex-direction:column;padding:16px}.gbpick .phgrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}.gbpick .phgrid button{background:#fff;border:2px solid var(--line);padding:0;border-radius:10px;overflow:hidden;color:var(--ink);font-size:11px}.gbpick .phgrid button.on{border-color:var(--fire)}.gbpick .phgrid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .hcmp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-bottom:10px}.hcmp select{width:auto;max-width:100%}
@@ -949,20 +954,25 @@ main>section{max-width:none}
 <div class="muted" style="font-size:14px;margin:-6px 0 14px">Izaberi čime se baviš. Moba napravi celu stranicu sa primerom teksta i cena; ti zatim menjaš tekst, fotografije i delove. Cene i ponudu menjaš u Podacima, a sajt se sam osveži. Svaka stranica ima i ćirilicu.</div>
 <div class="gbkinds" id="gbKinds"></div>
 <div class="muted" style="font-size:13px;margin-top:12px">Ako već imaš sajt u folderu, on ostaje gde jeste: sajt iz graditelja ga zamenjuje na mreži tek kad klikneš „Objavi sajt“. Treba ti pomoć? <a id="gbHelp" target="_blank" rel="noopener">Obrati se podršci</a>.</div></div>
-<div class="gbw" id="gbWork" hidden>
+<div id="gbWork" hidden>
+<div class="gbtop"><div class="seg" id="gbDev"><button type="button" class="on" data-v="pc">Računar</button><button type="button" data-v="tel">Telefon</button></div><div class="seg" id="gbScr"><button type="button" class="on" data-v="">LAT</button><button type="button" data-v="cir/">ЋИР</button></div><span class="muted" id="gbSaved"></span><span style="flex:1"></span><button class="ghost" id="gbSave" type="button">Sačuvaj</button><button class="ghost" id="gbView" type="button">Pregled sajta</button><button id="gbPub" type="button">Objavi sajt</button></div>
+<div class="msg" id="gbMsg"></div>
+<div class="gbw">
 <div class="gbl">
 <div class="card"><h2>Izgled</h2>
 <div class="row" style="gap:8px"><select id="gbKind" aria-label="Delatnost"></select><button class="ghost sm" id="gbRestart" type="button">Počni ispočetka</button></div>
 <div class="gbstyles" id="gbStyles"></div>
-<div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><label class="row" style="gap:6px">Boja <input type="color" id="gbAcc" style="width:46px;height:32px;padding:2px;border-radius:8px"></label><button class="ghost sm" id="gbAccReset" type="button">Boja stila</button><span style="flex:1"></span><span class="muted" id="gbLogoTxt">Bez logoa</span><button class="ghost sm" id="gbLogo" type="button">Logo…</button></div></div>
+<div class="gbpal" id="gbPal"></div>
+<div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><label class="row" style="gap:6px">Glavna <input type="color" id="gbAcc" class="gbcol"></label><label class="row" style="gap:6px">Druga <input type="color" id="gbAcc2" class="gbcol"></label><button class="ghost sm" id="gbAcc2Sug" type="button" title="Predloži drugu boju uz glavnu">Predloži</button><button class="ghost sm" id="gbAccReset" type="button">Boje stila</button></div>
+<div class="muted" style="font-size:12.5px;margin-top:4px">Glavna je na dugmadima, druga na detaljima (crtice, kategorije, oznake).</div>
+<div class="row" style="gap:10px;margin-top:10px"><span class="muted" id="gbLogoTxt">Bez logoa</span><button class="ghost sm" id="gbLogo" type="button">Logo…</button></div></div>
 <div class="card"><h2>Delovi stranice</h2><div class="muted" style="font-size:13px;margin:-6px 0 8px">Klik na deo otvara njegov tekst. Strelice menjaju redosled, prekidač ga sakriva.</div><div id="gbList"></div>
-<div class="row" style="gap:8px;margin-top:10px"><select id="gbAddSel" aria-label="Novi deo"></select><button class="ghost sm" id="gbAdd" type="button">Dodaj deo</button></div></div>
-<div class="card" id="gbBizCard"><h2>Kontakt, radno vreme i mapa</h2><div class="muted" style="font-size:13px;margin:-6px 0 8px">Isti podaci idu i Google-u (Google i pretraga). Radno vreme upiši ovako: <code>Mo-Fr 09:00-20:00, Sa 09:00-15:00</code>.</div><div id="gbBizBox"></div>
+<div class="gbaddrow"><b style="font-size:13px">+ Novi deo</b><select id="gbAddSel" aria-label="Novi deo"></select><button class="sm" id="gbAdd" type="button">Dodaj deo</button></div></div>
+<div class="card" id="gbBizCard"><h2>Kontakt, radno vreme i mapa</h2><div class="muted" style="font-size:13px;margin:-6px 0 8px">Isti podaci idu i Google-u (Google i pretraga). Radno vreme biraš dugmetom „Izaberi dane i sate…“, a mesto na mapi „Pronađi adresu na mapi“: čuva se odmah.</div><div id="gbBizBox"></div>
 <div style="display:grid;gap:8px;margin-top:12px"><label class="row" style="gap:6px"><input type="checkbox" id="gbViber"> Telefon ima Viber</label><input type="text" id="gbIg" placeholder="Instagram (korisničko ime)" autocomplete="off"><input type="text" id="gbFb" placeholder="Facebook (adresa stranice)" autocomplete="off"><input type="text" id="gbNote" placeholder="Napomena uz radno vreme (npr. praznicima ne radimo)" autocomplete="off"></div></div>
 </div>
-<div class="gbr"><div class="card gbpv"><div class="gbbar"><div class="seg" id="gbDev"><button type="button" class="on" data-v="pc">Računar</button><button type="button" data-v="tel">Telefon</button></div><div class="seg" id="gbScr"><button type="button" class="on" data-v="">LAT</button><button type="button" data-v="cir/">ЋИР</button></div><span class="muted" id="gbSaved"></span><button id="gbPub" type="button">Objavi sajt</button></div>
-<div class="msg" id="gbMsg"></div><div class="gbframe" id="gbFrameBox"><iframe id="gbFrame" title="Pregled sajta"></iframe></div></div></div>
-</div>
+<div class="gbr"><div class="card gbpv"><div class="gbframe" id="gbFrameBox"><iframe id="gbFrame" title="Pregled sajta"></iframe></div></div></div>
+</div></div>
 </section>
 <section id="t-home" hidden>
 <div class="warn" id="rsPend" hidden></div>
@@ -1557,6 +1567,7 @@ function updLine(s,up){const v=s.version,a=up&&up.auto;up=up||{};
  if(up.state==='dostupna'||up.state==='preuzimam'||up.state==='spremna')return['up','info',T('Stiže Moba ','Moba ')+up.latest+T('',' is coming'),up.state!=='dostupna'?T('Preuzima se i proverava…','Downloading and checking…'):a?T('Nadograđuje se sama noću ili pri sledećem paljenju računara.','It updates itself at night or the next time the computer is turned on.'):T('Klikni da nadogradiš sada.','Click to update now.'),a||up.state!=='dostupna'?()=>goCard('pc','updCard'):updNow];
  if(up.state==='greska')return['!','warn',T('Nadogradnja nije uspela','The update did not work'),up.err||'',()=>goCard('pc','updCard')];
  if(up.state==='vracena')return['!','warn',T('Moba ','Moba ')+up.latest+T(' je vraćena na ',' went back to ')+v,T('Nova verzija se nije pokrenula kako treba; pokušaće ponovo sutra.','The new version did not start properly; it tries again tomorrow.'),()=>goCard('pc','updCard')];
+ if(s.latest&&up.state&&up.state!=='bez-kljuca')return['up','info',T('Stigla je Moba ','Moba ')+s.latest+T('',' is out'),T('Klikni da se Moba sama nadogradi.','Click and Moba updates itself.'),updNow];
  if(s.latest&&s.download)return['up','info',T('Stigla je Moba ','Moba ')+s.latest+T('',' is out'),T('Preuzmi je i pokreni; ova se sama zatvori.','Download and start it; this one closes by itself.'),()=>window.open(s.download,'_blank','noopener')];
  return['✓','ok','Moba '+v,up.state==='najnovija'?(a?T('Najnovija verzija · nadograđuje se sama','The newest version · updates itself'):T('Najnovija verzija','The newest version')):T('Verzija na ovom računaru','The version on this computer'),()=>goCard('pc','updCard')]}
 function ovNews(s,up,nws){if(!HOME||!HOME.news)return;const box=HOME.news;box.textContent='';const l=updLine(s,up);ovRow(box,l[0],l[1],l[2],l[3],'',l[4]);
@@ -1680,7 +1691,7 @@ function drawAcct(s){const nm=s.settings.name||'',k=nm+'|'+s.site+'|'+AUTH.enabl
  if(!window._acctDoc){window._acctDoc=1;document.addEventListener('click',e=>{const mm=document.querySelector('.acctMenu');if(mm&&!$('acct').contains(e.target)){mm.hidden=true;const bb=$('acct').querySelector('button');if(bb)bb.setAttribute('aria-expanded','false')}})}
  box.append(b,m);if(wasOpen){m.hidden=false;b.setAttribute('aria-expanded','true')}}
 // the panel login card
-let REGKEY='',REGPOLL=0,ACC=null;
+let REGKEY='',REGPOLL=0,ACC=null,UPDS=null,UPDS_AT=0;
 // on the first step: moving to a new computer does not start over
 function regRest(box){const d=mk('div','regrest');d.appendChild(mk('p','',T('Sajt već postoji na drugom računaru, ili je stari računar propao? Ne otvaraj nov nalog: vrati sajt rezervnom kopijom ili ključem za oporavak, i nalog se vraća sa njim.','The site already exists on another computer, or the old computer failed? Do not open a new account: restore the site with a backup or the recovery key, and the account comes back with it.')));const b=mk('button','ghost',T('Vrati sajt sa drugog računara','Restore a site from another computer'));b.type='button';b.onclick=()=>goCard('pc','rsCard');d.appendChild(b);box.appendChild(d)}
 // the account box (Računar) and, while the gateway requires it, the same form as the first step on the home tab
@@ -1886,7 +1897,12 @@ window._priv=!!s.settings.private;$('prOn').checked=window._priv||!!window._priv
  {const u=$('updBox');u.textContent='';if(s.refused||s.latest){u.hidden=false;u.appendChild(mk('b','',s.refused?T('Ova verzija Mobe je zastarela. ','This version of Moba is outdated. '):T('Dostupna je Moba '+s.latest+'. ','Moba '+s.latest+' is available. ')));
   u.appendChild(document.createTextNode(s.refused?T('Kapija je odbija dok je ne ažuriraš. ','The gateway refuses it until you update. '):T('Tvoja je '+s.version+'. ','Yours is '+s.version+'. ')));
   const gwu=((s.settings&&s.settings.gateway)||GWURL||'').replace(/\/+$/,'');
-  if(s.os&&s.os!=='windows'&&/^https?:\/\//.test(gwu)){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+  // 0.31.2: where Moba updates itself, one button does it all (no download by hand)
+  if(Date.now()-UPDS_AT>60000){UPDS_AT=Date.now();fetch('/api/nadogradnja').then(x=>x.ok?x.json():null).then(x=>{if(x){UPDS=x;refresh()}}).catch(()=>{})}
+  if(UPDS&&UPDS.state&&UPDS.state!=='bez-kljuca'){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+   const b=mk('button','',T('Nadogradi sada','Update now'));b.type='button';b.onclick=updNow;r.appendChild(b);
+   r.appendChild(mk('span','muted',T('Moba sama preuzme novu verziju, proveri potpis izdavača i ponovo se pokrene za oko minut; sajt, podaci i podešavanja ostaju.','Moba downloads the new version by itself, checks the publisher’s signature and starts again in about a minute; the site, data and settings stay.')));u.appendChild(r)}
+  else if(s.os&&s.os!=='windows'&&/^https?:\/\//.test(gwu)){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
    const a=mk('a','btn',T('Preuzmi novu verziju','Download the new version'));a.href=gwu+'/pristup.html#preuzimanje';a.target='_blank';a.rel='noopener';r.appendChild(a);
    r.appendChild(mk('span','muted',T('Izaberi verziju za svoj sistem, zaustavi ovu Mobu (Ctrl+C u terminalu) i pokreni novu: sajt, podaci i podešavanja ostaju.','Pick the version for your system, stop this Moba (Ctrl+C in the terminal) and start the new one: the site, data and settings stay.')));u.appendChild(r)}
   else if(s.download&&/^https?:\/\//.test(s.download)){const r=mk('div','');r.style.cssText='margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
@@ -2081,7 +2097,9 @@ async function hCompare(){const a=$('hA').value,b=$('hB').value,out=$('hOut');ou
 $('hGo').onclick=hCompare;
 // ---- 0.31.0: the site builder ----
 let GB=null,gbOpen=null,gbTimer=null,gbScroll=0;
-const GB_NAMES={hero:['Naslovni deo','Hero'],onama:['O nama','About'],usluge:['Usluge i cene','Services and prices'],galerija:['Galerija','Gallery'],termini:['Zakazivanje termina','Booking'],zauzetost:['Slobodni datumi','Free dates'],upit:['Upit / forma','Enquiry / form'],kontakt:['Kontakt i mapa','Contact and map']};
+const GB_NAMES={hero:['Naslovni deo','Hero'],onama:['O nama','About'],usluge:['Usluge i cene','Services and prices'],galerija:['Galerija','Gallery'],termini:['Zakazivanje termina','Booking'],zauzetost:['Slobodni datumi','Free dates'],upit:['Upit / forma','Enquiry / form'],kontakt:['Kontakt','Contact']};
+const GB_PAL=[['#7a3b69','#c9a227'],['#1f5bd8','#ff8a3d'],['#183a2c','#b8862b'],['#e2457a','#6a4cd9'],['#0f7a6b','#f2b134'],['#2d5f8a','#e07a5f'],['#8c2f39','#d9a441'],['#2b2b2b','#e4572e'],['#5b3cc4','#22b5a5'],['#b4532a','#2f6b4f']];
+let gbFocus=null,gbSug=0;
 const GB_KINDTXT={frizer:['Termini, cenovnik, galerija','Bookings, price list, gallery'],restoran:['Jelovnik, rezervacija stola','Menu, table booking'],radnja:['Ponuda, porudžbina sa kodom','Offer, order with a code'],majstor:['Usluge, zahtev za ponudu','Services, quote request'],skola:['Programi, prijava','Courses, sign-up'],smestaj:['Cene, slobodni datumi, upit','Prices, free dates, enquiry'],proslave:['Paketi, slobodni termini','Packages, free slots'],oprema:['Katalog, upit za najam','Catalogue, rental enquiry'],prazno:['Samo naslov i kontakt','Only a title and contact']};
 function gbName(t){const n=GB_NAMES[t]||[t,t];return T(n[0],n[1])}
 function gbHelpURL(){return (GWURL||'https://mobaweb.net')+'/pristup.html?k=izrada#forma'}
@@ -2090,15 +2108,25 @@ async function loadGB(){try{const r=await fetch('/api/graditelj');if(!r.ok)throw
  if(!has){const k=$('gbKinds');k.textContent='';GB.kinds.forEach(x=>{const b=mk('button','',x.Name);b.type='button';const d=GB_KINDTXT[x.ID];if(d)b.appendChild(mk('small','',T(d[0],d[1])));b.onclick=()=>gbStart(x.ID);k.appendChild(b)});return}
  const sel=$('gbKind');sel.textContent='';GB.kinds.forEach(x=>{const o=document.createElement('option');o.value=x.ID;o.textContent=x.Name;sel.appendChild(o)});sel.value=GB.site.kind;
  const st=$('gbStyles');st.textContent='';GB.styles.forEach(x=>{const b=mk('button',x.id===GB.site.style?'on':'');b.type='button';const i=document.createElement('i');i.style.background=x.accent;b.append(i,document.createTextNode(x.name));b.onclick=()=>{GB.site.style=x.id;GB.site.accent='';st.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===b));$('gbAcc').value=x.accent;gbSave(true)};st.appendChild(b)});
- $('gbAcc').value=GB.site.accent||GB.accent||'#7a3b69';$('gbLogoTxt').textContent=GB.site.logo||T('Bez logoa','No logo');
+ $('gbAcc').value=GB.site.accent||GB.accent||'#7a3b69';$('gbAcc2').value=GB.site.accent2||GB.site.accent||GB.accent||'#7a3b69';gbPal();$('gbLogoTxt').textContent=GB.site.logo||T('Bez logoa','No logo');
  $('gbViber').checked=!!GB.site.viber;$('gbIg').value=GB.site.instagram||'';$('gbFb').value=GB.site.facebook||'';$('gbNote').value=GB.site.hours_note||'';
  gbList();gbAddSel();
- {const box=$('gbBizBox');if(!box.dataset.done){try{const x=await (await fetch('/api/seo')).json();seoBiz(box,x.biz||{});const d=box.querySelector('details');if(d){d.open=true;const sv=[...d.querySelectorAll('button')].pop();if(sv)sv.addEventListener('click',()=>setTimeout(gbReload,700))}box.dataset.done='1'}catch(e){}}}
+ {const box=$('gbBizBox');if(!box.dataset.done){try{const x=await (await fetch('/api/seo')).json();seoBiz(box,x.biz||{},()=>{gbFocus=(GB.site.sections.find(y=>y.type==='kontakt')||{}).id||null;gbReload()});box.querySelectorAll('details').forEach(d=>{d.open=true});box.dataset.done='1'}catch(e){}}}
  gbReload()}
 async function gbStart(kind){if(GB&&GB.site&&!await mAsk(T('Početi ispočetka sa ovom delatnošću? Tekst i delovi stranice se vraćaju na primer; Podaci, forme i fotografije ostaju.','Start again with this kind of business? The text and parts go back to the example; the Data, forms and photos stay.'),T('Počni ispočetka','Start again')))return loadGB();
  try{await post('/api/graditelj',{start:kind});$('gbBizBox').dataset.done='';$('gbBizBox').textContent='';await loadGB()}catch(e){await modal(e.message,{cancel:false})}}
 $('gbRestart').onclick=()=>gbStart($('gbKind').value);$('gbKind').onchange=()=>gbStart($('gbKind').value);
-$('gbAcc').oninput=()=>{GB.site.accent=$('gbAcc').value;gbSave()};$('gbAccReset').onclick=()=>{GB.site.accent='';const st=GB.styles.find(x=>x.id===GB.site.style);if(st)$('gbAcc').value=st.accent;gbSave(true)};
+$('gbAcc').oninput=()=>{GB.site.accent=$('gbAcc').value;gbPal();gbSave()};$('gbAcc2').oninput=()=>{GB.site.accent2=$('gbAcc2').value;gbPal();gbSave()};
+$('gbAccReset').onclick=()=>{GB.site.accent='';GB.site.accent2='';const st=GB.styles.find(x=>x.id===GB.site.style);if(st){$('gbAcc').value=st.accent;$('gbAcc2').value=st.accent}gbPal();gbSave(true)};
+function gbPal(){const b=$('gbPal');b.textContent='';const a1=(GB.site.accent||'').toLowerCase(),a2=(GB.site.accent2||'').toLowerCase();
+ GB_PAL.forEach(p=>{const x=mk('button',p[0]===a1&&p[1]===a2?'on':'');x.type='button';x.title=p.join(' + ');const i1=document.createElement('i'),i2=document.createElement('i');i1.style.background=p[0];i2.style.background=p[1];x.append(i1,i2);
+  x.onclick=()=>{GB.site.accent=p[0];GB.site.accent2=p[1];$('gbAcc').value=p[0];$('gbAcc2').value=p[1];gbPal();gbSave(true)};b.appendChild(x)})}
+// a second colour that goes with the first: complementary, split, triad, analogous in turn
+function hexHsl(h){const r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);let H=0,S=0,L=(mx+mn)/2;
+ if(mx!==mn){const d=mx-mn;S=L>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return[H,S,L]}
+function hslHex(H,S,L){const f=n=>{const k=(n+H/30)%12,a=S*Math.min(L,1-L),c=L-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(c*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)}
+$('gbAcc2Sug').onclick=()=>{const [H,S,L]=hexHsl($('gbAcc').value);const turn=[180,150,120,35][gbSug++%4];const c=hslHex((H+turn)%360,Math.max(.45,Math.min(.8,S)),Math.max(.4,Math.min(.58,L)));GB.site.accent2=c;$('gbAcc2').value=c;gbPal();gbSave(true)};
+$('gbSave').onclick=()=>gbSave(true);$('gbView').onclick=()=>{const scr=$('gbScr').querySelector('.on').dataset.v;window.open('/graditelj/pregled/'+scr+'?kao=objava','_blank','noopener')};
 if(window.ResizeObserver)new ResizeObserver(()=>gbFit()).observe($('gbFrameBox'));
 $('gbViber').onchange=()=>{GB.site.viber=$('gbViber').checked;gbSave()};
 for(const [id,k] of [['gbIg','instagram'],['gbFb','facebook'],['gbNote','hours_note']])$(id).oninput=()=>{GB.site[k]=$(id).value;gbSave()};
@@ -2106,7 +2134,7 @@ $('gbLogo').onclick=()=>gbPick(false,GB.site.logo?[GB.site.logo]:[],l=>{GB.site.
 function gbAddSel(){const s=$('gbAddSel');s.textContent='';const have=GB.site.sections.map(x=>x.type);GB.types.forEach(t=>{if(t==='hero'&&have.includes('hero'))return;const o=document.createElement('option');o.value=t;o.textContent=gbName(t);s.appendChild(o)})}
 $('gbAdd').onclick=()=>{const t=$('gbAddSel').value;if(!t)return;let id=t,i=2;while(GB.site.sections.some(x=>x.id===id))id=t+'-'+(i++);GB.site.sections.push({id,type:t,on:true,f:{naslov:gbName(t)}});gbOpen=id;gbList();gbAddSel();gbSave(true)};
 function gbList(){const L=$('gbList');L.textContent='';const S=GB.site.sections;
- S.forEach((x,i)=>{const p=mk('div','gbp'+(x.on?'':' off'));const h=mk('div','gbh');const n=mk('div','n');n.append(mk('b','',gbName(x.type)),mk('small','',x.f.naslov||''));n.onclick=()=>{gbOpen=gbOpen===x.id?null:x.id;gbList()};
+ S.forEach((x,i)=>{const p=mk('div','gbp'+(x.on?'':' off')+(gbOpen===x.id?' open':''));const h=mk('div','gbh');const n=mk('div','n');n.append(mk('b','',gbName(x.type)),mk('small','',x.f.naslov||''));n.onclick=()=>{gbOpen=gbOpen===x.id?null:x.id;gbList();if(gbOpen){gbFocus=x.id;gbScrollTo(x.id)}};
   const up=mk('button','mv','↑'),dn=mk('button','mv','↓');up.type=dn.type='button';up.title=T('Gore','Up');dn.title=T('Dole','Down');up.disabled=i===0;dn.disabled=i===S.length-1;
   up.onclick=()=>{S.splice(i-1,0,S.splice(i,1)[0]);gbList();gbSave(true)};dn.onclick=()=>{S.splice(i+1,0,S.splice(i,1)[0]);gbList();gbSave(true)};
   const sw=document.createElement('input');sw.type='checkbox';sw.checked=x.on;sw.title=T('Prikaži na sajtu','Show on the site');sw.onchange=()=>{x.on=sw.checked;p.classList.toggle('off',!x.on);gbSave(true)};
@@ -2114,10 +2142,16 @@ function gbList(){const L=$('gbList');L.textContent='';const S=GB.site.sections;
 function gbInput(x,k,label,long,ph){const la=mk('label','',label);const i=document.createElement(long?'textarea':'input');if(!long)i.type='text';i.value=x.f[k]||'';if(ph)i.placeholder=ph;i.oninput=()=>{x.f[k]=i.value;if(k==='naslov'){const sm=i.closest('.gbp').querySelector('small');if(sm)sm.textContent=i.value}gbSave()};la.appendChild(i);return la}
 function gbSelect(x,k,label,opts,empty){const la=mk('label','',label);const s=document.createElement('select');if(empty){const o=document.createElement('option');o.value='';o.textContent=empty;s.appendChild(o)}
  opts.forEach(v=>{const o=document.createElement('option');if(Array.isArray(v)){o.value=v[0];o.textContent=v[1]}else{o.value=o.textContent=v}s.appendChild(o)});s.value=x.f[k]||'';s.onchange=()=>{x.f[k]=s.value;gbSave(true)};la.appendChild(s);return la}
+function gbShape(x){const box=mk('div','');box.style.cssText='display:grid;gap:6px';const img=x.f.slika;if(!img)return box;
+ const sel=gbSelect(x,'slika_odnos',T('Oblik slike na sajtu','Shape of the picture on the site'),[['4/5',T('Uspravna 4:5','Portrait 4:5')],['3/4',T('Uspravna 3:4','Portrait 3:4')],['1/1',T('Kvadrat','Square')],['4/3',T('Položena 4:3','Landscape 4:3')],['3/2',T('Položena 3:2','Landscape 3:2')],['16/9',T('Široka 16:9','Wide 16:9')],['auto',T('Kao fotografija (ne seče se)','As the photo (not cropped)')]],T('— kao u stilu —','— as in the style —'));box.appendChild(sel);
+ const fo=mk('div','gbfoc');const im=document.createElement('img');im.src='/api/slike?g=1&f='+encodeURIComponent(img);im.alt='';const dot=document.createElement('i');fo.append(im,dot);
+ const place=()=>{const m=/^(\d+)% (\d+)%$/.exec(x.f.slika_poz||'50% 50%')||[0,50,50];dot.style.left=m[1]+'%';dot.style.top=m[2]+'%'};place();
+ fo.onclick=e=>{const r=im.getBoundingClientRect();const px=Math.round(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))),py=Math.round(Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100)));x.f.slika_poz=px+'% '+py+'%';place();gbFocus=x.id;gbSave(true)};
+ const la=mk('label','',T('Šta mora da se vidi: klikni na to mesto na slici (lice, proizvod…)','What must stay in view: click that spot on the picture (a face, a product…)'));la.appendChild(fo);box.appendChild(la);return box}
 function gbPics(x,k,multi,label){const la=mk('label','',label);const row=mk('div','row');row.style.gap='8px';const th=mk('div','gbpics');const cur=()=>(x.f[k]||'').split('\n').filter(Boolean);
  const draw=()=>{th.textContent='';cur().forEach(p=>{const im=document.createElement('img');im.src='/api/slike?g=1&f='+encodeURIComponent(p);im.alt='';im.title=p;th.appendChild(im)});if(!cur().length)th.appendChild(mk('span','muted',T('nije izabrana','none chosen')))};draw();
- const b=mk('button','ghost sm',multi?T('Izaberi fotografije…','Choose photos…'):T('Izaberi…','Choose…'));b.type='button';b.onclick=()=>gbPick(multi,cur(),l=>{x.f[k]=l.join('\n');draw();gbSave(true)});
- row.append(th,b);la.appendChild(row);return la}
+ const b=mk('button','ghost sm',multi?T('Izaberi fotografije…','Choose photos…'):T('Izaberi…','Choose…'));b.type='button';b.onclick=()=>gbPick(multi,cur(),l=>{x.f[k]=l.join('\n');if(!multi)delete x.f.slika_poz;draw();gbList();gbSave(true)});
+ row.append(th,b);la.appendChild(row);if(!multi&&k==='slika'){const w=mk('div','');w.append(la,gbShape(x));return w}return la}
 function gbFields(x,i){const f=mk('div','gbf'),t=x.type;
  f.appendChild(gbInput(x,'naslov',T('Naslov','Heading')));
  if(t!=='kontakt'&&t!=='galerija')f.appendChild(gbInput(x,'tekst',T('Tekst','Text'),true));
@@ -2138,8 +2172,9 @@ function gbFields(x,i){const f=mk('div','gbf'),t=x.type;
  const r=mk('div','row');r.appendChild(del);f.appendChild(r);return f}
 function gbSave(now){clearTimeout(gbTimer);txt($('gbSaved'),T('Čuvam…','Saving…'));gbTimer=setTimeout(async()=>{try{const r=await post('/api/graditelj',{site:GB.site});GB.site=r.site;txt($('gbSaved'),T('Sačuvano','Saved'));gbReload()}catch(e){txt($('gbSaved'),'');const m=$('gbMsg');m.className='msg err';txt(m,e.message)}},now?50:700)}
 function gbFit(){const box=$('gbFrameBox');if(box.classList.contains('tel')||!box.clientWidth){box.style.removeProperty('--z');return}box.style.setProperty('--z',Math.min(1,box.clientWidth/1280).toFixed(4))}
+function gbScrollTo(id){try{const d=$('gbFrame').contentDocument,el=d&&d.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
 function gbReload(){const fr=$('gbFrame');try{gbScroll=fr.contentWindow.scrollY||0}catch(e){}const scr=$('gbScr').querySelector('.on').dataset.v;
- fr.onload=()=>{try{fr.contentWindow.scrollTo(0,gbScroll);fr.contentDocument.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&!a.getAttribute('href').startsWith('#'))e.preventDefault()},true)}catch(e){}};fr.src='/graditelj/pregled/'+scr+'?t='+Date.now();gbFit()}
+ fr.onload=()=>{try{const el=gbFocus&&fr.contentDocument.getElementById(gbFocus);if(el){el.scrollIntoView({block:'start'});gbFocus=gbOpen}else fr.contentWindow.scrollTo(0,gbScroll);fr.contentDocument.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&!a.getAttribute('href').startsWith('#'))e.preventDefault()},true)}catch(e){}};fr.src='/graditelj/pregled/'+scr+'?t='+Date.now();gbFit()}
 for(const g of ['gbDev','gbScr'])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(g).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(g==='gbDev'){$('gbFrameBox').classList.toggle('tel',b.dataset.v==='tel');gbFit()}else gbReload()});
 window.addEventListener('resize',()=>{if(!$('t-gradi').hidden)gbFit()});
 $('gbPub').onclick=async()=>{const b=$('gbPub'),m=$('gbMsg');
@@ -2450,11 +2485,43 @@ function osmMap(el,la,ln,z,onPick){el.className='osm';el.textContent='';const vp
  vp.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1:-1)},{passive:false});
  requestAnimationFrame(draw);
  return{pin:p=>{pk=p;place(pin,pk)},ghost:p=>{gp=p;place(gh,gp)},go:(a,o,zz)=>{z=zz;c=P(a,o,z);draw()}}}
-function seoBiz(box,b){const d=document.createElement('details');d.style.marginTop='12px';d.appendChild(mk('summary','',T('Podaci o firmi za Google','Business details for Google')+(b.name?' ✓':'')));
+// 0.32.0: opening hours by day (the text stays the one Google reads: Mo-Fr 09:00-20:00, Sa 09:00-15:00)
+const HDAYS=['Mo','Tu','We','Th','Fr','Sa','Su'];
+function hoursParse(h){const out=[[],[],[],[],[],[],[]];let pend=[],last=[];const idx=d=>HDAYS.findIndex(x=>x.toLowerCase()===String(d).toLowerCase());
+ const days=sp=>{const l=[];sp.split(',').forEach(dr=>{const [a,b]=dr.split('-');let i=idx(a),j=b===undefined?i:idx(b);if(i<0||j<0)return;for(let k=i;;k=(k+1)%7){l.push(k);if(k===j)break}});return l};
+ String(h||'').split(',').forEach(part=>{const f=part.trim().split(/\s+/).filter(Boolean);let ds,tm;if(f.length===1&&f[0].includes(':')){ds=last;tm=f[0]}else if(f.length===1){pend=pend.concat(days(f[0]));return}else if(f.length===2){ds=pend.concat(days(f[0]));tm=f[1]}else{pend=[];return}
+  pend=[];const m=/^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(tm);if(!m)return;ds.forEach(k=>out[k].push([m[1],m[2]]));last=ds});return out}
+function hoursText(w){const key=d=>w[d].map(r=>r[0]+'-'+r[1]).join(', ');const parts=[];let i=0;
+ while(i<7){const k=key(i);let j=i;while(j+1<7&&key(j+1)===k)j++;if(k){const d=i===j?HDAYS[i]:HDAYS[i]+'-'+HDAYS[j];w[i].forEach((r,x)=>parts.push((x?'':d+' ')+r[0]+'-'+r[1]))}i=j+1}
+ return parts.join(', ').replace(/(\S+ \d\d:\d\d-\d\d:\d\d), (\d)/g,'$1, $2')}
+function hoursDialog(cur,done){const old=document.querySelector('.hdlg');if(old)old.remove();let w=hoursParse(cur);
+ if(!w.some(x=>x.length))w=[0,1,2,3,4].map(()=>[['09:00','17:00']]).concat([[],[]]);
+ const box=mk('div','gbpick hdlg');const names=LANG==='en'?['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']:['Ponedeljak','Utorak','Sreda','Četvrtak','Petak','Subota','Nedelja'];
+ box.appendChild(mk('b','',T('Radno vreme','Opening hours')));
+ const pre=mk('div','row');pre.style.cssText='gap:6px;flex-wrap:wrap;margin:10px 0';
+ const presets=[[T('Radnim danima 9–17','Weekdays 9–17'),'Mo-Fr 09:00-17:00'],[T('Pon–Pet 9–20, Sub 9–15','Mon–Fri 9–20, Sat 9–15'),'Mo-Fr 09:00-20:00, Sa 09:00-15:00'],[T('Svaki dan 8–22','Every day 8–22'),'Mo-Su 08:00-22:00'],[T('Sa pauzom 9–13 i 16–20','With a break 9–13 and 16–20'),'Mo-Fr 09:00-13:00, 16:00-20:00, Sa 09:00-13:00'],[T('Non-stop (0–24, svaki dan)','Round the clock (0–24, every day)'),'Mo-Su 00:00-24:00']];
+ presets.forEach(p=>{const b=mk('button','ghost sm',p[0]);b.type='button';b.onclick=()=>{w=hoursParse(p[1]);draw()};pre.appendChild(b)});box.appendChild(pre);
+ const tb=mk('div','');tb.style.cssText='flex:1;overflow:auto;display:grid;gap:6px;align-content:start';box.appendChild(tb);
+ const tm=(v,f)=>{const i=document.createElement('input');i.type='time';i.value=v==='24:00'?'23:59':v;i.style.width='auto';i.onchange=()=>f(i.value==='23:59'?'24:00':i.value);return i};
+ function draw(){tb.textContent='';w.forEach((rs,d)=>{const r=mk('div','row');r.style.cssText='gap:8px;flex-wrap:wrap;align-items:center;padding:6px 0;border-top:1px solid var(--line)';
+  const on=document.createElement('input');on.type='checkbox';on.checked=rs.length>0;on.onchange=()=>{w[d]=on.checked?[['09:00','17:00']]:[];draw()};
+  const nm=mk('label','row',names[d]);nm.style.cssText='gap:6px;width:130px;font-weight:600';nm.prepend(on);r.appendChild(nm);
+  if(!rs.length)r.appendChild(mk('span','muted',T('ne radi','closed')));
+  rs.forEach((x,i)=>{const z=mk('span','row');z.style.gap='4px';z.append(tm(x[0],v=>{x[0]=v}),mk('span','','–'),tm(x[1],v=>{x[1]=v}));
+   if(x[0]==='00:00'&&x[1]==='24:00')z.appendChild(mk('span','muted',T(' (0–24)',' (0–24)')));
+   if(i>0){const rm=mk('button','ghost sm','×');rm.type='button';rm.title=T('Ukloni','Remove');rm.onclick=()=>{rs.splice(i,1);draw()};z.appendChild(rm)}r.appendChild(z)});
+  if(rs.length===1){const a=mk('button','ghost sm',T('+ pauza','+ break'));a.type='button';a.onclick=()=>{rs.push(['16:00','20:00']);draw()};r.appendChild(a)}
+  if(d===0&&rs.length){const c=mk('button','ghost sm',T('Isto za Uto–Pet','Same for Tue–Fri'));c.type='button';c.onclick=()=>{for(let k=1;k<5;k++)w[k]=rs.map(x=>x.slice());draw()};r.appendChild(c)}
+  tb.appendChild(r)})}
+ draw();const ft=mk('div','row');ft.style.cssText='gap:8px;justify-content:flex-end;margin-top:10px';
+ const no=mk('button','ghost sm',T('Odustani','Cancel'));no.type='button';no.onclick=()=>box.remove();
+ const ok=mk('button','sm',T('Sačuvaj radno vreme','Save the hours'));ok.type='button';ok.onclick=()=>{box.remove();done(hoursText(w))};ft.append(no,ok);box.appendChild(ft);document.body.appendChild(box)}
+function seoBiz(box,b,onSaved){const d=document.createElement('details');d.style.marginTop='12px';d.appendChild(mk('summary','',T('Podaci o firmi za Google','Business details for Google')+(b.name?' ✓':'')));
  d.appendChild(mk('div','muted',T('Google iz njih zna ime, adresu, telefon i radno vreme (prikazuje ih u rezultatima i na mapi). Moba ih pri objavi dodaje na početnu stranicu kao schema.org podatke.','Google learns the name, address, phone and opening hours from them (it shows them in results and on the map). Moba adds them to the home page as schema.org data when publishing.')));
  const g=mk('div','seobiz'),f={};const fld=(k,l,ph)=>{const la=document.createElement('label');la.appendChild(document.createTextNode(l));const i=document.createElement('input');i.type='text';i.value=b[k]||'';i.placeholder=ph||'';i.autocomplete='off';la.appendChild(i);f[k]=i;g.appendChild(la)};
  fld('name',T('Naziv firme','Business name'));{const la=document.createElement('label');la.appendChild(document.createTextNode(T('Delatnost','Kind of business')));const s=document.createElement('select');SEOTYPES.forEach(x=>{const o=document.createElement('option');o.value=x[0];o.textContent=LANG==='en'?x[2]:x[1];if((b.type||'LocalBusiness')===x[0])o.selected=true;s.appendChild(o)});la.appendChild(s);f.type=s;g.appendChild(la)}
  fld('street',T('Ulica i broj','Street and number'));fld('city',T('Mesto','Town'));fld('postal',T('Poštanski broj','Postal code'));fld('phone',T('Telefon','Phone'),'+381 …');fld('email',T('Mejl','E-mail'));fld('hours',T('Radno vreme','Opening hours'),'Mo-Fr 08:00-16:00, Sa 09:00-13:00');
+ {const hb=mk('button','ghost sm',T('Izaberi dane i sate…','Choose days and hours…'));hb.type='button';hb.style.justifySelf='start';hb.onclick=()=>hoursDialog(f.hours.value,v=>{f.hours.value=v;sv.onclick()});f.hours.parentNode.appendChild(hb);f.hours.parentNode.style.display='grid';f.hours.parentNode.style.gap='6px'}
  d.appendChild(g);
  // the place on the map (0.16.1): where the address points, and the owner's click
  let pt=b.lat||b.lng?[b.lat,b.lng]:null,map=null;const loc=mk('div','seoloc');loc.appendChild(mk('b','',T('Mesto na mapi','Place on the map')));
@@ -2462,16 +2529,16 @@ function seoBiz(box,b){const d=document.createElement('details');d.style.marginT
  const say=(t,c)=>{li.className=c||'muted';li.textContent=t};
  const stateTxt=()=>say(pt?T('Izabrano: '+fmt(pt)+'. Google dobija tačno ovo mesto.','Chosen: '+fmt(pt)+'. Google gets exactly this place.'):T('Nije izabrano: Google mesto traži po adresi. Proveri da li adresa pokazuje pravo mesto.','Not chosen: Google finds the place by the address. Check that the address points to the right place.'));
  stateTxt();const bf=mk('button','ghost sm',T('Pronađi adresu na mapi','Find the address on the map')),bc=mk('button','ghost sm',T('Ukloni tačku','Remove the point'));bc.hidden=!pt;
- const mapBox=mk('div','');const open=(la,ln,z)=>{if(!map)map=osmMap(mapBox,la,ln,z,p=>{pt=p;map.pin(pt);bc.hidden=false;say(T('Izabrano: '+fmt(pt)+'. Sačuvaj da bi važilo.','Chosen: '+fmt(pt)+'. Save to keep it.'),'msg ok')});else map.go(la,ln,z);map.pin(pt)};
+ const mapBox=mk('div','');const open=(la,ln,z)=>{if(!map)map=osmMap(mapBox,la,ln,z,p=>{pt=p;map.pin(pt);bc.hidden=false;say(T('Izabrano: '+fmt(pt)+'. Sačuvano.','Chosen: '+fmt(pt)+'. Saved.'),'msg ok');sv.onclick()});else map.go(la,ln,z);map.pin(pt)};
  bf.onclick=async()=>{const q=[f.street.value,[f.postal.value,f.city.value].filter(Boolean).join(' '),'Srbija'].filter(x=>x.trim()).join(', ');if(!f.city.value.trim()&&!f.street.value.trim()){say(T('Upiši ulicu i mesto, pa probaj ponovo.','Enter the street and town, then try again.'),'msg err');return}
   bf.disabled=true;say(T('Tražim…','Searching…'));try{const x=await fetch('/api/geocode?q='+encodeURIComponent(q));if(!x.ok)throw new Error((await x.text()).trim());const g=await x.json();
    if(g.found){open(g.lat,g.lng,g.exact?18:15);map.ghost([g.lat,g.lng]);say(T('Siva oznaka: tu pokazuje adresa'+(g.exact?'':' (samo približno: ulica ili mesto)')+'. Ako nije tačno, klikni na pravo mesto na mapi.','Grey marker: where the address points'+(g.exact?'':' (only roughly: the street or the town)')+'. If it is wrong, click the right place on the map.'),g.exact?'muted':'msg warn')}
    else{open(pt?pt[0]:44.0,pt?pt[1]:20.9,pt?16:7);say(T('Adresa nije pronađena. Pomeri mapu do svog mesta i klikni na njega.','The address was not found. Move the map to your place and click it.'),'msg warn')}}
   catch(e){say(e.message,'msg err')}bf.disabled=false};
- bc.onclick=()=>{pt=null;if(map)map.pin(null);bc.hidden=true;say(T('Tačka je uklonjena. Sačuvaj da bi važilo.','The point is removed. Save to keep it.'),'msg')};
+ bc.onclick=()=>{pt=null;if(map)map.pin(null);bc.hidden=true;say(T('Tačka je uklonjena.','The point is removed.'),'msg');sv.onclick()};
  const br=mk('div','row');br.append(bf,bc);loc.append(li,br,mapBox);d.appendChild(loc);if(pt)open(pt[0],pt[1],17);
  const sv=mk('button','sm',T('Sačuvaj','Save'));const ms=mk('div','msg');
- sv.onclick=async()=>{const o={};Object.keys(f).forEach(k=>o[k]=f[k].value);if(pt){o.lat=pt[0];o.lng=pt[1]}sv.disabled=true;try{await post('/api/seo',{biz:o});ms.className='msg ok';txt(ms,T('Sačuvano. Na sajt ide pri sledećoj objavi.','Saved. It goes to the site with the next publication.'))}catch(e){ms.className='msg err';txt(ms,e.message)}sv.disabled=false};
+ sv.onclick=async()=>{const o={};Object.keys(f).forEach(k=>o[k]=f[k].value);if(pt){o.lat=pt[0];o.lng=pt[1]}sv.disabled=true;try{await post('/api/seo',{biz:o});ms.className='msg ok';txt(ms,T('Sačuvano. Na sajt ide pri sledećoj objavi.','Saved. It goes to the site with the next publication.'));if(onSaved)onSaved()}catch(e){ms.className='msg err';txt(ms,e.message)}sv.disabled=false};
  d.append(sv,ms);box.appendChild(d)}
 // ---- the owner's phone (0.18.0): messages on the phone, also when this computer is off ----
 let PHPOLL=null;

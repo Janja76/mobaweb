@@ -461,6 +461,9 @@ func cleanGSite(s GSite) (GSite, error) {
 	if s.Accent != "" && !hexColorRe.MatchString(s.Accent) {
 		s.Accent = ""
 	}
+	if s.Accent2 != "" && !hexColorRe.MatchString(s.Accent2) {
+		s.Accent2 = ""
+	}
 	if s.Logo != "" && !gLocalPicture(s.Logo) {
 		return s, errors.New(tr("logo mora biti slika iz foldera sajta", "the logo must be a picture in the site folder"))
 	}
@@ -527,7 +530,12 @@ func (n *Node) apiGBuilderPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s = n.withBiz(s)
-	files := renderGSite(s, n.gInputFor(s, true))
+	if path.Ext(rel) == ".html" { // 0.32.0: the map picture already in the preview, once the place is chosen
+		os.MkdirAll(n.gDir(), 0o700)
+		n.ensureMapImage(s)
+	}
+	in := n.gInputFor(s, r.URL.Query().Get("kao") != "objava") // ?kao=objava: as visitors see it (no marks)
+	files := renderGSite(s, in)
 	w.Header().Set("Cache-Control", "no-store")
 	if b, ok := files[rel]; ok {
 		w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(rel)))

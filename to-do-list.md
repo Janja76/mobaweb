@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.31.1**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.32.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.32.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.33.0.
 
 ---
 
@@ -20,6 +20,15 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
 - [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
+
+**0.32.0 (graditelj: radno vreme, boje, slike, traka):**
+
+- [ ] Napravi sajt → Kontakt, radno vreme i mapa → „Izaberi dane i sate…“: probaj predloge, pauzu, non-stop; posle „Sačuvaj radno vreme“ pregled pokazuje novo vreme (i „Otvoreno non-stop“).
+- [ ] „Pronađi adresu na mapi“ → klik na mesto: čuva se bez dugmeta, a u pregledu se pojavi slika mape u delu Kontakt.
+- [ ] Palete boja, Glavna/Druga i „Predloži“ (klikni više puta).
+- [ ] Naslovni deo → fotografija → oblik (Kvadrat…) i klik na sliku gde je lice: pregled prati.
+- [ ] Skroluj levo: traka sa Sačuvaj / Pregled sajta / Objavi i otvoren deo ostaju na vrhu; klik na deo pomera pregled. „Pregled sajta“ otvara sajt bez oznaka u novoj kartici.
+- [ ] Kad stigne sledeća verzija: Objava i Pregled imaju „Nadogradi sada“ (bez preuzimanja), Moba se sama nadogradi.
 
 **0.31.0 / 0.31.1 (graditelj sajta):**
 
@@ -155,7 +164,8 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
-- **0.31.1** Graditelj je slobodan za probu, a „Objavi sajt“ bez naloga vodi na otvaranje naloga i posle potvrde vraća u graditelj (i Moba i kapija traže nalog). Neuspela objava više ne menja folder sajta. Izvoz u folder (0.32.0) će takođe tražiti nalog.
+- **0.32.0** Graditelj: radno vreme biraš po danima (predlozi, pauza, „isto za Uto–Pet“, non-stop 0–24; na sajtu „Otvoreno non-stop“, za Google 00:00–23:59), i u kartici za Google; mesto na mapi se čuva odmah i slika mape se pojavi u pregledu; dve boje (glavna i druga) sa 10 gotovih paleta i „Predloži“ (komplementarna, podeljena, trijada, susedna); oblik slike (4:5, 3:4, kvadrat, 4:3, 3:2, 16:9, cela) i tačka koja mora da se vidi; traka sa Sačuvaj / Pregled sajta / Objavi uvek na vrhu; klik na deo pomera pregled na taj deo, otvoren deo ostaje zalepljen na vrhu; trake delova u boji; deo „Kontakt i mapa“ je sada „Kontakt“. Nadogradnja: „Nadogradi sada“ umesto „Preuzmi novu verziju“ u traci i na Pregledu, gde se Moba sama nadograđuje.
+- **0.31.1** Graditelj je slobodan za probu, a „Objavi sajt“ bez naloga vodi na otvaranje naloga i posle potvrde vraća u graditelj (i Moba i kapija traže nalog). Neuspela objava više ne menja folder sajta. Izvoz u folder (kasnije) će takođe tražiti nalog.
 - **0.31.0** Graditelj sajta: 8 delatnosti i prazan sajt, 8 delova, 4 stila sa slovima koja imaju ćirilicu (Lora, Manrope, Playfair Display, Unbounded), boja i logo, pregled uživo (računar/telefon, LAT/ЋИР); latinica i automatska ćirilica (`/cir/`); kontakt, radno vreme i mesto iz „Podataka o firmi za Google“; slika mape od OSM pločica, Google mape preko linkova i na klik; cene i katalog iz Podataka, stranice se prave pri svakoj objavi; schema.org po delatnosti sa cenovnikom; „Nemaš sajt?“ na Objavi i u bočnom meniju, podrška preko kontakt forme (`?k=izrada`).
 - **0.30.0** Forme šifrovane u pregledaču posetioca (`_forma.js`: X25519 za Mobu, P-256 za svaki telefon; kapija ne vidi tekst ni pri prijemu; ključ dobija samo sajt čija je Moba 0.30.0+; uređivač formi dodaje skriptu sam; `mobaForma.posalji` za JS forme; oznaka 🔒 u panelu i na telefonu). Čarobnjak za mejl (provajder po adresi, MX, proba servera; Outlook/Hotmail i Proton: slanje lozinkom nije moguće; greške probnog mejla rečima). Razlike između dve objave (lista fajlova, red po red). Test da `_forma.js` iz Node-a otvara Go; fuzz za poređenje redova.
 - **0.29.3** Repo je javan: na sajtu link na kod i licencu (podnožje, Preuzimanje, pitanje „Mogu li da vidim kod Mobe?“), u Mobi link u kartici „Nadogradnja Mobe“, README sa linkovima, `SECURITY.md` (prijava propusta na mobaweb.admin@gmail.com), uklonjen zastareli `deploy/` (stari instaler, Caddyfile, docker; ostao primer `moba-config.json`). Vest „Kod Mobe je javan“. Instalacija za macOS/Linux zatvorena: `Moba.app` u zipu (0.29.0) radi isto što i `.dmg`; `.deb` bi se sudarao sa automatskom nadogradnjom.

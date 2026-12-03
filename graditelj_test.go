@@ -204,3 +204,36 @@ func tileRows(lat float64, z int) []int {
 	y := int((0.5 - math.Log((1+s)/(1-s))/(4*math.Pi)) * float64(int(1)<<z))
 	return []int{y - 2, y - 1, y, y + 1, y + 2}
 }
+
+func TestGBuilder032(t *testing.T) {
+	s, in := gTestSite()
+	s.Accent, s.Accent2 = "#1f5bd8", "#ff8a3d"
+	s.Hours = parseSchemaHours("Mo-Su 00:00-24:00")
+	for i := range s.Sections {
+		if s.Sections[i].Type == "hero" {
+			s.Sections[i].F["slika"], s.Sections[i].F["slika_odnos"], s.Sections[i].F["slika_poz"] = "slike/a.jpg", "1/1", "20% 30%"
+		}
+		if s.Sections[i].Type == "onama" {
+			s.Sections[i].F["slika"], s.Sections[i].F["slika_odnos"], s.Sections[i].F["slika_poz"] = "slike/b.jpg", `1/1;background:url(x)`, `0% 0%"><script>`
+		}
+	}
+	f := renderGSite(s, in)
+	page, css := string(f["index.html"]), string(f["sajt.css"])
+	if !strings.Contains(page, `<figure class="hero-img" style="aspect-ratio:1/1"><img src="slike/a.jpg"`) || !strings.Contains(page, `style="object-position:20% 30%"`) {
+		t.Fatal("the hero picture's shape and point")
+	}
+	if strings.Contains(page, "background:url") || strings.Contains(page, `0% 0%">`) {
+		t.Fatal("a bad shape or point reached the page")
+	}
+	if !strings.Contains(css, "--acc2:#ff8a3d") || !strings.Contains(css, "--acc:#1f5bd8") {
+		t.Fatal("the two colours")
+	}
+	if !strings.Contains(page, ">non-stop<") || !strings.Contains(page, `"closes":"23:59"`) {
+		t.Fatal("round the clock")
+	}
+	x := newGSite("frizer")
+	x.Accent2 = "plavo"
+	if c, err := cleanGSite(x); err != nil || c.Accent2 != "" {
+		t.Fatal("a bad second colour must be dropped")
+	}
+}
