@@ -564,11 +564,21 @@ func (n *Node) apiGBuilderPublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, tr("prvo izaberi delatnost", "choose the kind of business first"), http.StatusBadRequest)
 		return
 	}
+	// 0.31.1: the builder is free to try; publishing needs the account (the gateway asks for it too)
+	n.mu.Lock()
+	need := n.account != nil && n.account.NeedUser
+	n.mu.Unlock()
+	if need {
+		w.Header().Set("X-Moba-Nalog", "1")
+		http.Error(w, tr("Za objavu prvo otvori nalog i potvrdi mejl (Objava → Prvi korak: nalog).", "To publish, first open an account and confirm the e-mail (Publish → First step: account)."), http.StatusForbidden)
+		return
+	}
 	if err := n.renderBuilder(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	n.mu.Lock()
+	before, prev := n.settings.SiteDir, n.settings.GBuilderPrevDir
 	if n.settings.SiteDir != "" && filepath.Clean(n.settings.SiteDir) != filepath.Clean(n.gDir()) {
 		n.settings.GBuilderPrevDir = n.settings.SiteDir
 	}
@@ -577,6 +587,11 @@ func (n *Node) apiGBuilderPublish(w http.ResponseWriter, r *http.Request) {
 	n.mu.Unlock()
 	m, err := n.Publish(n.gDir())
 	if err != nil {
+		// not published: the site folder stays the one it was
+		n.mu.Lock()
+		n.settings.SiteDir, n.settings.GBuilderPrevDir = before, prev
+		n.saveSettings()
+		n.mu.Unlock()
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}

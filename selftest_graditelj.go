@@ -9,7 +9,8 @@ import (
 	"time"
 )
 
-// builderSite (0.31.0): a site of a kind is made, published through the
+// builderSite (0.31.0): a site of a kind is made (publishing waits for the
+// account, 0.31.1), published through the
 // gateway in both scripts, follows a price changed in the Data, and the owner
 // goes back to the folder the site was published from before.
 func (t *selfTest) builderSite() error {
@@ -28,7 +29,21 @@ func (t *selfTest) builderSite() error {
 	if _, err := n.startGSite("frizer"); err != nil {
 		return err
 	}
+	// 0.31.1: free to build, but publishing waits for the account (and the folder stays)
+	n.mu.Lock()
+	acc := n.account
+	n.account = &AccountInfo{NeedUser: true}
+	n.mu.Unlock()
 	rec := httptest.NewRecorder()
+	n.apiGBuilderPublish(rec, httptest.NewRequest("POST", "/api/graditelj/objavi", nil))
+	n.mu.Lock()
+	n.account = acc
+	dirNow := n.settings.SiteDir
+	n.mu.Unlock()
+	if rec.Code != 403 || dirNow != prevDir {
+		return fmt.Errorf("objava bez naloga: %d, folder %s", rec.Code, dirNow)
+	}
+	rec = httptest.NewRecorder()
 	n.apiGBuilderPublish(rec, httptest.NewRequest("POST", "/api/graditelj/objavi", nil))
 	if rec.Code != 200 {
 		return fmt.Errorf("objava sajta iz graditelja: %d %s", rec.Code, rec.Body.String())
