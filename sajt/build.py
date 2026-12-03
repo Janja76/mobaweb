@@ -513,6 +513,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-03", "0.33.0", "Graditelj: tim, recenzije, pitanja i engleski",
+     "Sajtu iz graditelja možeš da dodaš svoj tim, recenzije svojih gostiju i česta pitanja. Sajt može da ima i englesku verziju: pored svakog teksta upišeš engleski, a sve ostalo na stranici je prevedeno. Ćirilicu možeš da ispraviš reč po reč, a gotov sajt da izvezeš u folder.",
+     "Builder: team, reviews, questions and English",
+     "You can add your team, your guests' reviews and frequently asked questions to a site from the builder. The site can also have an English version: you type the English next to each text, and everything else on the page is translated. You can correct the Cyrillic word by word and export the finished site to a folder."),
     ("2026-12-03", "0.32.0", "Graditelj sajta: radno vreme, boje i fotografije",
      "Radno vreme biraš po danima, sa pauzom ili non-stop. Sajt dobija dve boje, sa gotovim paletama ili predlogom druge boje uz tvoju. Za fotografiju biraš oblik i deo koji mora da se vidi. Pregled sam ode na deo koji uređuješ, a nadogradnja Mobe je jedan klik.",
      "Site builder: opening hours, colours and photos",

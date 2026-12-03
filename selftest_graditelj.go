@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -72,6 +75,37 @@ func (t *selfTest) builderSite() error {
 		return err == nil && strings.Contains(a.body, "2.222 din")
 	}); err != nil {
 		return err
+	}
+	// 0.33.0: export to a folder: needs the account, an empty folder, and gives plain files
+	exp := filepath.Join(t.root, "izvoz-sajta")
+	n.mu.Lock()
+	n.account = &AccountInfo{NeedUser: true}
+	n.mu.Unlock()
+	rec = httptest.NewRecorder()
+	n.apiGBuilderExport(rec, httptest.NewRequest("POST", "/api/graditelj/izvezi", strings.NewReader(`{"dir":`+strconv.Quote(exp)+`}`)))
+	n.mu.Lock()
+	n.account = acc
+	n.mu.Unlock()
+	if rec.Code != 403 {
+		return fmt.Errorf("izvoz bez naloga: %d", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	n.apiGBuilderExport(rec, httptest.NewRequest("POST", "/api/graditelj/izvezi", strings.NewReader(`{"dir":`+strconv.Quote(exp)+`}`)))
+	if rec.Code != 200 {
+		return fmt.Errorf("izvoz: %d %s", rec.Code, rec.Body.String())
+	}
+	for _, f := range []string{"index.html", "cir/index.html", "sajt.css", "PROCITAJ.txt"} {
+		if _, err := os.Stat(filepath.Join(exp, f)); err != nil {
+			return fmt.Errorf("u izvozu nema %s", f)
+		}
+	}
+	if b, _ := os.ReadFile(filepath.Join(exp, "index.html")); !strings.Contains(string(b), "2.222 din") {
+		return errors.New("izvoz nema cene iz Podataka")
+	}
+	rec = httptest.NewRecorder()
+	n.apiGBuilderExport(rec, httptest.NewRequest("POST", "/api/graditelj/izvezi", strings.NewReader(`{"dir":`+strconv.Quote(exp)+`}`)))
+	if rec.Code == 200 {
+		return errors.New("izvoz u folder koji nije prazan")
 	}
 	// the panel's description has no contact (it comes from the business details)
 	var g struct {

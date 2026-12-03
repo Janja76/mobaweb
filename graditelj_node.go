@@ -359,11 +359,34 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, out)
 	case http.MethodPost:
 		var req struct {
-			Start string `json:"start"`
-			Site  *GSite `json:"site"`
+			Start string   `json:"start"`
+			Site  *GSite   `json:"site"`
+			Add   string   `json:"add"` // 0.33.0: a part with its own collection (tim, recenzije, pitanja)
+			Cyr   []string `json:"cyr"` // 0.33.0: these texts in Cyrillic, as the site would make them
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&req); err != nil {
 			http.Error(w, "loš zahtev", http.StatusBadRequest)
+			return
+		}
+		if req.Cyr != nil {
+			if len(req.Cyr) > 200 {
+				http.Error(w, "previše", http.StatusBadRequest)
+				return
+			}
+			out := make([]string, len(req.Cyr))
+			for i, x := range req.Cyr {
+				out[i] = toCyr(x)
+			}
+			writeJSON(w, map[string]any{"cyr": out})
+			return
+		}
+		if req.Add != "" {
+			name, err := n.ensureGPart(req.Add)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "kolekcija": name})
 			return
 		}
 		if req.Start != "" {
@@ -387,6 +410,13 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 		if err := n.saveGSite(s); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
+		}
+		if s.English { // the price lists get their English fields
+			for _, x := range s.Sections {
+				if x.Type == "usluge" && x.F["kolekcija"] != "" {
+					n.ensureFields(x.F["kolekcija"], []string{"naziv_en", "opis_en", "kategorija_en"})
+				}
+			}
 		}
 		writeJSON(w, map[string]any{"ok": true, "site": s})
 	default:
@@ -448,6 +478,136 @@ func (n *Node) startGSite(kind string) (GSite, error) {
 	return s, n.saveGSite(s)
 }
 
+// ensureFields: a collection gets the fields it lacks (the ones it has stay as they are)
+func (n *Node) ensureFields(coll string, fields []string) {
+	have := map[string]bool{}
+	for _, c := range n.data.Collections() {
+		if c.Name == coll {
+			for _, f := range c.Fields {
+				have[f] = true
+			}
+		}
+	}
+	var add []string
+	for _, f := range fields {
+		if !have[f] {
+			add = append(add, f)
+		}
+	}
+	if len(add) > 0 {
+		n.data.EnsureCollection(coll, modePublic, add)
+	}
+}
+
+// gFAQExamples: two questions to start from (the owner changes them)
+var gFAQExamples = []map[string]string{
+	{"pitanje": "Kako mogu da platim?", "odgovor": "Gotovinom ili karticom na licu mesta."},
+	{"pitanje": "Da li je potrebno zakazati unapred?", "odgovor": "Preporučujemo, ali primamo i bez zakazivanja kad ima mesta."},
+}
+
+// ensureGPart (0.33.0): the collection a part with its own list uses (made once;
+// questions get two examples, people and reviews none: only real ones)
+func (n *Node) ensureGPart(typ string) (string, error) {
+	fields, ok := gPartCollections[typ]
+	if !ok {
+		return "", errors.New(tr("ovaj deo nema svoju kolekciju", "this part has no collection of its own"))
+	}
+	_, existed := n.data.Records(typ)
+	if !existed {
+		if err := n.data.EnsureCollection(typ, modePublic, fields); err != nil {
+			return "", err
+		}
+		if typ == "pitanja" {
+			for _, r := range gFAQExamples {
+				n.data.Upsert(typ, "", r)
+			}
+		}
+	} else {
+		n.ensureFields(typ, fields)
+	}
+	return typ, nil
+}
+
+// apiGBuilderExport (0.33.0): POST {dir}: the site as plain files in a folder of
+// the owner's choice (empty or new), for hosting it elsewhere. Like publishing,
+// it needs the account.
+func (n *Node) apiGBuilderExport(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Dir string `json:"dir"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&req); err != nil || strings.TrimSpace(req.Dir) == "" {
+		http.Error(w, tr("izaberi folder", "choose a folder"), http.StatusBadRequest)
+		return
+	}
+	n.mu.Lock()
+	need := n.account != nil && n.account.NeedUser
+	n.mu.Unlock()
+	if need {
+		w.Header().Set("X-Moba-Nalog", "1")
+		http.Error(w, tr("Za izvoz prvo otvori nalog i potvrdi mejl (Objava → Prvi korak: nalog).", "To export, first open an account and confirm the e-mail (Publish → First step: account)."), http.StatusForbidden)
+		return
+	}
+	n2, err := n.exportGSite(req.Dir)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "files": n2, "dir": filepath.Clean(req.Dir)})
+}
+
+func (n *Node) exportGSite(dir string) (int, error) {
+	s, ok := n.loadGSite()
+	if !ok {
+		return 0, errors.New(tr("prvo izaberi delatnost", "choose the kind of business first"))
+	}
+	dir = filepath.Clean(dir)
+	if !filepath.IsAbs(dir) {
+		return 0, errors.New(tr("upiši celu putanju foldera", "enter the whole path of the folder"))
+	}
+	if rel, err := filepath.Rel(n.dataDir, dir); err == nil && !strings.HasPrefix(rel, "..") {
+		return 0, errors.New(tr("izaberi folder van foldera Mobe", "choose a folder outside Moba's folder"))
+	}
+	if ents, err := os.ReadDir(dir); err == nil && len(ents) > 0 {
+		return 0, errors.New(tr("folder nije prazan; izaberi prazan ili nov folder", "the folder is not empty; choose an empty or new one"))
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil { // #nosec G301 -- folder koji je vlasnik izabrao za svoj sajt
+		return 0, err
+	}
+	s = n.withBiz(s)
+	n.ensureMapImage(s)
+	files := renderGSite(s, n.gInputFor(s, false))
+	// the owner's pictures and the map
+	filepath.WalkDir(n.gDir(), func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		rel, _ := filepath.Rel(n.gDir(), p)
+		rel = filepath.ToSlash(rel)
+		if (strings.HasPrefix(rel, "slike/") || rel == "mapa.png") && photoExt[strings.ToLower(path.Ext(rel))] {
+			if b, err := os.ReadFile(p); err == nil {
+				files[rel] = b
+			}
+		}
+		return nil
+	})
+	files["PROCITAJ.txt"] = []byte(tr("Sajt napravljen u graditelju Mobe.\n\nOvo su obični fajlovi: možeš ih staviti na bilo koji hosting. Forme, zakazivanje termina i šifrovanje poruka rade samo dok sajt radi preko Mobe (one koriste kapiju mobaweb.net); na drugom hostingu forme treba povezati drugačije.\nSlova su pod licencom SIL Open Font License (slova/OFL.txt).\n",
+		"A site made in Moba's builder.\n\nThese are plain files: you can put them on any hosting. Forms, booking and message encryption work only while the site runs through Moba (they use the mobaweb.net gateway); on other hosting the forms must be connected another way.\nThe typefaces are under the SIL Open Font License (slova/OFL.txt).\n"))
+	for rel, b := range files {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil { // #nosec G301 -- folder koji je vlasnik izabrao
+			return 0, err
+		}
+		if err := os.WriteFile(p, b, 0o644); err != nil { // #nosec G306 -- obični fajlovi sajta za hosting
+			return 0, err
+		}
+	}
+	return len(files), nil
+}
+
 func gSchemaType(kind string) string {
 	return map[string]string{"frizer": "HairSalon", "restoran": "Restaurant", "radnja": "Store", "majstor": "HomeAndConstructionBusiness", "skola": "EducationalOrganization", "smestaj": "LodgingBusiness", "proslave": "EventVenue"}[kind]
 }
@@ -506,6 +666,17 @@ func cleanGSite(s GSite) (GSite, error) {
 	}
 	if len(s.Cyr) > 500 {
 		return s, errors.New(tr("previše ručne ćirilice", "too much hand-written Cyrillic"))
+	}
+	for k, v := range s.Cyr {
+		if len(k) > 8000 || len(v) > 8000 {
+			return s, errors.New(tr("predugačko polje", "a field is too long"))
+		}
+		if strings.TrimSpace(v) == "" || v == toCyr(k) {
+			delete(s.Cyr, k) // the same as the automatic one: not kept
+		}
+	}
+	if len(s.HoursNoteEn) > 300 {
+		return s, errors.New(tr("predugačko polje", "a field is too long"))
 	}
 	return s, nil
 }

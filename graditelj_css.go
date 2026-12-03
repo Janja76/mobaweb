@@ -158,7 +158,24 @@ section[id]{scroll-margin-top:64px}
 /* gallery */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:24px}
 .g{aspect-ratio:1;overflow:hidden;border-radius:calc(var(--r)/1.5);display:block}
-.g img{width:100%;height:100%;object-fit:cover;transition:transform .4s}.g:hover img{transform:scale(1.04)}
+.g.ph{display:flex}.g img{width:100%;height:100%;object-fit:cover;transition:transform .4s}.g:hover img{transform:scale(1.04)}
+
+/* team, reviews, questions (0.33.0) */
+.team{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:26px}
+.team img,.team .card-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r);margin-bottom:14px}
+.team h3{margin:0 0 2px;font-size:1.15rem}.team .role{color:var(--acc2);font-weight:700;font-size:.92rem;margin:0 0 6px}.team p{color:var(--muted);font-size:.95rem}
+.reviews{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.reviews figure{margin:0;height:100%;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px}
+.stars{color:var(--acc2);letter-spacing:2px;font-size:1.05rem}.stars span{opacity:.25}
+.reviews blockquote{margin:0;font-family:var(--fh);font-size:1.08rem;line-height:1.5;flex:1}
+.reviews figcaption{font-weight:700;font-size:.92rem}.reviews figcaption span{font-weight:400;color:var(--muted)}
+.faq{margin-top:20px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;padding:18px 36px 18px 0;font-weight:700;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:1.4rem;color:var(--acc2);font-weight:400}
+.faq details[open] summary::after{content:"–"}
+.faq details>div{padding:0 0 16px;color:var(--muted)}
 
 /* calendar of busy days */
 .cal{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:20px}
@@ -224,7 +241,7 @@ section[id]{scroll-margin-top:64px}
 .st-moderno .sec{border-top:1px solid var(--line)}
 .st-moderno .prices li{padding:16px 0}
 /* Gostoprimstvo: centred headings, a dark price list like a menu board */
-.st-gostoprimstvo h2{text-align:center}
+.st-gostoprimstvo h2{text-align:center}.st-gostoprimstvo .split h2{text-align:left}
 .st-gostoprimstvo .head{margin:0 auto 28px;text-align:center}
 .st-gostoprimstvo .usluge.cenovnik{background:var(--ink);color:var(--paper)}
 .st-gostoprimstvo .prices{columns:1;max-width:760px;margin:0 auto}
@@ -249,7 +266,7 @@ section[id]{scroll-margin-top:64px}
 const gJS = `(function(){
 var b=document.querySelector('.burger'),m=document.getElementById('meni');
 if(b&&m){b.addEventListener('click',function(){var o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)});m.addEventListener('click',function(e){if(e.target.tagName==='A'){m.classList.remove('open');b.setAttribute('aria-expanded','false')}})}
-var cyr=document.documentElement.lang==='sr-Cyrl';function T(l,c){return cyr?c:l}
+var lg=document.documentElement.lang,cyr=lg==='sr-Cyrl',en=lg==='en';function T(l,c,e){return en&&e?e:cyr?c:l}
 // the time in Serbia, whatever the visitor's clock
 function nowRS(){var p={};try{new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Belgrade',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value})}catch(e){var d=new Date();return{day:(d.getDay()+6)%7,min:d.getHours()*60+d.getMinutes(),ymd:d.toISOString().slice(0,10)}}
  return{day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday),min:(+p.hour)*60+(+p.minute),ymd:p.year+'-'+p.month+'-'+p.day}}
@@ -258,17 +275,17 @@ function ranges(s){return(s||'').split(',').map(function(r){var a=r.trim().split
 var now=document.querySelector('.now[data-sati]');
 if(now){try{var H=JSON.parse(now.getAttribute('data-sati'));var today=ranges(H[N.day]),open=null;today.forEach(function(r){if(N.min>=r[0]&&N.min<r[1])open=r});
  var hm=function(x){return Math.floor(x/60)+':'+('0'+x%60).slice(-2)};
- if(open){var all=H.every(function(x){return(x||'').trim()==='00:00-24:00'});now.textContent=all?T('Otvoreno non-stop','Отворено нон-стоп'):open[1]>=1440&&open[0]===0?T('Otvoreno ceo dan','Отворено цео дан'):T('Otvoreno do ','Отворено до ')+hm(open[1]);now.className='now open';now.hidden=false}
+ if(open){var all=H.every(function(x){return(x||'').trim()==='00:00-24:00'});now.textContent=all?T('Otvoreno non-stop','Отворено нон-стоп','Open 24/7'):open[1]>=1440&&open[0]===0?T('Otvoreno ceo dan','Отворено цео дан','Open all day'):T('Otvoreno do ','Отворено до ','Open until ')+hm(open[1]);now.className='now open';now.hidden=false}
  else{var next=null;for(var i=0;i<7&&!next;i++){var d=(N.day+i)%7;ranges(H[d]).forEach(function(r){if(!next&&(i>0||r[0]>N.min))next=[i,r[0]]})}
-  if(next){now.textContent=T('Zatvoreno · otvaramo ','Затворено · отварамо ')+(next[0]===0?T('danas u ','данас у '):next[0]===1?T('sutra u ','сутра у '):'')+(next[0]>1?T(['ponedeljak','utorak','sredu','četvrtak','petak','subotu','nedelju'][(N.day+next[0])%7],['понедељак','уторак','среду','четвртак','петак','суботу','недељу'][(N.day+next[0])%7])+T(' u ',' у '):'')+hm(next[1]);now.hidden=false}}
+  if(next){now.textContent=T('Zatvoreno · otvaramo ','Затворено · отварамо ','Closed · we open ')+(next[0]===0?T('danas u ','данас у ','today at '):next[0]===1?T('sutra u ','сутра у ','tomorrow at '):'')+(next[0]>1?T(['ponedeljak','utorak','sredu','četvrtak','petak','subotu','nedelju'][(N.day+next[0])%7],['понедељак','уторак','среду','четвртак','петак','суботу','недељу'][(N.day+next[0])%7],['on Monday','on Tuesday','on Wednesday','on Thursday','on Friday','on Saturday','on Sunday'][(N.day+next[0])%7])+T(' u ',' у ',' at '):'')+hm(next[1]);now.hidden=false}}
 }catch(e){}}
 var tr=document.querySelector('.hours tr[data-d="'+N.day+'"]');if(tr)tr.className='today';
 // busy days
 var cal=document.querySelector('.cal[data-zauzeto]');
 if(cal){var busy=[];try{busy=JSON.parse(cal.getAttribute('data-zauzeto'))||[]}catch(e){}
  var isBusy=function(ymd){for(var i=0;i<busy.length;i++)if(ymd>=busy[i][0]&&ymd<busy[i][1])return true;return false};
- var months=cyr?['јануар','фебруар','март','април','мај','јун','јул','август','септембар','октобар','новембар','децембар']:['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'];
- var dn=cyr?['По','Ут','Ср','Че','Пе','Су','Не']:['Po','Ut','Sr','Če','Pe','Su','Ne'];
+ var months=en?['January','February','March','April','May','June','July','August','September','October','November','December']:cyr?['јануар','фебруар','март','април','мај','јун','јул','август','септембар','октобар','новембар','децембар']:['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'];
+ var dn=en?['Mo','Tu','We','Th','Fr','Sa','Su']:cyr?['По','Ут','Ср','Че','Пе','Су','Не']:['Po','Ut','Sr','Če','Pe','Su','Ne'];
  var y=+N.ymd.slice(0,4),mo=+N.ymd.slice(5,7)-1,html='';
  for(var k=0;k<2;k++){var yy=y+Math.floor((mo+k)/12),mm=(mo+k)%12,first=(new Date(Date.UTC(yy,mm,1)).getUTCDay()+6)%7,len=new Date(Date.UTC(yy,mm+1,0)).getUTCDate();
   html+='<div><h3>'+months[mm]+' '+yy+'</h3><table><tr>'+dn.map(function(d){return'<th>'+d+'</th>'}).join('')+'</tr><tr>';
@@ -279,12 +296,12 @@ if(cal){var busy=[];try{busy=JSON.parse(cal.getAttribute('data-zauzeto'))||[]}ca
  cal.innerHTML=html}
 // "add to the request": the name goes into the form's largest text field
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-dodaj]');if(!a)return;var f=document.querySelector('.upit textarea');if(!f)return;
- var n=a.getAttribute('data-dodaj'),l=f.value.split('\n').filter(Boolean),i=l.indexOf(n);if(i<0){l.push(n);a.classList.add('on');a.textContent=T('Dodato ✓','Додато ✓')}else{l.splice(i,1);a.classList.remove('on');a.textContent=T('Dodaj u upit','Додај у упит')}f.value=l.join('\n')});
+ var n=a.getAttribute('data-dodaj'),l=f.value.split('\n').filter(Boolean),i=l.indexOf(n);if(i<0){l.push(n);a.classList.add('on');a.textContent=T('Dodato ✓','Додато ✓','Added ✓')}else{l.splice(i,1);a.classList.remove('on');a.textContent=T('Dodaj u upit','Додај у упит','Add to the enquiry')}f.value=l.join('\n')});
 // the catalogue's categories
 document.addEventListener('click',function(e){var f=e.target.closest&&e.target.closest('.filt [data-kat]');if(!f)return;var k=f.getAttribute('data-kat'),box=f.closest('section');
  box.querySelectorAll('.filt button').forEach(function(x){x.classList.toggle('on',x===f)});box.querySelectorAll('.card[data-kat]').forEach(function(c){c.hidden=!!k&&c.getAttribute('data-kat')!==k})});
 // the Google map only when the visitor asks for it (until then nothing from Google loads)
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-prikazi-mapu]');if(!b)return;var box=b.closest('.map').querySelector('[data-ugradi]');if(!box)return;
- var f=document.createElement('iframe');f.src=box.getAttribute('data-ugradi');f.title=T('Google mapa','Google мапа');f.loading='lazy';f.referrerPolicy='no-referrer-when-downgrade';box.textContent='';box.appendChild(f);b.remove()});
+ var f=document.createElement('iframe');f.src=box.getAttribute('data-ugradi');f.title=T('Google mapa','Google мапа','Google map');f.loading='lazy';f.referrerPolicy='no-referrer-when-downgrade';box.textContent='';box.appendChild(f);b.remove()});
 var y2=document.querySelector('[data-god]');if(y2)y2.textContent=new Date().getFullYear();
 })();`
