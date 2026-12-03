@@ -440,15 +440,19 @@ func pageExpiry(b []byte) int64 {
 	return t.Unix()
 }
 
-func parseLocalTime(s string) (time.Time, bool) {
+func parseLocalTime(s string) (time.Time, bool) { return parseTimeIn(s, time.Local) }
+
+// parseTimeIn: parseLocalTime in a given time zone (the test uses Belgrade without
+// changing time.Local, which other goroutines read).
+func parseTimeIn(s string, loc *time.Location) (time.Time, bool) {
 	s = strings.TrimSpace(s)
 	for _, l := range []string{time.RFC3339, "2006-01-02T15:04", "2006-01-02 15:04", "2006-01-02T15:04:05", "2006-01-02 15:04:05", "02.01.2006. 15:04", "02.01.2006 15:04"} {
-		if t, err := time.ParseInLocation(l, s, time.Local); err == nil {
+		if t, err := time.ParseInLocation(l, s, loc); err == nil {
 			return t, true
 		}
 	}
 	for _, l := range []string{"2006-01-02", "02.01.2006.", "02.01.2006"} {
-		if t, err := time.ParseInLocation(l, s, time.Local); err == nil {
+		if t, err := time.ParseInLocation(l, s, loc); err == nil {
 			// the end of that day by the calendar (a day has 23 or 25 hours when the clock changes)
 			return t.AddDate(0, 0, 1).Add(-time.Second), true
 		}

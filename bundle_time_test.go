@@ -12,11 +12,8 @@ func TestParseLocalTimeEndOfDayDST(t *testing.T) {
 	if err != nil {
 		t.Skip("no time zone data")
 	}
-	old := time.Local
-	time.Local = loc
-	defer func() { time.Local = old }()
 	for _, in := range []string{"2026-10-25", "2027-03-28", "2026-11-17", "25.10.2026."} {
-		got, ok := parseLocalTime(in)
+		got, ok := parseTimeIn(in, loc)
 		if !ok {
 			t.Fatalf("%s: not parsed", in)
 		}
