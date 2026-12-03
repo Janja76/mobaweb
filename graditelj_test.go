@@ -365,3 +365,61 @@ func TestGBuilder034(t *testing.T) {
 		t.Fatal("link list: " + got)
 	}
 }
+
+// 0.35.0: twenty styles: each its own, readable (ink and muted on the page), with its typefaces
+func TestGStyles035(t *testing.T) {
+	lum := func(h string) float64 {
+		v, _ := strconv.ParseUint(h[1:], 16, 32)
+		c := func(x uint64) float64 {
+			f := float64(x) / 255
+			if f <= 0.03928 {
+				return f / 12.92
+			}
+			return math.Pow((f+0.055)/1.055, 2.4)
+		}
+		return 0.2126*c(v>>16&255) + 0.7152*c(v>>8&255) + 0.0722*c(v&255)
+	}
+	ratio := func(a, b string) float64 {
+		x, y := lum(a), lum(b)
+		if x < y {
+			x, y = y, x
+		}
+		return (x + 0.05) / (y + 0.05)
+	}
+	if len(gStyles) < 20 {
+		t.Fatal("styles:", len(gStyles))
+	}
+	seen := map[string]bool{}
+	for i, st := range gStyles {
+		if seen[st.ID] || gStyleByID(st.ID).ID != st.ID {
+			t.Fatal("id " + st.ID)
+		}
+		seen[st.ID] = true
+		if ratio(st.Ink, st.Paper) < 7 || ratio(st.Muted, st.Paper) < 4.5 {
+			t.Fatalf("%s: contrast %.1f / %.1f", st.ID, ratio(st.Ink, st.Paper), ratio(st.Muted, st.Paper))
+		}
+		if i >= 4 && gStyleCSS[st.ID] == "" {
+			t.Fatal("no rules of its own: " + st.ID)
+		}
+		s, in := gTestSite()
+		s.Style = st.ID
+		f := renderGSite(s, in)
+		css := string(f["sajt.css"])
+		if !strings.Contains(string(f["index.html"]), `class="st-`+st.ID+` `) || (i >= 4 && !strings.Contains(css, gStyleCSS[st.ID])) {
+			t.Fatal("render " + st.ID)
+		}
+		if st.Dark != strings.Contains(css, "color-scheme:dark") {
+			t.Fatal("dark " + st.ID)
+		}
+		for _, fam := range []string{st.Head, st.Body} {
+			if len(f["slova/"+strings.ToLower(strings.ReplaceAll(fam, " ", "-"))+"-cyrillic-wght-normal.woff2"]) == 0 {
+				t.Fatal("typeface " + fam + " for " + st.ID)
+			}
+		}
+		for id, rules := range gStyleCSS { // another style's rules are not in this sajt.css
+			if id != st.ID && strings.Contains(css, rules) {
+				t.Fatal(st.ID + " has the rules of " + id)
+			}
+		}
+	}
+}

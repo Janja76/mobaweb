@@ -513,6 +513,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-03", "0.35.0", "Graditelj: 20 stilova",
+     "Graditelj sada ima 20 stilova, od mirnih i čitkih do odvažnih i tamnih. Stil i paletu biraš iz liste u kojoj odmah vidiš boje i slova.",
+     "Builder: 20 styles",
+     "The builder now has 20 styles, from calm and readable to bold and dark. You choose the style and the palette from a list where you see the colours and the typefaces right away."),
     ("2026-12-03", "0.34.0", "Graditelj: slova, palete i brisanje sajta",
      "U graditelju biraš slova i jednu od 16 paleta boja, raspoređenih po pravilu 60-30-10. Sajt koji ti se ne dopada obrišeš jednim dugmetom, zajedno sa formama i podacima koje je napravio. Gotov sajt izvezeš u folder i objaviš kao i svaki drugi, a cene i radno vreme se i dalje sami osvežavaju.",
      "Builder: typefaces, palettes and deleting a site",
