@@ -1,4 +1,4 @@
-# 🤝 Moba 0.35.0
+# 🤝 Moba 0.35.1
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -495,6 +495,8 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
 
 ## Graditelj sajta (0.31.0)
+
+**0.35.1:** isto što i 0.35.0; gosec je tražio obrazloženje za slanje ugrađenog slova panelu.
 
 **0.35.0:** 20 stilova (16 novih: Čisto, Mirno, Časopis, Čitko, Tipografija, Sirovo, Sport, Sveže, Pastel, Toplo, Priroda, Butik, Izlog i tamni Noć, Ekran, Luksuz; `gStyle.Dark` daje `color-scheme:dark`), svaki sa svojim pravilima u `gStyleCSS` (u `sajt.css` ide samo pravilo izabranog stila); test proverava kontrast teksta (≥7) i sivog teksta (≥4,5) na podlozi za svaki stil. Stil i paleta se biraju iz padajuće liste koja pokazuje boje (`gbDD`; stil sa „Aa“ u svom slovu, slova za panel sa `/graditelj/pregled/slova/`). „Obriši ovaj sajt“ je crveno dugme u traci, pored „Pregled sajta“.
 

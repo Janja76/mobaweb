@@ -744,7 +744,7 @@ func (n *Node) apiGBuilderPreview(w http.ResponseWriter, r *http.Request) {
 		if b, err := gFontFS.ReadFile("graditelj/slova/" + name); err == nil {
 			w.Header().Set("Content-Type", "font/woff2")
 			w.Header().Set("Cache-Control", "max-age=86400")
-			w.Write(b)
+			w.Write(b) // #nosec G705 -- slovo ugrađeno u Mobu (font/woff2), ne tekst od posetioca
 			return
 		}
 		http.NotFound(w, r)
