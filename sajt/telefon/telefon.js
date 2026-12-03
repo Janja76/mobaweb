@@ -138,7 +138,7 @@ const STATES = () => [['primljeno', T('Primljeno', 'Received')], ['u-pripremi', 
 // two P-256 key pairs made on the phone; the private halves cannot be read out
 // (not even by this page), only used: one signs the owner's orders, the other
 // opens messages the gateway keeps sealed for this phone
-const APP_VER = '0.24.0'; // shown in the settings; the app updates itself (every opening loads the newest from mobaweb.net)
+const APP_VER = '0.30.0'; // shown in the settings; the app updates itself (every opening loads the newest from mobaweb.net)
 const enc = new TextEncoder();
 function b64e(buf) { let s = ''; new Uint8Array(buf).forEach(x => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 async function keys() {
@@ -196,12 +196,15 @@ async function sync() {
       const r = await post('sinhro', { after });
       for (const it of r.items || []) {
         try {
-          const m = await openBox(it.box);
+          let m = await openBox(it.box);
+          // 0.30.0: sealed in the visitor's browser: the box has the fields, the gateway's note the rest
+          if (m && m.t === 'polja' && it.m) m = Object.assign({}, it.m, { f: m.f || {}, sealed: false, e2e: true });
           // 0.23.0: the key of the site's Moba for replies (from Moba itself, sealed for this phone)
           if (m && m.t === 'key' && m.site && m.pub) { await kvSet('mkey:' + m.site, m.pub); fresh++; }
           if (m && m.t === 'msg' && m.id) {
             const have = (await allMsgs()).find(x => x.id === m.id);
             if (!have) { m.read = !!m.old; await putMsg(m); fresh++; }
+            else if (have.sealed && m.e2e) { m.read = !!have.read; await putMsg(m); fresh++; } // the notification came first, without the content
           }
         } catch (e) { }
         after = Math.max(after, it.seq);
@@ -353,7 +356,8 @@ async function showMsg(id, again) {
   }
   const f = mk('div', 'card'); const dl = mk('dl', 'fields');
   Object.keys(m.f || {}).forEach(k => { dl.append(mk('dt', '', k), mk('dd', '', (m.f[k] || []).join('\n'))); });
-  if (!dl.childNodes.length) dl.appendChild(mk('dd', 'muted', T('(bez polja)', '(no fields)')));
+  if (!dl.childNodes.length) dl.appendChild(mk('dd', 'muted', m.sealed ? T('Šifrovano u pregledaču posetioca; sadržaj stiže za koji trenutak.', 'Encrypted in the visitor’s browser; the content comes in a moment.') : T('(bez polja)', '(no fields)')));
+  if (m.e2e) f.appendChild(mk('div', 'muted', T('🔒 Šifrovano u pregledaču posetioca: ni kapija nije videla ovu poruku.', '🔒 Encrypted in the visitor’s browser: not even the gateway saw this message.')));
   f.appendChild(dl); box.appendChild(f);
   if (m.cut) box.appendChild(mk('div', 'msg', T('Poruka je duga pa je ovde skraćena; cela je u Mobi na računaru.', 'The message is long, so it is shortened here; the whole of it is in Moba on the computer.')));
   if (m.kind === 'porudzbina' && m.code) box.appendChild(orderCard(m));
@@ -613,8 +617,8 @@ async function startApp() {
     navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(() => { });
     navigator.serviceWorker.addEventListener('message', e => {
       if (!ME) return;
-      if (e.data && e.data.open) { STACK = []; showMsg(e.data.open); }
-      else if (!$('v-list').hidden) showList();
+      if (e.data && e.data.open) { const id = e.data.open; STACK = []; showMsg(id); sync().then(() => { if (!$('v-msg').hidden) showMsg(id, true); }); }
+      else { if (!$('v-list').hidden) showList(); sync(); } // 0.30.0: a sealed message's content is in the box
     });
   }
   ME = await kvGet('me');
@@ -622,7 +626,7 @@ async function startApp() {
   await kvSet('lang', EN ? 'en' : 'sr');
   const open = location.hash.slice(1);
   if (open) { history.replaceState(null, '', location.pathname + location.search); showMsg(open); } else showList();
-  checkIn().then(sync);
+  checkIn().then(sync).then(() => { if (open && !$('v-msg').hidden) showMsg(open, true); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ME) { sync(); if (!$('v-list').hidden) showList(); } });
 }
 

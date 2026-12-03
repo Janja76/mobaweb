@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.29.3**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.30.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.30.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.31.0.
 
 ---
 
@@ -20,6 +20,13 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
 - [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
+
+**0.30.0 (forme šifrovane u pregledaču, čarobnjak za mejl, razlike između objava):**
+
+- [ ] **Forma šifrovana u pregledaču:** posle nadogradnje Mobe na računaru (0.30.0) objavi sajt ponovo. Na stranici sa formom dodaj `<script src="_forma.js" defer></script>` (forma iz uređivača ga već ima), pošalji probnu poruku: ispod forme piše „Šifrovano u tvom pregledaču“, a u Mobi poruka ima 🔒. Probaj i sa `_next` (prelazak na stranicu zahvalnosti) i formu sa praćenjem porudžbine (kod se prikaže).
+- [ ] **Telefon:** za takvu poruku stigne obaveštenje „Šifrovano u pregledaču posetioca“; kad otvoriš aplikaciju, poruka ima ceo sadržaj i 🔒.
+- [ ] **Mejl:** Poruke i mejl → „Brzo podešavanje“: upiši svoj Gmail → popuni smtp.gmail.com, 587 i link za lozinku aplikacije; upiši lozinku → „Pošalji probni mejl“. Probaj i jednu hotmail adresu (kaže da ne može) i adresu na svom domenu (ako je imaš).
+- [ ] **Razlike:** Sajt → Istorija objava → „Uporedi“ dve objave → klik na izmenjen fajl pokazuje zelene i crvene redove. I „Šta se promenilo“ kod pojedinačne objave: klik na fajl.
 
 **0.29.2 (Caddy iz paketa):**
 
@@ -112,14 +119,11 @@ Drug je pregledao pakete 0.27.0. Proverene su sve tvrdnje: stoje zastareo instal
 
 Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
-- [ ] **Šifrovanje u pregledaču posetioca** za JS forme, kao dodatak: poruka se šifruje ključem sajta pre slanja, pa je ni kapija ne vidi u trenutku prijema. Obična HTML forma (bez JS-a) ostaje kao sada.
 - [ ] **Nacrt Uslova korišćenja** na osnovu stvarnog rada Mobe (za pravnika iz tačke 2; nije pravni savet dok ga pravnik ne pregleda).
 - [ ] **Šabloni sajtova / sajt iz podataka:** gotov sajt (npr. radnja, cvećara, majstor) koji se puni iz Podataka (baza), bez pisanja HTML-a. Predlaže ga i pregled 2. 12. (frizer, restoran, škola, majstor, sa formama, cenovnikom, rezervacijama i preusmerenjima).
-- [ ] **Čarobnjak za mejl:** prepozna provajdera po adresi (Gmail, Outlook, domaći), popuni server i port, objasni lozinku za aplikacije i pošalje probni mejl.
 - [ ] **Stranica stanja:** javna strana sa dostupnošću kapije, a u panelu za vlasnika poslednja objava, broj kopija kod komšija i stanje rezervne kopije na jednom mestu.
 - [ ] **Zaposleni sa ograničenim pristupom:** drugi korisnik panela koji vidi samo poruke i porudžbine (bez objave, podešavanja i ključeva). Drug predlaže i ključeve po uređaju: glavni ključ potpisuje podključeve sa ograničenjem (objava, poruke, samo statistika). To su dva puta do istog cilja; birati kad dođe red.
 - [ ] **Usmeravanje po blizini** (pregled 2. 12.): posetilac ide kod najbliže kopije, po gradu i vremenu odziva komšije. Dobra ideja; ima smisla kad bude više komšija u više gradova.
-- [ ] **Prikaz razlika između dve objave:** „šta se promenilo između 14. i 15. objave“; izvodljivo i sa sadašnjom istorijom.
 - [ ] **Obaveštenja ka spoljnim alatima** (`_events`): potpisani događaji ka Telegramu, n8n-u ili mejlu („nova porudžbina“, „sajt 3 dana bez kopije“), bez API ključa u sajtu. Dobar korak ka poslovnom alatu.
 - [ ] **Keširana verzija pod napadom:** pri preopterećenju kapija daje poslednju verziju iz keša umesto 503. Dobra ideja, kad se pokaže potreba.
 - [ ] **Skladište po delovima fajla** (deduplikacija, objava u delovima): isplati se tek kod velikih sajtova i duge istorije; danas je ograničenje 25 MB.
@@ -142,6 +146,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.30.0** Forme šifrovane u pregledaču posetioca (`_forma.js`: X25519 za Mobu, P-256 za svaki telefon; kapija ne vidi tekst ni pri prijemu; ključ dobija samo sajt čija je Moba 0.30.0+; uređivač formi dodaje skriptu sam; `mobaForma.posalji` za JS forme; oznaka 🔒 u panelu i na telefonu). Čarobnjak za mejl (provajder po adresi, MX, proba servera; Outlook/Hotmail i Proton: slanje lozinkom nije moguće; greške probnog mejla rečima). Razlike između dve objave (lista fajlova, red po red). Test da `_forma.js` iz Node-a otvara Go; fuzz za poređenje redova.
 - **0.29.3** Repo je javan: na sajtu link na kod i licencu (podnožje, Preuzimanje, pitanje „Mogu li da vidim kod Mobe?“), u Mobi link u kartici „Nadogradnja Mobe“, README sa linkovima, `SECURITY.md` (prijava propusta na mobaweb.admin@gmail.com), uklonjen zastareli `deploy/` (stari instaler, Caddyfile, docker; ostao primer `moba-config.json`). Vest „Kod Mobe je javan“. Instalacija za macOS/Linux zatvorena: `Moba.app` u zipu (0.29.0) radi isto što i `.dmg`; `.deb` bi se sudarao sa automatskom nadogradnjom.
 - **0.29.2** Caddy se pravi pri izdanju (`caddy/napravi.sh`, verzije iz `caddy/go.sum`: Caddy v2.11.9, Cloudflare modul v0.2.4), isti program bajt po bajt, i ide u potpisan serverski paket (`caddy/caddy-linux-amd64`). Instalacija, prelazak i `caddy-program` ga uzimaju iz paketa, a sa caddyserver.com samo ako ga nema. `proba-caddy.sh` (paket, odbijanje druge verzije i zamenjenih modula, rezerva) u proverama, gradnja Caddy-ja u CI-ju. Test vremena više ne menja `time.Local` (povremena trka u CI-ju).
 - **0.29.1** Search Console: „Preuzmi sada“ dok dnevno preuzimanje već traje sada sačeka da se ono završi umesto da ništa ne uradi (uhvatio CI kao povremeni pad selftesta).

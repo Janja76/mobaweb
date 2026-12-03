@@ -1,4 +1,4 @@
-# 🤝 Moba 0.29.3
+# 🤝 Moba 0.30.0
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -493,6 +493,12 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `STA-KAD.md` (u paketu za server) opisuje svaki otkaz: šta vide korisnici, šta radi operater, koliko traje (RTO) i koliko podataka može da se izgubi (RPO). Za gubitak servera postoji `bash instaliraj.sh prelazak [DATUM]` na novom serveru: poslednja dnevna kopija iz R2 za podatke, a iz nedeljne samo fajlovi sajtova odobrenih naloga (`moba gateway-restore -sites-only`, bez sajtova uklonjenih posle te kopije). Zatim ide obična instalacija, a uz potvrdu prebacivanje A zapisa u Cloudflare-u API-jem. Kopije u oblak šalje samo server čija je oznaka u `r2:BUCKET/glavni-server`.
 
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
+
+## Forme šifrovane u pregledaču, čarobnjak za mejl, razlike između objava (0.30.0)
+
+- **Šifrovanje u pregledaču posetioca.** Stranica sa `<script src="_forma.js" defer></script>` (uređivač formi ga dodaje sam) šalje forme šifrovane već u pregledaču: ključem sajta iz potpisanog manifesta, istim postupkom kao kapija (X25519, HKDF-SHA256, AES-256-GCM), i posebno za svaki telefon vlasnika (P-256). Kapija dobija samo šifrovanu poruku, šifruje je još jednom i stavlja u red; telefon dobija obaveštenje bez sadržaja, a sadržaj iz svoje kutije. Ključ dobija samo skripta sajta čija Moba (poslednji put viđena) ume da otvori takvu poruku. Bez skripte, u pregledaču bez X25519 i za forme sa fajlovima sve radi kao pre. Iz svog JavaScript-a: `await mobaForma.posalji('kontakt', {ime: 'Ana'})`. U panelu i na telefonu poruka ima oznaku 🔒.
+- **Čarobnjak za mejl.** U „Mejl nalog i obaveštenja“ upišeš adresu i klikneš „Podesi“: Moba prepozna provajdera (spisak, pa MX zapisi domena: Google Workspace, Microsoft 365, Zoho, pa proba `mail.domen` / `smtp.domen` na 587 sa STARTTLS i 465 sa TLS-om), popuni server, port i korisnika i kaže koja lozinka treba (sa linkom za lozinku aplikacije). Za Outlook/Hotmail i Proton kaže odmah da slanje lozinkom nije moguće. Greška probnog mejla je objašnjena rečima (pogrešna lozinka, traži se lozinka aplikacije, port, sertifikat).
+- **Razlike između dve objave.** U „Istorija objava“: „Uporedi #a ↔ #b“ pokazuje dodate, izmenjene i obrisane fajlove, a klik na fajl pokazuje promenjene redove (Myers, sa 3 reda okoline; slike i drugi fajlovi koji nisu tekst samo po veličini). Isto i za svaku objavu u odnosu na prethodnu.
 
 ## macOS i Linux kao prava aplikacija (0.29.0)
 

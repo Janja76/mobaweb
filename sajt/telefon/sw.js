@@ -19,8 +19,8 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 const TITLES = {
-  sr: { porudzbina: 'Nova porudžbina', rezervacija: 'Nova rezervacija', otkazano: 'Otkazana rezervacija', poruka: 'Nova poruka', podaci: 'Novi unos', hidden: 'Otvori Mobu da vidiš.', test: 'Probno obaveštenje: telefon je povezan sa ' },
-  en: { porudzbina: 'New order', rezervacija: 'New booking', otkazano: 'Booking cancelled', poruka: 'New message', podaci: 'New entry', hidden: 'Open Moba to see it.', test: 'Test notification: the phone is paired with ' }
+  sr: { porudzbina: 'Nova porudžbina', rezervacija: 'Nova rezervacija', otkazano: 'Otkazana rezervacija', poruka: 'Nova poruka', podaci: 'Novi unos', hidden: 'Otvori Mobu da vidiš.', sealed: 'Šifrovano u pregledaču posetioca. Otvori Mobu da vidiš.', test: 'Probno obaveštenje: telefon je povezan sa ' },
+  en: { porudzbina: 'New order', rezervacija: 'New booking', otkazano: 'Booking cancelled', poruka: 'New message', podaci: 'New entry', hidden: 'Open Moba to see it.', sealed: 'Encrypted in the visitor’s browser. Open Moba to see it.', test: 'Test notification: the phone is paired with ' }
 };
 
 function body(m) {
@@ -52,7 +52,7 @@ self.addEventListener('push', e => {
     }
     const hide = await kvGet('hide');
     const title = (L[m.kind] || L.poruka) + (multi && m.host ? ' · ' + m.host : '');
-    await self.registration.showNotification(title, { body: hide ? L.hidden : body(m), icon: 'ikona-192.png', tag: m.id, data: { id: m.id }, timestamp: (m.time || 0) * 1000 });
+    await self.registration.showNotification(title, { body: hide ? L.hidden : m.sealed ? L.sealed : body(m), icon: 'ikona-192.png', tag: m.id, data: { id: m.id }, timestamp: (m.time || 0) * 1000 });
     const cl = await self.clients.matchAll({ type: 'window' });
     cl.forEach(c => c.postMessage({ fresh: m.id }));
   })());

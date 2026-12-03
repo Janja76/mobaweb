@@ -250,7 +250,8 @@ FORM = html.escape('''<form action="_forms/kontakt" method="post">
   <textarea name="poruka"></textarea>
   <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
   <button>Pošalji</button>
-</form>''')
+</form>
+<script src="_forma.js" defer></script>''')
 DATA = html.escape('''<div id="ponuda"></div>
 <script>
 fetch('_data/proizvodi').then(r => r.json()).then(items => {
@@ -267,7 +268,8 @@ FORM_EN = html.escape('''<form action="_forms/contact" method="post">
   <textarea name="message"></textarea>
   <input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
   <button>Send</button>
-</form>''')
+</form>
+<script src="_forma.js" defer></script>''')
 DATA_EN = html.escape('''<div id="offer"></div>
 <script>
 fetch('_data/products').then(r => r.json()).then(items => {
@@ -284,7 +286,7 @@ C["guide"] = {
 <h2>Objavi sajt</h2><ol><li>Pokreni Mobu. Panel se otvara na adresi <code>http://127.0.0.1:7777</code>, a vidiš ga samo ti.</li><li>Na početnoj otvori nalog: klikni „Nastavi preko Google-a“ ili „Nastavi preko GitHub-a“, ili upiši mejl i lozinku i potvrdi mejl linkom koji stigne. Bez toga kapija ne pušta objavu ni izbor imena.</li><li>Na kartici „Sajt“ klikni „Izaberi…“ i pokaži folder u kom je <code>index.html</code>.</li><li>Klikni „Objavi“. Posle svake izmene sajta klikni ponovo.</li><li>U delu „Izbor imena za sajt (poddomen)“ upiši ime (mala slova, cifre i crtica) i klikni „Zauzmi“.</li></ol>
 <p>Moba radi dok je ikonica pored sata. Desni klik na nju nudi „Pokreni sa Windowsom“, pa se sama pali kad upališ računar.</p>
 <h2>Kontakt forma</h2><p>Ako sajt već ima formu, otvori tab „Podaci“. U kartici „Predlozi sa sajta“ Moba je pokaže sa svim poljima, a ti klikneš „Poveži kao poruke“. HTML ne menjaš. Poruke stižu u tab „Poruke i mejl“.</p><p>Za novu formu dovoljno je ovo:</p><pre><code>{FORM}</code></pre>
-<p>Skriveno polje <code>_gotcha</code> zaustavlja robote. Poruke su šifrovane tvojim ključem i čekaju te i kad je računar ugašen.</p>
+<p>Skriveno polje <code>_gotcha</code> zaustavlja robote. Poruke su šifrovane tvojim ključem i čekaju te i kad je računar ugašen. Sa redom <code>_forma.js</code> poruka se šifruje već u pregledaču posetioca, pa je ni kapija ne vidi; bez njega forma radi isto.</p>
 <h2>Podaci: ponuda, cenovnik, recenzije</h2><p>U tabu „Podaci“ klikni „Nova kolekcija“ i izaberi šablon (Proizvodi, Galerija, Cenovnik, Recenzije, Porudžbine) ili uvezi Excel, CSV ili JSON fajl. Dugme „HTML za sajt“ daje gotov kod koji nalepiš na stranicu.</p>
 <ul><li><b>Javno.</b> Uređuješ ti, vide svi. Za ponudu i cenovnik.</li><li><b>Privatno.</b> Posetioci šalju, vidiš samo ti. Za porudžbine i rezervacije.</li><li><b>Uz odobrenje.</b> Posetioci šalju, a na sajtu se pojavi kad odobriš. Za recenzije.</li></ul><pre><code>{DATA}</code></pre><p>Svaka izmena podataka objavi se sama za par sekundi.</p>
 <h2>Obaveštenje mejlom</h2><p>U tabu „Poruke i mejl“ upiši podatke svog mejl naloga i uključi obaveštenje. Za Gmail: server <code>smtp.gmail.com</code>, port 587, a umesto lozinke „App password“ iz Google naloga.</p>
@@ -299,7 +301,7 @@ C["guide"] = {
 <h2>Publish a site</h2><ol><li>Start Moba. The panel opens at <code>http://127.0.0.1:7777</code> and only you can see it.</li><li>On the home page open an account: click “Continue with Google” or “Continue with GitHub”, or enter your e-mail and a password and confirm the e-mail with the link you receive. Until then the gateway does not allow publishing or choosing a name.</li><li>On the “Site” tab click “Browse…” and select the folder that contains <code>index.html</code>.</li><li>Click “Publish”. Click it again after every change to the site.</li><li>In the “Choosing a site name (subdomain)” card type a name (lowercase letters, digits and hyphens) and click “Claim”. To switch the panel to English, click EN in its top right corner.</li></ol>
 <p>Moba is running while its icon is next to the clock. Right-click it and choose “Pokreni sa Windowsom” (Start with Windows) to start it together with Windows.</p>
 <h2>Contact form</h2><p>If the site already has a form, open the “Data” tab. The “Suggestions from your site” card lists it with all its fields; click “Connect as messages”. You do not change the HTML. Messages arrive in the “Messages and email” tab.</p><p>For a new form this is enough:</p><pre><code>{FORM_EN}</code></pre>
-<p>The hidden <code>_gotcha</code> field stops robots. Messages are encrypted with your key and wait for you while the computer is off.</p>
+<p>The hidden <code>_gotcha</code> field stops robots. Messages are encrypted with your key and wait for you while the computer is off. With the <code>_forma.js</code> line the message is encrypted already in the visitor’s browser, so not even the gateway sees it; without it the form works the same.</p>
 <h2>Data: products, price lists, reviews</h2><p>On the “Data” tab click “New collection” and choose a template, or import an Excel, CSV or JSON file. The “HTML for the site” button gives ready-made code to paste into a page.</p>
 <ul><li><b>Public.</b> You edit, everyone sees. For products and price lists.</li><li><b>Private.</b> Visitors send, only you see. For orders and bookings.</li><li><b>Moderated.</b> Visitors send, and it appears on the site once you approve. For reviews.</li></ul><pre><code>{DATA_EN}</code></pre><p>Every change to the data is published by itself within a few seconds.</p>
 <h2>Email notification</h2><p>On the “Messages and email” tab enter your mail account details and turn the notification on. For Gmail: server <code>smtp.gmail.com</code>, port 587, and an “App password” from your Google account instead of your password.</p>
@@ -511,6 +513,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-03", "0.30.0", "Poruke šifrovane već kod posetioca, lakše podešavanje mejla, razlike između objava",
+     "Poruka sa forme sada može da se šifruje već u pregledaču posetioca, pa je ni kapija ne vidi; forma napravljena u Mobi to radi sama. Mejl za obaveštenja podešavaš upisom svoje adrese: Moba prepozna provajdera, popuni server i kaže koja lozinka treba. U istoriji objava vidiš šta se tačno promenilo između bilo koje dve objave, red po red.",
+     "Messages encrypted at the visitor, easier e-mail setup, differences between publishes",
+     "A form message can now be encrypted already in the visitor's browser, so not even the gateway sees it; a form made in Moba does this by itself. You set up the e-mail for notices by typing your address: Moba recognises the provider, fills in the server and tells you which password it needs. In the publishing history you see exactly what changed between any two publishes, line by line."),
     ("2026-12-03", "0.29.3", "Kod Mobe je javan",
      "Ceo kod Mobe i kapije je sada javan na GitHub-u. Svako može da pročita šta Moba radi i da iz istog koda dobije isti program koji preuzimaš ovde. Kod smeš da koristiš i menjaš za sebe, svoju firmu ili školu (licenca FSL-1.1-ALv2). Link je u podnožju sajta i u Mobi, u delu Ovaj računar.",
      "Moba's code is public",

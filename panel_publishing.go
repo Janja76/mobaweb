@@ -94,6 +94,33 @@ func (n *Node) apiHistory(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"versions": n.hist.List(), "current": strconv.FormatInt(cur, 10)})
 }
 
+// apiHistoryDiff (0.30.0): GET ?a=&b= what changed between two kept versions
+// (a=0: from nothing); with &file= the changed lines of one file.
+func (n *Node) apiHistoryDiff(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	a, errA := strconv.ParseInt(q.Get("a"), 10, 64)
+	b, errB := strconv.ParseInt(q.Get("b"), 10, 64)
+	if errA != nil || errB != nil || b == 0 {
+		http.Error(w, "loš zahtev", http.StatusBadRequest)
+		return
+	}
+	if f := q.Get("file"); f != "" {
+		d, err := n.hist.DiffFile(a, b, f)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		writeJSON(w, d)
+		return
+	}
+	c, err := n.hist.Compare(a, b)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	writeJSON(w, map[string]any{"change": c})
+}
+
 func (n *Node) apiHistoryRestore(w http.ResponseWriter, r *http.Request) {
 	_, ver, err := n.dirFrom(r)
 	if err != nil || ver == 0 {

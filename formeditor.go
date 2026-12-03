@@ -170,6 +170,8 @@ func (f *FormDef) FormHTML() string {
 		fmt.Fprintf(&b, "  <input type=\"hidden\" name=\"_next\" value=\"%s\">\n", e(f.Next))
 	}
 	fmt.Fprintf(&b, "  <button type=\"submit\">%s</button>\n</form>\n", e(f.Button))
+	// 0.30.0: sealed in the visitor's browser; without the script the form works the same
+	b.WriteString("<script src=\"_forma.js\" defer></script>\n")
 	if f.Track {
 		b.WriteString("<p><a href=\"_status\">Proveri status porudžbine</a></p>\n")
 	}

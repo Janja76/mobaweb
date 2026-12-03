@@ -123,6 +123,10 @@ type Submission struct {
 	Read bool `json:"read"`
 	// Replies (0.15.0): answers the owner sent from the panel, by e-mail.
 	Replies []MsgReply `json:"replies,omitempty"`
+	// Sealed (0.30.0): the fields, sealed in the visitor's browser (on the way
+	// only; Moba opens it into Fields and sets E2E).
+	Sealed []byte `json:"sealed,omitempty"`
+	E2E    bool   `json:"e2e,omitempty"`
 }
 
 type MsgReply struct {

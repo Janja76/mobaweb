@@ -723,6 +723,7 @@ func (n *Node) handleInbox(fc *frameConn, p []byte) {
 		return
 	}
 	s.ID, s.Read = f.ID, false
+	openSealedFields(n.inbox, &s) // 0.30.0: sealed in the visitor's browser
 	if _, busy := n.inboxBusy.LoadOrStore(f.ID, true); busy {
 		return
 	}

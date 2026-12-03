@@ -94,6 +94,8 @@ func (n *Node) panelMux() *http.ServeMux {
 	mux.HandleFunc("/api/accesslink", n.apiAccessLink)
 	mux.HandleFunc("/api/history", n.apiHistory)
 	mux.HandleFunc("/api/history/restore", n.apiHistoryRestore)
+	mux.HandleFunc("/api/history/diff", n.apiHistoryDiff)
+	mux.HandleFunc("/api/mail/guess", n.apiMailGuess)
 	mux.HandleFunc("/api/unpublish", n.apiUnpublish)
 	mux.HandleFunc("/api/settings", n.apiSettings)
 	mux.HandleFunc("/api/name", n.apiName)
@@ -453,7 +455,7 @@ func (n *Node) apiMail(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := sendMail(m, "Moba: probni mejl", "Ako vidiš ovu poruku, obaveštenja rade.\n", ""); err != nil {
-			http.Error(w, "slanje nije uspelo: "+err.Error(), http.StatusBadGateway)
+			http.Error(w, tr("Probni mejl nije poslat. ", "The test mail was not sent. ")+mailErrText(err, m), http.StatusBadGateway)
 			return
 		}
 	}
@@ -657,6 +659,12 @@ button.danger{background:#fff;color:#b3261e;border:1.5px solid #efb4ae;white-spa
 .chk .f{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--muted);word-break:break-all}.chk .t{word-break:break-word}
 dialog.mdl.wide{max-width:min(680px,calc(100vw - 32px));width:100%}dialog.mdl.wide .chk{margin:0 0 16px;background:#fff}
 .hv{border-top:1px solid var(--line);padding:11px 0;display:flex;gap:14px;align-items:flex-start;font-size:14px}
+.mwiz{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px}.mwiz .msg a{font-weight:600}
+.hcmp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-bottom:10px}.hcmp select{width:auto;max-width:100%}
+.hfl a{display:block;cursor:pointer;font-family:ui-monospace,Consolas,monospace;font-size:13px;padding:1px 0}.hfl .ad{color:var(--ok,#1a7f37)}.hfl .rm{color:var(--err,#cf222e)}
+.hdf{margin:8px 0 12px;border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:480px;font:12.5px/1.45 ui-monospace,Consolas,monospace}.hdf .hd{padding:6px 10px;font-family:inherit;background:var(--soft,#f6f8fa);border-bottom:1px solid var(--line);position:sticky;top:0}
+.hdf .l{display:flex;white-space:pre-wrap;word-break:break-all}.hdf .n{flex:0 0 76px;color:var(--mut,#888);text-align:right;padding-right:8px;user-select:none}.hdf .t{flex:1;padding-left:6px}.hdf .p{background:#e6ffec}.hdf .m{background:#ffebe9}.hdf .g{color:var(--mut,#888);background:var(--soft,#f6f8fa);padding:2px 10px}
+@media (prefers-color-scheme:dark){.hdf .p{background:#12361f}.hdf .m{background:#4a1d1d}}
 .hv:first-child{border-top:0;padding-top:0}.hv .when{font-weight:600;font-size:15px}.hv .on{color:var(--ok);font-weight:600;font-size:13px;margin-left:6px}
 .hv .ch{color:var(--muted);margin-top:2px}.hv .act{margin-left:auto;display:flex;gap:6px;flex:none}
 .pl{color:var(--ok)}.mn{color:#b3261e}.hv details{margin-top:4px}.hv summary{cursor:pointer;color:var(--fire);font-size:13px}
@@ -952,6 +960,8 @@ main>section{max-width:none}
 
 <div class="card" id="histCard" hidden><h2>Istorija objava</h2>
 <div class="muted" style="font-size:14px;margin:-6px 0 12px">Poslednjih 20 objava čuva se na ovom računaru. Staru verziju možeš da pogledaš ili da je ponovo objaviš.</div>
+<div class="hcmp" id="histCmp"><span>Uporedi</span><select id="hA" aria-label="Starija objava"></select><span aria-hidden="true">↔</span><select id="hB" aria-label="Novija objava"></select><button class="ghost sm" id="hGo" type="button">Prikaži razlike</button></div>
+<div id="hOut"></div>
 <div id="histList"></div></div>
 <div class="card" id="gwCard"><h2>Kapija</h2><div id="gw"></div><div class="muted" id="gwErr"></div>
 <div id="lanBox" hidden style="margin-top:12px"><label class="row"><input type="checkbox" id="lanOn"> Dostupno u kućnoj mreži (telefon i drugi računari na istom WiFi-ju)</label>
@@ -1091,8 +1101,10 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
   &lt;input name="_gotcha" style="display:none" tabindex="-1" autocomplete="off"&gt;
   &lt;input type="hidden" name="_next" value="/hvala.html"&gt;
   &lt;button&gt;Pošalji&lt;/button&gt;
-&lt;/form&gt;</pre>
-<div class="muted" style="font-size:13px">„kontakt“ je ime forme (može ih biti više). <code>_gotcha</code> hvata botove, <code>_next</code> je opciona strana posle slanja. Kapija poruku vidi samo dok je prima, odmah je šifruje tvojim ključem i čuva šifrovanu dok ti ne budeš online.</div></details></div>
+&lt;/form&gt;
+&lt;script src="_forma.js" defer&gt;&lt;/script&gt;</pre>
+<div class="muted" style="font-size:13px">„kontakt“ je ime forme (može ih biti više). <code>_gotcha</code> hvata botove, <code>_next</code> je opciona strana posle slanja. Sa redom <code>_forma.js</code> poruka se šifruje već u pregledaču posetioca, pa je ni kapija ne vidi; bez njega kapija poruku vidi samo dok je prima, odmah je šifruje tvojim ključem i čuva šifrovanu dok ti ne budeš online. Forma sa fajlovima i stari pregledači šalju na drugi način, a poruka stiže isto.</div>
+<div class="muted" style="font-size:13px;margin-top:6px">Formu koju šalješ iz svog JavaScript-a šifruješ ovako: <code>await mobaForma.posalji('kontakt', {ime: 'Ana', poruka: '…'})</code> (posle učitavanja <code>_forma.js</code>).</div></details></div>
 
 <div class="card" id="bizBox"></div>
 
@@ -1110,6 +1122,8 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <div class="card" id="pcProg" hidden></div>
 <div class="card"><h2>Mejl nalog i obaveštenja</h2>
 <div class="muted" style="font-size:14px;margin:-6px 0 10px">Tvoj mejl nalog za obaveštenja o novim porukama, potvrde i podsetnike za termine i mejlove kupcima o porudžbinama.</div>
+<div class="mwiz"><div style="font-weight:600;margin-bottom:6px">Brzo podešavanje</div><div class="row" style="gap:8px;flex-wrap:wrap"><input type="email" id="mWiz" placeholder="Tvoj mejl, npr. ime@gmail.com" autocomplete="email" style="flex:1;min-width:220px"><button id="mWizGo" class="ghost" type="button">Podesi</button></div>
+<div class="muted" style="font-size:13px;margin-top:4px">Moba prepozna tvog provajdera, popuni server i port i kaže koja lozinka treba. Zatim upiši lozinku i pošalji probni mejl.</div><div class="msg" id="mWizOut"></div></div>
 <label class="row"><input type="checkbox" id="mOn"> Pošalji mi mejl kad stigne nova poruka</label>
 <div class="grid" style="margin-top:10px;gap:10px">
 <input type="text" id="mHost" placeholder="SMTP server, npr. smtp.gmail.com" autocomplete="off"><input type="number" id="mPort" placeholder="Port (587)">
@@ -1117,7 +1131,7 @@ fetch('_data/proizvodi').then(r =&gt; r.json()).then(items =&gt; {
 <input type="text" id="mTo" placeholder="Šalji na adresu" style="grid-column:1/-1" autocomplete="off"></div>
 <div class="row" style="margin-top:10px"><button id="mSave">Sačuvaj</button><button id="mTest" class="ghost">Pošalji probni mejl</button></div>
 <div class="msg" id="mMsg"></div>
-<div class="muted" style="font-size:13px;margin-top:6px">Za Gmail: smtp.gmail.com, port 587, a umesto obične lozinke napravi „App password“ u Google nalogu. Lozinka se čuva samo na ovom računaru.</div></div>
+<div class="muted" style="font-size:13px;margin-top:6px">Lozinka se čuva samo na ovom računaru.</div></div>
 
 <div class="card" id="bkCard"><h2>Rezervna kopija</h2>
 <div id="bkInfo" style="font-size:14px"></div>
@@ -1271,7 +1285,7 @@ function helpData(){return [
   ['Link za ulaz bez lozinke','Entry link without the password','Za privatan sajt: link koji važi 1, 7, 30 ili 90 dana i otvara sajt bez lozinke. Dobar za klijente i goste. „Poništi sve linkove“ odmah gasi sve linkove i odjavljuje one koji su ušli preko njih; lozinka i dalje važi.','For a private site: a link valid for 1, 7, 30 or 90 days that opens the site without the password. Good for clients and guests. “Revoke all links” turns off every link at once and signs out whoever came in through them; the password still works.'],
   ['Preusmerenja','Redirects','Kad preimenuješ ili obrišeš stranicu, stara adresa daje grešku 404, a Google je još pamti. U Google i pretraga → Preusmerenja (ili u Statistici, kod adrese koja ne postoji) izaberi „Preusmeri na…“ i stranicu koja je zamenila staru: posetilac i Google stižu na nju („preseljeno zauvek“, 301), a pozicija u pretrazi se prenosi. Spisak ide uz objavu, potpisan ključem sajta, pa radi i kad je računar ugašen, a niko ne može da doda svoje. Samo adrese ovog sajta, bez lanaca, najviše 200; stranica koja postoji uvek ima prednost.','When you rename or delete a page, the old address gives error 404, and Google still remembers it. In Google and search → Redirects (or in Statistics, next to an address that does not exist) choose “Redirect to…” and the page that replaced the old one: visitors and Google reach it (“moved permanently”, 301), and the position in search carries over. The list goes with the publish, signed with the site key, so it works when the computer is off and nobody can add their own. Only addresses of this site, no chains, at most 200; a page that exists always wins.'],
   ['sitemap.xml i robots.txt','sitemap.xml and robots.txt','Ako sajt nema svoj sitemap.xml ili robots.txt, kapija ih napravi sama: spisak svih stranica sajta (bez 404.html i stranica koje su istekle), sa adresama na sopstvenom domenu kad je povezan. Tako Google brže nađe sve stranice. Ako ih sajt ima, objavljuju se njegovi. Privatan sajt ih nema.','If the site has no sitemap.xml or robots.txt of its own, the gateway makes them: a list of all the site’s pages (without 404.html and expired pages), with addresses on the custom domain when one is connected. That helps Google find every page sooner. If the site has its own, those are served. A private site has none.'],
-  ['Istorija objava','Publishing history','Poslednjih 20 objava čuva se na ovom računaru. Za svaku vidiš šta je dodato, izmenjeno i obrisano. „Pogledaj“ je otvara u pregledaču, a „Vrati ovu“ je ponovo objavljuje kao novu verziju. Folder se pri tom ne menja: sledeće „Objavi“ opet šalje folder.','The last 20 publishes are kept on this computer. For each one you see what was added, changed and deleted. “View” opens it in the browser, and “Restore this” publishes it again as a new version. The folder is not changed: the next “Publish” sends the folder again.']]},
+  ['Istorija objava','Publishing history','Poslednjih 20 objava čuva se na ovom računaru. Za svaku vidiš šta je dodato, izmenjeno i obrisano; klik na fajl pokazuje koji su redovi drugačiji. „Uporedi“ na vrhu pokazuje razlike između bilo koje dve objave (npr. #14 i #15). „Pogledaj“ je otvara u pregledaču, a „Vrati ovu“ je ponovo objavljuje kao novu verziju. Folder se pri tom ne menja: sledeće „Objavi“ opet šalje folder.','The last 20 publishes are kept on this computer. For each one you see what was added, changed and deleted; clicking a file shows which lines are different. “Compare” at the top shows the differences between any two publishes (e.g. #14 and #15). “View” opens it in the browser, and “Restore this” publishes it again as a new version. The folder is not changed: the next “Publish” sends the folder again.']]},
  {tab:'domain',h:['Sopstveni domen','Own domain'],items:[
   ['Sopstveni domen','Your own domain','Sajt na tvom domenu, npr. www.mojafirma.rs. Domen se kupuje kod registra; ovde ga samo povezuješ. Moba pokaže dva zapisa (CNAME i TXT) koja upisuješ u DNS kod registra. Kad ih registar objavi (obično za nekoliko minuta, nekad i par sati), klikni „Poveži“; ako nešto fali, Moba kaže šta. Sertifikat za https se pravi sam.\nAko domen još niko nije kupio, Moba to kaže i ponudi „Kupi domen“ (kupovina kroz Mobu je u pripremi; do tada se domen kupuje kod bilo kog registra). Ako na domenu radi mejl, Moba podseti da MX zapise ne diraš. Najbolje je povezati www.mojafirma.rs: tada mojafirma.rs preusmerava na www, a www ne zavisi od adrese servera.\nMoba prepozna gde se vodi DNS domena (npr. Cloudflare, Loopia, GoDaddy) i kaže gde se u tom panelu dodaju zapisi i šta tačno da upišeš u polje Ime. Ako nešto ne valja, kaže šta: zapis pod pogrešnim imenom, CNAME koji pokazuje negde drugde, Cloudflare proxy (narandžasti oblak) koji treba isključiti.\nKad je domen povezan, kapija svaki dan proverava da li stiže do nje i da li https sertifikat važi. Ako nešto prestane da radi, Moba javi obaveštenjem pored sata i mejlom (ako je obaveštenje mejlom uključeno), i javi kad opet proradi.\nDrugi domeni (do 5, npr. ista firma sa .com ili staro ime) se dodaju ispod povezanog domena. Svaki traži svoj TXT zapis i CNAME, pa preusmerava na glavni domen.\nKad domen nije preusmeren, stranice na adresi kapije Google-u ipak kažu da je njihova prava adresa na domenu (zaglavlje rel=canonical), a sitemap.xml navodi adrese na domenu. Za domen bez www, kod provajdera koji to dozvoljavaju (Cloudflare, Namecheap) Moba predloži CNAME ili ALIAS zapis umesto adrese servera.\nPo izboru adresa na kapiji preusmerava na domen, pa posetioci i Google vide samo domen.','The site on your domain, e.g. www.mycompany.com. You buy the domain from a registrar; here you only connect it. Moba shows two records (CNAME and TXT) to add to the DNS at the registrar. Once the registrar publishes them (usually within minutes, sometimes a few hours), click “Connect”; if something is missing, Moba says what. The https certificate is made by itself.\nIf nobody has bought the domain yet, Moba says so and offers “Buy a domain” (buying through Moba is coming soon; until then a domain is bought from any registrar). If the domain has email, Moba reminds you not to touch the MX records. It is best to connect www.mycompany.com: then mycompany.com redirects to www, and www does not depend on the server’s address.\nMoba recognises where the domain’s DNS is kept (e.g. Cloudflare, Loopia, GoDaddy) and says where in that panel the records go and exactly what to type in the Name field. If something is wrong, it says what: a record under the wrong name, a CNAME pointing elsewhere, the Cloudflare proxy (orange cloud) that must be off.\nOnce the domain is connected, the gateway checks every day that it still reaches the gateway and that the https certificate is valid. If something stops working, Moba tells you with a notification by the clock and by email (when email notification is on), and tells you when it works again.\nOther domains (up to 5, e.g. the same company with .com or an old name) are added below the connected domain. Each needs its own TXT record and CNAME, then redirects to the main domain.\nWhen the domain is not redirected, pages at the gateway address still tell Google that their real address is on the domain (a rel=canonical header), and sitemap.xml lists addresses on the domain. For a domain without www, with providers that allow it (Cloudflare, Namecheap), Moba suggests a CNAME or ALIAS record instead of the server’s address.\nOptionally the gateway address redirects to the domain, so visitors and Google see only the domain.']]},
  {tab:'stats',h:['Statistika','Statistics'],items:[
@@ -2003,7 +2017,32 @@ $('autoSel').onchange=async()=>{const v=+$('autoSel').value;try{await post('/api
 $('chk').onclick=async()=>{const b=$('chk');b.disabled=true;try{await runCheck(true)}catch(e){const m=$('pubMsg');m.className='msg err';txt(m,e.message)}b.disabled=false};
 $('prev').onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await post('/api/preview',{dir:$('dir').value});if(w)w.location=r.url;else location.href=r.url}catch(e){if(w)w.close();const m=$('pubMsg');m.className='msg err';txt(m,e.message)}};
 function fmtT(v){return new Date(Number(v)/1e6).toLocaleString(LANG==='en'?'en-GB':'sr-Latn-RS',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+// 0.30.0: differences between two publishes (a file list; a click shows the changed lines)
+function hLabel(v,i,n){return '#'+(n-i)+' · '+fmtT(v.version)}
+function hFiles(c,a,b){const box=document.createElement('div');box.className='hfl';const out=document.createElement('div');
+ const add=(list,sign,cls)=>list.slice(0,300).forEach(f=>{const x=document.createElement('a');x.className=cls;x.textContent=sign+' '+f;x.tabIndex=0;x.setAttribute('role','button');
+  const go=()=>hDiff(out,a,b,f);x.onclick=go;x.onkeydown=e=>{if(e.key==='Enter')go()};box.appendChild(x)});
+ add(c.changed,'~','');add(c.added,'+','ad');add(c.removed,'−','rm');box.appendChild(out);return box}
+async function hDiff(out,a,b,f){out.textContent='';const w=document.createElement('div');w.className='hdf';out.appendChild(w);const hd=document.createElement('div');hd.className='hd';w.appendChild(hd);txt(hd,f+' …');
+ let d;try{const r=await fetch('/api/history/diff?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b)+'&file='+encodeURIComponent(f));if(!r.ok)throw new Error((await r.text()).trim());d=await r.json()}catch(e){txt(hd,f+': '+e.message);return}
+ const kb=x=>(x/1024).toFixed(x<10240?1:0)+' KB';
+ let head=f+' · ';if(!d.in_a)head+=T('nov fajl','new file');else if(!d.in_b)head+=T('obrisan','deleted');else head+='+'+d.added+' −'+d.removed;
+ if(d.kind==='binarni')head=f+' · '+T('slika ili drugi fajl koji nije tekst','an image or another file that is not text')+': '+(d.in_a?kb(d.size_a):'–')+' → '+(d.in_b?kb(d.size_b):'–');
+ if(d.kind==='prevelik')head=f+' · '+T('prevelik ili previše izmena za prikaz red po red','too big or too many changes to show line by line')+': '+kb(d.size_a)+' → '+kb(d.size_b);
+ if(d.kind==='isti')head=f+' · '+T('isti u obe verzije','the same in both versions');
+ const cl=document.createElement('button');cl.className='ghost sm';cl.style.cssText='float:right;padding:0 8px';cl.textContent='×';cl.setAttribute('aria-label',T('Zatvori','Close'));cl.onclick=()=>{out.textContent=''};hd.textContent=head;hd.appendChild(cl);
+ (d.lines||[]).forEach(l=>{if(l.op==='…'){const g=document.createElement('div');g.className='g';g.textContent='…';w.appendChild(g);return}
+  const row=document.createElement('div');row.className='l'+(l.op==='+'?' p':l.op==='-'?' m':'');const n=document.createElement('span');n.className='n';n.textContent=(l.a||'')+' '+(l.b||'');
+  const t=document.createElement('span');t.className='t';t.textContent=(l.op===' '?'  ':l.op+' ')+(l.t||'');row.append(n,t);w.appendChild(row)})}
+async function hCompare(){const a=$('hA').value,b=$('hB').value,out=$('hOut');out.textContent='';if(!a||!b||a===b)return;
+ let r;try{const x=await fetch('/api/history/diff?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b));if(!x.ok)throw new Error((await x.text()).trim());r=await x.json()}catch(e){txt(out,e.message);return}
+ const c=r.change,box=document.createElement('div');box.className='msg';const n=c.added.length+c.changed.length+c.removed.length;
+ txt(box,n?(c.changed.length+T(' izmenjenih, ',' changed, ')+c.added.length+T(' novih, ',' new, ')+c.removed.length+T(' obrisanih. Klikni fajl da vidiš šta je u njemu drugačije.',' deleted. Click a file to see what is different in it.')):T('Fajlovi su isti u obe verzije.','The files are the same in both versions.'));
+ out.appendChild(box);if(n)out.appendChild(hFiles(c,a,b))}
+$('hGo').onclick=hCompare;
 async function loadHist(){try{const r=await (await fetch('/api/history')).json();const L=$('histList');L.textContent='';const vs=r.versions||[];$('histCard').hidden=!vs.length;
+ {const A=$('hA'),B=$('hB'),ka=A.value,kb=B.value;A.textContent='';B.textContent='';vs.forEach((v,i)=>{for(const S of [A,B]){const o=document.createElement('option');o.value=v.version;o.textContent=hLabel(v,i,vs.length);S.appendChild(o)}});
+  $('histCmp').hidden=vs.length<2;if(vs.length>1){A.value=vs.some(v=>v.version===ka)?ka:vs[1].version;B.value=vs.some(v=>v.version===kb)?kb:vs[0].version}}
  vs.forEach((v,i)=>{const row=document.createElement('div');row.className='hv';const info=document.createElement('div');
   const w=document.createElement('div');w.className='when';w.textContent=fmtT(v.version);
   if(v.version===r.current){const on=document.createElement('span');on.className='on';on.textContent=T('na mreži','live');w.appendChild(on)}info.appendChild(w);
@@ -2011,9 +2050,8 @@ async function loadHist(){try{const r=await (await fetch('/api/history')).json()
   if(v.restored)parts.push(T('vraćena verzija od ','restored version from ')+fmtT(v.restored));
   if(v.first)parts.push(T('najstarija sačuvana','oldest kept'));else{if(c.added.length)parts.push('+'+c.added.length+T(' novih',' new'));if(c.changed.length)parts.push(c.changed.length+T(' izmenjenih',' changed'));if(c.removed.length)parts.push('−'+c.removed.length+T(' obrisanih',' deleted'));if(!c.added.length&&!c.changed.length&&!c.removed.length&&!v.restored)parts.push(T('bez izmena u fajlovima','no changes in files'))}
   parts.push(v.files+T(' fajlova, ',' files, ')+v.kb+' KB');ch.textContent=parts.join(' · ');info.appendChild(ch);
-  const all=[].concat(c.added.map(f=>'+ '+f),c.changed.map(f=>'~ '+f),c.removed.map(f=>'− '+f));
-  if(all.length){const d=document.createElement('details');const s=document.createElement('summary');s.textContent=T('Šta se promenilo','What changed');d.appendChild(s);
-   const fl=document.createElement('div');fl.className='fl';fl.textContent=all.slice(0,200).join('\n');fl.style.whiteSpace='pre-wrap';d.appendChild(fl);info.appendChild(d)}
+  if(!v.first&&(c.added.length||c.changed.length||c.removed.length)){const d=document.createElement('details');const s=document.createElement('summary');s.textContent=T('Šta se promenilo','What changed');d.appendChild(s);
+   const prev=vs[i+1]?vs[i+1].version:'0';d.appendChild(hFiles(c,prev,v.version));info.appendChild(d)}
   row.appendChild(info);const act=document.createElement('div');act.className='act';
   const pv=document.createElement('button');pv.className='ghost sm';pv.textContent=T('Pogledaj','View');pv.onclick=async()=>{const wn=window.open('about:blank','_blank');try{const x=await post('/api/preview',{version:v.version});if(wn)wn.location=x.url}catch(e){if(wn)wn.close();await modal(e.message,{cancel:false})}};act.appendChild(pv);
   if(v.version!==r.current){const rb=document.createElement('button');rb.className='sm';rb.textContent=T('Vrati ovu','Restore');rb.onclick=async()=>{
@@ -2366,6 +2404,7 @@ async function loadMsgs(){
   const dl=document.createElement('dl');const keys=Object.keys(m.fields).filter(k=>m.fields[k].join('').trim());
   keys.sort((a,b)=>{const ia=WHO.indexOf(a),ib=WHO.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b)}).forEach(k=>dl.append(mk('dt','',fieldName(k)),mk('dd','',m.fields[k].join(', '))));
   body.appendChild(dl);
+  if(m.e2e){const z=mk('div','muted',T('🔒 Šifrovano u pregledaču posetioca: ni kapija nije videla ovu poruku.','🔒 Encrypted in the visitor’s browser: not even the gateway saw this message.'));z.style.cssText='font-size:13px;margin:4px 0 8px';body.appendChild(z)}
   replyBox(m,body);
   if(m.order&&BIZ){const o=m.order,row=mk('div','autorow ord');const sel=document.createElement('select');sel.setAttribute('aria-label',T('Status porudžbine','Order status'));
    BIZ.states.forEach(s=>{const op=document.createElement('option');op.value=s.key;op.textContent=LANG==='en'?s.en:s.sr;if(s.key===(o.status||'primljeno'))op.selected=true;sel.appendChild(op)});
@@ -2473,6 +2512,18 @@ $('gwSave').onclick=async()=>{const m=$('gwMsg');try{await post('/api/gateway',{
 function mailBody(test){return{enabled:$('mOn').checked,host:$('mHost').value,port:parseInt($('mPort').value,10)||0,user:$('mUser').value,pass:$('mPass').value,to:$('mTo').value,test}}
 async function mailSend(test){const m=$('mMsg');m.className='msg muted';txt(m,test?'Šaljem probni mejl…':'Čuvam…');
  try{await post('/api/mail',mailBody(test));m.className='msg';txt(m,test?'Probni mejl je poslat. Proveri sanduče.':'Sačuvano.');$('mPass').value='';mailTouched=false}catch(e){m.className='msg err';txt(m,e.message)}refresh()}
+// 0.30.0: the e-mail wizard
+$('mWizGo').onclick=async()=>{const b=$('mWizGo'),o=$('mWizOut');b.disabled=true;o.className='msg';txt(o,T('Tražim podešavanja…','Looking up the settings…'));
+ try{const g=await post('/api/mail/guess',{email:$('mWiz').value});o.textContent='';
+  if(g.blocked){o.className='msg err';txt(o,g.provider+': '+g.help);if(!$('mTo').value)$('mTo').value=$('mWiz').value.trim();mailTouched=true;return}
+  if(!g.found){o.className='msg err';txt(o,g.help||'');return}
+  $('mHost').value=g.host;$('mPort').value=g.port;$('mUser').value=g.user;if(!$('mTo').value)$('mTo').value=g.user;$('mOn').checked=true;mailTouched=true;
+  const h=document.createElement('div');h.textContent=(g.probed?'':T('Prepoznat: ','Recognised: ')+g.provider+'. ')+T('Server i port su popunjeni. ','The server and port are filled in. ')+(g.help||'');o.appendChild(h);
+  if(g.link){const a=document.createElement('a');a.href=g.link;a.target='_blank';a.rel='noopener';a.textContent=T('Otvori stranicu za lozinku aplikacije','Open the app password page');o.appendChild(a)}
+  const n=document.createElement('div');n.style.marginTop='6px';n.textContent=T('Sledeće: upiši lozinku ispod i klikni „Pošalji probni mejl“.','Next: type the password below and click “Send a test mail”.');o.appendChild(n);
+  $('mPass').placeholder=g.app_pass?T('Lozinka aplikacije','App password'):T('Lozinka mejl naloga','Mailbox password');$('mPass').focus()}
+ catch(e){o.className='msg err';txt(o,e.message)}finally{b.disabled=false}};
+$('mWiz').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mWizGo').click()}});
 $('mSave').onclick=()=>mailSend(false);$('mTest').onclick=()=>mailSend(true);
 let curColl=null,collMeta={},editId='';
 const modeTxt={public:'Javno: uređuješ ti, a svi vide na adresi _data/',private:'Privatno: posetioci dodaju preko _data/',moderated:'Uz odobrenje: posetioci dodaju preko _data/'};

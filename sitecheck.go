@@ -221,8 +221,8 @@ func checkSite(dir string) (*CheckReport, error) {
 				return // served by Moba and the gateway
 			}
 		}
-		if b := path.Base(target); b == "_book.js" || b == "_status" {
-			return // the booking block, served by the gateway (also as /s/<site>/_book.js)
+		if b := path.Base(target); b == "_book.js" || b == "_forma.js" || b == "_status" {
+			return // the booking block and the form script, served by the gateway (also as /s/<site>/_book.js)
 		}
 		got, ok := resolve(target)
 		if ok {

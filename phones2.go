@@ -93,6 +93,9 @@ type BoxItem struct {
 	ID  string `json:"id"`
 	T   int64  `json:"t"`
 	Box string `json:"box"`
+	// M (0.30.0): for a message sealed in the visitor's browser, what the
+	// gateway knows about it (kind, form, time, code); the box has only the fields.
+	M *PhoneMsg `json:"m,omitempty"`
 }
 
 type phoneExtra struct {
@@ -275,6 +278,29 @@ func (ps *phoneStore) keep(p Phone, id string, t int64, plain []byte) error {
 	old := x.box[p.ID]
 	x.seq++
 	x.box[p.ID] = append(append([]BoxItem(nil), old...), BoxItem{Seq: x.seq, ID: id, T: t, Box: box})
+	ps.pruneLocked()
+	if err := writeJSONFile(x.boxF, x.box); err != nil {
+		x.box[p.ID] = old
+		return err
+	}
+	return nil
+}
+
+// keepSealed (0.30.0): a box the visitor's browser sealed for the phone, with
+// what the gateway knows about the message next to it.
+func (ps *phoneStore) keepSealed(p Phone, id string, t int64, box string, meta PhoneMsg) error {
+	ps.mu.Lock()
+	defer ps.mu.Unlock()
+	x := ps.extra()
+	for _, it := range x.box[p.ID] {
+		if it.ID == id {
+			return nil
+		}
+	}
+	old := x.box[p.ID]
+	x.seq++
+	m := meta
+	x.box[p.ID] = append(append([]BoxItem(nil), old...), BoxItem{Seq: x.seq, ID: id, T: t, Box: box, M: &m})
 	ps.pruneLocked()
 	if err := writeJSONFile(x.boxF, x.box); err != nil {
 		x.box[p.ID] = old
