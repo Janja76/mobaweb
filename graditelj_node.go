@@ -10,6 +10,7 @@ import (
 	"image/draw"
 	"image/png"
 	"io"
+	"io/fs"
 	"math"
 	"mime"
 	"net/http"
@@ -581,19 +582,22 @@ func (n *Node) exportGSite(dir string) (int, error) {
 	n.ensureMapImage(s)
 	files := renderGSite(s, n.gInputFor(s, false))
 	// the owner's pictures and the map
-	filepath.WalkDir(n.gDir(), func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		rel, _ := filepath.Rel(n.gDir(), p)
-		rel = filepath.ToSlash(rel)
-		if (strings.HasPrefix(rel, "slike/") || rel == "mapa.png") && photoExt[strings.ToLower(path.Ext(rel))] {
-			if b, err := os.ReadFile(p); err == nil {
-				files[rel] = b
+	// read inside the builder's folder only (a link out of it is not followed)
+	if root, err := os.OpenRoot(n.gDir()); err == nil {
+		rfs := root.FS()
+		fs.WalkDir(rfs, ".", func(rel string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !d.Type().IsRegular() {
+				return nil
 			}
-		}
-		return nil
-	})
+			if (strings.HasPrefix(rel, "slike/") || rel == "mapa.png") && photoExt[strings.ToLower(path.Ext(rel))] {
+				if b, err := fs.ReadFile(rfs, rel); err == nil {
+					files[rel] = b
+				}
+			}
+			return nil
+		})
+		root.Close()
+	}
 	files["PROCITAJ.txt"] = []byte(tr("Sajt napravljen u graditelju Mobe.\n\nOvo su obični fajlovi: možeš ih staviti na bilo koji hosting. Forme, zakazivanje termina i šifrovanje poruka rade samo dok sajt radi preko Mobe (one koriste kapiju mobaweb.net); na drugom hostingu forme treba povezati drugačije.\nSlova su pod licencom SIL Open Font License (slova/OFL.txt).\n",
 		"A site made in Moba's builder.\n\nThese are plain files: you can put them on any hosting. Forms, booking and message encryption work only while the site runs through Moba (they use the mobaweb.net gateway); on other hosting the forms must be connected another way.\nThe typefaces are under the SIL Open Font License (slova/OFL.txt).\n"))
 	for rel, b := range files {
