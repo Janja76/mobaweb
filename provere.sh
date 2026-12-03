@@ -24,7 +24,7 @@ out=$(go test ./... 2>&1) && ok "go test" || pada "go test" "$(grep -A4 -E '✗|
 
 # 3. skripte za server
 if command -v shellcheck >/dev/null; then
-  mapfile -t sh < <(find "$SRV" -maxdepth 1 -name '*.sh' 2>/dev/null; ls "$SRC"/*.sh 2>/dev/null)
+  mapfile -t sh < <(find "$SRV" -maxdepth 1 -name '*.sh' 2>/dev/null; ls "$SRC"/*.sh "$SRC"/caddy/*.sh 2>/dev/null)
   out=$(shellcheck -S warning -f gcc "${sh[@]}" 2>&1) && ok "shellcheck (${#sh[@]} skripti)" || pada "shellcheck" "$out"
 else
   pada "shellcheck nije instaliran (apt-get install shellcheck)"
@@ -48,6 +48,9 @@ fi
 # 3b. prva instalacija potpisanog paketa: otisak ključa mora da se potvrdi; README nosi tačan otisak
 if [[ -f $SRV/instaliraj.sh && -f $SRC/proba-kopija.sh ]]; then
   out=$(bash "$SRC/proba-kopija.sh" "$SRV/instaliraj.sh" 2>&1) && ok "format noćne kopije (proba-kopija.sh)" || pada "format noćne kopije" "$out"
+fi
+if [[ -f $SRV/instaliraj.sh && -f $SRC/proba-caddy.sh ]]; then
+  out=$(bash "$SRC/proba-caddy.sh" "$SRV/instaliraj.sh" 2>&1) && ok "Caddy iz paketa (proba-caddy.sh)" || pada "Caddy iz paketa" "$out"
 fi
 if [[ -f $SRV/paket.sh && -f $SRC/proba-paket.sh ]]; then
   out=$(bash "$SRC/proba-paket.sh" "$SRV/paket.sh" 2>&1) && ok "prva instalacija paketa (proba-paket.sh)" || pada "prva instalacija paketa" "$out"

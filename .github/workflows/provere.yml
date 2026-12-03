@@ -45,6 +45,9 @@ jobs:
           for f in FuzzReadBundle FuzzManifestJSON FuzzRedirectPath FuzzInbox FuzzPageExpiry FuzzRelease; do
             go test -run '^$' -fuzz "^$f\$" -fuzztime 20s . || exit 1
           done
+      - name: Caddy
+        # 0.29.2: Caddy iz caddy/ (koji ide u serverski paket) se pravi i server ga prihvata
+        run: bash caddy/napravi.sh /tmp/caddy && bash proba-caddy.sh server/instaliraj.sh /tmp/caddy
   infra:
     # Cloudflare kao kod (server/infra/cloudflare): pravi OpenTofu i pravi Cloudflare
     # provider protiv lažnog Cloudflare-a; uvoz, primena, gubitak stanja, CAA, prelazak.
