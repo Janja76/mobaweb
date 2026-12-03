@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -41,32 +42,42 @@ func (n *Node) apiMapTile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "loša pločica", http.StatusBadRequest)
 		return
 	}
+	b, err := n.osmTile(z, x, y)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Write(b) // #nosec G705 -- proverena PNG slika, Content-Type image/png
+}
+
+// osmTile: one tile, kept 30 days on disk (also for the builder's map picture).
+func (n *Node) osmTile(z, x, y int) ([]byte, error) {
+	if z < 0 || z > 19 || x < 0 || y < 0 || x >= 1<<z || y >= 1<<z {
+		return nil, errors.New("loša pločica")
+	}
 	file := filepath.Join(n.dataDir, "mapa", strconv.Itoa(z), strconv.Itoa(x), strconv.Itoa(y)+".png")
 	if st, err := os.Stat(file); err == nil && time.Since(st.ModTime()) < 30*24*time.Hour { // #nosec G703 -- putanja je od proverenih brojeva z/x/y
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "private, max-age=86400")
-		http.ServeFile(w, r, file) // #nosec G703 -- putanja je od proverenih brojeva z/x/y u folderu podataka
-		return
+		if b, err := os.ReadFile(file); err == nil { // #nosec G304 G703 -- putanja je od proverenih brojeva z/x/y u folderu podataka
+			return b, nil
+		}
 	}
 	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf(osmTileURL, z, x, y), nil) // #nosec G704 -- stalna adresa OpenStreetMap pločica, z/x/y su provereni brojevi
 	req.Header.Set("User-Agent", osmAgent())
 	resp, err := osmClient.Do(req) // #nosec G704 -- stalna adresa OpenStreetMap pločica, brojevi su provereni
 	if err != nil {
-		http.Error(w, tr("mapa nije dostupna (nema interneta?)", "the map is not available (no internet?)"), http.StatusBadGateway)
-		return
+		return nil, errors.New(tr("mapa nije dostupna (nema interneta?)", "the map is not available (no internet?)"))
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil || resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), "image/png") || len(b) < 8 || string(b[1:4]) != "PNG" {
-		http.Error(w, tr("mapa nije dostupna", "the map is not available"), http.StatusBadGateway)
-		return
+		return nil, errors.New(tr("mapa nije dostupna", "the map is not available"))
 	}
 	if os.MkdirAll(filepath.Dir(file), 0o700) == nil {
 		os.WriteFile(file, b, 0o600) // #nosec G703 -- putanja je od proverenih brojeva z/x/y u folderu podataka
 	}
-	w.Header().Set("Content-Type", "image/png")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
-	w.Write(b) // #nosec G705 -- proverena PNG slika, Content-Type image/png
+	return b, nil
 }
 
 // apiGeocode: /api/geocode?q=address → where it points, or found:false.

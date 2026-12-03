@@ -1,0 +1,206 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"math"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestToCyr(t *testing.T) {
+	cases := map[string]string{
+		"Ljubav i Njegoš":            "Љубав и Његош",
+		"LJUBAV, NJIVA, DŽEP":        "ЉУБАВ, ЊИВА, ЏЕП",
+		"Šišanje, feniranje i boja":  "Шишање, фенирање и боја",
+		"đak ćuti, žaba čeka":        "ђак ћути, жаба чека",
+		"injekcija i nadživeti":      "инјекција и надживети",
+		"Wi-Fi i balayage":           "Wi-Fi и balayage",
+		"info@salon.rs ili www.x.rs": "info@salon.rs или www.x.rs",
+		"1.800 din, od 09:00":        "1.800 дин, од 09:00",
+		"Већ ћирилица":               "Већ ћирилица",
+	}
+	for in, want := range cases {
+		if got := toCyr(in); got != want {
+			t.Errorf("%q → %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestParseSchemaHours(t *testing.T) {
+	h := parseSchemaHours("Mo-Fr 09:00-20:00, Sa 09:00-15:00")
+	want := [7]string{"09:00-20:00", "09:00-20:00", "09:00-20:00", "09:00-20:00", "09:00-20:00", "09:00-15:00", ""}
+	if h != want {
+		t.Fatalf("%q", h)
+	}
+	h = parseSchemaHours("Mo,We 08:00-12:00, We 16:00-19:00, Fr-Mo 10:00-14:00, nešto loše, Tu 25:00-26:99")
+	if h[0] != "08:00-12:00, 10:00-14:00" || h[2] != "08:00-12:00, 16:00-19:00" || h[4] != "10:00-14:00" || h[6] != "10:00-14:00" || h[1] != "" {
+		t.Fatalf("%q", h)
+	}
+}
+
+func gTestSite() (GSite, gInput) {
+	k := gKindByID("radnja")
+	s := newGSite("radnja")
+	s.Name, s.Phone, s.Viber, s.Address, s.City, s.Lat, s.Lon = `Cveće "Ruža" <script>alert(1)</script>`, "063 123 4567", true, "Glavna 1", "Požega", "43.84", "20.03"
+	s.Hours = parseSchemaHours("Mo-Sa 08:00-20:00")
+	in := gInput{Records: map[string][]map[string]string{k.Collection: append(append([]map[string]string{}, k.Records...), map[string]string{"naziv": "</script><img src=x onerror=alert(2)>", "cena": "1 din"})},
+		Forms: map[string]FormDef{"porudzbina": *k.Form}, HasMap: true, Now: time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)}
+	return s, in
+}
+
+func TestRenderGSite(t *testing.T) {
+	s, in := gTestSite()
+	files := renderGSite(s, in)
+	for _, f := range []string{"index.html", "cir/index.html", "sajt.css", "sajt.js", "slova/playfair-display-latin-wght-normal.woff2", "slova/manrope-cyrillic-wght-normal.woff2", "slova/OFL.txt"} {
+		if len(files[f]) == 0 {
+			t.Fatalf("missing %s", f)
+		}
+	}
+	if _, ok := files["slova/lora-latin-wght-normal.woff2"]; ok {
+		t.Fatal("a typeface of another style is in the site")
+	}
+	lat, cyr := string(files["index.html"]), string(files["cir/index.html"])
+	// what the owner and visitors typed never becomes markup
+	for _, page := range []string{lat, cyr} {
+		if strings.Contains(page, "<script>alert(1)") || strings.Contains(page, "<img src=x") || strings.Contains(page, "</script><img") {
+			t.Fatal("text was not escaped")
+		}
+	}
+	if !strings.Contains(lat, `<html lang="sr-Latn">`) || !strings.Contains(cyr, `<html lang="sr-Cyrl">`) || !strings.Contains(cyr, "Поручи") || !strings.Contains(cyr, `href="../sajt.css"`) {
+		t.Fatal("the Cyrillic page")
+	}
+	if !strings.Contains(lat, `hreflang="sr-Cyrl" href="cir/"`) || !strings.Contains(cyr, `hreflang="sr-Latn" href="../"`) {
+		t.Fatal("hreflang")
+	}
+	// the form, sealed in the browser, and in Cyrillic with the field names as they are
+	if !strings.Contains(lat, `action="_forms/porudzbina"`) || !strings.Contains(lat, `<script src="_forma.js" defer></script>`) {
+		t.Fatal("the form on the Latin page")
+	}
+	if !strings.Contains(cyr, `action="../_forms/porudzbina"`) || !strings.Contains(cyr, `name="telefon"`) || !strings.Contains(cyr, "Име и презиме") || !strings.Contains(cyr, `<script src="../_forma.js" defer></script>`) {
+		t.Fatal("the form on the Cyrillic page")
+	}
+	// the map: the picture here, Google only through links and on a click
+	if !strings.Contains(lat, `src="mapa.png"`) || !strings.Contains(lat, "google.com/maps/dir/?api=1&amp;destination=43.84,20.03") || strings.Contains(lat, "<iframe") {
+		t.Fatal("the map")
+	}
+	if !strings.Contains(lat, "viber://chat?number=38163") {
+		t.Fatal("Viber")
+	}
+	// schema.org: valid JSON, the kind, the address, hours and prices
+	m := regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`).FindStringSubmatch(lat)
+	var ld map[string]any
+	if m == nil || json.Unmarshal([]byte(strings.ReplaceAll(m[1], `<\/`, "</")), &ld) != nil {
+		t.Fatalf("JSON-LD: %v", m)
+	}
+	if ld["@type"] != "Store" || ld["telephone"] != "063 123 4567" || ld["openingHoursSpecification"] == nil || ld["hasOfferCatalog"] == nil {
+		t.Fatalf("JSON-LD: %v", ld)
+	}
+	if strings.Contains(m[1], "</") {
+		t.Fatal("</ inside the script")
+	}
+	// the catalogue: one grid with filter buttons
+	if strings.Count(lat, `<ul class="cards">`) != 1 || !strings.Contains(lat, `data-kat="Buketi"`) {
+		t.Fatal("the catalogue")
+	}
+	// published: no marks for missing content
+	if strings.Contains(lat, "Ovde ide tvoja fotografija") || strings.Contains(lat, `class="g ph"`) {
+		t.Fatal("placeholders on the published page")
+	}
+	in.Preview = true
+	if p := string(renderGSite(s, in)["index.html"]); !strings.Contains(p, "Ovde ide tvoja fotografija") || strings.Contains(p, "_forma.js") {
+		t.Fatal("the preview")
+	}
+}
+
+func TestGPriceAndAccent(t *testing.T) {
+	for in, want := range map[string]string{"1.800 din": "1800", "od 3.500 din": "", "po dogovoru": "", "350,50 €": "350"} {
+		if got := priceNumber(in); got != want {
+			t.Errorf("%q → %q", in, got)
+		}
+	}
+	if accentInk("#ffd400") != "#111111" || accentInk("#1f5bd8") != "#ffffff" {
+		t.Fatal("text on the accent")
+	}
+}
+
+func TestCleanGSite(t *testing.T) {
+	s := newGSite("frizer")
+	if _, err := cleanGSite(s); err != nil {
+		t.Fatal(err)
+	}
+	bad := []func(*GSite){
+		func(x *GSite) { x.Kind = "nepostoji" },
+		func(x *GSite) { x.Logo = "../moba.key" },
+		func(x *GSite) { x.Logo = "https://drugi.sajt/logo.png" },
+		func(x *GSite) { x.Sections[0].F["slika"] = "../../tajna.jpg" },
+		func(x *GSite) { x.Sections[0].F["slika"] = "slike/x.html" },
+		func(x *GSite) { x.Sections = append(x.Sections, GSection{Type: "skripta"}) },
+		func(x *GSite) { x.Sections[0].F["tekst"] = strings.Repeat("a", 9000) },
+	}
+	for i, f := range bad {
+		x := newGSite("frizer")
+		f(&x)
+		if _, err := cleanGSite(x); err == nil {
+			t.Errorf("bad site %d accepted", i)
+		}
+	}
+	x := newGSite("frizer")
+	x.Style, x.Accent = "nepoznat", "red"
+	x.Sections[1].ID = `"><script>`
+	c, err := cleanGSite(x)
+	if err != nil || c.Style != "klasika" || c.Accent != "" || !gIDRe.MatchString(c.Sections[1].ID) {
+		t.Fatalf("%v %+v", err, c)
+	}
+}
+
+// the map picture from tiles already on this computer (no network)
+func TestMapImage(t *testing.T) {
+	n := &Node{dataDir: t.TempDir()}
+	var buf bytes.Buffer
+	png.Encode(&buf, imageTile())
+	z := 16
+	lat, lon := 43.8456, 20.0367
+	cx := int((lon + 180) / 360 * float64(int(1)<<z))
+	for x := cx - 3; x <= cx+3; x++ {
+		for _, y := range tileRows(lat, z) {
+			p := filepath.Join(n.dataDir, "mapa", strconv.Itoa(z), strconv.Itoa(x), strconv.Itoa(y)+".png")
+			os.MkdirAll(filepath.Dir(p), 0o700)
+			os.WriteFile(p, buf.Bytes(), 0o600)
+		}
+	}
+	b, err := n.mapImage(lat, lon, z, 768, 512)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(b))
+	if err != nil || img.Bounds().Dx() != 768 || img.Bounds().Dy() != 512 {
+		t.Fatalf("%v %v", err, img.Bounds())
+	}
+	// the pin's red head is just above the middle
+	r, g, bb, _ := img.At(384, 512/2-30+10).RGBA()
+	if r>>8 < 0xc0 || g>>8 > 0x60 || bb>>8 > 0x60 {
+		t.Fatalf("no pin: %d %d %d", r>>8, g>>8, bb>>8)
+	}
+}
+
+func imageTile() *image.RGBA {
+	m := image.NewRGBA(image.Rect(0, 0, 256, 256))
+	draw.Draw(m, m.Bounds(), &image.Uniform{color.RGBA{0xf2, 0xef, 0xe9, 0xff}}, image.Point{}, draw.Src)
+	return m
+}
+
+func tileRows(lat float64, z int) []int {
+	s := math.Sin(lat * math.Pi / 180)
+	y := int((0.5 - math.Log((1+s)/(1-s))/(4*math.Pi)) * float64(int(1)<<z))
+	return []int{y - 2, y - 1, y, y + 1, y + 2}
+}
