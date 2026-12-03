@@ -21,13 +21,6 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
 - [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
 
-**0.29.3 (javan kod):**
-
-- [ ] **GitHub [MJ]:** na github.com/Janja76/mobaweb, zupčanik pored „About“ (desno gore): Description „Moba: objavi sajt sa svog računara, bez hostinga. Publish a website from your own computer.“, Website `https://mobaweb.net`, Topics `self-hosting`, `static-site`, `p2p`, `go`. (Podešavanja repoa ne mogu da menjam odavde.)
-- [ ] Sajt: u podnožju „Kod na GitHub-u“ i „Kod je javan, pod licencom FSL-1.1-ALv2“; na Preuzimanju i u pitanjima („Mogu li da vidim kod Mobe?“) linkovi rade.
-- [ ] Moba → Ovaj računar → Nadogradnja Mobe: red „Kod Mobe je javan … GitHub“ otvara repo.
-- [ ] Na GitHub-u se vide `SECURITY.md` i README sa linkovima na vrhu; nema više `deploy/install-gateway.sh`.
-
 **0.29.2 (Caddy iz paketa):**
 
 - [ ] Nadogradnja ne dira Caddy koji već radi (to je ista verzija, samo preuzeta sa caddyserver.com), pa posle nje nema šta da se vidi. Program iz paketa se koristi pri novoj instalaciji, prelasku na novi server i `caddy-program` kada Caddy treba zameniti; tada ispis kaže „caddy: iz paketa, proveren“. U paketu je `mobaweb-server/caddy/caddy-linux-amd64`.
