@@ -237,3 +237,55 @@ func TestGBuilder032(t *testing.T) {
 		t.Fatal("a bad second colour must be dropped")
 	}
 }
+
+func TestGBuilder033(t *testing.T) {
+	s, in := gTestSite()
+	s.English = true
+	s.HoursNote, s.HoursNoteEn = "Praznicima ne radimo", "Closed on holidays"
+	s.Cyr = map[string]string{"Glavna 1": "Главна један"}
+	for i := range s.Sections {
+		if s.Sections[i].Type == "hero" {
+			s.Sections[i].F["naslov_en"] = "Flowers for every day"
+		}
+	}
+	s.Sections = append(s.Sections,
+		GSection{ID: "tim", Type: "tim", On: true, F: map[string]string{"kolekcija": "tim"}},
+		GSection{ID: "recenzije", Type: "recenzije", On: true, F: map[string]string{"kolekcija": "recenzije"}},
+		GSection{ID: "pitanja", Type: "pitanja", On: true, F: map[string]string{"kolekcija": "pitanja"}})
+	in.Records["tim"] = []map[string]string{{"ime": "Ana", "uloga": "Cvećarka", "uloga_en": "Florist"}}
+	in.Records["recenzije"] = []map[string]string{{"ime": "Marko", "tekst": "Divno <b>cveće</b>", "ocena": "4", "izvor": "Google"}}
+	in.Records["pitanja"] = []map[string]string{{"pitanje": "Da li dostavljate?", "odgovor": "Da, u gradu.", "pitanje_en": "Do you deliver?", "odgovor_en": "Yes, in town."}}
+	f := renderGSite(s, in)
+	en, lat, cyr := string(f["en/index.html"]), string(f["index.html"]), string(f["cir/index.html"])
+	if en == "" || !strings.Contains(en, `<html lang="en">`) || !strings.Contains(en, "Flowers for every day") || !strings.Contains(en, ">Call ") || !strings.Contains(en, "Opening hours") {
+		t.Fatal("the English page")
+	}
+	if !strings.Contains(en, "Closed on holidays") || !strings.Contains(en, "Florist") || !strings.Contains(en, "Do you deliver?") || !strings.Contains(en, ">Full name") {
+		t.Fatal("English fields, records and form labels")
+	}
+	if !strings.Contains(lat, `hreflang="en" href="en/"`) || !strings.Contains(en, `href="../cir/"`) || !strings.Contains(cyr, `href="../en/"`) {
+		t.Fatal("the language links")
+	}
+	if !strings.Contains(cyr, "Главна један") {
+		t.Fatal("hand-written Cyrillic")
+	}
+	// the review stays in the person's words, escaped; four stars
+	if !strings.Contains(lat, "Divno &lt;b&gt;cveće&lt;/b&gt;") || !strings.Contains(cyr, "Divno &lt;b&gt;cveće") || !strings.Contains(lat, `aria-label="Ocena 4 od 5">★★★★<span>★</span>`) {
+		t.Fatal("the review")
+	}
+	if !strings.Contains(lat, `"@type":"FAQPage"`) || !strings.Contains(lat, "<summary>Da li dostavljate?</summary>") {
+		t.Fatal("the questions")
+	}
+	// without records these parts are not on the published page
+	delete(in.Records, "tim")
+	if strings.Contains(string(renderGSite(s, in)["index.html"]), `class="sec tim"`) {
+		t.Fatal("an empty team on the page")
+	}
+	// the same Cyrillic as the automatic one is not kept
+	x := newGSite("frizer")
+	x.Cyr = map[string]string{"Salon": "Салон", "Lana": "Лана*"}
+	c, _ := cleanGSite(x)
+	if _, ok := c.Cyr["Salon"]; ok || c.Cyr["Lana"] != "Лана*" {
+		t.Fatalf("%v", c.Cyr)
+	}
+}

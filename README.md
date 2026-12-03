@@ -1,4 +1,4 @@
-# 🤝 Moba 0.32.0
+# 🤝 Moba 0.33.0
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -495,6 +495,8 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
 
 ## Graditelj sajta (0.31.0)
+
+**0.33.0:** delovi Tim, Recenzije (samo prave, uz dozvolu; tekst ostaje kako je napisan, bez AggregateRating) i Česta pitanja (FAQPage), svaki iz svoje kolekcije u Podacima; engleska verzija `/en/` (polja `_en` pored svakog teksta, `_en` polja u kolekcijama; reči stranice i formi iz `graditelj_en.go`), prekidač LAT / ЋИР / EN sa `hreflang`; ručna ćirilica po delu (čuva se samo ono što se razlikuje od automatske); **Izvezi u folder** (prazan folder, obični fajlovi i PROCITAJ.txt; kao objava, traži nalog).
 
 **0.32.0:** radno vreme po danima (prozor sa predlozima, pauzom i non-stop 0–24; isto i u kartici „Podaci o firmi za Google“), mesto na mapi se čuva odmah, dve boje (`--acc` na dugmadima, `--acc2` na detaljima) sa paletama i predlogom druge boje, oblik slike (`slika_odnos`) i tačka koja mora da se vidi (`slika_poz`, CSS `object-position`), traka komandi i otvoren deo zalepljeni na vrhu, pregled ide na deo koji se uređuje, „Pregled sajta“ (`/graditelj/pregled/?kao=objava`).
 

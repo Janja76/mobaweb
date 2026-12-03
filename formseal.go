@@ -192,7 +192,8 @@ func openSealedFields(priv *ecdh.PrivateKey, s *Submission) {
 const formSealJS = `(function(){
 var K=__KLJUCEVI__;
 var me=document.currentScript,base=me&&me.src?me.src.replace(/_forma\.js(\?.*)?$/,''):location.href.replace(/[^\/]*$/,'');
-var S=window.crypto&&crypto.subtle,enc=new TextEncoder();
+var S=window.crypto&&crypto.subtle,enc=new TextEncoder(),LG=(document.documentElement||{}).lang||'';
+function L(l,c,e){return LG==='en'?e:LG==='sr-Cyrl'?c:l}
 function b64(u){var s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
 function b64u(u){return b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
@@ -214,7 +215,7 @@ async function seal(fields,meta){var plain=enc.encode(JSON.stringify({t:'polja',
  if(K.phones.length){var ph={};for(var i=0;i<K.phones.length;i++){try{ph[K.phones[i].id]=await sealPhone(K.phones[i].box,plain)}catch(e){}}body._moba_phones=JSON.stringify(ph)}
  for(var k in meta)if(k==='_gotcha'||k==='_next')body[k]=meta[k];return body}
 async function post(url,body){var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body),credentials:'same-origin'});var j={};try{j=await r.json()}catch(e){}
- if(!r.ok||!j.ok)throw new Error(j.error||('Poruka nije poslata (greška '+r.status+'). Pokušaj ponovo.'));return j}
+ if(!r.ok||!j.ok)throw new Error(j.error||(L('Poruka nije poslata (greška ','Порука није послата (грешка ','The message was not sent (error ')+r.status+L('). Pokušaj ponovo.','). Покушај поново.','). Please try again.')));return j}
 function fieldsOf(form){var f={},meta={},n=0;new FormData(form).forEach(function(v,k){if(typeof v!=='string')return;if(k.charAt(0)==='_'){meta[k]=v;return}if(!f[k]){f[k]=[];n++}f[k].push(v)});return{f:f,meta:meta,n:n}}
 function note(form,text,err){var d=form.parentNode&&form.parentNode.querySelector('.moba-poslato');if(!d){d=document.createElement('div');d.className='moba-poslato';d.setAttribute('role','status');form.parentNode.insertBefore(d,form.nextSibling)}
  d.textContent=text;d.style.cssText='padding:12px 14px;border-radius:8px;margin:12px 0;'+(err?'background:#fdecea;color:#8a1c12':'background:#e8f5e9;color:#1b5e20');return d}
@@ -225,12 +226,12 @@ document.addEventListener('submit',function(e){var form=e.target;if(!form||form.
  (async function(){var j;
   var body=null;try{if(x.n&&(await supported()))body=await seal(x.f,x.meta)}catch(err){body=null}
   if(!body){if(btn)btn.disabled=false;HTMLFormElement.prototype.submit.call(form);return} // as before: the gateway seals it
-  try{j=await post(url.href,body)}catch(err){if(btn)btn.disabled=false;note(form,err.message||'Poruka nije poslata. Pokušaj ponovo.',true);return}
+  try{j=await post(url.href,body)}catch(err){if(btn)btn.disabled=false;note(form,err.message||L('Poruka nije poslata. Pokušaj ponovo.','Порука није послата. Покушај поново.','The message was not sent. Please try again.'),true);return}
   form.dispatchEvent(new CustomEvent('moba:poslato',{detail:j,bubbles:true}));
   var next=x.meta._next;if(next&&next.charAt(0)==='/'&&next.charAt(1)!=='/'){location.href=new URL(next.slice(1),base).href;return}
-  var d=note(form,j.code?'Poruka je poslata. Tvoj kod: '+j.code+' (sačuvaj ga). ':'Hvala! Poruka je poslata.');
-  if(j.check){var a=document.createElement('a');a.href=j.check;a.textContent='Proveri stanje';d.appendChild(a)}
-  var s=document.createElement('div');s.style.cssText='font-size:13px;opacity:.75;margin-top:4px';s.textContent='Šifrovano u tvom pregledaču: vidi je samo vlasnik sajta.';d.appendChild(s);form.reset();form.hidden=true;if(btn)btn.disabled=false})()},false);
+  var d=note(form,j.code?L('Poruka je poslata. Tvoj kod: ','Порука је послата. Твој код: ','Your message is sent. Your code: ')+j.code+L(' (sačuvaj ga). ',' (сачувај га). ',' (keep it). '):L('Hvala! Poruka je poslata.','Хвала! Порука је послата.','Thank you! Your message is sent.'));
+  if(j.check){var a=document.createElement('a');a.href=j.check;a.textContent=L('Proveri stanje','Провери стање','Check the status');d.appendChild(a)}
+  var s=document.createElement('div');s.style.cssText='font-size:13px;opacity:.75;margin-top:4px';s.textContent=L('Šifrovano u tvom pregledaču: vidi je samo vlasnik sajta.','Шифровано у твом прегледачу: види је само власник сајта.','Encrypted in your browser: only the owner of the site can read it.');d.appendChild(s);form.reset();form.hidden=true;if(btn)btn.disabled=false})()},false);
 // for a form made with JavaScript: mobaForma.posalji('kontakt', {ime:'…', poruka:'…'})
 window.mobaForma={posalji:async function(name,obj){if(!/^[A-Za-z0-9_-]{1,40}$/.test(name))throw new Error('ime forme');if(!(await supported()))throw new Error('Ovaj pregledač ne može da šifruje poruku.');
  var f={},m={};for(var k in obj){var v=obj[k];if(k.charAt(0)==='_'){m[k]=String(v);continue}f[k]=Array.isArray(v)?v.map(String):[String(v)]}return post(new URL('_forms/'+name,base).href,await seal(f,m))},

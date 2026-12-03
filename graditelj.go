@@ -24,6 +24,9 @@ type GSite struct {
 	Instagram string `json:"instagram,omitempty"`
 	Facebook  string `json:"facebook,omitempty"`
 	HoursNote string `json:"hours_note,omitempty"`
+	// 0.33.0: an English page (/en/) from the fields' _en versions
+	English     bool   `json:"english,omitempty"`
+	HoursNoteEn string `json:"hours_note_en,omitempty"`
 	// from "Business details for Google" (withBiz): one place for both, not kept here
 	Name     string     `json:"-"`
 	Phone    string     `json:"-"`
@@ -52,7 +55,14 @@ type GSection struct {
 var gIDRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
 
 // the parts there are, in the order a new part is suggested
-var gSectionTypes = []string{"hero", "onama", "usluge", "galerija", "termini", "zauzetost", "upit", "kontakt"}
+var gSectionTypes = []string{"hero", "onama", "usluge", "galerija", "tim", "recenzije", "pitanja", "termini", "zauzetost", "upit", "kontakt"}
+
+// 0.33.0: parts filled from a Data collection of their own (created when the part is added)
+var gPartCollections = map[string][]string{
+	"tim":       {"ime", "uloga", "opis", "slika", "uloga_en", "opis_en"},
+	"recenzije": {"ime", "tekst", "ocena", "izvor"},
+	"pitanja":   {"pitanje", "odgovor", "pitanje_en", "odgovor_en"},
+}
 
 // what each kind of business starts with
 type gKind struct {
