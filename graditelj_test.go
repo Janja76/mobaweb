@@ -303,3 +303,65 @@ func TestGBuilderSaveKeepsObjects(t *testing.T) {
 		t.Fatal("gbSave replaces GB.site")
 	}
 }
+
+// 0.34.0: typefaces, the menu only for parts that show, booking only with its
+// calendar, the second colour on the bands, "Moba Website", the linked folder list
+func TestGBuilder034(t *testing.T) {
+	s, in := gTestSite()
+	s.Font = "montserrat-lora"
+	s.Accent2 = "#2f6b4f"
+	s.Sections = append(s.Sections,
+		GSection{ID: "galerija", Type: "galerija", On: true, F: map[string]string{}},
+		GSection{ID: "termini", Type: "termini", On: true, F: map[string]string{"kalendar": "nema"}})
+	in.Cals = map[string]bool{"termini": true}
+	f := renderGSite(s, in)
+	lat, css := string(f["index.html"]), string(f["sajt.css"])
+	for _, want := range []string{"slova/montserrat-latin-wght-normal.woff2", "slova/montserrat-cyrillic-wght-normal.woff2", "slova/lora-latin-ext-wght-normal.woff2"} {
+		if len(f[want]) == 0 {
+			t.Fatal("font file " + want)
+		}
+	}
+	if !strings.Contains(css, "--fh:'Montserrat',system-ui") || !strings.Contains(css, "--fb:'Lora',Georgia,serif") || !strings.Contains(css, "--hw:700") {
+		t.Fatal("fonts in the CSS")
+	}
+	if !strings.Contains(css, "--soft:color-mix(in srgb,var(--acc2) 9%") || !strings.Contains(css, "--acc2:#2f6b4f") || strings.Contains(css, "color:var(--acc2)") {
+		t.Fatal("the second colour")
+	}
+	if strings.Contains(lat, `href="#galerija"`) || strings.Contains(lat, `id="galerija"`) {
+		t.Fatal("gallery without photos in the menu")
+	}
+	if !strings.Contains(lat, `href="#onama"`) && !strings.Contains(lat, `href="#usluge"`) {
+		t.Fatal("the menu lost its links: " + lat[:2000])
+	}
+	if strings.Contains(lat, `id="termini"`) || strings.Contains(lat, "_book.js") || strings.Contains(lat, `href="#termini"`) {
+		t.Fatal("booking without its calendar")
+	}
+	if !strings.Contains(lat, ">Moba Website</a>") || !strings.Contains(string(f["cir/index.html"]), ">Moba Website</a>") {
+		t.Fatal("Moba Website")
+	}
+	// with photos, the gallery is back in the menu; with the calendar, booking too
+	s.Sections[len(s.Sections)-2].F["slike"] = "slike/a.jpg"
+	s.Sections[len(s.Sections)-1].F["kalendar"] = "termini"
+	lat = string(renderGSite(s, in)["index.html"])
+	if !strings.Contains(lat, `href="#galerija"`) || !strings.Contains(lat, `id="termini"`) {
+		t.Fatal("gallery / booking back")
+	}
+	// in the preview, booking without a calendar says what to do
+	in.Preview = true
+	s.Sections[len(s.Sections)-1].F["kalendar"] = ""
+	if !strings.Contains(string(renderGSite(s, in)["index.html"]), "Napravi kalendar u Rezervacijama") {
+		t.Fatal("preview of booking")
+	}
+	// an unknown typeface is dropped
+	x := s
+	x.Font = "comic-sans"
+	if c, err := cleanGSite(x); err != nil || c.Font != "" {
+		t.Fatal("unknown font")
+	}
+	// the list in a linked folder: only names inside it
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, gLinkFile), []byte(`["index.html","cir/index.html","../van.html","/etc/x","./a","slike/b.jpg",".moba-graditelj"]`), 0o600)
+	if got := strings.Join(gLinkRead(dir), ","); got != "index.html,cir/index.html,slike/b.jpg" {
+		t.Fatal("link list: " + got)
+	}
+}

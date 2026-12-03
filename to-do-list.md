@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.33.1**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.34.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.34.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.35.0.
 
 ---
 
@@ -33,6 +33,18 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] Napravi sajt: isključi deo prekidačem, pa ga odmah ponovo uključi (bez klika na traku) – deo se vrati u pregled. Probaj i nekoliko puta zaredom, i kucanje u polje odmah posle toga.
 - [ ] Deo Kontakt sa potvrđenim mestom: Google mapa je odmah prikazana u pregledu i na objavljenom sajtu, bez dugmeta.
+
+**0.34.0 (brisanje sajta, objava preko foldera, slova, palete):**
+
+- [ ] Napravi sajt: kartice Izgled, Delovi stranice i Kontakt se otvaraju jedna po jedna. Nema dugmadi Sačuvaj i Objavi sajt; „Sačuvano“ se pojavi posle svake izmene.
+- [ ] Izgled → Slova: izaberi npr. „Montserrat + Lora“, pa „Resetuj stil“ (tekst ostaje, vraćaju se stil, slova i boje delatnosti).
+- [ ] Palete: pređi mišem preko boja (ime palete). Pogledaj da su trake između delova i podnožje u drugoj boji, a dugmad u glavnoj.
+- [ ] Pomeri pregled na sredinu stranice, pa klikni „Resetuj na podrazumevane boje“: pregled ostaje gde je, bez skoka na vrh.
+- [ ] Naslovni deo: klik pored dugmeta „Izaberi…“ više ne otvara izbor fotografije.
+- [ ] Galerija bez fotografija: u „Pregled sajta“ nema ni dela ni linka u meniju. Zakazivanje termina: objašnjenje o kalendaru u Rezervacijama; bez kalendara deo nije na sajtu.
+- [ ] „Izvezi u folder“ → „Objavi ovaj folder“ → Objava sa upisanim folderom → Objavi. Promeni cenu u Podacima: sajt se sam osveži (folder je povezan). Ponovni izvoz nudi isti folder.
+- [ ] Podnožje sajta: „Moba Website“.
+- [ ] Promeni delatnost: prozor kaže šta se briše (kolekcije, forme, kalendar), sa kvačicama. „Obriši ovaj sajt…“ isto; posle brisanja graditelj počinje od izbora delatnosti, a izvezeni folder ostaje.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -177,6 +189,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.34.0** Graditelj: „Obriši ovaj sajt“ (sa kolekcijama, formama i kalendarom koje sajt koristi, uz kvačice), nova delatnost briše trenutni sajt uz isto upozorenje; objava samo preko izvezenog foldera, koji ostaje povezan i sam se osvežava; izbor slova (tri nova), „Resetuj stil“, 16 paleta sa imenima i pravilo 60-30-10; meni bez linka za prazan deo; zakazivanje objašnjeno i skriveno bez kalendara; harmonika kartica; bez dugmeta Sačuvaj; izbor fotografije samo na dugme; pregled bez skoka na vrh; „Moba Website“ u podnožju.
 - **0.33.1** Graditelj: prekidač „Prikaži na sajtu“ radi i kad se deo ponovo uključi odmah posle isključivanja (posle čuvanja panel je radio sa starom kopijom delova); Google mapa se prikazuje odmah, bez dugmeta.
 - **0.33.0** Graditelj: delovi Tim, Recenzije (samo prave) i Česta pitanja (sa FAQPage za Google), svaki iz svoje kolekcije; engleska verzija sajta (/en/, polje za engleski pored svakog teksta, reči stranice i formi prevedene, prekidač LAT/ЋИР/EN); ručna ćirilica za deo („Ćirilica ovog dela…“); „Izvezi u folder“ (prazan folder, obični fajlovi, traži nalog); poruke posle slanja forme na jeziku stranice. Selftest: rezervacije više ne padaju povremeno (dve potvrde).
 - **0.32.0** Graditelj: radno vreme biraš po danima (predlozi, pauza, „isto za Uto–Pet“, non-stop 0–24; na sajtu „Otvoreno non-stop“, za Google 00:00–23:59), i u kartici za Google; mesto na mapi se čuva odmah i slika mape se pojavi u pregledu; dve boje (glavna i druga) sa 10 gotovih paleta i „Predloži“ (komplementarna, podeljena, trijada, susedna); oblik slike (4:5, 3:4, kvadrat, 4:3, 3:2, 16:9, cela) i tačka koja mora da se vidi; traka sa Sačuvaj / Pregled sajta / Objavi uvek na vrhu; klik na deo pomera pregled na taj deo, otvoren deo ostaje zalepljen na vrhu; trake delova u boji; deo „Kontakt i mapa“ je sada „Kontakt“. Nadogradnja: „Nadogradi sada“ umesto „Preuzmi novu verziju“ u traci i na Pregledu, gde se Moba sama nadograđuje.

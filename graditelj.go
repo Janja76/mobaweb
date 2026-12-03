@@ -27,6 +27,9 @@ type GSite struct {
 	// 0.33.0: an English page (/en/) from the fields' _en versions
 	English     bool   `json:"english,omitempty"`
 	HoursNoteEn string `json:"hours_note_en,omitempty"`
+	// 0.34.0: the typefaces (gFonts; empty: the style's), and the folder the site was exported to
+	Font   string `json:"font,omitempty"`
+	Folder string `json:"folder,omitempty"`
 	// from "Business details for Google" (withBiz): one place for both, not kept here
 	Name     string     `json:"-"`
 	Phone    string     `json:"-"`
@@ -253,6 +256,46 @@ var gStyles = []gStyle{
 	{ID: "moderno", Name: "Moderno", Head: "Manrope", Body: "Manrope", Paper: "#f6f7f5", Ink: "#101318", Muted: "#565c66", Line: "#dfe2e0", Soft: "#ebeeeb", Radius: 4, HeadWeight: 800, Tracking: "-0.03em", Accent: "#1f5bd8"},
 	{ID: "gostoprimstvo", Name: "Gostoprimstvo", Head: "Playfair Display", Body: "Manrope", Paper: "#fffdf9", Ink: "#1d2a22", Muted: "#5b665e", Line: "#e8e2d6", Soft: "#f3efe6", Radius: 2, HeadWeight: 620, Tracking: "0", Accent: "#b8862b"},
 	{ID: "proslava", Name: "Proslava", Head: "Unbounded", Body: "Manrope", Paper: "#fffaf6", Ink: "#22182e", Muted: "#625a6c", Line: "#ece6ee", Soft: "", Radius: 22, HeadWeight: 640, Tracking: "-0.02em", Accent: "#e2457a"},
+}
+
+// gFont: 0.34.0: the typefaces the owner may choose instead of the style's (all
+// with Latin, Latin Extended and Cyrillic, in graditelj/slova)
+type gFont struct {
+	ID, Name, Head, Body string
+	HeadWeight           int
+	Tracking             string
+}
+
+var gFonts = []gFont{
+	{"lora-manrope", "Lora + Manrope", "Lora", "Manrope", 560, "-0.01em"},
+	{"playfair-manrope", "Playfair Display + Manrope", "Playfair Display", "Manrope", 620, "0"},
+	{"garamond-nunito", "EB Garamond + Nunito", "EB Garamond", "Nunito", 560, "0"},
+	{"playfair-nunito", "Playfair Display + Nunito", "Playfair Display", "Nunito", 620, "0"},
+	{"montserrat-lora", "Montserrat + Lora", "Montserrat", "Lora", 700, "-0.02em"},
+	{"manrope", "Manrope", "Manrope", "Manrope", 800, "-0.03em"},
+	{"montserrat", "Montserrat", "Montserrat", "Montserrat", 700, "-0.02em"},
+	{"nunito", "Nunito", "Nunito", "Nunito", 800, "-0.01em"},
+	{"unbounded-manrope", "Unbounded + Manrope", "Unbounded", "Manrope", 640, "-0.02em"},
+}
+
+var gSerif = map[string]bool{"Lora": true, "Playfair Display": true, "EB Garamond": true}
+
+func gFontByID(id string) *gFont {
+	for i := range gFonts {
+		if gFonts[i].ID == id {
+			return &gFonts[i]
+		}
+	}
+	return nil
+}
+
+// style: the site's style with the typefaces the owner chose
+func (s GSite) style() gStyle {
+	st := gStyleByID(s.Style)
+	if f := gFontByID(s.Font); f != nil {
+		st.Head, st.Body, st.HeadWeight, st.Tracking = f.Head, f.Body, f.HeadWeight, f.Tracking
+	}
+	return st
 }
 
 func gStyleByID(id string) gStyle {

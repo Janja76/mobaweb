@@ -17,6 +17,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -71,6 +72,12 @@ func (n *Node) gInputFor(s GSite, preview bool) gInput {
 	for _, f := range n.savedForms() {
 		in.Forms[f.Name] = f
 	}
+	in.Cals = map[string]bool{}
+	n.mu.Lock()
+	for _, c := range n.settings.BookingCals {
+		in.Cals[c.Name] = true
+	}
+	n.mu.Unlock()
 	if recs, ok := n.data.Records(gBusyCollection); ok {
 		for _, r := range recs {
 			a, z := strings.TrimSpace(r.Data["od"]), strings.TrimSpace(r.Data["do"])
@@ -324,11 +331,11 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		s, ok := n.loadGSite()
 		type kindOut struct {
-			ID, Name string
+			ID, Name, Style string
 		}
 		var kinds []kindOut
 		for _, k := range gKinds {
-			kinds = append(kinds, kindOut{k.ID, k.Name})
+			kinds = append(kinds, kindOut{k.ID, k.Name, k.Style})
 		}
 		var styles []map[string]string
 		for _, st := range gStyles {
@@ -349,7 +356,11 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 		for _, c := range n.data.Collections() {
 			colls = append(colls, c.Name)
 		}
-		out := map[string]any{"kinds": kinds, "styles": styles, "forms": forms, "calendars": cals, "collections": colls, "types": gSectionTypes,
+		var fonts []map[string]string
+		for _, f := range gFonts {
+			fonts = append(fonts, map[string]string{"id": f.ID, "name": f.Name})
+		}
+		out := map[string]any{"kinds": kinds, "styles": styles, "fonts": fonts, "forms": forms, "calendars": cals, "collections": colls, "types": gSectionTypes,
 			"active": n.builderActive(), "other_dir": dir != "" && !n.builderActive(), "dir": n.gDir()}
 		if ok {
 			out["site"] = s
@@ -407,6 +418,10 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+		}
+		s.Folder = ""
+		if cur, ok := n.loadGSite(); ok {
+			s.Folder = cur.Folder // the export folder is set by the export only
 		}
 		if err := n.saveGSite(s); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -572,7 +587,8 @@ func (n *Node) exportGSite(dir string) (int, error) {
 	if rel, err := filepath.Rel(n.dataDir, dir); err == nil && !strings.HasPrefix(rel, "..") {
 		return 0, errors.New(tr("izaberi folder van foldera Mobe", "choose a folder outside Moba's folder"))
 	}
-	if ents, err := os.ReadDir(dir); err == nil && len(ents) > 0 {
+	again := n.gLinked(dir) // 0.34.0: the folder it was exported to before: made again
+	if ents, err := os.ReadDir(dir); err == nil && len(ents) > 0 && !again {
 		return 0, errors.New(tr("folder nije prazan; izaberi prazan ili nov folder", "the folder is not empty; choose an empty or new one"))
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil { // #nosec G301 -- folder koji je vlasnik izabrao za svoj sajt
@@ -598,14 +614,35 @@ func (n *Node) exportGSite(dir string) (int, error) {
 		})
 		root.Close()
 	}
-	files["PROCITAJ.txt"] = []byte(tr("Sajt napravljen u graditelju Mobe.\n\nOvo su obični fajlovi: možeš ih staviti na bilo koji hosting. Forme, zakazivanje termina i šifrovanje poruka rade samo dok sajt radi preko Mobe (one koriste kapiju mobaweb.net); na drugom hostingu forme treba povezati drugačije.\nSlova su pod licencom SIL Open Font License (slova/OFL.txt).\n",
-		"A site made in Moba's builder.\n\nThese are plain files: you can put them on any hosting. Forms, booking and message encryption work only while the site runs through Moba (they use the mobaweb.net gateway); on other hosting the forms must be connected another way.\nThe typefaces are under the SIL Open Font License (slova/OFL.txt).\n"))
+	files["PROCITAJ.txt"] = []byte(tr("Sajt napravljen u graditelju Mobe.\n\nOvo su obični fajlovi: možeš ih staviti na bilo koji hosting. Forme, zakazivanje termina i šifrovanje poruka rade samo dok sajt radi preko Mobe (one koriste kapiju mobaweb.net); na drugom hostingu forme treba povezati drugačije.\n\nDok je ovaj folder povezan sa graditeljem (skriveni fajl .moba-graditelj), Moba pri svakoj objavi ponovo napravi stranice iz graditelja: cene iz Podataka i radno vreme su uvek tačni, ali izmene koje napraviš rukom u stranicama se gube. Za ručne izmene obriši fajl .moba-graditelj.\n\nSlova su pod licencom SIL Open Font License (slova/OFL.txt).\n",
+		"A site made in Moba's builder.\n\nThese are plain files: you can put them on any hosting. Forms, booking and message encryption work only while the site runs through Moba (they use the mobaweb.net gateway); on other hosting the forms must be connected another way.\n\nWhile this folder is linked to the builder (the hidden file .moba-graditelj), Moba makes the pages from the builder again at every publish: the prices from the Data and the opening hours are always right, but changes you make by hand in the pages are lost. For changes by hand, delete the file .moba-graditelj.\n\nThe typefaces are under the SIL Open Font License (slova/OFL.txt).\n"))
 	for rel, b := range files {
 		p := filepath.Join(dir, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil { // #nosec G301 -- folder koji je vlasnik izabrao
 			return 0, err
 		}
 		if err := os.WriteFile(p, b, 0o644); err != nil { // #nosec G306 -- obični fajlovi sajta za hosting
+			return 0, err
+		}
+	}
+	// what the builder wrote last time and not now (the English page turned off, a picture taken out) goes
+	for _, old := range gLinkRead(dir) {
+		if _, ok := files[old]; !ok {
+			os.Remove(filepath.Join(dir, filepath.FromSlash(old)))
+		}
+	}
+	var list []string
+	for rel := range files {
+		list = append(list, rel)
+	}
+	sort.Strings(list)
+	mark, _ := json.Marshal(list)
+	if err := os.WriteFile(filepath.Join(dir, gLinkFile), mark, 0o644); err != nil { // #nosec G306 -- spisak fajlova graditelja, bez tajni
+		return 0, err
+	}
+	if cur, ok := n.loadGSite(); ok && cur.Folder != dir {
+		cur.Folder = dir
+		if err := n.saveGSite(cur); err != nil {
 			return 0, err
 		}
 	}
@@ -622,6 +659,9 @@ func cleanGSite(s GSite) (GSite, error) {
 		return s, errors.New(tr("nepoznata delatnost", "unknown kind of business"))
 	}
 	s.Style = gStyleByID(s.Style).ID
+	if gFontByID(s.Font) == nil {
+		s.Font = ""
+	}
 	if s.Accent != "" && !hexColorRe.MatchString(s.Accent) {
 		s.Accent = ""
 	}
@@ -734,52 +774,4 @@ func (n *Node) apiGBuilderPreview(w http.ResponseWriter, r *http.Request) {
 	defer f.Close()
 	w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(c)))
 	io.Copy(w, io.LimitReader(f, photoMax))
-}
-
-// apiGBuilderPublish: POST: the builder's folder becomes the site folder (the
-// earlier one is remembered) and the site is published.
-func (n *Node) apiGBuilderPublish(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "POST", http.StatusMethodNotAllowed)
-		return
-	}
-	if _, ok := n.loadGSite(); !ok {
-		http.Error(w, tr("prvo izaberi delatnost", "choose the kind of business first"), http.StatusBadRequest)
-		return
-	}
-	// 0.31.1: the builder is free to try; publishing needs the account (the gateway asks for it too)
-	n.mu.Lock()
-	need := n.account != nil && n.account.NeedUser
-	n.mu.Unlock()
-	if need {
-		w.Header().Set("X-Moba-Nalog", "1")
-		http.Error(w, tr("Za objavu prvo otvori nalog i potvrdi mejl (Objava → Prvi korak: nalog).", "To publish, first open an account and confirm the e-mail (Publish → First step: account)."), http.StatusForbidden)
-		return
-	}
-	if err := n.renderBuilder(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	n.mu.Lock()
-	before, prev := n.settings.SiteDir, n.settings.GBuilderPrevDir
-	if n.settings.SiteDir != "" && filepath.Clean(n.settings.SiteDir) != filepath.Clean(n.gDir()) {
-		n.settings.GBuilderPrevDir = n.settings.SiteDir
-	}
-	n.settings.SiteDir = n.gDir()
-	n.saveSettings()
-	n.mu.Unlock()
-	m, err := n.Publish(n.gDir())
-	if err != nil {
-		// not published: the site folder stays the one it was
-		n.mu.Lock()
-		n.settings.SiteDir, n.settings.GBuilderPrevDir = before, prev
-		n.saveSettings()
-		n.mu.Unlock()
-		http.Error(w, err.Error(), http.StatusBadGateway)
-		return
-	}
-	n.mu.Lock()
-	warn := n.publishWarn
-	n.mu.Unlock()
-	writeJSON(w, map[string]any{"ok": true, "files": len(m.Files), "warning": warn})
 }

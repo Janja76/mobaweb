@@ -341,6 +341,10 @@ func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Mani
 		if err := n.renderBuilder(); err != nil {
 			return nil, err
 		}
+	} else if restoredFrom == 0 && n.gLinked(abs) { // 0.34.0: the folder the builder's site was exported to
+		if _, err := n.exportGSite(abs); err != nil {
+			return nil, err
+		}
 	}
 	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.publishTransform(), n.accessOpt(), n.redirectOpt())
 	if err != nil {
