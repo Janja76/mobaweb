@@ -339,7 +339,7 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 		}
 		var styles []map[string]string
 		for _, st := range gStyles {
-			styles = append(styles, map[string]string{"id": st.ID, "name": st.Name, "accent": st.Accent, "head": st.Head, "ink": st.Ink})
+			styles = append(styles, map[string]string{"id": st.ID, "name": st.Name, "accent": st.Accent, "head": st.Head, "body": st.Body, "ink": st.Ink, "paper": st.Paper, "line": st.Line})
 		}
 		var forms []string
 		for _, f := range n.savedForms() {
@@ -738,6 +738,17 @@ func (n *Node) apiGBuilderPreview(w http.ResponseWriter, r *http.Request) {
 	rel := strings.TrimPrefix(r.URL.Path, "/graditelj/pregled/")
 	if rel == "" || strings.HasSuffix(rel, "/") {
 		rel += "index.html"
+	}
+	// 0.35.0: the typefaces also for the panel (the list of styles shows them)
+	if name, ok := strings.CutPrefix(rel, "slova/"); ok && !strings.Contains(name, "/") && strings.HasSuffix(name, ".woff2") {
+		if b, err := gFontFS.ReadFile("graditelj/slova/" + name); err == nil {
+			w.Header().Set("Content-Type", "font/woff2")
+			w.Header().Set("Cache-Control", "max-age=86400")
+			w.Write(b)
+			return
+		}
+		http.NotFound(w, r)
+		return
 	}
 	s, ok := n.loadGSite()
 	if !ok {

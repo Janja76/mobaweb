@@ -55,8 +55,87 @@ func gCSS(s GSite, st gStyle) string {
 	fmt.Fprintf(&b, ":root{--acc2:%s;--acc2-t:color-mix(in srgb,var(--acc2) 78%%,var(--ink))}\n", s.accent2(st))
 	fmt.Fprintf(&b, ":root{--acc:%s;--acc-ink:%s;--paper:%s;--ink:%s;--muted:%s;--line:%s;--soft:color-mix(in srgb,var(--acc2) 9%%,%s);--r:%dpx;--hw:%d;--ht:%s;--fh:%s;--fb:%s}\n",
 		acc, accentInk(acc), st.Paper, st.Ink, st.Muted, st.Line, base, st.Radius, st.HeadWeight, st.Tracking, fall(st.Head), fall(st.Body))
+	if st.Dark {
+		b.WriteString(":root{color-scheme:dark}\n")
+	}
 	b.WriteString(gCSSBase)
+	b.WriteString(gStyleCSS[st.ID])
 	return b.String()
+}
+
+// gStyleCSS: 0.35.0: what makes each of the newer styles its own (only that style's rules go into sajt.css)
+var gStyleCSS = map[string]string{
+	"cisto": `.st-cisto .sec{padding:clamp(72px,11vw,140px) 0}
+.st-cisto .btn{border-radius:999px}
+.st-cisto h1{font-size:clamp(2.6rem,7vw,5rem);line-height:1.04}
+`,
+	"mirno": `.st-mirno .sec:nth-of-type(even){background:var(--paper)}
+.st-mirno .sec+.sec{border-top:1px solid var(--line)}
+.st-mirno h2{font-size:clamp(1.6rem,3vw,2.2rem)}
+`,
+	"casopis": `.st-casopis h1{font-style:italic}
+.st-casopis .sec:nth-of-type(even){background:var(--paper)}
+.st-casopis .sec{border-top:1px solid var(--ink)}
+.st-casopis h2{font-size:clamp(2rem,4.4vw,3.2rem)}
+.st-casopis .btn{text-transform:uppercase;letter-spacing:.08em;font-size:.85rem}
+`,
+	"citko": `body.st-citko{font-size:19px;line-height:1.72}
+.st-citko .wrap{width:min(980px,100% - 40px)}
+.st-citko .sec:nth-of-type(even){background:var(--paper)}
+.st-citko .sec+.sec{border-top:1px solid var(--line)}
+`,
+	"tipografija": `.st-tipografija h1{font-size:clamp(3rem,9.5vw,7.2rem);line-height:.94}
+.st-tipografija h2{font-size:clamp(2.2rem,5.4vw,3.8rem);line-height:1}
+.st-tipografija .sec:nth-of-type(even){background:var(--paper)}
+.st-tipografija .sec{border-top:1px solid var(--ink)}
+`,
+	"sirovo": `.st-sirovo .btn,.st-sirovo .card,.st-sirovo .hero-img{border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.st-sirovo .btn:hover{transform:translate(2px,2px);box-shadow:3px 3px 0 var(--ink)}
+.st-sirovo .sec{border-top:2px solid var(--ink)}
+.st-sirovo h2{text-transform:uppercase}
+`,
+	"sport": `.st-sport h1,.st-sport h2{text-transform:uppercase}
+.st-sport h1{font-size:clamp(2.2rem,6.4vw,4.8rem);line-height:1}
+.st-sport .btn{text-transform:uppercase;letter-spacing:.04em}
+.st-sport .sec:nth-of-type(even){background:var(--ink);color:var(--paper)}
+.st-sport .sec:nth-of-type(even) .card{color:var(--ink)}
+.st-sport .sec:nth-of-type(even) small,.st-sport .sec:nth-of-type(even) .head p{color:color-mix(in srgb,var(--paper) 72%,transparent)}
+`,
+	"svez": `.st-svez .hero{position:relative;overflow:hidden}
+.st-svez .hero::before{content:"";position:absolute;width:min(46vw,420px);aspect-ratio:1;right:-8%;bottom:-20%;border-radius:28%;transform:rotate(18deg);background:color-mix(in srgb,var(--acc2) 22%,transparent);z-index:-1}
+.st-svez .card{box-shadow:0 10px 30px color-mix(in srgb,var(--ink) 8%,transparent);border-color:transparent}
+`,
+	"pastel": `.st-pastel .btn{border-radius:999px}
+.st-pastel .card{box-shadow:0 8px 24px color-mix(in srgb,var(--acc) 10%,transparent);border-color:transparent}
+.st-pastel .sec:nth-of-type(even){background:color-mix(in srgb,var(--acc2) 10%,var(--paper))}
+`,
+	"toplo": `.st-toplo .hero{background:var(--soft)}
+.st-toplo .btn{border-radius:999px;box-shadow:0 3px 0 var(--ink)}
+.st-toplo .card{border:2px solid var(--line)}
+`,
+	"priroda": `.st-priroda .hero-img{border-radius:var(--r) var(--r) 120px var(--r)}
+.st-priroda h2::after{content:"";display:block;width:36px;height:3px;border-radius:3px;background:var(--acc2);margin-top:.45em}
+`,
+	"butik": `.st-butik .btn{border-radius:999px}
+.st-butik h1,.st-butik h2{font-style:italic}
+.st-butik .hero-img{border-radius:999px 999px var(--r) var(--r)}
+`,
+	"izlog": `.st-izlog .card{background:var(--soft);border-color:transparent}
+.st-izlog .sec:nth-of-type(even){background:var(--paper)}
+.st-izlog .grid .g{border-radius:var(--r);overflow:hidden}
+`,
+	"noc": `.st-noc .btn{border-radius:999px}
+.st-noc .card{background:var(--soft);border-color:transparent}
+`,
+	"ekran": `.st-ekran h1{background:linear-gradient(90deg,var(--ink),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.st-ekran .card{background:var(--soft)}
+.st-ekran .sec:nth-of-type(even){background:var(--paper)}
+.st-ekran .sec{border-top:1px solid var(--line)}
+`,
+	"luksuz": `.st-luksuz h2::after{content:"";display:block;width:40px;height:1px;background:var(--acc);margin-top:.55em}
+.st-luksuz .btn{border-radius:0;letter-spacing:.1em;text-transform:uppercase;font-size:.82rem}
+.st-luksuz .card{background:var(--soft)}
+`,
 }
 
 const gCSSBase = `*,*::before,*::after{box-sizing:border-box}

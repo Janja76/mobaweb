@@ -249,6 +249,7 @@ type gStyle struct {
 	HeadWeight                                          int
 	Tracking                                            string
 	Accent                                              string
+	Dark                                                bool // 0.35.0: light text on a dark page
 }
 
 var gStyles = []gStyle{
@@ -256,6 +257,23 @@ var gStyles = []gStyle{
 	{ID: "moderno", Name: "Moderno", Head: "Manrope", Body: "Manrope", Paper: "#f6f7f5", Ink: "#101318", Muted: "#565c66", Line: "#dfe2e0", Soft: "#ebeeeb", Radius: 4, HeadWeight: 800, Tracking: "-0.03em", Accent: "#1f5bd8"},
 	{ID: "gostoprimstvo", Name: "Gostoprimstvo", Head: "Playfair Display", Body: "Manrope", Paper: "#fffdf9", Ink: "#1d2a22", Muted: "#5b665e", Line: "#e8e2d6", Soft: "#f3efe6", Radius: 2, HeadWeight: 620, Tracking: "0", Accent: "#b8862b"},
 	{ID: "proslava", Name: "Proslava", Head: "Unbounded", Body: "Manrope", Paper: "#fffaf6", Ink: "#22182e", Muted: "#625a6c", Line: "#ece6ee", Soft: "", Radius: 22, HeadWeight: 640, Tracking: "-0.02em", Accent: "#e2457a"},
+	// 0.35.0: sixteen more, each with a few rules of its own (gStyleCSS)
+	{ID: "cisto", Name: "Čisto", Head: "Manrope", Body: "Manrope", Paper: "#ffffff", Ink: "#111317", Muted: "#5f6570", Line: "#e7e8ea", Soft: "#f5f5f7", Radius: 18, HeadWeight: 700, Tracking: "-0.025em", Accent: "#0071e3"},
+	{ID: "mirno", Name: "Mirno", Head: "Lora", Body: "Manrope", Paper: "#ffffff", Ink: "#2f3437", Muted: "#64696e", Line: "#ececeb", Soft: "#f7f6f3", Radius: 6, HeadWeight: 560, Tracking: "-0.01em", Accent: "#2e7d9a"},
+	{ID: "casopis", Name: "Časopis", Head: "Playfair Display", Body: "Manrope", Paper: "#fbfaf7", Ink: "#151515", Muted: "#5e5a55", Line: "#e4e0d8", Soft: "#f1ede6", Radius: 0, HeadWeight: 600, Tracking: "-0.01em", Accent: "#b4442c"},
+	{ID: "citko", Name: "Čitko", Head: "EB Garamond", Body: "EB Garamond", Paper: "#fffdf8", Ink: "#222222", Muted: "#5c5852", Line: "#e8e2d6", Soft: "#f6f1e7", Radius: 4, HeadWeight: 560, Tracking: "0", Accent: "#8a3b12"},
+	{ID: "tipografija", Name: "Tipografija", Head: "Montserrat", Body: "Manrope", Paper: "#ffffff", Ink: "#0a0a0a", Muted: "#555555", Line: "#e2e2e2", Soft: "#f4f4f4", Radius: 0, HeadWeight: 800, Tracking: "-0.045em", Accent: "#0a0a0a"},
+	{ID: "sirovo", Name: "Sirovo", Head: "Montserrat", Body: "Manrope", Paper: "#f4f1ea", Ink: "#111111", Muted: "#444444", Line: "#111111", Soft: "#e9e4d8", Radius: 0, HeadWeight: 800, Tracking: "-0.02em", Accent: "#ff4f1f"},
+	{ID: "sport", Name: "Sport", Head: "Unbounded", Body: "Manrope", Paper: "#ffffff", Ink: "#0b0b0b", Muted: "#4f4f4f", Line: "#e5e5e5", Soft: "#f2f2f2", Radius: 0, HeadWeight: 700, Tracking: "-0.03em", Accent: "#ff3b00"},
+	{ID: "svez", Name: "Sveže", Head: "Montserrat", Body: "Nunito", Paper: "#ffffff", Ink: "#14213d", Muted: "#56607a", Line: "#e3e8f2", Soft: "#eef4ff", Radius: 12, HeadWeight: 700, Tracking: "-0.02em", Accent: "#0061fe"},
+	{ID: "pastel", Name: "Pastel", Head: "Nunito", Body: "Nunito", Paper: "#ffffff", Ink: "#1f2335", Muted: "#5c6178", Line: "#e6e8f2", Soft: "#f3f1fb", Radius: 16, HeadWeight: 800, Tracking: "-0.01em", Accent: "#6a5ae0"},
+	{ID: "toplo", Name: "Toplo", Head: "Nunito", Body: "Nunito", Paper: "#fffbef", Ink: "#241f15", Muted: "#5e5644", Line: "#ece3c8", Soft: "#fff1c2", Radius: 14, HeadWeight: 800, Tracking: "-0.01em", Accent: "#2d6a4f"},
+	{ID: "priroda", Name: "Priroda", Head: "Lora", Body: "Nunito", Paper: "#f6f3ec", Ink: "#1f2a1f", Muted: "#56624f", Line: "#dfd9cb", Soft: "#ebe6d8", Radius: 12, HeadWeight: 600, Tracking: "-0.01em", Accent: "#3f6b3a"},
+	{ID: "butik", Name: "Butik", Head: "EB Garamond", Body: "Manrope", Paper: "#fbf4f1", Ink: "#2a1f1d", Muted: "#6a5b57", Line: "#eedfd9", Soft: "#f6e8e2", Radius: 24, HeadWeight: 560, Tracking: "0", Accent: "#b4505e"},
+	{ID: "izlog", Name: "Izlog", Head: "Manrope", Body: "Manrope", Paper: "#f3f3f3", Ink: "#161616", Muted: "#575757", Line: "#dddddd", Soft: "#ffffff", Radius: 8, HeadWeight: 700, Tracking: "-0.02em", Accent: "#d6336c"},
+	{ID: "noc", Name: "Noć", Head: "Nunito", Body: "Nunito", Paper: "#121212", Ink: "#f2f2f2", Muted: "#a9a9a9", Line: "#2c2c2c", Soft: "#1b1b1b", Radius: 22, HeadWeight: 800, Tracking: "-0.01em", Accent: "#1ed760", Dark: true},
+	{ID: "ekran", Name: "Ekran", Head: "Manrope", Body: "Manrope", Paper: "#0d0f14", Ink: "#e8eaf0", Muted: "#9ba1ae", Line: "#252832", Soft: "#151821", Radius: 8, HeadWeight: 700, Tracking: "-0.03em", Accent: "#8b7cf6", Dark: true},
+	{ID: "luksuz", Name: "Luksuz", Head: "EB Garamond", Body: "Manrope", Paper: "#14110f", Ink: "#f1ebe1", Muted: "#b3aa9c", Line: "#2e2822", Soft: "#1c1814", Radius: 2, HeadWeight: 520, Tracking: "0.01em", Accent: "#c9a24a", Dark: true},
 }
 
 // gFont: 0.34.0: the typefaces the owner may choose instead of the style's (all
