@@ -42,7 +42,7 @@ jobs:
       - name: Fuzz
         # 0.29.0: granica poverenja (objava, šifrovane poruke, preusmerenja, izdanje), po 20 s
         run: |
-          for f in FuzzReadBundle FuzzManifestJSON FuzzRedirectPath FuzzInbox FuzzPageExpiry FuzzRelease; do
+          for f in FuzzReadBundle FuzzManifestJSON FuzzRedirectPath FuzzInbox FuzzPageExpiry FuzzRelease FuzzLineDiff; do
             go test -run '^$' -fuzz "^$f\$" -fuzztime 20s . || exit 1
           done
       - name: Caddy

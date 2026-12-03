@@ -40,6 +40,7 @@ type Gateway struct {
 	block         *Blocklist
 	formLimit     *rateLimiter
 	phones        *phoneStore  // the owners' phones (phones.go, 0.18.0)
+	sealedForms   *sealedSites // 0.30.0: sites whose Moba opens forms sealed in the browser
 	statusLimit   *rateLimiter // visitors checking an order code
 	dataDir       string
 	trustProxy    bool
@@ -162,6 +163,7 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 	g.copyGoals = openCopyGoals(cfg.dataDir)
 	g.bookings = openBookings(cfg.dataDir)
 	g.phones = openPhones(cfg.dataDir)
+	g.sealedForms = openSealedSites(cfg.dataDir)
 	g.gsc = openGSC(cfg.dataDir) // 0.27.0: Google Search Console
 	g.lookupTXT, g.httpCheck = defaultLookupTXT, defaultHTTPCheck
 	g.lookupCNAME, g.lookupIPs, g.lookupNS, g.certCheck = defaultLookupCNAME, defaultLookupIPs, defaultLookupNS, defaultCertCheck
@@ -517,6 +519,7 @@ func (g *Gateway) handshake(fc *frameConn, remote string) (*session, error) {
 		}
 	}
 	g.ownerStats.Seen(s.site, h.Replicas)
+	g.sealedForms.note(s.site, h.Version)
 	wb, _ := json.Marshal(Welcome{Site: s.site, URL: g.siteURL(s.site)})
 	return s, fc.write(fWelcome, 0, wb)
 }
@@ -1057,6 +1060,10 @@ func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base
 	}
 	if p == "/_book.js" {
 		serveBookWidget(w, r)
+		return
+	}
+	if p == "/_forma.js" {
+		g.serveFormJS(w, r, id)
 		return
 	}
 	if p == "/_status" {

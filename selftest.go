@@ -9,6 +9,7 @@ import (
 	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -21,6 +22,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/cookiejar"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -111,6 +113,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("ime sajta: zauzimanje i prikaz na imenu", t.claimName)
 	t.step("rezervisana i zauzeta imena se odbijaju", t.badNames)
 	t.step("forma: poruka stiže šifrovana do vlasnika", t.formMessage)
+	t.step("forma: šifrovana već u pregledaču posetioca (_forma.js)", t.formSealedInBrowser)
 	t.step("javna kolekcija se objavljuje (_data)", t.publicData)
 	t.step("posetilac upisuje u privatnu kolekciju", t.visitorData)
 	t.step("komšija preuzima kopiju sajta", t.neighbourCopy)
@@ -123,7 +126,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("nova objava šalje samo izmenjene fajlove", t.deltaPublish)
 	t.step("komšija dobija ceo sajt i posle delimične objave", t.deltaNeighbour)
 	t.step("delimična objava sa fajlom koji kapija nema se odbija", t.deltaForged)
-	t.step("istorija objava i vraćanje starije verzije", t.history)
+	t.step("istorija objava, razlike između dve objave i vraćanje starije verzije", t.history)
 	t.step("link za pregled pokazuje neobjavljenu verziju", t.previewLink)
 	t.step("u pregledu se forme ne šalju", t.previewForm)
 	t.step("uklonjen ili pogrešan link za pregled ne važi", t.previewStop)
@@ -557,6 +560,61 @@ func (t *selfTest) formMessage() error {
 	return nil
 }
 
+// formSealedInBrowser (0.30.0): the script gets the site's key, a message sealed
+// as the browser seals it reaches the owner, and the gateway never had the text.
+func (t *selfTest) formSealedInBrowser() error {
+	st := t.g.store.Get(t.owner.id.SiteID())
+	if st == nil || st.Manifest.Inbox == "" {
+		return errors.New("sajt nema ključ za poruke")
+	}
+	a, err := t.page(t.site(), "/_forma.js")
+	if err != nil {
+		return err
+	}
+	if a.code != 200 || !strings.Contains(a.body, `"inbox":"`+st.Manifest.Inbox+`"`) || !strings.Contains(a.body, "mobaForma") {
+		return fmt.Errorf("_forma.js bez ključa sajta (%d): %s", a.code, short(a.body))
+	}
+	plain, _ := json.Marshal(map[string]any{"t": "polja", "f": map[string][]string{"ime": {"Pregledač"}, "poruka": {"TAJNA-IZ-PREGLEDACA"}}})
+	blob, err := sealForInbox(st.Manifest.Inbox, plain)
+	if err != nil {
+		return err
+	}
+	before, _ := t.owner.msgs.List()
+	body, _ := json.Marshal(map[string]string{"_moba_sealed": base64.StdEncoding.EncodeToString(blob), "_gotcha": ""})
+	hdr := map[string]string{"Content-Type": "application/json", "Accept": "application/json"}
+	if a, err = t.visit("POST", t.site(), "/_forms/kontakt", bytes.NewReader(body), hdr); err != nil {
+		return err
+	}
+	if a.code != 202 {
+		return fmt.Errorf("kapija je odbila šifrovanu poruku (%d): %s", a.code, a.body)
+	}
+	// sealed and plain fields at once: refused (the visitor's text must not pass in the clear)
+	mixed, _ := json.Marshal(map[string]string{"_moba_sealed": base64.StdEncoding.EncodeToString(blob), "poruka": "x"})
+	if a, _ = t.visit("POST", t.site(), "/_forms/kontakt", bytes.NewReader(mixed), hdr); a.code != 400 {
+		return fmt.Errorf("šifrovana poruka sa nešifrovanim poljem je primljena (%d)", a.code)
+	}
+	if err := until(15*time.Second, "šifrovana poruka kod vlasnika", func() bool { l, _ := t.owner.msgs.List(); return len(l) > len(before) }); err != nil {
+		return err
+	}
+	l, _ := t.owner.msgs.List()
+	ok := false
+	for _, m := range l {
+		if len(m.Fields["poruka"]) == 1 && m.Fields["poruka"][0] == "TAJNA-IZ-PREGLEDACA" {
+			if !m.E2E || m.Sealed != nil {
+				return errors.New("poruka iz pregledača nije označena kao šifrovana u pregledaču")
+			}
+			ok = true
+		}
+	}
+	if !ok {
+		return errors.New("poruka šifrovana u pregledaču je stigla bez teksta")
+	}
+	if hit := grepDir(filepath.Join(t.root, "kapija"), "TAJNA-IZ-PREGLEDACA"); hit != "" {
+		return errors.New("tekst je na kapiji: " + hit)
+	}
+	return nil
+}
+
 func grepDir(dir, s string) string {
 	found := ""
 	filepath.Walk(dir, func(p string, fi os.FileInfo, err error) error {
@@ -777,6 +835,29 @@ func (t *selfTest) history() error {
 	rows := t.owner.hist.List()
 	if len(rows) < 2 {
 		return fmt.Errorf("u istoriji je %d verzija", len(rows))
+	}
+	// 0.30.0: the differences between the oldest and the newest, through the panel's API
+	old, cur := strconv.FormatInt(rows[len(rows)-1].Version, 10), strconv.FormatInt(rows[0].Version, 10)
+	rec := httptest.NewRecorder()
+	t.owner.apiHistoryDiff(rec, httptest.NewRequest("GET", "/api/history/diff?a="+old+"&b="+cur, nil))
+	var cmp struct {
+		Change HistChange `json:"change"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &cmp)
+	if rec.Code != 200 || !contains(cmp.Change.Changed, "index.html") {
+		return fmt.Errorf("razlike između objava: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	t.owner.apiHistoryDiff(rec, httptest.NewRequest("GET", "/api/history/diff?a="+old+"&b="+cur+"&file=index.html", nil))
+	var fd FileDiff
+	json.Unmarshal(rec.Body.Bytes(), &fd)
+	var minus, plus bool
+	for _, l := range fd.Lines {
+		minus = minus || (l.Op == "-" && strings.Contains(l.T, "VERZIJA-1"))
+		plus = plus || (l.Op == "+" && strings.Contains(l.T, "VERZIJA-2"))
+	}
+	if fd.Kind != "tekst" || !minus || !plus {
+		return fmt.Errorf("razlike u index.html: %s", rec.Body.String())
 	}
 	if _, err := t.owner.restoreVersion(rows[len(rows)-1].Version); err != nil {
 		return err

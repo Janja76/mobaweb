@@ -547,9 +547,10 @@ type PhoneMsg struct {
 	Fields map[string][]string `json:"f,omitempty"`
 	Slot   string              `json:"slot,omitempty"` // a booking's time, as the visitor saw it
 	Code   string              `json:"code,omitempty"`
-	Cut    bool                `json:"cut,omitempty"` // shortened: the whole message is in Moba
-	St     string              `json:"st,omitempty"`  // 0.21.0: the order's status
-	Old    bool                `json:"old,omitempty"` // 0.21.0: from before the phone was paired (sealed by Moba)
+	Cut    bool                `json:"cut,omitempty"`    // shortened: the whole message is in Moba
+	St     string              `json:"st,omitempty"`     // 0.21.0: the order's status
+	Old    bool                `json:"old,omitempty"`    // 0.21.0: from before the phone was paired (sealed by Moba)
+	Sealed bool                `json:"sealed,omitempty"` // 0.30.0: sealed in the visitor's browser; the fields come in the phone's box
 }
 
 func phoneMsgOf(sub Submission, host string) PhoneMsg {

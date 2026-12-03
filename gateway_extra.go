@@ -331,7 +331,16 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 		}
 		fields[k] = v
 	}
-	if len(fields) == 0 {
+	// 0.30.0: sealed in the visitor's browser (_forma.js); the gateway does not see the fields
+	var sealed []byte
+	var phoneBoxes map[string]string
+	if sv := values.Get("_moba_sealed"); sv != "" && !collection {
+		var ok bool
+		if sealed, phoneBoxes, ok = sealedFrom(sv, values.Get("_moba_phones")); !ok || len(fields) > 0 {
+			fail(http.StatusBadRequest, "Neispravna poruka", "Šifrovana poruka nije ispravna. Osveži stranicu i pošalji ponovo.", back)
+			return
+		}
+	} else if len(fields) == 0 {
 		fail(http.StatusBadRequest, "Prazna forma", "Forma nema nijedno popunjeno polje.", back)
 		return
 	}
@@ -340,7 +349,7 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 		page = ref.Path
 	}
 	id := newMsgID()
-	sub := Submission{ID: id, Site: site, Form: form, Page: page, Time: time.Now().Unix(), Fields: fields}
+	sub := Submission{ID: id, Site: site, Form: form, Page: page, Time: time.Now().Unix(), Fields: fields, Sealed: sealed}
 	if collection {
 		sub.Collection = form
 	}
@@ -368,7 +377,11 @@ func (g *Gateway) handleSubmit(w http.ResponseWriter, r *http.Request, site, for
 		return
 	}
 	go g.deliver(site)
-	go g.notifyPhones(sub)
+	if sealed != nil {
+		go g.notifyPhonesSealed(sub, phoneBoxes)
+	} else {
+		go g.notifyPhones(sub)
+	}
 	if code != "" {
 		if asJSON {
 			w.Header().Set("Content-Type", "application/json")
