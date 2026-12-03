@@ -1,4 +1,4 @@
-# 🤝 Moba 0.31.0
+# 🤝 Moba 0.31.1
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -502,7 +502,7 @@ Panel → **Napravi sajt**: sajt od delova, bez pisanja koda. Vlasnik izabere de
 - **Kontakt, radno vreme i mesto na mapi** su isti podaci kao „Podaci o firmi za Google“ (jedno mesto). Na sajtu: „Otvoreno do …“ po vremenu u Srbiji, današnji dan istaknut, traka sa Pozovi/Viber/Mapa na telefonu.
 - **Mapa:** slika `mapa.png` koju Moba napravi od OpenStreetMap pločica (bez učitavanja sa drugih sajtova), dugmad „Uputstva do nas“ i „Otvori u Google mapama“, a Google mapa se učitava tek na klik posetioca.
 - **Za Google:** schema.org po delatnosti (HairSalon, Restaurant, LodgingBusiness…), adresa, radno vreme i cenovnik kao OfferCatalog.
-- Stranice se prave u folderu `graditelj-sajt` u folderu podataka Mobe (fotografije u `slike/`) **pri svakoj objavi**, pa izmena cene u Podacima sama stigne na sajt. „Objavi sajt“ stavlja ovaj folder umesto dotadašnjeg (koji ostaje i pamti se). `moba graditelj-primer VRSTA STIL FOLDER` napravi primer za pregled.
+- Stranice se prave u folderu `graditelj-sajt` u folderu podataka Mobe (fotografije u `slike/`) **pri svakoj objavi**, pa izmena cene u Podacima sama stigne na sajt. „Objavi sajt“ stavlja ovaj folder umesto dotadašnjeg (koji ostaje i pamti se). Graditelj se može probati bez naloga; objava (i kasnije izvoz) traži nalog sa potvrđenim mejlom (0.31.1): dugme vodi na otvaranje naloga i vraća u graditelj. `moba graditelj-primer VRSTA STIL FOLDER` napravi primer za pregled.
 
 ## Forme šifrovane u pregledaču, čarobnjak za mejl, razlike između objava (0.30.0)
 

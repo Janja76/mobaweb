@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.31.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.31.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -21,8 +21,9 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
 - [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
 
-**0.31.0 (graditelj sajta):**
+**0.31.0 / 0.31.1 (graditelj sajta):**
 
+- [ ] Na drugoj Mobi bez naloga (ili posle „Obriši nalog“ na probnoj): Napravi sajt radi, a „Objavi sajt“ kaže da treba nalog i dugme „Otvori nalog“ vodi na prvi korak; posle potvrde mejla panel se sam vrati u graditelj sa porukom „Nalog je spreman“.
 - [ ] Moba → **Napravi sajt** → izaberi delatnost (npr. Radnja / cvećara): stranica sa primerom se pojavi desno. Promeni naslov i tekst, dodaj fotografiju, probaj sva 4 stila i svoju boju, prebaci Telefon i ЋИР.
 - [ ] U kartici „Kontakt, radno vreme i mapa“ upiši adresu, telefon i radno vreme (`Mo-Fr 09:00-20:00, Sa 09:00-15:00`), „Pronađi adresu na mapi“ i Sačuvaj: na sajtu se pojave radno vreme, „Otvoreno do …“ i slika mape.
 - [ ] **Objavi sajt**: na adresi sajta je nova stranica, a na `/cir/` ćirilica. Na sajtu probaj „Uputstva do nas“, „Prikaži Google mapu“, formu i (na telefonu) traku na dnu.
@@ -154,6 +155,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.31.1** Graditelj je slobodan za probu, a „Objavi sajt“ bez naloga vodi na otvaranje naloga i posle potvrde vraća u graditelj (i Moba i kapija traže nalog). Neuspela objava više ne menja folder sajta. Izvoz u folder (0.32.0) će takođe tražiti nalog.
 - **0.31.0** Graditelj sajta: 8 delatnosti i prazan sajt, 8 delova, 4 stila sa slovima koja imaju ćirilicu (Lora, Manrope, Playfair Display, Unbounded), boja i logo, pregled uživo (računar/telefon, LAT/ЋИР); latinica i automatska ćirilica (`/cir/`); kontakt, radno vreme i mesto iz „Podataka o firmi za Google“; slika mape od OSM pločica, Google mape preko linkova i na klik; cene i katalog iz Podataka, stranice se prave pri svakoj objavi; schema.org po delatnosti sa cenovnikom; „Nemaš sajt?“ na Objavi i u bočnom meniju, podrška preko kontakt forme (`?k=izrada`).
 - **0.30.0** Forme šifrovane u pregledaču posetioca (`_forma.js`: X25519 za Mobu, P-256 za svaki telefon; kapija ne vidi tekst ni pri prijemu; ključ dobija samo sajt čija je Moba 0.30.0+; uređivač formi dodaje skriptu sam; `mobaForma.posalji` za JS forme; oznaka 🔒 u panelu i na telefonu). Čarobnjak za mejl (provajder po adresi, MX, proba servera; Outlook/Hotmail i Proton: slanje lozinkom nije moguće; greške probnog mejla rečima). Razlike između dve objave (lista fajlova, red po red). Test da `_forma.js` iz Node-a otvara Go; fuzz za poređenje redova.
 - **0.29.3** Repo je javan: na sajtu link na kod i licencu (podnožje, Preuzimanje, pitanje „Mogu li da vidim kod Mobe?“), u Mobi link u kartici „Nadogradnja Mobe“, README sa linkovima, `SECURITY.md` (prijava propusta na mobaweb.admin@gmail.com), uklonjen zastareli `deploy/` (stari instaler, Caddyfile, docker; ostao primer `moba-config.json`). Vest „Kod Mobe je javan“. Instalacija za macOS/Linux zatvorena: `Moba.app` u zipu (0.29.0) radi isto što i `.dmg`; `.deb` bi se sudarao sa automatskom nadogradnjom.
