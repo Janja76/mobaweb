@@ -1,4 +1,6 @@
-# 🤝 Moba 0.29.2
+# 🤝 Moba 0.29.3
+
+**Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
 *Moba je stari običaj: komšije se okupe i rade jedni za druge. Tako i ovde: tvoji komšije čuvaju tvoj sajt dok ti spavaš.*
 
@@ -480,7 +482,7 @@ sha256sum -c SHA256SUMS.txt
 
 ## Licenca
 
-Moba je pod licencom **FSL-1.1-ALv2** (Functional Source License, fajl `LICENSE`). Kod sme slobodno da se čita, menja i koristi za sebe, za svoju firmu ili školu i za sopstvenu kapiju. Zabranjeno je samo da se od njega napravi konkurentska usluga. Svaka verzija dve godine posle objave sama prelazi na Apache 2.0. Slova Inter su pod licencom SIL Open Font License (`fonts/OFL-Inter.txt`).
+Moba je pod licencom **FSL-1.1-ALv2** (Functional Source License, fajl `LICENSE`). Kod je javan, na [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb); tu je ista stvar koja je u paketu sa kodom svakog izdanja. Kod sme slobodno da se čita, menja i koristi za sebe, za svoju firmu ili školu i za sopstvenu kapiju. Zabranjeno je samo da se od njega napravi konkurentska usluga. Svaka verzija dve godine posle objave sama prelazi na Apache 2.0. Slova Inter su pod licencom SIL Open Font License (`fonts/OFL-Inter.txt`).
 
 ## Ograničenja opterećenja
 
@@ -593,7 +595,7 @@ Za drugu firmu sa sopstvenim domenom: ista skripta za kapiju na njihovom VPS-u i
 
 ## Kapija na VPS-u
 
-Pogledaj `deploy/VPS-UPUTSTVO.md`. Ukratko: domen na Cloudflare DNS, pa `sudo ./deploy/install-gateway.sh domen email token`, a skripta postavlja Caddy sa wildcard HTTPS-om, kapiju i systemd servise.
+Serverske skripte su u `server/` (u izdanju to je paket `mobaweb-server.zip`, potpisan). Uputstvo je `server/UPUTSTVO.md`. Ukratko: domen na Cloudflare DNS, pa na Debianu `bash instaliraj.sh`, a skripta postavlja Caddy iz paketa sa wildcard HTTPS-om, kapiju, sajt mobaweb.net, kopije i systemd servise. Šta se radi kad nešto otkaže: `server/STA-KAD.md`.
 
 ## Testirano
 
@@ -661,7 +663,7 @@ Arhitektura po C4 modelu (kontekst, kontejneri, komponente kapije i Mobe, tokovi
 | `mail.go` | mejl obaveštenja, CSV izvoz |
 | `tray_*.go` | ikonica u traci, skrivanje konzole, start sa Windowsom (Win32, bez zavisnosti) |
 | `pickdir_*.go` | prozor za izbor foldera (Windows / macOS / Linux) |
-| `deploy/` | VPS: install skripta, Caddyfile, uputstvo |
+| `server/` | kapija na VPS-u: `instaliraj.sh`, uputstva, provere (`deploy/` ima samo primer `moba-config.json`) |
 | `tunnel.go` | protokol okvira preko tunela |
 | `gateway.go` | kapija: tuneli, rutiranje, provera kopija, API, status strana |
 | `node.go` | čvor: tunel, objava, replikacija |

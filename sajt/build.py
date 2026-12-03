@@ -6,6 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = 2026
 DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
+REPO = "https://github.com/Janja76/mobaweb"   # javan kod (0.29.3)
+LIC = REPO + "/blob/main/LICENSE"
 VER = "1032"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
@@ -19,11 +21,11 @@ T = {
  "sr": {"nav": {"home": "Početna", "how": "Kako radi", "feat": "Mogućnosti", "guide": "Uputstvo", "access": "Preuzimanje", "price": "Cene", "news": "Vesti", "terms": "Uslovi korišćenja", "priv": "Politika privatnosti"}, "abuse": "Prijavi zloupotrebu",
         "cta": "Budi online već danas!", "login": "Prijava", "myacc": "Moj nalog", "logout": "Odjava", "l_title": "Prijava na nalog", "l_mail": "Mejl", "l_pw": "Lozinka", "l_go": "Prijavi se", "l_forgot": "Zaboravljena lozinka?", "l_google": "Prijavi se preko Google-a", "l_github": "Prijavi se preko GitHub-a", "l_or": "ili mejlom i lozinkom", "l_note": "Nalog se otvara (registruje) samo u aplikaciji Moba.", "three": "Objavi svoj sajt u tri klika!", "addr": "tvoj-sajt", "menu": "Meni", "top": "Na vrh",
         "foot": "Moba objavljuje sajt pravo sa tvog računara. Bez zakupa hostinga i bez podešavanja servera.",
-        "f_site": "Sajt", "f_help": "Pomoć", "rights": "Sva prava zadržana.", "contact": "Kontakt i pitanja", "soc": "uskoro"},
+        "f_site": "Sajt", "f_help": "Pomoć", "rights": f'Kod je javan, pod licencom <a href="{LIC}" rel="noopener">FSL-1.1-ALv2</a>.', "code": "Kod na GitHub-u", "contact": "Kontakt i pitanja", "soc": "uskoro"},
  "en": {"nav": {"home": "Home", "how": "How it works", "feat": "Features", "guide": "Guide", "access": "Download", "price": "Pricing", "news": "News", "terms": "Terms of use", "priv": "Privacy policy"}, "abuse": "Report abuse",
         "cta": "Get online today!", "login": "Sign in", "myacc": "My account", "logout": "Sign out", "l_title": "Sign in to your account", "l_mail": "E-mail", "l_pw": "Password", "l_go": "Sign in", "l_forgot": "Forgot your password?", "l_google": "Sign in with Google", "l_github": "Sign in with GitHub", "l_or": "or with e-mail and password", "l_note": "An account can be opened (registered) only in the Moba app.", "three": "Publish your site in three clicks!", "addr": "your-site", "menu": "Menu", "top": "Back to top",
         "foot": "Moba publishes a website straight from your own computer. No hosting plan to rent and no server to set up.",
-        "f_site": "Site", "f_help": "Help", "rights": "All rights reserved.", "contact": "Contact and questions", "soc": "coming soon"},
+        "f_site": "Site", "f_help": "Help", "rights": f'The code is public, under the <a href="{LIC}" rel="noopener">FSL-1.1-ALv2</a> license.', "code": "Code on GitHub", "contact": "Contact and questions", "soc": "coming soon"},
 }
 I = {  # icons (stroke)
  "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
@@ -105,7 +107,7 @@ def page(lang, key, title, desc, body, hero_canvas=False):
 {body.replace("{ROOT}", root).replace("{ACCESS}", href("access")).replace("{HOW}", href("how")).replace("{GUIDE}", href("guide")).replace("{FEAT}", href("feat")).replace("{PRIV}", href("priv")).replace("{PRICE}", href("price")).replace("{ADDR}", t["addr"] + "." + DOMAIN)}
 </main>
 <footer><div class="wrap top"><div>{logo}<p>{t["foot"]}</p>{social(t)}</div>
- <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat", "news"])}</ul></div>
+ <div><h3>{t["f_site"]}</h3><ul>{"".join(f'<li><a href="{href(k)}">{t["nav"][k]}</a></li>' for k in ["home", "how", "feat", "news"])}<li><a href="{REPO}" rel="noopener">{t["code"]}</a></li></ul></div>
  <div><h3>{t["f_help"]}</h3><ul><li><a href="{href("guide")}">{t["nav"]["guide"]}</a></li><li><a href="{href("access")}?k=q#forma">{t["contact"]}</a></li><li><a href="{href("terms")}">{t["nav"]["terms"]}</a></li><li><a href="{href("priv")}">{t["nav"]["priv"]}</a></li><li><a href="{href("access")}?k=abuse#forma">{t["abuse"]}</a></li></ul></div></div>
  <div class="bot"><div class="wrap"><span>© <span id="yr">{YEAR}</span> {MAIN}. {t["rights"]}</span><span><a href="{href("terms")}">{t["nav"]["terms"]}</a> · <a href="{href("priv")}">{t["nav"]["priv"]}</a></span></div></div></footer>
 <button id="up" aria-label="{t["top"]}" title="{t["top"]}">{ic("up")}</button>
@@ -188,6 +190,7 @@ C["how"] = {
  ("Šta ako mi je računar ugašen?", "Sajt i dalje radi, u poslednjoj objavljenoj verziji. Stranice šalje neki od računara koji čuvaju tvoju kopiju ili sama kapija, koja uvek ima celu kopiju. Poruke sa formi čekaju te šifrovane i stižu čim upališ računar."),
  ("Da li je Moba P2P mreža?", "Delom. Sajt se pravi i objavljuje sa tvog računara, a računari korisnika čuvaju kopije tuđih javnih sajtova i šalju ih posetiocima. Ali svaka poseta ide preko kapije, koja proverava svaki fajl i čuva celu kopiju svakog sajta. Tačnije je reći da je Moba mreža sa centralnom kapijom, kojoj komšije pomažu. Ako kapija ne radi, sajtovi se ne vide dok je ne vratimo."),
  ("Može li neko da izmeni moj sajt dok ga čuva?", "Ne može neprimećeno. Svaka verzija je potpisana ključem koji postoji samo na tvom računaru, a kapija proverava svaku stranicu pre nego što je pošalje posetiocu."),
+ ("Mogu li da vidim kod Mobe?", f'Možeš. Ceo kod Mobe i kapije je javan, <a href="{REPO}" rel="noopener">na GitHub-u</a>. Svako može da pročita šta Moba radi, a iz istog koda dobija isti program kao na stranici Preuzimanje, bajt po bajt. Licenca je <a href="{LIC}" rel="noopener">FSL-1.1-ALv2</a>: kod smeš da čitaš, menjaš i koristiš za sebe, svoju firmu ili školu. Ne smeš samo da od njega napraviš konkurentsku uslugu. Svaka verzija posle dve godine prelazi na Apache 2.0.'),
  ("Da li Google vidi ovakav sajt?", "Vidi ga kao svaki drugi. Posetilac i pretraživač dobijaju običnu stranicu preko HTTPS-a, bez instaliranja ičega."),
  ("Šta moj računar čuva za druge?", "Samo javne stranice tuđih sajtova, u prostoru koji sam odrediš. Tuđe poruke i privatni podaci ne stižu do tebe. Čuvanje možeš da isključiš jednim klikom."),
  ("Koje sajtove Moba može da objavi?", "Statičke: HTML, CSS, JavaScript i slike. Forme i podaci su ugrađeni. Sajtovi kojima treba PHP ili sopstvena baza na serveru nisu za Mobu."),
@@ -202,6 +205,7 @@ C["how"] = {
  ("What if my computer is switched off?", "The site keeps working, in its last published version. Pages are sent by one of the computers that keep your copy, or by the gateway itself, which always has a whole copy. Form messages wait for you encrypted and arrive as soon as you switch the computer on."),
  ("Is Moba a P2P network?", "In part. The site is made and published from your computer, and users' computers keep copies of other people's public sites and send them to visitors. But every visit goes through the gateway, which checks every file and keeps a whole copy of every site. It is more accurate to call Moba a network with a central gateway that neighbours help. If the gateway is down, sites cannot be seen until we bring it back."),
  ("Can someone change my site while keeping it?", "Not without being caught. Every version is signed with a key that exists only on your computer, and the gateway checks each page before sending it to a visitor."),
+ ("Can I see Moba's code?", f'Yes. All of the code of Moba and the gateway is public, <a href="{REPO}" rel="noopener">on GitHub</a>. Anyone can read what Moba does, and the same code gives the same program as on the Download page, byte for byte. The license is <a href="{LIC}" rel="noopener">FSL-1.1-ALv2</a>: you may read, change and use the code for yourself, your company or your school. The only thing you may not do is build a competing service from it. Every version becomes Apache 2.0 after two years.'),
  ("Does Google see a site like this?", "Like any other site. Visitors and search engines get an ordinary page over HTTPS, with nothing to install."),
  ("What does my computer keep for others?", "Only the public pages of other sites, within the space you set. Other people's messages and private data never reach you. You can turn this off with one click."),
  ("Which sites can Moba publish?", "Static ones: HTML, CSS, JavaScript and images. Forms and data are built in. Sites that need PHP or their own server-side database are not a fit for Moba."),
@@ -341,7 +345,7 @@ C["access"] = {
  "sr": ("Preuzmi Mobu", "Preuzmi program Moba za Windows, macOS ili Linux. Otvori nalog, potvrdi mejl i objavi sajt. Moba je besplatna do 31. decembra 2027.",
   phero("Preuzimanje", "Moba je jedan program: na Windowsu se instalira za par sekundi, na Macu se prevuče u Aplikacije, a na Linuxu se samo pokrene. Izaberi verziju za svoj računar, otvori nalog u programu i objavi sajt.") + f'''<section class="s" id="preuzimanje"><div class="wrap">{hd("Preuzimanje", "Izaberi svoj sistem", "Moba je u probnom radu: program se redovno dopunjuje, a panel ti javi kad stigne nova verzija.")}
 {dl_cards(OS_SR)}
-<p class="dl-note">Svaki fajl je oko 20 MB. Otisci (SHA-256) za proveru: <a href="{{ROOT}}preuzmi/moba-sha256.txt">moba-sha256.txt</a>. Ne znaš koji Mac imaš? Meni Apple → „About This Mac“: piše „Chip Apple M…“ ili „Processor Intel“.</p></div></section>
+<p class="dl-note">Svaki fajl je oko 20 MB. Otisci (SHA-256) za proveru: <a href="{{ROOT}}preuzmi/moba-sha256.txt">moba-sha256.txt</a>. Kod je javan: <a href="{REPO}" rel="noopener">GitHub</a>, licenca <a href="{LIC}" rel="noopener">FSL-1.1-ALv2</a>. Ne znaš koji Mac imaš? Meni Apple → „About This Mac“: piše „Chip Apple M…“ ili „Processor Intel“.</p></div></section>
 <section class="s alt" id="pokretanje"><div class="wrap">{hd("Prvo pokretanje", "Od preuzimanja do objave")}
 <div class="g3">
 <div class="card os"><div class="ic">{ic("os_win")}</div><h3>Windows</h3><ol><li>Pokreni preuzeti <code>MobaSetup.exe</code>. Ako se pojavi „Windows protected your PC“, klikni „More info“, pa „Run anyway“ (program još nema digitalni potpis).</li><li>U pretraživaču se otvori instalacija: „Pokreni sa Windowsom“ i prečica na radnoj površini su već izabrani. Klikni „Instaliraj“. Administratorska lozinka ne treba.</li><li>Pored sata se pojavi ikonica Mobe, a u pretraživaču panel. Mobu kasnije otvaraš iz Start menija, a uklanjaš u Podešavanja → Aplikacije.</li></ol></div>
@@ -354,7 +358,7 @@ C["access"] = {
  "en": ("Download Moba", "Download the Moba program for Windows, macOS or Linux. Open an account, confirm your e-mail and publish your site. Moba is free until 31 December 2027.",
   phero("Download", "Moba is a single program: on Windows it installs in a few seconds, on a Mac you drag it to Applications, and on Linux it just runs. Pick the version for your computer, open an account in the program and publish your site.") + f'''<section class="s" id="preuzimanje"><div class="wrap">{hd("Download", "Choose your system", "Moba is in a trial run: the program is updated regularly, and the panel tells you when a new version is out.")}
 {dl_cards(OS_EN)}
-<p class="dl-note">Each file is about 20 MB. Checksums (SHA-256): <a href="{{ROOT}}preuzmi/moba-sha256.txt">moba-sha256.txt</a>. Not sure which Mac you have? Apple menu → “About This Mac”: it says “Chip Apple M…” or “Processor Intel”.</p></div></section>
+<p class="dl-note">Each file is about 20 MB. Checksums (SHA-256): <a href="{{ROOT}}preuzmi/moba-sha256.txt">moba-sha256.txt</a>. The code is public: <a href="{REPO}" rel="noopener">GitHub</a>, license <a href="{LIC}" rel="noopener">FSL-1.1-ALv2</a>. Not sure which Mac you have? Apple menu → “About This Mac”: it says “Chip Apple M…” or “Processor Intel”.</p></div></section>
 <section class="s alt" id="pokretanje"><div class="wrap">{hd("First run", "From download to your site online")}
 <div class="g3">
 <div class="card os"><div class="ic">{ic("os_win")}</div><h3>Windows</h3><ol><li>Run the downloaded <code>MobaSetup.exe</code>. If “Windows protected your PC” appears, click “More info”, then “Run anyway” (the program has no digital signature yet).</li><li>The installation opens in your browser: “Start with Windows” and a desktop shortcut are already selected. Click “Install”. No administrator password is needed.</li><li>The Moba icon appears next to the clock and the panel opens in your browser. Later you open Moba from the Start menu, and remove it in Settings → Apps.</li></ol></div>
@@ -507,6 +511,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-03", "0.29.3", "Kod Mobe je javan",
+     "Ceo kod Mobe i kapije je sada javan na GitHub-u. Svako može da pročita šta Moba radi i da iz istog koda dobije isti program koji preuzimaš ovde. Kod smeš da koristiš i menjaš za sebe, svoju firmu ili školu (licenca FSL-1.1-ALv2). Link je u podnožju sajta i u Mobi, u delu Ovaj računar.",
+     "Moba's code is public",
+     "All of the code of Moba and the gateway is now public on GitHub. Anyone can read what Moba does and get the same program you download here from the same code. You may use and change the code for yourself, your company or your school (license FSL-1.1-ALv2). The link is at the bottom of the site and in Moba, under This computer."),
     ("2026-12-02", "0.29.0", "Moba na Macu i Linuxu kao prava aplikacija",
      "Na Macu se Moba sada prevuče u Aplikacije i otvara dvoklikom, bez Terminala. Na Macu i Linuxu u delu Ovaj računar možeš da uključiš da se Moba pokreće sa računarom, i tu je zatvaraš. Stranica sa rokom (akcija, prijava) sada i Google-u unapred kaže kada ističe, pa je on ne prikazuje posle toga.",
      "Moba on Mac and Linux as a real app",
