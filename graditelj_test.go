@@ -89,8 +89,8 @@ func TestRenderGSite(t *testing.T) {
 	if !strings.Contains(cyr, `action="../_forms/porudzbina"`) || !strings.Contains(cyr, `name="telefon"`) || !strings.Contains(cyr, "Име и презиме") || !strings.Contains(cyr, `<script src="../_forma.js" defer></script>`) {
 		t.Fatal("the form on the Cyrillic page")
 	}
-	// the map: the picture here, Google only through links and on a click
-	if !strings.Contains(lat, `src="mapa.png"`) || !strings.Contains(lat, "google.com/maps/dir/?api=1&amp;destination=43.84,20.03") || strings.Contains(lat, "<iframe") {
+	// the map: Google right away, the picture from this computer underneath while it loads
+	if !strings.Contains(lat, `background-image:url(mapa.png)`) || !strings.Contains(lat, `<iframe src="https://www.google.com/maps?q=43.84,20.03&amp;z=16&amp;output=embed"`) || !strings.Contains(lat, "google.com/maps/dir/?api=1&amp;destination=43.84,20.03") || strings.Contains(lat, "data-prikazi-mapu") {
 		t.Fatal("the map")
 	}
 	if !strings.Contains(lat, "viber://chat?number=38163") {
@@ -287,5 +287,19 @@ func TestGBuilder033(t *testing.T) {
 	c, _ := cleanGSite(x)
 	if _, ok := c.Cyr["Salon"]; ok || c.Cyr["Lana"] != "Лана*" {
 		t.Fatalf("%v", c.Cyr)
+	}
+}
+
+// 0.33.1: saving must not swap GB.site for the server's copy, or the open part's
+// switches and fields keep pointing at the old objects and the next change is lost
+func TestGBuilderSaveKeepsObjects(t *testing.T) {
+	i := strings.Index(panelHTML, "function gbSave(")
+	if i < 0 {
+		t.Fatal("gbSave")
+	}
+	body := panelHTML[i:]
+	body = body[:strings.Index(body, "\n")]
+	if strings.Contains(body, "GB.site=") || !strings.Contains(body, "post('/api/graditelj',{site:GB.site})") {
+		t.Fatal("gbSave replaces GB.site")
 	}
 }

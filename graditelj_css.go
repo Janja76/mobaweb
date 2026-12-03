@@ -207,10 +207,9 @@ section[id]{scroll-margin-top:64px}
 .hours td{text-align:right}
 .hours tr.today th,.hours tr.today td{font-weight:800;color:var(--acc2)}
 .note{color:var(--muted);font-size:.92rem;margin-top:12px}
-.map{margin:0}.map-box a,.map-box iframe{display:block;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
-.map-box iframe{width:100%;aspect-ratio:3/2;border:0}
+.map{margin:0}.map-box{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--soft) center/cover no-repeat}
+.map-box iframe{display:block;width:100%;aspect-ratio:3/2;border:0}
 .map-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.map img{width:100%}.map-ph{display:flex;align-items:center;justify-content:center;aspect-ratio:3/2;background:var(--soft);font-weight:700}
 .map figcaption{font-size:.75rem;color:var(--muted);margin-top:6px}
 .map.ph{aspect-ratio:3/2;border-radius:var(--r)}
 
@@ -300,8 +299,5 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 // the catalogue's categories
 document.addEventListener('click',function(e){var f=e.target.closest&&e.target.closest('.filt [data-kat]');if(!f)return;var k=f.getAttribute('data-kat'),box=f.closest('section');
  box.querySelectorAll('.filt button').forEach(function(x){x.classList.toggle('on',x===f)});box.querySelectorAll('.card[data-kat]').forEach(function(c){c.hidden=!!k&&c.getAttribute('data-kat')!==k})});
-// the Google map only when the visitor asks for it (until then nothing from Google loads)
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-prikazi-mapu]');if(!b)return;var box=b.closest('.map').querySelector('[data-ugradi]');if(!box)return;
- var f=document.createElement('iframe');f.src=box.getAttribute('data-ugradi');f.title=T('Google mapa','Google мапа','Google map');f.loading='lazy';f.referrerPolicy='no-referrer-when-downgrade';box.textContent='';box.appendChild(f);b.remove()});
 var y2=document.querySelector('[data-god]');if(y2)y2.textContent=new Date().getFullYear();
 })();`
