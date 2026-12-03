@@ -6,6 +6,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -25,10 +26,13 @@ func TestGuessMail(t *testing.T) {
 		return nil, errors.New("nema")
 	}
 	answers := map[string]bool{"mail.hosting.rs:465": true, "mx.hosting-firma.net:587": true}
-	var probed []string
+	var mu sync.Mutex
+	var probed []string // the probes run at the same time
 	probeSMTP = func(h string, p int) bool {
 		k := net.JoinHostPort(h, strconv.Itoa(p))
+		mu.Lock()
 		probed = append(probed, k)
+		mu.Unlock()
 		return answers[k]
 	}
 	cases := []struct {
