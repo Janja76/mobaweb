@@ -206,6 +206,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("zdravlje za nadzor: /_moba/zdravlje kaže samo ok ili problem (disk, sertifikat, kopija), razlog je u upravljanju", t.publicHealth)
 	t.step("Search Console: ključ servisnog naloga u upravljanju (nikad prikazan ni u kopiji), dnevno preuzimanje po sajtu, sitemap, izveštaj za vlasnika; sopstveni domen: vlasnikov Google nalog, svojstvo domena, odvezivanje opoziva pristup", t.searchConsole)
 	t.step("preusmerenja: stara adresa vodi na stranicu sajta (301) i kad je vlasnik ugašen, samo unutar sajta, bez lanaca i petlji, stranica koja postoji ima prednost, kapija odbija neispravan spisak", t.redirects)
+	t.step("graditelj sajta: delatnost sa primerom, objava na latinici i ćirilici, cena iz Podataka se sama osveži, povratak na folder", t.builderSite)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
 	t.step("komšija briše kopiju uklonjenog sajta", t.neighbourDrops)
 	t.step("ponovna objava posle uklanjanja", t.republish)

@@ -1,0 +1,587 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"io"
+	"math"
+	"mime"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// The builder in Moba (0.31.0): the description is kept in graditelj.json, the
+// made site in the folder graditelj-sajt (with the owner's pictures in slike/).
+// While that folder is the site folder, every publish (also after a change in
+// the Data) first makes the pages again, so prices and the rest are current.
+
+const gBuilderDirName = "graditelj-sajt"
+
+func (n *Node) gFile() string { return filepath.Join(n.dataDir, "graditelj.json") }
+func (n *Node) gDir() string  { return filepath.Join(n.dataDir, gBuilderDirName) }
+
+func (n *Node) loadGSite() (GSite, bool) {
+	var s GSite
+	b, err := os.ReadFile(n.gFile())
+	if err != nil || json.Unmarshal(b, &s) != nil || s.Kind == "" {
+		return GSite{}, false
+	}
+	return s, true
+}
+
+func (n *Node) saveGSite(s GSite) error {
+	b, _ := json.MarshalIndent(s, "", " ")
+	return writeDurable(n.gFile(), b)
+}
+
+// builderActive: the site folder is the builder's.
+func (n *Node) builderActive() bool {
+	n.mu.Lock()
+	dir := n.settings.SiteDir
+	n.mu.Unlock()
+	return dir != "" && filepath.Clean(dir) == filepath.Clean(n.gDir())
+}
+
+// gInputFor: the Data, forms and busy days the page is made from.
+func (n *Node) gInputFor(s GSite, preview bool) gInput {
+	in := gInput{Records: map[string][]map[string]string{}, Forms: map[string]FormDef{}, Preview: preview, Now: time.Now()}
+	for _, x := range s.Sections {
+		if c := x.F["kolekcija"]; c != "" {
+			if recs, ok := n.data.Records(c); ok {
+				for _, r := range recs {
+					if !r.Pending {
+						in.Records[c] = append(in.Records[c], r.Data)
+					}
+				}
+			}
+		}
+	}
+	for _, f := range n.savedForms() {
+		in.Forms[f.Name] = f
+	}
+	if recs, ok := n.data.Records(gBusyCollection); ok {
+		for _, r := range recs {
+			a, z := strings.TrimSpace(r.Data["od"]), strings.TrimSpace(r.Data["do"])
+			if _, e1 := time.Parse("2006-01-02", a); e1 == nil {
+				if _, e2 := time.Parse("2006-01-02", z); e2 != nil || z < a {
+					z = a
+				}
+				// "do" is the day of leaving: busy until then, that day itself is free
+				if z == a {
+					t, _ := time.Parse("2006-01-02", a)
+					z = t.AddDate(0, 0, 1).Format("2006-01-02")
+				}
+				in.Busy = append(in.Busy, [2]string{a, z})
+			}
+		}
+	}
+	_, err := os.Stat(filepath.Join(n.gDir(), "mapa.png"))
+	in.HasMap = err == nil
+	return in
+}
+
+// the collection of busy days for "zauzetost" (od, do: YYYY-MM-DD)
+const gBusyCollection = "zauzeto"
+
+// withBiz: the contact, the hours and the place come from "Business details for
+// Google" (one place for both).
+func (n *Node) withBiz(s GSite) GSite {
+	n.mu.Lock()
+	b := n.settings.SEOBiz
+	n.mu.Unlock()
+	s.Name = nz(b.Name, "Ime tvoje firme")
+	s.Phone, s.Email, s.Address, s.City, s.Postal = b.Phone, b.Email, b.Street, b.City, b.Postal
+	s.BizType = b.Type
+	if b.Lat != 0 || b.Lng != 0 {
+		s.Lat, s.Lon = strconv.FormatFloat(b.Lat, 'f', 6, 64), strconv.FormatFloat(b.Lng, 'f', 6, 64)
+	}
+	s.Hours = parseSchemaHours(b.Hours)
+	return s
+}
+
+// renderBuilder: the pages into the builder's folder (the pictures stay).
+func (n *Node) renderBuilder() error {
+	s, ok := n.loadGSite()
+	if !ok {
+		return errors.New(tr("sajt iz graditelja još nije napravljen", "the builder's site is not made yet"))
+	}
+	s = n.withBiz(s)
+	dir := n.gDir()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	n.ensureMapImage(s)
+	files := renderGSite(s, n.gInputFor(s, false))
+	// what an older version made and this one does not (another style's typefaces) goes
+	os.RemoveAll(filepath.Join(dir, "slova"))
+	for rel, b := range files {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			return err
+		}
+		if err := os.WriteFile(p, b, 0o600); err != nil { // #nosec G703 -- rel je ime koje pravi Moba (index.html, cir/, slova/)
+			return err
+		}
+	}
+	return nil
+}
+
+// ---------------------------------------------------------------- hours
+
+var schemaDays = []string{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"}
+
+// parseSchemaHours: "Mo-Fr 08:00-16:00, Sa 09:00-13:00" → one entry per day
+// (Monday first), "" for a closed day.
+func parseSchemaHours(h string) [7]string {
+	var out [7]string
+	idx := func(d string) int {
+		for i, x := range schemaDays {
+			if strings.EqualFold(x, d) {
+				return i
+			}
+		}
+		return -1
+	}
+	days := func(spec string) []int {
+		var l []int
+		for _, dr := range strings.Split(spec, ",") {
+			d1, d2, isRange := strings.Cut(dr, "-")
+			i, j := idx(d1), idx(d1)
+			if isRange {
+				j = idx(d2)
+			}
+			if i < 0 || j < 0 {
+				continue
+			}
+			for k := i; ; k = (k + 1) % 7 {
+				l = append(l, k)
+				if k == j {
+					break
+				}
+			}
+		}
+		return l
+	}
+	// "Mo,We 08:00-12:00" comes split at the comma ("Mo" waits for the time),
+	// and "Mo 09:00-13:00, 16:00-20:00" too (the second time goes to the same days)
+	var pending, last []int
+	for _, part := range strings.Split(h, ",") {
+		f := strings.Fields(strings.TrimSpace(part))
+		var ds []int
+		tm := ""
+		switch {
+		case len(f) == 1 && strings.Contains(f[0], ":"):
+			ds, tm = last, f[0]
+		case len(f) == 1:
+			pending = append(pending, days(f[0])...)
+			continue
+		case len(f) == 2:
+			ds, tm = append(pending, days(f[0])...), f[1]
+		default:
+			pending = nil
+			continue
+		}
+		pending = nil
+		a, z, ok := strings.Cut(tm, "-")
+		if !ok || !hhmm(a) || !hhmm(z) {
+			continue
+		}
+		for _, k := range ds {
+			if out[k] != "" {
+				out[k] += ", "
+			}
+			out[k] += a + "-" + z
+		}
+		last = ds
+	}
+	return out
+}
+
+// ---------------------------------------------------------------- the map picture
+
+// ensureMapImage: mapa.png (OpenStreetMap, made from tiles on this computer)
+// for the place from the business details; made again when the place changes.
+func (n *Node) ensureMapImage(s GSite) {
+	file, stamp := filepath.Join(n.gDir(), "mapa.png"), filepath.Join(n.dataDir, "graditelj-mapa.txt")
+	if s.Lat == "" || s.Lon == "" {
+		os.Remove(file)
+		return
+	}
+	key := s.Lat + "," + s.Lon
+	if old, err := os.ReadFile(stamp); err == nil && string(old) == key {
+		if _, err := os.Stat(file); err == nil {
+			return
+		}
+	}
+	la, e1 := strconv.ParseFloat(s.Lat, 64)
+	lo, e2 := strconv.ParseFloat(s.Lon, 64)
+	if e1 != nil || e2 != nil {
+		return
+	}
+	b, err := n.mapImage(la, lo, 16, 768, 512)
+	if err != nil {
+		n.logf("graditelj: slika mape nije napravljena (%v); na sajtu ostaje link na mapu", err)
+		return
+	}
+	if os.WriteFile(file, b, 0o600) == nil {
+		os.WriteFile(stamp, []byte(key), 0o600)
+	}
+}
+
+// mapImage: a w×h picture of the map around a place, with a marker in the middle.
+func (n *Node) mapImage(lat, lon float64, z, w, h int) ([]byte, error) {
+	scale := float64(int(1) << z)
+	px := (lon + 180) / 360 * scale * 256
+	sinLat := math.Sin(lat * math.Pi / 180)
+	py := (0.5 - math.Log((1+sinLat)/(1-sinLat))/(4*math.Pi)) * scale * 256
+	x0, y0 := int(px)-w/2, int(py)-h/2
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{0xe9, 0xee, 0xf3, 0xff}}, image.Point{}, draw.Src)
+	got := 0
+	for tx := x0 / 256; tx <= (x0+w)/256; tx++ {
+		for ty := y0 / 256; ty <= (y0+h)/256; ty++ {
+			if tx < 0 || ty < 0 || tx >= 1<<z || ty >= 1<<z {
+				continue
+			}
+			b, err := n.osmTile(z, tx, ty)
+			if err != nil {
+				continue
+			}
+			t, err := png.Decode(bytes.NewReader(b))
+			if err != nil {
+				continue
+			}
+			got++
+			r := image.Rect(tx*256-x0, ty*256-y0, tx*256-x0+256, ty*256-y0+256)
+			draw.Draw(img, r, t, t.Bounds().Min, draw.Src)
+		}
+	}
+	if got == 0 {
+		return nil, errors.New(tr("pločice mape nisu dostupne", "map tiles are not available"))
+	}
+	drawPin(img, w/2, h/2)
+	var out bytes.Buffer
+	if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&out, img); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// drawPin: a red pin whose tip is at (cx, cy)
+func drawPin(img *image.RGBA, cx, cy int) {
+	red, white, shade := color.RGBA{0xd9, 0x30, 0x25, 0xff}, color.RGBA{0xff, 0xff, 0xff, 0xff}, color.RGBA{0, 0, 0, 0x40}
+	hy := cy - 30 // the head's centre
+	for y := cy - 46; y <= cy+3; y++ {
+		for x := cx - 18; x <= cx+18; x++ {
+			dx, dy := float64(x-cx), float64(y-hy)
+			d := math.Hypot(dx, dy)
+			in := d <= 15
+			// the tail: a triangle from the head down to the tip
+			if !in && y > hy && y <= cy {
+				half := 15 * float64(cy-y) / float64(cy-hy) * 0.8
+				in = math.Abs(dx) <= half
+			}
+			if !in {
+				if math.Hypot(dx-2, dy-2) <= 16 && y < cy {
+					img.SetRGBA(x, y, pinShade(img.RGBAAt(x, y), shade))
+				}
+				continue
+			}
+			c := red
+			if d <= 6 {
+				c = white
+			}
+			img.SetRGBA(x, y, c)
+		}
+	}
+}
+
+func pinShade(a, b color.RGBA) color.RGBA {
+	f := float64(b.A) / 255
+	mix := func(x, y uint8) uint8 { return uint8(float64(x)*(1-f) + float64(y)*f) }
+	return color.RGBA{mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B), 0xff}
+}
+
+// ---------------------------------------------------------------- panel API
+
+// /api/graditelj: GET the description (or none), the kinds, the styles, the
+// collections, forms and calendars to choose from; POST {site} saves it;
+// POST {start: kind} begins a new site of that kind.
+func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		s, ok := n.loadGSite()
+		type kindOut struct {
+			ID, Name string
+		}
+		var kinds []kindOut
+		for _, k := range gKinds {
+			kinds = append(kinds, kindOut{k.ID, k.Name})
+		}
+		var styles []map[string]string
+		for _, st := range gStyles {
+			styles = append(styles, map[string]string{"id": st.ID, "name": st.Name, "accent": st.Accent, "head": st.Head, "ink": st.Ink})
+		}
+		var forms []string
+		for _, f := range n.savedForms() {
+			forms = append(forms, f.Name)
+		}
+		n.mu.Lock()
+		var cals []string
+		for _, c := range n.settings.BookingCals {
+			cals = append(cals, c.Name)
+		}
+		dir := n.settings.SiteDir
+		n.mu.Unlock()
+		var colls []string
+		for _, c := range n.data.Collections() {
+			colls = append(colls, c.Name)
+		}
+		out := map[string]any{"kinds": kinds, "styles": styles, "forms": forms, "calendars": cals, "collections": colls, "types": gSectionTypes,
+			"active": n.builderActive(), "other_dir": dir != "" && !n.builderActive(), "dir": n.gDir()}
+		if ok {
+			out["site"] = s
+			if k := gKindByID(s.Kind); k != nil {
+				out["accent"] = n.withBiz(s).accent(gStyleByID(s.Style))
+			}
+		}
+		writeJSON(w, out)
+	case http.MethodPost:
+		var req struct {
+			Start string `json:"start"`
+			Site  *GSite `json:"site"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&req); err != nil {
+			http.Error(w, "loš zahtev", http.StatusBadRequest)
+			return
+		}
+		if req.Start != "" {
+			s, err := n.startGSite(req.Start)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "site": s})
+			return
+		}
+		if req.Site == nil {
+			http.Error(w, "loš zahtev", http.StatusBadRequest)
+			return
+		}
+		s, err := cleanGSite(*req.Site)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err := n.saveGSite(s); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "site": s})
+	default:
+		http.Error(w, "GET ili POST", http.StatusMethodNotAllowed)
+	}
+}
+
+// startGSite: a new site of a kind: the description with example text, the
+// collection with example prices (only if there is none of that name yet), the
+// form, and the business type for Google when it is not chosen yet.
+func (n *Node) startGSite(kind string) (GSite, error) {
+	k := gKindByID(kind)
+	if k == nil {
+		return GSite{}, errors.New(tr("nepoznata delatnost", "unknown kind of business"))
+	}
+	s := newGSite(k.ID)
+	if k.Collection != "" {
+		if recs, ok := n.data.Records(k.Collection); !ok || len(recs) == 0 {
+			if err := n.data.EnsureCollection(k.Collection, modePublic, []string{"naziv", "opis", "cena", "kategorija", "slika"}); err != nil {
+				return s, err
+			}
+			for _, r := range k.Records {
+				if _, err := n.data.Upsert(k.Collection, "", r); err != nil {
+					return s, err
+				}
+			}
+		}
+	}
+	if k.ID == "smestaj" {
+		n.data.EnsureCollection(gBusyCollection, modePrivate, []string{"od", "do", "napomena"})
+	}
+	if k.Form != nil {
+		have := false
+		for _, f := range n.savedForms() {
+			have = have || f.Name == k.Form.Name
+		}
+		if !have {
+			if _, err := n.SaveForm(*k.Form); err != nil {
+				return s, err
+			}
+		}
+	}
+	// a calendar for "termini": the one there is, if there is one
+	n.mu.Lock()
+	cals := append([]BookingCal(nil), n.settings.BookingCals...)
+	if n.settings.SEOBiz.Type == "" {
+		n.settings.SEOBiz.Type = gSchemaType(k.ID)
+		n.saveSettings()
+	}
+	n.mu.Unlock()
+	for i := range s.Sections {
+		if s.Sections[i].Type == "termini" {
+			s.Sections[i].F["kalendar"] = ""
+			if len(cals) > 0 {
+				s.Sections[i].F["kalendar"] = cals[0].Name
+			}
+		}
+	}
+	return s, n.saveGSite(s)
+}
+
+func gSchemaType(kind string) string {
+	return map[string]string{"frizer": "HairSalon", "restoran": "Restaurant", "radnja": "Store", "majstor": "HomeAndConstructionBusiness", "skola": "EducationalOrganization", "smestaj": "LodgingBusiness", "proslave": "EventVenue"}[kind]
+}
+
+// cleanGSite: what the panel sent, checked (known parts and styles, short fields).
+func cleanGSite(s GSite) (GSite, error) {
+	if gKindByID(s.Kind) == nil {
+		return s, errors.New(tr("nepoznata delatnost", "unknown kind of business"))
+	}
+	s.Style = gStyleByID(s.Style).ID
+	if s.Accent != "" && !hexColorRe.MatchString(s.Accent) {
+		s.Accent = ""
+	}
+	if s.Logo != "" && !gLocalPicture(s.Logo) {
+		return s, errors.New(tr("logo mora biti slika iz foldera sajta", "the logo must be a picture in the site folder"))
+	}
+	if len(s.Sections) > 30 {
+		return s, errors.New(tr("previše delova", "too many parts"))
+	}
+	ids := map[string]bool{}
+	for i := range s.Sections {
+		x := &s.Sections[i]
+		if !contains(gSectionTypes, x.Type) {
+			return s, errors.New(tr("nepoznat deo stranice", "unknown part of the page"))
+		}
+		if x.ID == "" || ids[x.ID] || !gIDRe.MatchString(x.ID) {
+			x.ID = fmt.Sprintf("%s-%d", x.Type, i+1)
+		}
+		ids[x.ID] = true
+		if x.F == nil {
+			x.F = map[string]string{}
+		}
+		for k, v := range x.F {
+			if len(k) > 30 || len(v) > 8000 {
+				return s, errors.New(tr("predugačko polje", "a field is too long"))
+			}
+			if (k == "slika") && v != "" && !gLocalPicture(v) {
+				return s, errors.New(tr("fotografija mora biti iz foldera sajta", "the photo must be in the site folder"))
+			}
+			if k == "slike" {
+				for _, l := range lines(v) {
+					if !gLocalPicture(l) {
+						return s, errors.New(tr("fotografija mora biti iz foldera sajta", "the photo must be in the site folder"))
+					}
+				}
+			}
+		}
+	}
+	for _, p := range []*string{&s.Instagram, &s.Facebook, &s.HoursNote} {
+		if len(*p) > 300 {
+			return s, errors.New(tr("predugačko polje", "a field is too long"))
+		}
+	}
+	if len(s.Cyr) > 500 {
+		return s, errors.New(tr("previše ručne ćirilice", "too much hand-written Cyrillic"))
+	}
+	return s, nil
+}
+
+// gLocalPicture: a picture inside the site folder (slike/…), not an address elsewhere
+func gLocalPicture(p string) bool {
+	c := path.Clean(p)
+	return c == p && validPath(c) && !strings.HasPrefix(c, "../") && photoExt[strings.ToLower(path.Ext(c))]
+}
+
+// apiGBuilderPreview: /graditelj/pregled/… the pages as they would be, from
+// the saved description (with marks where content is missing); the owner's
+// pictures from the builder's folder.
+func (n *Node) apiGBuilderPreview(w http.ResponseWriter, r *http.Request) {
+	rel := strings.TrimPrefix(r.URL.Path, "/graditelj/pregled/")
+	if rel == "" || strings.HasSuffix(rel, "/") {
+		rel += "index.html"
+	}
+	s, ok := n.loadGSite()
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	s = n.withBiz(s)
+	files := renderGSite(s, n.gInputFor(s, true))
+	w.Header().Set("Cache-Control", "no-store")
+	if b, ok := files[rel]; ok {
+		w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(rel)))
+		if path.Ext(rel) == ".html" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		}
+		w.Write(b) // #nosec G705 -- stranica koju je napravila Moba, sa tekstom koji je escape-ovan
+		return
+	}
+	// a picture or the map from the builder's folder
+	c := path.Clean(rel)
+	if !validPath(c) || !(photoExt[strings.ToLower(path.Ext(c))]) {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := os.Open(filepath.Join(n.gDir(), filepath.FromSlash(c))) // #nosec G304 -- proverena putanja slike u folderu graditelja
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(c)))
+	io.Copy(w, io.LimitReader(f, photoMax))
+}
+
+// apiGBuilderPublish: POST: the builder's folder becomes the site folder (the
+// earlier one is remembered) and the site is published.
+func (n *Node) apiGBuilderPublish(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	if _, ok := n.loadGSite(); !ok {
+		http.Error(w, tr("prvo izaberi delatnost", "choose the kind of business first"), http.StatusBadRequest)
+		return
+	}
+	if err := n.renderBuilder(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	n.mu.Lock()
+	if n.settings.SiteDir != "" && filepath.Clean(n.settings.SiteDir) != filepath.Clean(n.gDir()) {
+		n.settings.GBuilderPrevDir = n.settings.SiteDir
+	}
+	n.settings.SiteDir = n.gDir()
+	n.saveSettings()
+	n.mu.Unlock()
+	m, err := n.Publish(n.gDir())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	n.mu.Lock()
+	warn := n.publishWarn
+	n.mu.Unlock()
+	writeJSON(w, map[string]any{"ok": true, "files": len(m.Files), "warning": warn})
+}

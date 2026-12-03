@@ -8,7 +8,7 @@ DOMAIN = "mobaweb.rs"   # sajtovi korisnika: ime.mobaweb.rs
 MAIN = "mobaweb.net"    # ovaj sajt, kapija i upravljanje (od 0.11.0)
 REPO = "https://github.com/Janja76/mobaweb"   # javan kod (0.29.3)
 LIC = REPO + "/blob/main/LICENSE"
-VER = "1032"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
+VER = "1033"   # change after every edit of moba.css / moba.js, so browsers fetch the new files
 
 PAGES = {  # key: (sr file, en file)
     "home": ("index.html", "index.html"), "how": ("kako-radi.html", "how-it-works.html"),
@@ -513,6 +513,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-03", "0.31.0", "Napravi sajt bez pisanja koda",
+     "Nemaš sajt? U Mobi izaberi čime se baviš (frizer, restoran, radnja, majstor, škola, smeštaj, prostor za proslave, iznajmljivanje opreme) i dobiješ celu stranicu sa primerom teksta, cenama i formom. Menjaš tekst, fotografije, boje i redosled delova i odmah vidiš kako izgleda. Sajt ima i ćirilicu, radno vreme sa „otvoreno sada“ i mapu. Cene menjaš u Podacima, a sajt se sam osveži.",
+     "Build a site without writing code",
+     "No site yet? In Moba choose what you do (hairdresser, restaurant, shop, tradesman, school, accommodation, party venue, equipment rental) and get a whole page with example text, prices and a form. Change the text, photos, colours and the order of the parts and see the result at once. The site also has a Cyrillic version, opening hours with “open now” and a map. You change prices in the Data and the site updates itself."),
     ("2026-12-03", "0.30.0", "Poruke šifrovane već kod posetioca, lakše podešavanje mejla, razlike između objava",
      "Poruka sa forme sada može da se šifruje već u pregledaču posetioca, pa je ni kapija ne vidi; forma napravljena u Mobi to radi sama. Mejl za obaveštenja podešavaš upisom svoje adrese: Moba prepozna provajdera, popuni server i kaže koja lozinka treba. U istoriji objava vidiš šta se tačno promenilo između bilo koje dve objave, red po red.",
      "Messages encrypted at the visitor, easier e-mail setup, differences between publishes",

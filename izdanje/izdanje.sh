@@ -75,7 +75,7 @@ mkdir -p $H/dist/Moba-$V-mobaweb; cp $D/izdanje-mobaweb/* $H/dist/Moba-$V-mobawe
 cd $H/dist; rm -f moba-$V.zip Moba-$V-mobaweb.zip mobaweb-server.zip
 zip -qr moba-$V.zip moba-$V; zip -qr Moba-$V-mobaweb.zip Moba-$V-mobaweb; (cd $H/pak && zip -qr $H/dist/mobaweb-server.zip mobaweb-server)
 cd $H/moba-git; cp $H/moba/*.go $H/moba/go.mod $H/moba/README.md $H/moba/LICENSE $H/moba/SECURITY.md $H/moba/to-do-list.md $H/moba/provere.sh $H/moba/proba-dns.sh $H/moba/proba-paket.sh $H/moba/proba-posle.sh $H/moba/proba-token.sh $H/moba/proba-kopija.sh $H/moba/proba-caddy.sh $H/moba/staticcheck.conf $H/moba/.gitleaks.toml .
-rm -rf fonts .github sajt docs demo caddy deploy; cp -r $H/moba/fonts $H/moba/.github $H/moba/docs $H/moba/demo $H/moba/caddy $H/moba/deploy .; cp -r $H/sajt2 sajt
+rm -rf fonts .github sajt docs demo caddy deploy graditelj; cp -r $H/moba/fonts $H/moba/.github $H/moba/docs $H/moba/demo $H/moba/caddy $H/moba/deploy $H/moba/graditelj .; cp -r $H/sajt2 sajt
 mkdir -p server; cp $H/pak/mobaweb-server/*.sh $H/pak/mobaweb-server/*.md $H/pak/mobaweb-server/paket.pub server/
 mkdir -p izdanje; cp $H/izdanje.sh $H/proba-js.sh izdanje/
 rm -rf server/infra infra-proba; cp -r $H/pak/mobaweb-server/infra server/; cp -r $H/moba/infra-proba .

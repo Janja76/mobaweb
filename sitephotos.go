@@ -74,6 +74,11 @@ func (n *Node) apiPhotos(w http.ResponseWriter, r *http.Request) {
 	n.mu.Lock()
 	dir := n.settings.SiteDir
 	n.mu.Unlock()
+	builder := r.URL.Query().Get("g") == "1" // 0.31.0: the pictures of the builder's site (its own folder)
+	if builder {
+		dir = n.gDir()
+		os.MkdirAll(dir, 0o700)
+	}
 	if dir == "" {
 		http.Error(w, tr("prvo izaberi folder sa sajtom (Objava)", "first choose the site folder (Publish)"), http.StatusBadRequest)
 		return
@@ -141,7 +146,9 @@ func (n *Node) apiPhotos(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		n.logf("slika za podatke dodata u folder sajta: %s", rel)
-		go n.Publish(dir) // the picture must be on the site before an item shows it
+		if !builder || n.builderActive() {
+			go n.Publish(dir) // the picture must be on the site before an item shows it
+		}
 		writeJSON(w, map[string]any{"ok": true, "path": rel})
 	default:
 		http.Error(w, "GET ili POST", http.StatusMethodNotAllowed)

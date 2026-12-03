@@ -58,7 +58,7 @@ if(cs.length){var cbox=document.querySelector('section.counters');if(cbox)cbox.h
 
 /* contact form */
 var f=document.getElementById('cf');
-if(f){var kind=new URLSearchParams(location.search).get('k');if(kind==='q')f.kind.value='question';if(kind==='abuse'){f.kind.value='abuse';f.message.placeholder=L==='en'?'Address of the site and what is wrong with it':'Adresa sajta i šta nije u redu sa njim'}
+if(f){var kind=new URLSearchParams(location.search).get('k');if(kind==='q'||kind==='izrada')f.kind.value='question';if(kind==='izrada'&&!f.message.value)f.message.value=L==='en'?'I would like help making my site. My business: ':'Treba mi pomoć oko izrade sajta. Čime se bavim: ';if(kind==='abuse'){f.kind.value='abuse';f.message.placeholder=L==='en'?'Address of the site and what is wrong with it':'Adresa sajta i šta nije u redu sa njim'}
  f.addEventListener('submit',function(e){e.preventDefault();var m=f.querySelector('.msg'),b=f.querySelector('button');
   var T=L==='en'?{ok:'Thank you, your message has been sent. We will get back to you soon.',err:'The message was not sent. Please try again later.',many:'Too many messages from this address. Please try again later.'}
                 :{ok:'Hvala, poruka je poslata. Javićemo ti se uskoro.',err:'Poruka nije poslata. Pokušaj ponovo malo kasnije.',many:'Previše poruka sa ove adrese. Pokušaj ponovo kasnije.'};

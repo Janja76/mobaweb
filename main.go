@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const version = "0.30.0"
+const version = "0.31.0"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
@@ -309,6 +309,11 @@ func main() {
 		fmt.Println(version)
 	case "napravi-mac-app": // 0.29.0: Moba.app for macOS (izdanje.sh)
 		if err := runMakeMacApp(args); err != nil {
+			fmt.Fprintln(os.Stderr, "greška:", err)
+			os.Exit(1)
+		}
+	case "graditelj-primer": // 0.31.0: an example site of the builder, to look at
+		if err := runGBuilderSample(args); err != nil {
 			fmt.Fprintln(os.Stderr, "greška:", err)
 			os.Exit(1)
 		}

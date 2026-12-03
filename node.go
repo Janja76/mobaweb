@@ -31,6 +31,7 @@ type Settings struct {
 	// Redirects (0.25.0): old address → page of the site, published in the signed manifest
 	Redirects        map[string]string `json:"redirects,omitempty"`
 	SiteDir          string            `json:"site_dir"`
+	GBuilderPrevDir  string            `json:"graditelj_prethodni,omitempty"` // 0.31.0: the site folder before the builder's
 	Name             string            `json:"name"`
 	Replicate        bool              `json:"replicate"`
 	ReplicaMB        int64             `json:"replica_mb"`
@@ -334,6 +335,12 @@ func (n *Node) publishFrom(dir string, remember bool, restoredFrom int64) (*Mani
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
+	}
+	// 0.31.0: the builder's site: the pages are made again (prices from the Data, the hours…)
+	if restoredFrom == 0 && filepath.Clean(abs) == filepath.Clean(n.gDir()) {
+		if err := n.renderBuilder(); err != nil {
+			return nil, err
+		}
 	}
 	raw, m, err := buildBundle(n.id, n.inboxPubB64(), abs, n.store.maxBytes, n.data.PublicFiles(), n.data.SubmitModes(), n.publishTransform(), n.accessOpt(), n.redirectOpt())
 	if err != nil {

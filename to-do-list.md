@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 1. 12. 2026, uz verziju **0.30.0**
+Poslednja izmena: 1. 12. 2026, uz verziju **0.31.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.31.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.32.0.
 
 ---
 
@@ -20,6 +20,15 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 
 - [ ] Posle 2–3 dana: Moba → Statistika → kartica „Google pretraga“ za tvoj sajt na mobaweb.rs; u upravljanju „sajtova sa podacima“ i „poslatih sitemap-a“.
 - [ ] Sajt na sopstvenom domenu (ako ga imaš): Sopstveni domen → Google Search Console → Poveži Google nalog (upozorenje „Google nije potvrdio aplikaciju“ je očekivano dok ne prođe provera) → svojstvo domena; posle 2–3 dana podaci u Statistici; probaj i „Odveži“.
+
+**0.31.0 (graditelj sajta):**
+
+- [ ] Moba → **Napravi sajt** → izaberi delatnost (npr. Radnja / cvećara): stranica sa primerom se pojavi desno. Promeni naslov i tekst, dodaj fotografiju, probaj sva 4 stila i svoju boju, prebaci Telefon i ЋИР.
+- [ ] U kartici „Kontakt, radno vreme i mapa“ upiši adresu, telefon i radno vreme (`Mo-Fr 09:00-20:00, Sa 09:00-15:00`), „Pronađi adresu na mapi“ i Sačuvaj: na sajtu se pojave radno vreme, „Otvoreno do …“ i slika mape.
+- [ ] **Objavi sajt**: na adresi sajta je nova stranica, a na `/cir/` ćirilica. Na sajtu probaj „Uputstva do nas“, „Prikaži Google mapu“, formu i (na telefonu) traku na dnu.
+- [ ] U Podacima promeni jednu cenu: posle par sekundi je nova i na sajtu.
+- [ ] Vrati svoj stari sajt: Objava → Folder sa sajtom → tvoj folder → Objavi. Na Objavi stoji „Nemaš sajt? …“ / „Sajt iz graditelja“, a „Obrati se podršci“ otvara kontakt formu na mobaweb.net sa popunjenim početkom poruke.
+- [ ] Javi šta bi promenio u izgledu, delatnostima ili tekstovima primera.
 
 **0.30.0 (forme šifrovane u pregledaču, čarobnjak za mejl, razlike između objava):**
 
@@ -120,7 +129,6 @@ Drug je pregledao pakete 0.27.0. Proverene su sve tvrdnje: stoje zastareo instal
 Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 - [ ] **Nacrt Uslova korišćenja** na osnovu stvarnog rada Mobe (za pravnika iz tačke 2; nije pravni savet dok ga pravnik ne pregleda).
-- [ ] **Šabloni sajtova / sajt iz podataka:** gotov sajt (npr. radnja, cvećara, majstor) koji se puni iz Podataka (baza), bez pisanja HTML-a. Predlaže ga i pregled 2. 12. (frizer, restoran, škola, majstor, sa formama, cenovnikom, rezervacijama i preusmerenjima).
 - [ ] **Stranica stanja:** javna strana sa dostupnošću kapije, a u panelu za vlasnika poslednja objava, broj kopija kod komšija i stanje rezervne kopije na jednom mestu.
 - [ ] **Zaposleni sa ograničenim pristupom:** drugi korisnik panela koji vidi samo poruke i porudžbine (bez objave, podešavanja i ključeva). Drug predlaže i ključeve po uređaju: glavni ključ potpisuje podključeve sa ograničenjem (objava, poruke, samo statistika). To su dva puta do istog cilja; birati kad dođe red.
 - [ ] **Usmeravanje po blizini** (pregled 2. 12.): posetilac ide kod najbliže kopije, po gradu i vremenu odziva komšije. Dobra ideja; ima smisla kad bude više komšija u više gradova.
@@ -146,6 +154,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.31.0** Graditelj sajta: 8 delatnosti i prazan sajt, 8 delova, 4 stila sa slovima koja imaju ćirilicu (Lora, Manrope, Playfair Display, Unbounded), boja i logo, pregled uživo (računar/telefon, LAT/ЋИР); latinica i automatska ćirilica (`/cir/`); kontakt, radno vreme i mesto iz „Podataka o firmi za Google“; slika mape od OSM pločica, Google mape preko linkova i na klik; cene i katalog iz Podataka, stranice se prave pri svakoj objavi; schema.org po delatnosti sa cenovnikom; „Nemaš sajt?“ na Objavi i u bočnom meniju, podrška preko kontakt forme (`?k=izrada`).
 - **0.30.0** Forme šifrovane u pregledaču posetioca (`_forma.js`: X25519 za Mobu, P-256 za svaki telefon; kapija ne vidi tekst ni pri prijemu; ključ dobija samo sajt čija je Moba 0.30.0+; uređivač formi dodaje skriptu sam; `mobaForma.posalji` za JS forme; oznaka 🔒 u panelu i na telefonu). Čarobnjak za mejl (provajder po adresi, MX, proba servera; Outlook/Hotmail i Proton: slanje lozinkom nije moguće; greške probnog mejla rečima). Razlike između dve objave (lista fajlova, red po red). Test da `_forma.js` iz Node-a otvara Go; fuzz za poređenje redova.
 - **0.29.3** Repo je javan: na sajtu link na kod i licencu (podnožje, Preuzimanje, pitanje „Mogu li da vidim kod Mobe?“), u Mobi link u kartici „Nadogradnja Mobe“, README sa linkovima, `SECURITY.md` (prijava propusta na mobaweb.admin@gmail.com), uklonjen zastareli `deploy/` (stari instaler, Caddyfile, docker; ostao primer `moba-config.json`). Vest „Kod Mobe je javan“. Instalacija za macOS/Linux zatvorena: `Moba.app` u zipu (0.29.0) radi isto što i `.dmg`; `.deb` bi se sudarao sa automatskom nadogradnjom.
 - **0.29.2** Caddy se pravi pri izdanju (`caddy/napravi.sh`, verzije iz `caddy/go.sum`: Caddy v2.11.9, Cloudflare modul v0.2.4), isti program bajt po bajt, i ide u potpisan serverski paket (`caddy/caddy-linux-amd64`). Instalacija, prelazak i `caddy-program` ga uzimaju iz paketa, a sa caddyserver.com samo ako ga nema. `proba-caddy.sh` (paket, odbijanje druge verzije i zamenjenih modula, rezerva) u proverama, gradnja Caddy-ja u CI-ju. Test vremena više ne menja `time.Local` (povremena trka u CI-ju).

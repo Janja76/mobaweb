@@ -1,0 +1,370 @@
+package main
+
+import (
+	"regexp"
+	"strings"
+	"unicode"
+)
+
+// The site builder (0.31.0): a one-page site made of parts (sections), filled
+// from fields and from the Data collections, without writing HTML. The owner
+// picks the kind of business; Moba starts from a ready set of parts with
+// example text, and the owner turns parts on and off, moves them and fills
+// them in. Moba makes ordinary files from it (graditelj_render.go): the page
+// in Latin (/) and in Cyrillic (/cir/), made from the Latin text by itself.
+
+// GSite: the whole site as the owner described it (graditelj.json).
+type GSite struct {
+	Kind      string `json:"kind"`           // frizer, restoran, radnja, majstor, skola, smestaj, proslave, oprema, prazno
+	Style     string `json:"style"`          // klasika, moderno, gostoprimstvo, proslava
+	Accent    string `json:"accent"`         // #rrggbb, empty: the style's own
+	Logo      string `json:"logo,omitempty"` // a picture in the site folder
+	Viber     bool   `json:"viber,omitempty"`
+	Instagram string `json:"instagram,omitempty"`
+	Facebook  string `json:"facebook,omitempty"`
+	HoursNote string `json:"hours_note,omitempty"`
+	// from "Business details for Google" (withBiz): one place for both, not kept here
+	Name     string     `json:"-"`
+	Phone    string     `json:"-"`
+	Email    string     `json:"-"`
+	Address  string     `json:"-"`
+	City     string     `json:"-"`
+	Postal   string     `json:"-"`
+	Lat      string     `json:"-"`
+	Lon      string     `json:"-"`
+	BizType  string     `json:"-"`
+	Hours    [7]string  `json:"-"` // Monday first; "" closed, else "09:00-20:00" or "09:00-13:00, 16:00-20:00"
+	Sections []GSection `json:"sections"`
+	// Cyr: Cyrillic written by hand for a Latin text (when the automatic one is wrong)
+	Cyr map[string]string `json:"cyr,omitempty"`
+}
+
+// GSection: one part of the page. F holds its fields (by name).
+type GSection struct {
+	ID      string            `json:"id"`
+	Type    string            `json:"type"`
+	On      bool              `json:"on"`
+	Variant string            `json:"variant,omitempty"`
+	F       map[string]string `json:"f"`
+}
+
+var gIDRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
+
+// the parts there are, in the order a new part is suggested
+var gSectionTypes = []string{"hero", "onama", "usluge", "galerija", "termini", "zauzetost", "upit", "kontakt"}
+
+// what each kind of business starts with
+type gKind struct {
+	ID, Name, Style, Accent, CTA string
+	Sections                     []GSection
+	Collection                   string              // the Data collection for "usluge"
+	Records                      []map[string]string // example records for it
+	Form                         *FormDef            // the form the "upit" part shows
+}
+
+func sec(t string, f map[string]string) GSection {
+	if f == nil {
+		f = map[string]string{}
+	}
+	return GSection{ID: t, Type: t, On: true, F: f}
+}
+
+func secV(t, variant string, f map[string]string) GSection {
+	s := sec(t, f)
+	s.Variant = variant
+	return s
+}
+
+func fld(name, label, typ string, req bool) FormField {
+	return FormField{Name: name, Label: label, Type: typ, Required: req}
+}
+
+var gKinds = []gKind{
+	{ID: "frizer", Name: "Frizer / salon lepote", Style: "klasika", Accent: "#7a3b69", CTA: "Zakaži termin",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Frizura koju ćeš voleti i sutra", "tekst": "Šišanje, feniranje i bojenje u mirnom salonu u centru. Zakaži termin za minut, bez čekanja na telefonu.", "dugme": "Zakaži termin", "cilj": "termini"}),
+			secV("usluge", "cenovnik", map[string]string{"naslov": "Usluge i cene", "tekst": "Cene su okvirne; tačnu cenu za duže kose dogovaramo na licu mesta."}),
+			sec("termini", map[string]string{"naslov": "Zakaži termin", "tekst": "Izaberi slobodan termin. Potvrda stiže odmah, a termin možeš i da otkažeš kodom.", "kalendar": "termini"}),
+			sec("onama", map[string]string{"naslov": "O salonu", "tekst": "Radimo od 2015. godine. Koristimo proverene preparate i uvek imamo vremena za savet kako da frizuru održiš kod kuće."}),
+			sec("galerija", map[string]string{"naslov": "Naši radovi"}),
+			sec("kontakt", map[string]string{"naslov": "Gde smo i kada radimo"}),
+		},
+		Collection: "usluge",
+		Records: []map[string]string{
+			{"naziv": "Žensko šišanje", "opis": "Pranje, šišanje i feniranje", "cena": "1.800 din", "kategorija": "Šišanje"},
+			{"naziv": "Muško šišanje", "opis": "", "cena": "1.000 din", "kategorija": "Šišanje"},
+			{"naziv": "Feniranje", "opis": "Kratka i srednja kosa", "cena": "900 din", "kategorija": "Feniranje"},
+			{"naziv": "Bojenje", "opis": "Jedna boja, sa pranjem i feniranjem", "cena": "od 3.500 din", "kategorija": "Boja"},
+			{"naziv": "Pramenovi", "opis": "Folije ili balayage", "cena": "od 5.000 din", "kategorija": "Boja"},
+		}},
+	{ID: "restoran", Name: "Restoran / kafić", Style: "gostoprimstvo", Accent: "#b8862b", CTA: "Rezerviši sto",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Domaća kuhinja, kao nekad", "tekst": "Jela sa roštilja, kuvana jela i domaći hleb iz naše peći. Svakog dana od podneva.", "dugme": "Rezerviši sto", "cilj": "upit"}),
+			secV("usluge", "cenovnik", map[string]string{"naslov": "Jelovnik", "tekst": "Cene su sa PDV-om."}),
+			sec("galerija", map[string]string{"naslov": "Iz naše kuhinje"}),
+			sec("onama", map[string]string{"naslov": "O nama", "tekst": "Porodični restoran sa baštom za 40 gostiju. Za proslave i veća društva pripremamo poseban meni."}),
+			sec("upit", map[string]string{"naslov": "Rezerviši sto", "tekst": "Pošalji nam datum, vreme i broj gostiju; potvrdićemo rezervaciju telefonom ili porukom.", "forma": "rezervacija"}),
+			sec("kontakt", map[string]string{"naslov": "Kako da nas nađeš"}),
+		},
+		Collection: "jelovnik",
+		Records: []map[string]string{
+			{"naziv": "Teleća čorba", "opis": "", "cena": "390 din", "kategorija": "Predjela"},
+			{"naziv": "Pljeskavica", "opis": "Sa prilogom i salatom", "cena": "890 din", "kategorija": "Sa roštilja"},
+			{"naziv": "Ćevapi (10 kom)", "opis": "Sa lukom i lepinjom", "cena": "850 din", "kategorija": "Sa roštilja"},
+			{"naziv": "Sarma", "opis": "Petkom i subotom", "cena": "780 din", "kategorija": "Kuvana jela"},
+			{"naziv": "Palačinke sa orasima", "opis": "", "cena": "350 din", "kategorija": "Dezerti"},
+		},
+		Form: &FormDef{Name: "rezervacija", Button: "Pošalji rezervaciju", Fields: []FormField{fld("ime", "Ime", "text", true), fld("telefon", "Telefon", "tel", true), fld("datum", "Datum", "date", true), fld("vreme", "Vreme", "time", true), fld("gosti", "Broj gostiju", "number", true), fld("napomena", "Napomena", "textarea", false)}}},
+	{ID: "radnja", Name: "Radnja / cvećara / torte po porudžbini", Style: "gostoprimstvo", Accent: "#2f6b4f", CTA: "Poruči",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Cveće za svaku priliku", "tekst": "Buketi, aranžmani i biljke. Poruči do 12 časova, a dostava stiže istog dana.", "dugme": "Poruči", "cilj": "upit"}),
+			secV("usluge", "katalog", map[string]string{"naslov": "Iz ponude", "tekst": "Ponuda se menja sa sezonom; ako ne vidiš ono što tražiš, pitaj nas."}),
+			sec("upit", map[string]string{"naslov": "Poruči", "tekst": "Napiši šta želiš i kada ti treba. Posle slanja dobijaš kod sa kojim pratiš porudžbinu.", "forma": "porudzbina"}),
+			sec("onama", map[string]string{"naslov": "O nama", "tekst": "Mala porodična radnja. Svaki buket pravimo ručno, od cveća koje stiže svakog jutra."}),
+			sec("kontakt", map[string]string{"naslov": "Gde smo i kada radimo"}),
+		},
+		Collection: "ponuda",
+		Records: []map[string]string{
+			{"naziv": "Buket ruža", "opis": "11 crvenih ruža sa zelenilom", "cena": "3.200 din", "kategorija": "Buketi"},
+			{"naziv": "Prolećni buket", "opis": "Sezonsko cveće, pastelne boje", "cena": "2.400 din", "kategorija": "Buketi"},
+			{"naziv": "Aranžman u kutiji", "opis": "Ruže i hortenzija u šeširskoj kutiji", "cena": "4.500 din", "kategorija": "Aranžmani"},
+			{"naziv": "Orhideja u saksiji", "opis": "", "cena": "2.800 din", "kategorija": "Biljke"},
+		},
+		Form: &FormDef{Name: "porudzbina", Button: "Pošalji porudžbinu", Track: true, Fields: []FormField{fld("ime", "Ime i prezime", "text", true), fld("telefon", "Telefon", "tel", true), fld("email", "Mejl", "email", false), fld("sta", "Šta poručuješ", "textarea", true), fld("datum", "Za kada", "date", true), fld("dostava", "Adresa za dostavu (ako treba)", "text", false)}}},
+	{ID: "majstor", Name: "Majstor / usluge", Style: "moderno", Accent: "#1f5bd8", CTA: "Zatraži ponudu",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Popravke i ugradnja, bez čekanja", "tekst": "Vodoinstalaterski radovi, kupatila i hitne intervencije u gradu i okolini. Izlazak na teren u roku od 24 sata.", "dugme": "Zatraži ponudu", "cilj": "upit"}),
+			secV("usluge", "cenovnik", map[string]string{"naslov": "Šta radimo", "tekst": "Tačnu cenu dobijaš posle izlaska na teren; izlazak se ne naplaćuje ako radimo posao."}),
+			sec("galerija", map[string]string{"naslov": "Urađeni poslovi"}),
+			sec("onama", map[string]string{"naslov": "Ko smo", "tekst": "Majstor sa 20 godina iskustva i svojim alatom. Radimo uredno, čistimo za sobom i dajemo garanciju na rad."}),
+			sec("upit", map[string]string{"naslov": "Zatraži ponudu", "tekst": "Opiši šta treba da se uradi i ostavi broj telefona; javljamo se istog dana.", "forma": "ponuda"}),
+			sec("kontakt", map[string]string{"naslov": "Kontakt"}),
+		},
+		Collection: "usluge",
+		Records: []map[string]string{
+			{"naziv": "Zamena slavine", "opis": "", "cena": "od 2.000 din", "kategorija": "Popravke"},
+			{"naziv": "Odgušenje odvoda", "opis": "", "cena": "od 3.000 din", "kategorija": "Popravke"},
+			{"naziv": "Ugradnja bojlera", "opis": "Sa demontažom starog", "cena": "od 4.500 din", "kategorija": "Ugradnja"},
+			{"naziv": "Kupatilo po ključ", "opis": "Rušenje, instalacije, pločice", "cena": "po dogovoru", "kategorija": "Ugradnja"},
+		},
+		Form: &FormDef{Name: "ponuda", Button: "Pošalji zahtev", Fields: []FormField{fld("ime", "Ime", "text", true), fld("telefon", "Telefon", "tel", true), fld("mesto", "Mesto / adresa", "text", false), fld("opis", "Šta treba da se uradi", "textarea", true)}}},
+	{ID: "skola", Name: "Škola / kursevi", Style: "moderno", Accent: "#0f7a6b", CTA: "Prijavi se",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Nauči jezik kroz razgovor", "tekst": "Male grupe do šest polaznika i individualni časovi. Prvi čas je besplatan.", "dugme": "Prijavi se", "cilj": "upit"}),
+			secV("usluge", "cenovnik", map[string]string{"naslov": "Programi", "tekst": "Cena je mesečna, za dva časa nedeljno."}),
+			sec("onama", map[string]string{"naslov": "O školi", "tekst": "Predavači sa međunarodnim sertifikatima. Nastava je i uživo i preko interneta, kako ti odgovara."}),
+			sec("upit", map[string]string{"naslov": "Prijava", "tekst": "Ostavi kontakt i program koji te zanima; javljamo se sa terminima.", "forma": "prijava"}),
+			sec("kontakt", map[string]string{"naslov": "Kontakt"}),
+		},
+		Collection: "programi",
+		Records: []map[string]string{
+			{"naziv": "Engleski za početnike", "opis": "Nivo A1–A2", "cena": "6.000 din", "kategorija": "Grupe"},
+			{"naziv": "Engleski za poslovne ljude", "opis": "Nivo B1–C1", "cena": "8.000 din", "kategorija": "Grupe"},
+			{"naziv": "Individualni čas", "opis": "60 minuta", "cena": "2.000 din", "kategorija": "Pojedinačno"},
+		},
+		Form: &FormDef{Name: "prijava", Button: "Pošalji prijavu", Fields: []FormField{fld("ime", "Ime i prezime", "text", true), fld("email", "Mejl", "email", true), fld("telefon", "Telefon", "tel", false), fld("program", "Program", "text", false), fld("poruka", "Poruka", "textarea", false)}}},
+	{ID: "smestaj", Name: "Smeštaj (stan na dan, vikendica)", Style: "klasika", Accent: "#2d5f8a", CTA: "Pošalji upit",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Stan na dan u centru grada", "tekst": "Svetao jednosoban stan za do četiri osobe, pet minuta peške od glavne ulice. Parking u dvorištu.", "dugme": "Proveri datume", "cilj": "zauzetost"}),
+			sec("onama", map[string]string{"naslov": "O smeštaju", "tekst": "Spavaća soba sa bračnim krevetom, dnevna soba sa sofom na razvlačenje, opremljena kuhinja i kupatilo sa tušem.", "oprema": "Wi-Fi\nKlima\nParking\nKuhinja\nPeškiri i posteljina\nPrijava do 14 h, odjava do 11 h"}),
+			sec("galerija", map[string]string{"naslov": "Fotografije"}),
+			secV("usluge", "cenovnik", map[string]string{"naslov": "Cene", "tekst": "Za boravak duži od sedam noći javi se za popust."}),
+			sec("zauzetost", map[string]string{"naslov": "Slobodni datumi", "tekst": "Precrtani dani su zauzeti. Za ostale pošalji upit."}),
+			sec("upit", map[string]string{"naslov": "Pošalji upit", "tekst": "Javljamo se u toku dana sa potvrdom i uputstvom za dolazak.", "forma": "upit"}),
+			sec("kontakt", map[string]string{"naslov": "Lokacija"}),
+		},
+		Collection: "cene",
+		Records: []map[string]string{
+			{"naziv": "Noćenje (do 2 osobe)", "opis": "", "cena": "4.500 din", "kategorija": ""},
+			{"naziv": "Noćenje (3–4 osobe)", "opis": "", "cena": "5.500 din", "kategorija": ""},
+			{"naziv": "Vikend (2 noći)", "opis": "Petak–nedelja", "cena": "8.500 din", "kategorija": ""},
+		},
+		Form: &FormDef{Name: "upit", Button: "Pošalji upit", Fields: []FormField{fld("ime", "Ime i prezime", "text", true), fld("telefon", "Telefon", "tel", true), fld("email", "Mejl", "email", false), fld("dolazak", "Dolazak", "date", true), fld("odlazak", "Odlazak", "date", true), fld("gosti", "Broj gostiju", "number", true), fld("poruka", "Poruka", "textarea", false)}}},
+	{ID: "proslave", Name: "Prostor za proslave", Style: "proslava", Accent: "#e2457a", CTA: "Rezerviši datum",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Rođendani koje deca pamte", "tekst": "Igraonica sa animatorima, salom za roditelje i dvorištem. Do 30 dece, termin od tri sata.", "dugme": "Rezerviši termin", "cilj": "termini"}),
+			secV("usluge", "katalog", map[string]string{"naslov": "Paketi", "tekst": "Svaki paket uključuje sok i vodu za decu i dekoraciju po izboru."}),
+			sec("termini", map[string]string{"naslov": "Slobodni termini", "tekst": "Izaberi slobodan termin; javljamo se da dogovorimo detalje.", "kalendar": "proslave"}),
+			sec("galerija", map[string]string{"naslov": "Kako izgleda kod nas"}),
+			sec("onama", map[string]string{"naslov": "O prostoru", "tekst": "Igraonica od 120 m² sa trambolinom, bazenom sa lopticama i kutkom za mlađu decu.", "oprema": "Animatori\nOzvučenje\nKlima\nParking\nSala za roditelje"}),
+			sec("kontakt", map[string]string{"naslov": "Gde smo"}),
+		},
+		Collection: "paketi",
+		Records: []map[string]string{
+			{"naziv": "Paket Mini", "opis": "Do 15 dece, 2 sata, 1 animator", "cena": "12.000 din", "kategorija": ""},
+			{"naziv": "Paket Klasik", "opis": "Do 25 dece, 3 sata, 2 animatora, torta", "cena": "20.000 din", "kategorija": ""},
+			{"naziv": "Paket Žurka", "opis": "Do 30 dece, 3 sata, maskota i peni-fotografije", "cena": "26.000 din", "kategorija": ""},
+		}},
+	{ID: "oprema", Name: "Iznajmljivanje opreme za proslave", Style: "proslava", Accent: "#6a4cd9", CTA: "Pošalji upit",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Sve za proslavu, na jednom mestu", "tekst": "Top za veštačku maglu, piramida za šampanjac, ozvučenje, šatori i dekoracija. Dovozimo, montiramo i odnosimo.", "dugme": "Pošalji upit", "cilj": "upit"}),
+			secV("usluge", "katalog", map[string]string{"naslov": "Ponuda", "tekst": "Cene su po danu; za vikend i duži najam pitaj za popust."}),
+			sec("upit", map[string]string{"naslov": "Upit za iznajmljivanje", "tekst": "Napiši šta ti treba i za koji datum; javljamo se sa ponudom i slobodnim terminom.", "forma": "najam"}),
+			sec("galerija", map[string]string{"naslov": "Sa proslava"}),
+			sec("onama", map[string]string{"naslov": "O nama", "tekst": "Opremu održavamo i proveravamo posle svakog najma. Montažu radimo sami, da bi sve radilo kako treba."}),
+			sec("kontakt", map[string]string{"naslov": "Kontakt"}),
+		},
+		Collection: "oprema",
+		Records: []map[string]string{
+			{"naziv": "Top za veštačku maglu", "opis": "Sa daljinskim i tečnošću za veče", "cena": "3.000 din", "kategorija": "Efekti"},
+			{"naziv": "Piramida za šampanjac", "opis": "Do 30 čaša, sa osvetljenjem", "cena": "4.000 din", "kategorija": "Dekoracija"},
+			{"naziv": "Ozvučenje 2×500 W", "opis": "Sa mikrofonom i miksetom", "cena": "6.000 din", "kategorija": "Zvuk"},
+			{"naziv": "Šator 6×4 m", "opis": "Sa postavljanjem", "cena": "10.000 din", "kategorija": "Šatori"},
+		},
+		Form: &FormDef{Name: "najam", Button: "Pošalji upit", Fields: []FormField{fld("ime", "Ime", "text", true), fld("telefon", "Telefon", "tel", true), fld("datum", "Datum proslave", "date", true), fld("mesto", "Mesto", "text", false), fld("sta", "Šta ti treba", "textarea", true)}}},
+	{ID: "prazno", Name: "Prazan sajt", Style: "moderno", Accent: "#1f5bd8", CTA: "Kontakt",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Naslov tvog sajta", "tekst": "Jedna ili dve rečenice o tome šta radiš i za koga.", "dugme": "Kontakt", "cilj": "kontakt"}),
+			sec("kontakt", map[string]string{"naslov": "Kontakt"}),
+		}},
+}
+
+func gKindByID(id string) *gKind {
+	for i := range gKinds {
+		if gKinds[i].ID == id {
+			return &gKinds[i]
+		}
+	}
+	return nil
+}
+
+// gStyles: the looks. Heading face, body face, colours, corners.
+type gStyle struct {
+	ID, Name, Head, Body, Paper, Ink, Muted, Line, Soft string
+	Radius                                              int
+	HeadWeight                                          int
+	Tracking                                            string
+	Accent                                              string
+}
+
+var gStyles = []gStyle{
+	{ID: "klasika", Name: "Klasika", Head: "Lora", Body: "Manrope", Paper: "#ffffff", Ink: "#1e2230", Muted: "#5d6273", Line: "#e6e3e8", Soft: "#f6f3f5", Radius: 10, HeadWeight: 560, Tracking: "-0.01em", Accent: "#7a3b69"},
+	{ID: "moderno", Name: "Moderno", Head: "Manrope", Body: "Manrope", Paper: "#f6f7f5", Ink: "#101318", Muted: "#565c66", Line: "#dfe2e0", Soft: "#ebeeeb", Radius: 4, HeadWeight: 800, Tracking: "-0.03em", Accent: "#1f5bd8"},
+	{ID: "gostoprimstvo", Name: "Gostoprimstvo", Head: "Playfair Display", Body: "Manrope", Paper: "#fffdf9", Ink: "#1d2a22", Muted: "#5b665e", Line: "#e8e2d6", Soft: "#f3efe6", Radius: 2, HeadWeight: 620, Tracking: "0", Accent: "#b8862b"},
+	{ID: "proslava", Name: "Proslava", Head: "Unbounded", Body: "Manrope", Paper: "#fffaf6", Ink: "#22182e", Muted: "#625a6c", Line: "#ece6ee", Soft: "", Radius: 22, HeadWeight: 640, Tracking: "-0.02em", Accent: "#e2457a"},
+}
+
+func gStyleByID(id string) gStyle {
+	for _, s := range gStyles {
+		if s.ID == id {
+			return s
+		}
+	}
+	return gStyles[0]
+}
+
+// newGSite: a site of this kind with its example text.
+func newGSite(kind string) GSite {
+	k := gKindByID(kind)
+	if k == nil {
+		k = gKindByID("prazno")
+	}
+	s := GSite{Kind: k.ID, Style: k.Style, Name: "Ime tvoje firme", Hours: [7]string{"09:00-20:00", "09:00-20:00", "09:00-20:00", "09:00-20:00", "09:00-20:00", "09:00-15:00", ""}}
+	for _, x := range k.Sections {
+		f := map[string]string{}
+		for a, b := range x.F {
+			f[a] = b
+		}
+		if x.Type == "usluge" && k.Collection != "" {
+			f["kolekcija"] = k.Collection
+		}
+		s.Sections = append(s.Sections, GSection{ID: x.ID, Type: x.Type, On: true, Variant: x.Variant, F: f})
+	}
+	return s
+}
+
+// ---------------------------------------------------------------- Latin → Cyrillic
+
+var latCyr = map[string]string{
+	"a": "а", "b": "б", "c": "ц", "č": "ч", "ć": "ћ", "d": "д", "đ": "ђ", "e": "е", "f": "ф", "g": "г", "h": "х", "i": "и",
+	"j": "ј", "k": "к", "l": "л", "m": "м", "n": "н", "o": "о", "p": "п", "r": "р", "s": "с", "š": "ш", "t": "т", "u": "у",
+	"v": "в", "z": "з", "ž": "ж", "lj": "љ", "nj": "њ", "dž": "џ",
+}
+
+// words where "nj" or "dž" are two letters (a prefix, a foreign word)
+var latCyrKeep = []string{"injekc", "konjunk", "konjug", "tanjug", "vanjezič", "nadživ", "nadžnje", "odžali", "podžanr", "podžupan", "predživot"}
+
+// toCyr: Serbian Latin text in Cyrillic. Words with letters Serbian does not
+// have (q, w, x, y), addresses (@, www, http) and words in capitals with digits
+// (names of things like Wi-Fi, A1) stay as they are.
+func toCyr(s string) string {
+	var out strings.Builder
+	words := splitKeep(s)
+	for _, w := range words {
+		out.WriteString(cyrWord(w))
+	}
+	return out.String()
+}
+
+// splitKeep: words and what is between them, in order (joined they give s).
+func splitKeep(s string) []string {
+	var parts []string
+	cur := strings.Builder{}
+	inWord := false
+	for _, r := range s {
+		isW := unicode.IsLetter(r) || unicode.IsDigit(r) || r == '@' || r == '.' || r == '/' || r == ':' || r == '-' || r == '_'
+		if isW != inWord && cur.Len() > 0 {
+			parts = append(parts, cur.String())
+			cur.Reset()
+		}
+		inWord = isW
+		cur.WriteRune(r)
+	}
+	if cur.Len() > 0 {
+		parts = append(parts, cur.String())
+	}
+	return parts
+}
+
+func cyrWord(w string) string {
+	lw := strings.ToLower(w)
+	if strings.ContainsAny(lw, "qwxy@") || strings.Contains(lw, "http") || strings.HasPrefix(lw, "www") {
+		return w
+	}
+	// a piece like "a1" or "2x" has no Cyrillic; one with only digits and signs stays as it is
+	hasLetter := false
+	for _, r := range lw {
+		if unicode.IsLetter(r) {
+			hasLetter = true
+			if r > unicode.MaxASCII && !strings.ContainsRune("čćđšž", r) {
+				return w // already Cyrillic or another script
+			}
+		}
+	}
+	if !hasLetter {
+		return w
+	}
+	keep := false
+	for _, k := range latCyrKeep {
+		if strings.Contains(lw, k) {
+			keep = true
+		}
+	}
+	rs := []rune(w)
+	var b strings.Builder
+	for i := 0; i < len(rs); i++ {
+		r := rs[i]
+		lr := unicode.ToLower(r)
+		up := unicode.IsUpper(r)
+		if i+1 < len(rs) && !keep {
+			two := string([]rune{lr, unicode.ToLower(rs[i+1])})
+			if c, ok := latCyr[two]; ok && (two == "lj" || two == "nj" || two == "dž") {
+				if up {
+					c = strings.ToUpper(c)
+				}
+				b.WriteString(c)
+				i++
+				continue
+			}
+		}
+		if c, ok := latCyr[string(lr)]; ok {
+			if up {
+				c = strings.ToUpper(c)
+			}
+			b.WriteString(c)
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}

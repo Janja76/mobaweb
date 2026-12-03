@@ -1,0 +1,72 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http/httptest"
+	"strings"
+	"time"
+)
+
+// builderSite (0.31.0): a site of a kind is made, published through the
+// gateway in both scripts, follows a price changed in the Data, and the owner
+// goes back to the folder the site was published from before.
+func (t *selfTest) builderSite() error {
+	n := t.owner
+	n.mu.Lock()
+	prevDir, prevBiz := n.settings.SiteDir, n.settings.SEOBiz
+	n.settings.SEOBiz = SEOBiz{Name: "Salon Proba", Street: "Glavna 1", City: "Požega", Phone: "063 111 222", Hours: "Mo-Fr 09:00-20:00, Sa 09:00-15:00"}
+	n.mu.Unlock()
+	defer func() {
+		n.mu.Lock()
+		n.settings.SiteDir, n.settings.SEOBiz = prevDir, prevBiz
+		n.saveSettings()
+		n.mu.Unlock()
+		n.Publish(prevDir)
+	}()
+	if _, err := n.startGSite("frizer"); err != nil {
+		return err
+	}
+	rec := httptest.NewRecorder()
+	n.apiGBuilderPublish(rec, httptest.NewRequest("POST", "/api/graditelj/objavi", nil))
+	if rec.Code != 200 {
+		return fmt.Errorf("objava sajta iz graditelja: %d %s", rec.Code, rec.Body.String())
+	}
+	if err := expectPage(t, 200, "Salon Proba", t.site(), "/"); err != nil {
+		return err
+	}
+	for _, want := range []string{"Žensko šišanje", "1.800 din", `"@type":"HairSalon"`, "Zakaži termin"} {
+		if err := expectPage(t, 200, want, t.site(), "/"); err != nil {
+			return fmt.Errorf("početna: %v", err)
+		}
+	}
+	if err := expectPage(t, 200, "Салон Проба", t.site(), "/cir/"); err != nil {
+		return fmt.Errorf("ćirilica: %v", err)
+	}
+	if err := expectPage(t, 200, "font/woff2", t.site(), "/"); err != nil { // the typeface is preloaded
+		return err
+	}
+	// a new price in the Data: the page follows by itself
+	if _, err := n.data.Upsert("usluge", "", map[string]string{"naziv": "Pletenice", "cena": "2.222 din", "kategorija": "Šišanje"}); err != nil {
+		return err
+	}
+	n.dataChanged()
+	if err := until(20*time.Second, "nova cena na sajtu", func() bool {
+		a, err := t.page(t.site(), "/")
+		return err == nil && strings.Contains(a.body, "2.222 din")
+	}); err != nil {
+		return err
+	}
+	// the panel's description has no contact (it comes from the business details)
+	var g struct {
+		Site json.RawMessage `json:"site"`
+	}
+	rec = httptest.NewRecorder()
+	n.apiGBuilder(rec, httptest.NewRequest("GET", "/api/graditelj", nil))
+	json.Unmarshal(rec.Body.Bytes(), &g)
+	if len(g.Site) == 0 || strings.Contains(string(g.Site), "063 111 222") {
+		return errors.New("opis sajta u panelu: " + string(g.Site))
+	}
+	return nil
+}

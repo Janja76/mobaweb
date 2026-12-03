@@ -1,4 +1,4 @@
-# 🤝 Moba 0.30.0
+# 🤝 Moba 0.31.0
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -493,6 +493,16 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `STA-KAD.md` (u paketu za server) opisuje svaki otkaz: šta vide korisnici, šta radi operater, koliko traje (RTO) i koliko podataka može da se izgubi (RPO). Za gubitak servera postoji `bash instaliraj.sh prelazak [DATUM]` na novom serveru: poslednja dnevna kopija iz R2 za podatke, a iz nedeljne samo fajlovi sajtova odobrenih naloga (`moba gateway-restore -sites-only`, bez sajtova uklonjenih posle te kopije). Zatim ide obična instalacija, a uz potvrdu prebacivanje A zapisa u Cloudflare-u API-jem. Kopije u oblak šalje samo server čija je oznaka u `r2:BUCKET/glavni-server`.
 
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
+
+## Graditelj sajta (0.31.0)
+
+Panel → **Napravi sajt**: sajt od delova, bez pisanja koda. Vlasnik izabere delatnost (frizer/salon, restoran/kafić, radnja/cvećara, majstor, škola, smeštaj, prostor za proslave, iznajmljivanje opreme ili prazan sajt), a Moba napravi celu stranicu sa primerom teksta, kolekcijom cena u Podacima i formom. Delovi: naslovni deo, o nama, usluge/cenovnik ili katalog (iz Podataka), galerija, zakazivanje termina, slobodni datumi (kolekcija `zauzeto`), upit (forma, šifrovana u pregledaču) i kontakt sa mapom. Četiri stila (Klasika, Moderno, Gostoprimstvo, Proslava), sopstvena boja i logo; pregled uživo za računar i telefon.
+
+- **Jedna stranica**, meni vodi na delove. **Latinica i ćirilica**: `/` i `/cir/`, ćirilica se pravi iz latinice (`toCyr`; strane reči i adrese ostaju), sa `hreflang`.
+- **Kontakt, radno vreme i mesto na mapi** su isti podaci kao „Podaci o firmi za Google“ (jedno mesto). Na sajtu: „Otvoreno do …“ po vremenu u Srbiji, današnji dan istaknut, traka sa Pozovi/Viber/Mapa na telefonu.
+- **Mapa:** slika `mapa.png` koju Moba napravi od OpenStreetMap pločica (bez učitavanja sa drugih sajtova), dugmad „Uputstva do nas“ i „Otvori u Google mapama“, a Google mapa se učitava tek na klik posetioca.
+- **Za Google:** schema.org po delatnosti (HairSalon, Restaurant, LodgingBusiness…), adresa, radno vreme i cenovnik kao OfferCatalog.
+- Stranice se prave u folderu `graditelj-sajt` u folderu podataka Mobe (fotografije u `slike/`) **pri svakoj objavi**, pa izmena cene u Podacima sama stigne na sajt. „Objavi sajt“ stavlja ovaj folder umesto dotadašnjeg (koji ostaje i pamti se). `moba graditelj-primer VRSTA STIL FOLDER` napravi primer za pregled.
 
 ## Forme šifrovane u pregledaču, čarobnjak za mejl, razlike između objava (0.30.0)
 
