@@ -530,9 +530,9 @@ var gFAQExamples = []map[string]string{
 
 // gWorkExamples: 0.36.0: three works to replace (with photos added in the Data)
 var gWorkExamples = []map[string]string{
-	{"naslov": "Primer: venčanje u vinogradu", "opis": "Zameni ovaj rad svojim: naslov, opis, fotografija i kategorija su u Podacima.", "kategorija": "Venčanja", "godina": "2026"},
-	{"naslov": "Primer: portreti za kafeteriju", "opis": "Fotografije za sajt i društvene mreže.", "kategorija": "Za firme", "godina": "2026"},
-	{"naslov": "Primer: porodični portret", "opis": "U parku, u kasno popodne.", "kategorija": "Portreti", "godina": "2025"},
+	{"naslov": "Primer: pejzaž sa Ovčara", "opis": "Zameni ovaj rad svojim: naslov, opis, fotografija i kategorija su u Podacima.", "kategorija": "Slike", "godina": "2026"},
+	{"naslov": "Primer: portret po narudžbini", "opis": "Ulje na platnu, 40 × 50 cm.", "kategorija": "Portreti", "godina": "2026"},
+	{"naslov": "Primer: venčanje u vinogradu", "opis": "Fotografije celog dana.", "kategorija": "Fotografija", "godina": "2025"},
 }
 
 // ensureGPart (0.33.0): the collection a part with its own list uses (made once;

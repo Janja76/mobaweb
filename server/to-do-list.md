@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.36.0**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.36.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -52,12 +52,12 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Izgled → Paleta: lista sa bojama i imenima; posle ručne promene boje piše „Svoje boje“.
 - [ ] „Obriši ovaj sajt“ je crveno dugme gore, pored „Pregled sajta“.
 
-**0.36.0 (portfolio):**
+**0.36.0 / 0.36.1 (Atelje: radovi sa filterom):**
 
-- [ ] Napravi sajt → Portfolio: na stranici su tri primera radova sa dugmadima za filter (Sve, Venčanja, Za firme, Portreti); klik na kategoriju ostavi samo te radove.
+- [ ] Napravi sajt → Atelje (slikar, fotograf): na stranici su tri primera radova sa dugmadima za filter (Sve, Slike, Portreti, Fotografija); klik na kategoriju ostavi samo te radove.
 - [ ] Podaci → kolekcija „radovi“ → Izmeni rad → „Izaberi sliku…“ otvara fotografije graditelja (i dodavanje nove); posle čuvanja slika je na radu u pregledu.
 - [ ] Rad sa linkom (npr. Behance): na sajtu „Pogledaj ceo projekat“.
-- [ ] Deo „Radovi (portfolio)“ može da se doda i drugoj delatnosti (+ Novi deo).
+- [ ] Deo „Radovi“ može da se doda i drugoj delatnosti (+ Novi deo).
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -202,6 +202,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.36.1** Graditelj: „Portfolio“ se zove „Atelje (slikar, fotograf)“, sa primerima za slikara i fotografa.
 - **0.36.0** Graditelj: portfolio (delatnost i deo Radovi sa filterom po kategoriji, primeri radova, izbor fotografije iz Podataka).
 - **0.35.1** Isto što i 0.35.0 (ispravka za proveru koda u CI).
 - **0.35.0** Graditelj: 20 stilova (16 novih, tri tamna), stil i paleta iz padajuće liste sa bojama, crveno dugme „Obriši ovaj sajt“ u traci.

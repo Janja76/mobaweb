@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const version = "0.36.0"
+const version = "0.36.1"
 
 const usage = `Moba ` + version + ` — hostuj sajt sa svog kompjutera
 
