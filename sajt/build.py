@@ -513,6 +513,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-04", "0.37.0", "Graditelj: blog",
+     "U graditelju sada možeš da vodiš blog: tekstove pišeš u Podacima, najnoviji su na početnoj, a svaki dobija svoju stranicu, na latinici, ćirilici i engleskom. Blog može da se doda svakom sajtu, a postoji i šablon za lični sajt.",
+     "Builder: blog",
+     "You can now keep a blog in the builder: you write the posts in the Data, the newest are on the home page and each gets a page of its own, in Latin, Cyrillic and English. A blog can be added to any site, and there is a template for a personal site."),
     ("2026-12-04", "0.36.1", "Graditelj: Atelje",
      "Slikari i fotografi sada mogu da naprave sajt ateljea: radovi sa fotografijama, kategorijama i dugmadima za filter, cene i upit za saradnju.",
      "Builder: Studio",

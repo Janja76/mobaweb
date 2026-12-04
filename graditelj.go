@@ -58,7 +58,7 @@ type GSection struct {
 var gIDRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
 
 // the parts there are, in the order a new part is suggested
-var gSectionTypes = []string{"hero", "onama", "usluge", "galerija", "radovi", "tim", "recenzije", "pitanja", "termini", "zauzetost", "upit", "kontakt"}
+var gSectionTypes = []string{"hero", "onama", "usluge", "galerija", "radovi", "blog", "tim", "recenzije", "pitanja", "termini", "zauzetost", "upit", "kontakt"}
 
 // 0.33.0: parts filled from a Data collection of their own (created when the part is added)
 var gPartCollections = map[string][]string{
@@ -66,6 +66,7 @@ var gPartCollections = map[string][]string{
 	"recenzije": {"ime", "tekst", "ocena", "izvor"},
 	"pitanja":   {"pitanje", "odgovor", "pitanje_en", "odgovor_en"},
 	// 0.36.0: portfolio
+	"blog":   {"naslov", "datum", "uvod", "tekst", "slika", "adresa", "naslov_en", "uvod_en", "tekst_en"}, // 0.37.0
 	"radovi": {"naslov", "opis", "slika", "kategorija", "godina", "link", "naslov_en", "opis_en", "kategorija_en"},
 }
 
@@ -245,6 +246,14 @@ var gKinds = []gKind{
 			{"naziv": "Proslava ili venčanje", "opis": "Ceo dan, sve fotografije obrađene", "cena": "od 60.000 din", "kategorija": "Fotografija"},
 		},
 		Form: &FormDef{Name: "saradnja", Button: "Pošalji upit", Fields: []FormField{fld("ime", "Ime", "text", true), fld("email", "Email", "email", true), fld("telefon", "Telefon", "tel", false), fld("datum", "Datum (ako je poznat)", "date", false), fld("opis", "Šta ti treba", "textarea", true)}}},
+	{ID: "blog", Name: "Blog / lični sajt", Style: "citko", Accent: "#8a3b12", CTA: "Piši mi",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Beleške o onome što volim da radim", "tekst": "Pišem o zanatu, putovanjima i stvarima koje sam naučio usput.", "dugme": "Čitaj blog", "cilj": "blog"}),
+			sec("blog", map[string]string{"naslov": "Blog", "tekst": "Najnoviji tekstovi.", "kolekcija": "blog", "broj": "6"}),
+			sec("onama", map[string]string{"naslov": "O meni", "tekst": "Napiši ovde par rečenica o sebi: čime se baviš i o čemu pišeš."}),
+			sec("upit", map[string]string{"naslov": "Piši mi", "tekst": "Pitanje, predlog ili saradnja: odgovaram na svaku poruku.", "forma": "poruka"}),
+		},
+		Form: &FormDef{Name: "poruka", Button: "Pošalji poruku", Fields: []FormField{fld("ime", "Ime", "text", true), fld("email", "Email", "email", true), fld("poruka", "Poruka", "textarea", true)}}},
 	{ID: "prazno", Name: "Prazan sajt", Style: "moderno", Accent: "#1f5bd8", CTA: "Kontakt",
 		Sections: []GSection{
 			sec("hero", map[string]string{"naslov": "Naslov tvog sajta", "tekst": "Jedna ili dve rečenice o tome šta radiš i za koga.", "dugme": "Kontakt", "cilj": "kontakt"}),

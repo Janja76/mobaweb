@@ -82,7 +82,7 @@ func (t gText) para(lat string) string {
 	return b.String()
 }
 
-var gMenuLabel = map[string]string{"tim": "Tim", "recenzije": "Utisci", "pitanja": "Pitanja", "radovi": "Radovi", "onama": "O nama", "usluge": "Cene", "galerija": "Galerija", "termini": "Termini", "zauzetost": "Datumi", "upit": "Kontakt", "kontakt": "Kontakt"}
+var gMenuLabel = map[string]string{"tim": "Tim", "recenzije": "Utisci", "pitanja": "Pitanja", "radovi": "Radovi", "blog": "Blog", "onama": "O nama", "usluge": "Cene", "galerija": "Galerija", "termini": "Termini", "zauzetost": "Datumi", "upit": "Kontakt", "kontakt": "Kontakt"}
 
 var gDays = []string{"Ponedeljak", "Utorak", "Sreda", "Četvrtak", "Petak", "Subota", "Nedelja"}
 
@@ -103,6 +103,11 @@ func renderGSite(s GSite, in gInput) map[string][]byte {
 	files["cir/index.html"] = []byte(renderGPage(s, st, in, gText{cyr: true, hand: s.Cyr}))
 	if s.English {
 		files["en/index.html"] = []byte(renderGPage(s, st, in, gText{en: true}))
+	}
+	renderGBlog(files, s, st, in, gText{}, "")
+	renderGBlog(files, s, st, in, gText{cyr: true, hand: s.Cyr}, "cir/")
+	if s.English {
+		renderGBlog(files, s, st, in, gText{en: true}, "en/")
 	}
 	files["sajt.css"] = []byte(gCSS(s, st))
 	files["sajt.js"] = []byte(gJS)
@@ -448,6 +453,29 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 				w("<li class=\"ph-note\">%s</li>", t.e("Ljude upisuješ u Podacima, u kolekciji „"+f["kolekcija"]+"“ (ime, uloga, opis, slika)."))
 			}
 			w("</ul>\n</div></section>\n")
+		case "blog": // 0.37.0: the newest posts; each has a page of its own
+			posts := gPosts(in.Records[f["kolekcija"]])
+			if len(posts) == 0 && !in.Preview {
+				continue
+			}
+			if x.ID != s.blogSection().ID { // one blog per site
+				continue
+			}
+			w("<section class=\"sec blog\" id=\"%s\"><div class=\"wrap\">\n<div class=\"head\"><h2>%s</h2>%s</div>", x.ID, t.e(nz(t.f(f, "naslov"), "Blog")), t.para(t.f(f, "tekst")))
+			max, _ := strconv.Atoi(f["broj"])
+			if max < 1 || max > 24 {
+				max = 3
+			}
+			if len(posts) > max {
+				blogCards(w, posts[:max], t, root, "blog/")
+				w("<p class=\"all\"><a class=\"btn ghost\" href=\"blog/\">%s</a></p>", t.e("Svi tekstovi"))
+			} else {
+				blogCards(w, posts, t, root, "blog/")
+			}
+			if len(posts) == 0 {
+				w("<p class=\"ph-note\">%s</p>", t.e("Tekstove pišeš u Podacima, u kolekciji „"+f["kolekcija"]+"“ (naslov, datum, uvod, tekst, slika)."))
+			}
+			w("\n</div></section>\n")
 		case "radovi": // 0.36.0: the works, with categories to filter by (when there are two or more)
 			recs := in.Records[f["kolekcija"]]
 			if len(recs) == 0 && !in.Preview {

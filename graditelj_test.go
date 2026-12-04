@@ -473,3 +473,76 @@ func TestGBuilder036(t *testing.T) {
 		t.Fatal("preview note")
 	}
 }
+
+// 0.37.0: the blog: addresses, dates, the text, a page for each post in three versions
+func TestGBuilder037(t *testing.T) {
+	if gSlug("Šta je ŽELJA đaka? 100% (ili ne)") != "sta-je-zelja-djaka-100-ili-ne" || gSlug("!!!") != "" {
+		t.Fatal("slug: " + gSlug("Šta je ŽELJA đaka? 100% (ili ne)"))
+	}
+	if gDate("2026-12-04").Day() != 4 || gDate("4.12.2026.").Month() != 12 || !gDate("sutra").IsZero() || !gDate("40.13.2026").IsZero() {
+		t.Fatal("dates")
+	}
+	posts := gPosts([]map[string]string{
+		{"naslov": "Stari", "datum": "2025-01-01"},
+		{"naslov": "Novi tekst", "datum": "4.12.2026"},
+		{"naslov": "Novi tekst", "datum": "2026-06-01"},
+		{"naslov": "Svoja adresa", "datum": "2026-01-01", "adresa": "moja-adresa"},
+		{"naslov": "Loša adresa", "adresa": "../van"},
+		{"naslov": ""},
+	})
+	var got []string
+	for _, p := range posts {
+		got = append(got, p.Slug)
+	}
+	if strings.Join(got, ",") != "novi-tekst,novi-tekst-2,moja-adresa,stari,losa-adresa" {
+		t.Fatal("posts: " + strings.Join(got, ","))
+	}
+	art := gText{}.article("Prvi <b>pasus</b>\nnovi red\n\n## Podnaslov\n\n- jedan\n- dva")
+	if art != "<p>Prvi &lt;b&gt;pasus&lt;/b&gt;<br>novi red</p>\n<h2>Podnaslov</h2>\n<ul><li>jedan</li><li>dva</li></ul>\n" {
+		t.Fatal("article: " + art)
+	}
+	s, in := gTestSite()
+	s.English = true
+	s.Sections = append(s.Sections, GSection{ID: "blog", Type: "blog", On: true, F: map[string]string{"kolekcija": "blog", "naslov": "Novosti", "broj": "2"}})
+	in.Records["blog"] = []map[string]string{
+		{"naslov": "Cveće za zimu", "datum": "2026-12-01", "uvod": "Šta cveta zimi", "tekst": "Prvi pasus.\n\n## Lale", "slika": "slike/z.jpg", "naslov_en": "Winter flowers"},
+		{"naslov": "Druga priča", "datum": "2026-11-01"},
+		{"naslov": "Treća priča", "datum": "2026-10-01"},
+	}
+	f := renderGSite(s, in)
+	home := string(f["index.html"])
+	for _, want := range []string{`href="#blog"`, `<a href="blog/cvece-za-zimu/">`, `<a href="blog/druga-prica/">`, `href="blog/">Svi tekstovi`, "1. decembar 2026."} {
+		if !strings.Contains(home, want) {
+			t.Fatal("home: " + want)
+		}
+	}
+	if strings.Contains(home, "treca-prica") {
+		t.Fatal("more posts than asked for on the home page")
+	}
+	post := string(f["blog/cvece-za-zimu/index.html"])
+	for _, want := range []string{`href="../../sajt.css"`, `src="../../slike/z.jpg"`, `"@type":"BlogPosting"`, `"datePublished":"2026-12-01"`, "<h2>Lale</h2>", `href="../druga-prica/"`, `href="../../cir/blog/cvece-za-zimu/"`, `href="../../"`} {
+		if !strings.Contains(post, want) {
+			t.Fatal("post: " + want)
+		}
+	}
+	cyr := string(f["cir/blog/cvece-za-zimu/index.html"])
+	if !strings.Contains(cyr, `href="../../../sajt.css"`) || !strings.Contains(cyr, "Цвеће за зиму") || !strings.Contains(cyr, "1. децембар 2026.") || !strings.Contains(cyr, `href="../../../blog/cvece-za-zimu/"`) {
+		t.Fatal("Cyrillic post")
+	}
+	en := string(f["en/blog/cvece-za-zimu/index.html"])
+	if !strings.Contains(en, "Winter flowers") || !strings.Contains(en, "1 December 2026") || !strings.Contains(string(f["en/index.html"]), "Read more") {
+		t.Fatal("English post")
+	}
+	if !strings.Contains(string(f["blog/index.html"]), "treca-prica/") || !strings.Contains(string(f["cir/blog/index.html"]), "Новости") {
+		t.Fatal("the list of all posts")
+	}
+	// no posts: no pages, no link
+	delete(in.Records, "blog")
+	f = renderGSite(s, in)
+	if len(f["blog/index.html"]) > 0 || strings.Contains(string(f["index.html"]), `href="#blog"`) {
+		t.Fatal("blog without posts")
+	}
+	if gKindByID("blog") == nil || gKindByID("blog").Form == nil {
+		t.Fatal("the blog kind")
+	}
+}
