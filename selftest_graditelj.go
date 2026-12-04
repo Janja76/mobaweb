@@ -167,5 +167,35 @@ func (t *selfTest) builderSite() error {
 	if _, ok := n.data.Records("radovi"); ok {
 		return errors.New("portfolio: radovi nisu obrisani")
 	}
+	// 0.37.0: the blog: a page for each post in the exported folder; a post taken out
+	// of the Data, its page goes at the next export
+	if _, err := n.startGSite("blog"); err != nil {
+		return err
+	}
+	bdir := filepath.Join(t.root, "izvoz-bloga")
+	if _, err := n.exportGSite(bdir); err != nil {
+		return fmt.Errorf("blog: izvoz: %v", err)
+	}
+	first := filepath.Join(bdir, "blog", "primer-prvi-tekst-na-blogu", "index.html")
+	for _, f := range []string{first, filepath.Join(bdir, "cir", "blog", "primer-kako-se-pise-tekst", "index.html"), filepath.Join(bdir, "blog", "index.html")} {
+		if _, err := os.Stat(f); err != nil {
+			return errors.New("blog: nema stranice " + f)
+		}
+	}
+	recs, _ := n.data.Records("blog")
+	for _, r := range recs {
+		if strings.Contains(r.Data["naslov"], "prvi tekst") {
+			n.data.Act("blog", "delete", r.ID)
+		}
+	}
+	if _, err := n.exportGSite(bdir); err != nil {
+		return fmt.Errorf("blog: ponovni izvoz: %v", err)
+	}
+	if _, err := os.Stat(first); err == nil {
+		return errors.New("blog: stranica obrisanog teksta je ostala")
+	}
+	if err := n.deleteGSite([]gDelItem{{Kind: "kolekcija", Name: "blog"}, {Kind: "forma", Name: "poruka"}}); err != nil {
+		return fmt.Errorf("blog: brisanje: %v", err)
+	}
 	return nil
 }

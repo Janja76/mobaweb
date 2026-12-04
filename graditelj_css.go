@@ -246,6 +246,15 @@ section[id]{scroll-margin-top:64px}
 .g.ph{display:flex}.g img{width:100%;height:100%;object-fit:cover;transition:transform .4s}.g:hover img{transform:scale(1.04)}
 
 /* team, reviews, questions (0.33.0) */
+.posts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px}
+.posts .card a{display:flex;flex-direction:column;height:100%;color:inherit;text-decoration:none}.posts .card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.posts .pb{padding:16px 18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}.posts time,.post time{color:var(--acc2-t);font-weight:700;font-size:.85rem}.posts h3{margin:0;font-size:1.25rem}.posts p{margin:0;color:var(--muted);font-size:.95rem}
+.posts .more{margin-top:auto;padding-top:8px;font-weight:700;color:var(--acc)}.posts .card a:hover h3{text-decoration:underline}
+.blog .all{margin-top:24px;text-align:center}
+.blogp .blog .head h1{font-size:clamp(2rem,5vw,3.2rem)}
+.post .back{margin:0 0 18px}.post .back a{color:var(--muted)}.post h1{font-size:clamp(2rem,5vw,3.2rem);margin:.2em 0 .3em}.post .lead{font-size:1.2rem;color:var(--muted)}
+.post-img{width:100%;border-radius:var(--r);margin:24px 0}.post-body{font-size:1.08rem;line-height:1.75}.post-body h2{margin:1.6em 0 .5em;font-size:1.5rem}.post-body ul{padding-left:1.2em}
+.post-nav{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:20px;border-top:1px solid var(--line)}.post-nav .nx{margin-left:auto;text-align:right}
 .works{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px}
 .works .card img,.works .card .card-ph{width:100%;aspect-ratio:4/3;object-fit:cover}.works .card img{display:block}
 .works .wb{padding:16px 18px 20px}.works h3{margin:0 0 6px;font-size:1.2rem}.works .wm{margin:0 0 6px;color:var(--acc2-t);font-weight:700;font-size:.85rem}.works p{color:var(--muted);font-size:.95rem;margin:0}

@@ -25,7 +25,7 @@ var gEN = map[string]string{
 	"O nama": "About us", "Cene": "Prices", "Usluge i cene": "Services and prices", "Galerija": "Gallery", "Termini": "Booking",
 	"Datumi": "Dates", "Kontakt": "Contact", "Zakaži termin": "Book an appointment", "Slobodni datumi": "Free dates",
 	"Pošalji upit": "Send an enquiry", "Tim": "Team", "Naš tim": "Our team", "Utisci": "Reviews", "Šta kažu naši gosti": "What our guests say",
-	"Pitanja": "FAQ", "Radovi": "Work", "Kategorije": "Categories", "Pogledaj ceo projekat": "See the whole project", "Recenzije": "Reviews", "Česta pitanja": "Frequently asked questions",
+	"Pitanja": "FAQ", "Radovi": "Work", "Pročitaj": "Read more", "Svi tekstovi": "All posts", "Početna": "Home", "Drugi tekstovi": "Other posts", "Kategorije": "Categories", "Pogledaj ceo projekat": "See the whole project", "Recenzije": "Reviews", "Česta pitanja": "Frequently asked questions",
 	// the main buttons of the kinds
 	"Rezerviši sto": "Book a table", "Poruči": "Order", "Zatraži ponudu": "Ask for a quote", "Prijavi se": "Sign up",
 	"Rezerviši datum": "Book a date", "Rezerviši termin": "Book a slot", "Proveri datume": "Check the dates",

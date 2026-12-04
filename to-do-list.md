@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.36.1**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.37.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.37.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.38.0.
 
 ---
 
@@ -58,6 +58,15 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Podaci → kolekcija „radovi“ → Izmeni rad → „Izaberi sliku…“ otvara fotografije graditelja (i dodavanje nove); posle čuvanja slika je na radu u pregledu.
 - [ ] Rad sa linkom (npr. Behance): na sajtu „Pogledaj ceo projekat“.
 - [ ] Deo „Radovi“ može da se doda i drugoj delatnosti (+ Novi deo).
+
+**0.37.0 (blog):**
+
+- [ ] Napravi sajt → Blog / lični sajt: na početnoj su dva primera teksta; klik na karticu u pregledu otvara stranicu teksta (podnaslov, spisak, veza na drugi tekst, „← Blog“).
+- [ ] Podaci → „blog“: dodaj tekst sa datumom i fotografijom („Izaberi sliku…“); u pregledu je prvi na početnoj. Polje za tekst je veliko.
+- [ ] Deo Blog → „Tekstova na početnoj“: kad ih ima više od izabranog broja, pojavi se „Svi tekstovi“ (stranica blog/).
+- [ ] Ćirilica i engleski: ЋИР/EN na stranici teksta vode na isti tekst u drugoj verziji.
+- [ ] Izvezi u folder i objavi: stranice tekstova su na sajtu (npr. …/blog/primer-kako-se-pise-tekst/); obriši tekst u Podacima, posle osvežavanja njegove stranice više nema.
+- [ ] Deo Blog može da se doda i drugoj delatnosti (+ Novi deo), npr. restoranu za novosti.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -202,6 +211,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.37.0** Graditelj: blog (deo i delatnost; stranica za svaki tekst i spisak svih, na latinici, ćirilici i engleskom; podnaslovi i spiskovi u tekstu).
 - **0.36.1** Graditelj: „Portfolio“ se zove „Atelje (slikar, fotograf)“, sa primerima za slikara i fotografa.
 - **0.36.0** Graditelj: portfolio (delatnost i deo Radovi sa filterom po kategoriji, primeri radova, izbor fotografije iz Podataka).
 - **0.35.1** Isto što i 0.35.0 (ispravka za proveru koda u CI).

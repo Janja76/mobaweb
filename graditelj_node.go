@@ -528,6 +528,14 @@ var gFAQExamples = []map[string]string{
 	{"pitanje": "Da li je potrebno zakazati unapred?", "odgovor": "Preporučujemo, ali primamo i bez zakazivanja kad ima mesta."},
 }
 
+// gBlogExamples: 0.37.0: two posts to replace; the second shows how the text is written
+var gBlogExamples = []map[string]string{
+	{"naslov": "Primer: prvi tekst na blogu", "datum": "2026-12-01", "uvod": "Zameni ovaj tekst svojim; tekstovi su u Podacima, u kolekciji „blog“.",
+		"tekst": "Svaki tekst ima naslov, datum, kratak uvod, fotografiju i sam tekst.\n\nPrazan red između rečenica pravi novi pasus."},
+	{"naslov": "Primer: kako se piše tekst", "datum": "2026-12-04", "uvod": "Podnaslovi, spiskovi i pasusi, bez ikakvog koda.",
+		"tekst": "Prazan red pravi novi pasus.\n\n## Podnaslov\n\nRed koji počinje sa „## “ postaje podnaslov.\n\n- red koji počinje crticom\n- postaje stavka spiska\n\nAdresa teksta nastaje od naslova; polje „adresa“ je menja (samo mala slova, brojevi i crtice)."},
+}
+
 // gWorkExamples: 0.36.0: three works to replace (with photos added in the Data)
 var gWorkExamples = []map[string]string{
 	{"naslov": "Primer: pejzaž sa Ovčara", "opis": "Zameni ovaj rad svojim: naslov, opis, fotografija i kategorija su u Podacima.", "kategorija": "Slike", "godina": "2026"},
@@ -549,6 +557,11 @@ func (n *Node) ensureGPart(typ string) (string, error) {
 		}
 		if typ == "pitanja" {
 			for _, r := range gFAQExamples {
+				n.data.Upsert(typ, "", r)
+			}
+		}
+		if typ == "blog" {
+			for _, r := range gBlogExamples {
 				n.data.Upsert(typ, "", r)
 			}
 		}
@@ -669,7 +682,7 @@ func (n *Node) exportGSite(dir string) (int, error) {
 }
 
 func gSchemaType(kind string) string {
-	return map[string]string{"frizer": "HairSalon", "restoran": "Restaurant", "radnja": "Store", "majstor": "HomeAndConstructionBusiness", "skola": "EducationalOrganization", "smestaj": "LodgingBusiness", "proslave": "EventVenue", "portfolio": "ProfessionalService"}[kind]
+	return map[string]string{"frizer": "HairSalon", "restoran": "Restaurant", "radnja": "Store", "majstor": "HomeAndConstructionBusiness", "skola": "EducationalOrganization", "smestaj": "LodgingBusiness", "proslave": "EventVenue", "portfolio": "ProfessionalService", "blog": "ProfessionalService"}[kind]
 }
 
 // cleanGSite: what the panel sent, checked (known parts and styles, short fields).
