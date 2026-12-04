@@ -424,7 +424,7 @@ func TestGStyles035(t *testing.T) {
 	}
 }
 
-// 0.36.0: the portfolio: works with photos, categories to filter by, safe links, three scripts
+// 0.36.0: the portfolio (0.36.1: "Atelje"): works with photos, categories to filter by, safe links, three scripts
 func TestGBuilder036(t *testing.T) {
 	k := gKindByID("portfolio")
 	if k == nil || k.Form == nil || gSchemaType("portfolio") == "" {
