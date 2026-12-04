@@ -246,6 +246,11 @@ section[id]{scroll-margin-top:64px}
 .g.ph{display:flex}.g img{width:100%;height:100%;object-fit:cover;transition:transform .4s}.g:hover img{transform:scale(1.04)}
 
 /* team, reviews, questions (0.33.0) */
+.works{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px}
+.works .card img,.works .card .card-ph{width:100%;aspect-ratio:4/3;object-fit:cover}.works .card img{display:block}
+.works .wb{padding:16px 18px 20px}.works h3{margin:0 0 6px;font-size:1.2rem}.works .wm{margin:0 0 6px;color:var(--acc2-t);font-weight:700;font-size:.85rem}.works p{color:var(--muted);font-size:.95rem;margin:0}
+.works .wl{display:inline-block;margin-top:10px;font-weight:700;color:var(--acc)}
+.works .card[hidden]{display:none}
 .team{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:26px}
 .team img,.team .card-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r);margin-bottom:14px}
 .team h3{margin:0 0 2px;font-size:1.15rem}.team .role{color:var(--acc2-t);font-weight:700;font-size:.92rem;margin:0 0 6px}.team p{color:var(--muted);font-size:.95rem}

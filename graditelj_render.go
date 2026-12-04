@@ -82,7 +82,7 @@ func (t gText) para(lat string) string {
 	return b.String()
 }
 
-var gMenuLabel = map[string]string{"tim": "Tim", "recenzije": "Utisci", "pitanja": "Pitanja", "onama": "O nama", "usluge": "Cene", "galerija": "Galerija", "termini": "Termini", "zauzetost": "Datumi", "upit": "Kontakt", "kontakt": "Kontakt"}
+var gMenuLabel = map[string]string{"tim": "Tim", "recenzije": "Utisci", "pitanja": "Pitanja", "radovi": "Radovi", "onama": "O nama", "usluge": "Cene", "galerija": "Galerija", "termini": "Termini", "zauzetost": "Datumi", "upit": "Kontakt", "kontakt": "Kontakt"}
 
 var gDays = []string{"Ponedeljak", "Utorak", "Sreda", "Četvrtak", "Petak", "Subota", "Nedelja"}
 
@@ -446,6 +446,60 @@ func renderGPage(s GSite, st gStyle, in gInput, t gText) string {
 			}
 			if len(recs) == 0 {
 				w("<li class=\"ph-note\">%s</li>", t.e("Ljude upisuješ u Podacima, u kolekciji „"+f["kolekcija"]+"“ (ime, uloga, opis, slika)."))
+			}
+			w("</ul>\n</div></section>\n")
+		case "radovi": // 0.36.0: the works, with categories to filter by (when there are two or more)
+			recs := in.Records[f["kolekcija"]]
+			if len(recs) == 0 && !in.Preview {
+				continue
+			}
+			w("<section class=\"sec radovi\" id=\"%s\"><div class=\"wrap\">\n<div class=\"head\"><h2>%s</h2>%s</div>", x.ID, t.e(nz(t.f(f, "naslov"), "Radovi")), t.para(t.f(f, "tekst")))
+			var cats []string
+			seenCat := map[string]bool{}
+			for _, r := range recs {
+				if c := strings.TrimSpace(t.r(r, "kategorija")); c != "" && !seenCat[c] {
+					seenCat[c] = true
+					cats = append(cats, c)
+				}
+			}
+			if len(cats) > 1 {
+				w("<div class=\"filt\" role=\"group\" aria-label=\"%s\"><button type=\"button\" class=\"on\" data-kat=\"\">%s</button>", t.e("Kategorije"), t.e("Sve"))
+				for _, c := range cats {
+					w("<button type=\"button\" data-kat=\"%s\">%s</button>", html.EscapeString(c), t.e(c))
+				}
+				w("</div>")
+			}
+			w("<ul class=\"works\">")
+			for _, r := range recs {
+				w("<li class=\"card\" data-kat=\"%s\">", html.EscapeString(strings.TrimSpace(t.r(r, "kategorija"))))
+				title := t.r(r, "naslov")
+				if r["slika"] != "" && gLocalPicture(r["slika"]) {
+					w("<img src=\"%s%s\" alt=\"%s\" loading=\"lazy\">", root, html.EscapeString(r["slika"]), t.e(title))
+				} else {
+					w("<div class=\"card-ph\" aria-hidden=\"true\">%s</div>", html.EscapeString(initial(t.s(title))))
+				}
+				w("<div class=\"wb\">")
+				meta := strings.TrimSpace(t.r(r, "kategorija"))
+				if y := strings.TrimSpace(r["godina"]); y != "" {
+					if meta != "" {
+						meta += " · "
+					}
+					meta += y
+				}
+				if meta != "" {
+					w("<p class=\"wm\">%s</p>", t.e(meta))
+				}
+				w("<h3>%s</h3>", t.e(title))
+				if v := t.r(r, "opis"); v != "" {
+					w("<p>%s</p>", t.e(v))
+				}
+				if l := strings.TrimSpace(r["link"]); strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://") {
+					w("<a class=\"wl\" href=\"%s\" rel=\"noopener\" target=\"_blank\">%s</a>", html.EscapeString(l), t.e("Pogledaj ceo projekat"))
+				}
+				w("</div></li>")
+			}
+			if len(recs) == 0 {
+				w("<li class=\"ph-note\">%s</li>", t.e("Radove upisuješ u Podacima, u kolekciji „"+f["kolekcija"]+"“ (naslov, opis, slika, kategorija, godina, link)."))
 			}
 			w("</ul>\n</div></section>\n")
 		case "recenzije":

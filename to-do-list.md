@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.35.1**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.36.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.36.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.37.0.
 
 ---
 
@@ -51,6 +51,13 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Izgled → Stil: lista pokazuje podlogu, boje i „Aa“ u slovu svakog stila. Prođi kroz nekoliko, i kroz tamne (Noć, Ekran, Luksuz): tekst i forme se lepo čitaju.
 - [ ] Izgled → Paleta: lista sa bojama i imenima; posle ručne promene boje piše „Svoje boje“.
 - [ ] „Obriši ovaj sajt“ je crveno dugme gore, pored „Pregled sajta“.
+
+**0.36.0 (portfolio):**
+
+- [ ] Napravi sajt → Portfolio: na stranici su tri primera radova sa dugmadima za filter (Sve, Venčanja, Za firme, Portreti); klik na kategoriju ostavi samo te radove.
+- [ ] Podaci → kolekcija „radovi“ → Izmeni rad → „Izaberi sliku…“ otvara fotografije graditelja (i dodavanje nove); posle čuvanja slika je na radu u pregledu.
+- [ ] Rad sa linkom (npr. Behance): na sajtu „Pogledaj ceo projekat“.
+- [ ] Deo „Radovi (portfolio)“ može da se doda i drugoj delatnosti (+ Novi deo).
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -195,6 +202,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.36.0** Graditelj: portfolio (delatnost i deo Radovi sa filterom po kategoriji, primeri radova, izbor fotografije iz Podataka).
 - **0.35.1** Isto što i 0.35.0 (ispravka za proveru koda u CI).
 - **0.35.0** Graditelj: 20 stilova (16 novih, tri tamna), stil i paleta iz padajuće liste sa bojama, crveno dugme „Obriši ovaj sajt“ u traci.
 - **0.34.0** Graditelj: „Obriši ovaj sajt“ (sa kolekcijama, formama i kalendarom koje sajt koristi, uz kvačice), nova delatnost briše trenutni sajt uz isto upozorenje; objava samo preko izvezenog foldera, koji ostaje povezan i sam se osvežava; izbor slova (tri nova), „Resetuj stil“, 16 paleta sa imenima i pravilo 60-30-10; meni bez linka za prazan deo; zakazivanje objašnjeno i skriveno bez kalendara; harmonika kartica; bez dugmeta Sačuvaj; izbor fotografije samo na dugme; pregled bez skoka na vrh; „Moba Website“ u podnožju.
