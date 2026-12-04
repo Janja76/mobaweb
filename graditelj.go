@@ -58,13 +58,15 @@ type GSection struct {
 var gIDRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
 
 // the parts there are, in the order a new part is suggested
-var gSectionTypes = []string{"hero", "onama", "usluge", "galerija", "tim", "recenzije", "pitanja", "termini", "zauzetost", "upit", "kontakt"}
+var gSectionTypes = []string{"hero", "onama", "usluge", "galerija", "radovi", "tim", "recenzije", "pitanja", "termini", "zauzetost", "upit", "kontakt"}
 
 // 0.33.0: parts filled from a Data collection of their own (created when the part is added)
 var gPartCollections = map[string][]string{
 	"tim":       {"ime", "uloga", "opis", "slika", "uloga_en", "opis_en"},
 	"recenzije": {"ime", "tekst", "ocena", "izvor"},
 	"pitanja":   {"pitanje", "odgovor", "pitanje_en", "odgovor_en"},
+	// 0.36.0: portfolio
+	"radovi": {"naslov", "opis", "slika", "kategorija", "godina", "link", "naslov_en", "opis_en", "kategorija_en"},
 }
 
 // what each kind of business starts with
@@ -226,6 +228,22 @@ var gKinds = []gKind{
 			{"naziv": "Šator 6×4 m", "opis": "Sa postavljanjem", "cena": "10.000 din", "kategorija": "Šatori"},
 		},
 		Form: &FormDef{Name: "najam", Button: "Pošalji upit", Fields: []FormField{fld("ime", "Ime", "text", true), fld("telefon", "Telefon", "tel", true), fld("datum", "Datum proslave", "date", true), fld("mesto", "Mesto", "text", false), fld("sta", "Šta ti treba", "textarea", true)}}},
+	{ID: "portfolio", Name: "Portfolio (fotograf, dizajner, arhitekta, zanatlija)", Style: "cisto", Accent: "#0071e3", CTA: "Pošalji upit",
+		Sections: []GSection{
+			sec("hero", map[string]string{"naslov": "Fotografije koje pričaju vašu priču", "tekst": "Portreti, venčanja i fotografije za firme. Pogledaj izbor radova i javi se za termin.", "dugme": "Pogledaj radove", "cilj": "radovi"}),
+			sec("radovi", map[string]string{"naslov": "Izabrani radovi", "tekst": "Klikni na kategoriju da vidiš samo te radove.", "kolekcija": "radovi"}),
+			secV("usluge", "cenovnik", map[string]string{"naslov": "Paketi i cene", "tekst": "Tačnu ponudu šaljem posle kratkog razgovora o tome šta ti treba."}),
+			sec("onama", map[string]string{"naslov": "O meni", "tekst": "Fotografijom se bavim više od deset godina. Radim nenametljivo, tako da ljudi na fotografijama izgledaju kao što jesu."}),
+			sec("upit", map[string]string{"naslov": "Hajde da radimo zajedno", "tekst": "Napiši šta ti treba i kad; odgovaram u roku od jednog dana.", "forma": "saradnja"}),
+			sec("kontakt", map[string]string{"naslov": "Kontakt"}),
+		},
+		Collection: "usluge",
+		Records: []map[string]string{
+			{"naziv": "Portret", "opis": "Sat vremena, 15 obrađenih fotografija", "cena": "8.000 din", "kategorija": "Paketi"},
+			{"naziv": "Proslava ili venčanje", "opis": "Ceo dan, sve fotografije obrađene", "cena": "od 60.000 din", "kategorija": "Paketi"},
+			{"naziv": "Fotografije za firmu", "opis": "Prostor, tim i proizvodi", "cena": "po dogovoru", "kategorija": "Paketi"},
+		},
+		Form: &FormDef{Name: "saradnja", Button: "Pošalji upit", Fields: []FormField{fld("ime", "Ime", "text", true), fld("email", "Email", "email", true), fld("telefon", "Telefon", "tel", false), fld("datum", "Datum (ako je poznat)", "date", false), fld("opis", "Šta ti treba", "textarea", true)}}},
 	{ID: "prazno", Name: "Prazan sajt", Style: "moderno", Accent: "#1f5bd8", CTA: "Kontakt",
 		Sections: []GSection{
 			sec("hero", map[string]string{"naslov": "Naslov tvog sajta", "tekst": "Jedna ili dve rečenice o tome šta radiš i za koga.", "dugme": "Kontakt", "cilj": "kontakt"}),

@@ -464,6 +464,13 @@ func (n *Node) startGSite(kind string) (GSite, error) {
 	if k.ID == "smestaj" {
 		n.data.EnsureCollection(gBusyCollection, modePrivate, []string{"od", "do", "napomena"})
 	}
+	for _, x := range s.Sections { // 0.36.0: the parts with a list of their own (the portfolio's works)
+		if _, ok := gPartCollections[x.Type]; ok && x.F["kolekcija"] == x.Type {
+			if _, err := n.ensureGPart(x.Type); err != nil {
+				return s, err
+			}
+		}
+	}
 	if k.Form != nil {
 		have := false
 		for _, f := range n.savedForms() {
@@ -521,6 +528,13 @@ var gFAQExamples = []map[string]string{
 	{"pitanje": "Da li je potrebno zakazati unapred?", "odgovor": "Preporučujemo, ali primamo i bez zakazivanja kad ima mesta."},
 }
 
+// gWorkExamples: 0.36.0: three works to replace (with photos added in the Data)
+var gWorkExamples = []map[string]string{
+	{"naslov": "Primer: venčanje u vinogradu", "opis": "Zameni ovaj rad svojim: naslov, opis, fotografija i kategorija su u Podacima.", "kategorija": "Venčanja", "godina": "2026"},
+	{"naslov": "Primer: portreti za kafeteriju", "opis": "Fotografije za sajt i društvene mreže.", "kategorija": "Za firme", "godina": "2026"},
+	{"naslov": "Primer: porodični portret", "opis": "U parku, u kasno popodne.", "kategorija": "Portreti", "godina": "2025"},
+}
+
 // ensureGPart (0.33.0): the collection a part with its own list uses (made once;
 // questions get two examples, people and reviews none: only real ones)
 func (n *Node) ensureGPart(typ string) (string, error) {
@@ -535,6 +549,11 @@ func (n *Node) ensureGPart(typ string) (string, error) {
 		}
 		if typ == "pitanja" {
 			for _, r := range gFAQExamples {
+				n.data.Upsert(typ, "", r)
+			}
+		}
+		if typ == "radovi" {
+			for _, r := range gWorkExamples {
 				n.data.Upsert(typ, "", r)
 			}
 		}
@@ -650,7 +669,7 @@ func (n *Node) exportGSite(dir string) (int, error) {
 }
 
 func gSchemaType(kind string) string {
-	return map[string]string{"frizer": "HairSalon", "restoran": "Restaurant", "radnja": "Store", "majstor": "HomeAndConstructionBusiness", "skola": "EducationalOrganization", "smestaj": "LodgingBusiness", "proslave": "EventVenue"}[kind]
+	return map[string]string{"frizer": "HairSalon", "restoran": "Restaurant", "radnja": "Store", "majstor": "HomeAndConstructionBusiness", "skola": "EducationalOrganization", "smestaj": "LodgingBusiness", "proslave": "EventVenue", "portfolio": "ProfessionalService"}[kind]
 }
 
 // cleanGSite: what the panel sent, checked (known parts and styles, short fields).

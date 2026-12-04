@@ -423,3 +423,53 @@ func TestGStyles035(t *testing.T) {
 		}
 	}
 }
+
+// 0.36.0: the portfolio: works with photos, categories to filter by, safe links, three scripts
+func TestGBuilder036(t *testing.T) {
+	k := gKindByID("portfolio")
+	if k == nil || k.Form == nil || gSchemaType("portfolio") == "" {
+		t.Fatal("the portfolio kind")
+	}
+	has := false
+	for _, x := range k.Sections {
+		has = has || (x.Type == "radovi" && x.F["kolekcija"] == "radovi")
+	}
+	if !has || len(gPartCollections["radovi"]) == 0 {
+		t.Fatal("the works part")
+	}
+	s, in := gTestSite()
+	s.English = true
+	s.Sections = append(s.Sections, GSection{ID: "radovi", Type: "radovi", On: true, F: map[string]string{"kolekcija": "radovi", "naslov": "Radovi"}})
+	in.Records["radovi"] = []map[string]string{
+		{"naslov": "Venčanje", "kategorija": "Venčanja", "godina": "2026", "slika": "slike/v.jpg", "link": "https://example.com/v", "naslov_en": "A wedding", "kategorija_en": "Weddings"},
+		{"naslov": "Kafeterija", "kategorija": "Za firme", "slika": "https://drugi.sajt/x.jpg", "link": "javascript:alert(1)"},
+		{"naslov": "Porodica", "kategorija": "Venčanja"},
+	}
+	f := renderGSite(s, in)
+	lat, cyr, en := string(f["index.html"]), string(f["cir/index.html"]), string(f["en/index.html"])
+	for _, want := range []string{`href="#radovi"`, `<ul class="works">`, `data-kat="Venčanja"`, `<button type="button" data-kat="Za firme">`, `src="slike/v.jpg" alt="Venčanje"`, `href="https://example.com/v"`, "Venčanja · 2026"} {
+		if !strings.Contains(lat, want) {
+			t.Fatal("works: " + want)
+		}
+	}
+	if strings.Contains(lat, "javascript:") || strings.Contains(lat, "drugi.sajt") {
+		t.Fatal("a link or a picture that must not be there")
+	}
+	if !strings.Contains(cyr, "Венчање") || !strings.Contains(en, "A wedding") || !strings.Contains(en, `data-kat="Weddings"`) || !strings.Contains(en, ">Work</a>") {
+		t.Fatal("works in Cyrillic and English")
+	}
+	// one category: no filter
+	in.Records["radovi"] = in.Records["radovi"][:1]
+	if strings.Contains(string(renderGSite(s, in)["index.html"]), `aria-label="Kategorije"`) {
+		t.Fatal("a filter for one category")
+	}
+	// none: not on the site, a note in the preview
+	delete(in.Records, "radovi")
+	if strings.Contains(string(renderGSite(s, in)["index.html"]), `id="radovi"`) {
+		t.Fatal("works without works")
+	}
+	in.Preview = true
+	if !strings.Contains(string(renderGSite(s, in)["index.html"]), "Radove upisuješ u Podacima") {
+		t.Fatal("preview note")
+	}
+}

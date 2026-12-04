@@ -150,5 +150,22 @@ func (t *selfTest) builderSite() error {
 	if _, err := os.Stat(filepath.Join(exp, "index.html")); err != nil {
 		return errors.New("izvezeni folder mora da ostane")
 	}
+	// 0.36.0: the portfolio starts with its works (three examples), which go with it
+	if _, err := n.startGSite("portfolio"); err != nil {
+		return err
+	}
+	if recs, ok := n.data.Records("radovi"); !ok || len(recs) != 3 {
+		return errors.New("portfolio: nema primera radova")
+	}
+	ps, _ := n.loadGSite()
+	if !strings.Contains(string(renderGSite(ps, n.gInputFor(n.withBiz(ps), false))["index.html"]), `class="works"`) {
+		return errors.New("portfolio: radovi nisu na stranici")
+	}
+	if err := n.deleteGSite([]gDelItem{{Kind: "kolekcija", Name: "radovi"}, {Kind: "kolekcija", Name: "usluge"}, {Kind: "forma", Name: "saradnja"}}); err != nil {
+		return fmt.Errorf("portfolio: brisanje: %v", err)
+	}
+	if _, ok := n.data.Records("radovi"); ok {
+		return errors.New("portfolio: radovi nisu obrisani")
+	}
 	return nil
 }
