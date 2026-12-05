@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.38.0**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.39.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.39.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.40.0.
 
 ---
 
@@ -78,6 +78,14 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Statistika: grafikon poseta se vidi ceo, bez pomeranja; promeni širinu prozora, prilagodi se.
 - [ ] Poruke: na početku nijedno dugme nije izabrano i vide se sve poruke; klik na „Za obradu“ filtrira, ponovni klik vraća sve.
 - [ ] https://greendecornm.mobaweb.rs/.well-known/traffic-advice vraća mali JSON (ne više 404); u statistici broj grešaka 404 više ne raste zbog toga.
+
+**0.39.0 (graditelj i objavljen sajt):**
+
+- [ ] Na objavljenom sajtu (npr. greendecornm) otvori „Napravi sajt“: umesto šablona piše da je sajt objavljen iz foldera i stoji „Napravi nov sajt u Mobi“. Klik pravi nov sajt i otvara graditelj na njemu.
+- [ ] Na novom sajtu izaberi šablon, izvezi i objavi: promena šablona i „Obriši ovaj sajt“ su sivi, uz objašnjenje; tekst, delovi i boje se menjaju normalno.
+- [ ] U Podacima i Formama pored kolekcija i formi graditelja piše „iz graditelja“.
+- [ ] „Obriši ovaj sajt“ na neobjavljenom sajtu iz graditelja: unapred je označeno samo ono što je napravio graditelj; kod sajta iz starije verzije ništa nije označeno, uz napomenu.
+- [ ] SEO analiza → Izvezi PDF na sajtu sa jednom primedbom (noindex): ako ne radi, sada izađe poruka sa greškom; pošalji mi je.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -222,6 +230,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.39.0** Graditelj: objavljen sajt zadržava šablon (nov sajt u Mobi jednim klikom), graditelj pamti šta je napravio i ne preuzima tuđe kolekcije i forme, oznaka „iz graditelja“, pitanje na Objavi.
 - **0.38.0** Telefon radi i kad jedan sajt na nalogu nije objavljen (kapija + Moba); grafikon statistike staje u ekran; Poruke bez izabranog filtera na početku; traffic-advice za Chrome.
 - **0.37.1** Graditelj: prazan sajt može da se obriše i da se pređe na drugu delatnost.
 - **0.37.0** Graditelj: blog (deo i delatnost; stranica za svaki tekst i spisak svih, na latinici, ćirilici i engleskom; podnaslovi i spiskovi u tekstu).

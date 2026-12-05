@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path"
@@ -24,6 +25,57 @@ type gDelItem struct {
 	Kind  string `json:"kind"` // kolekcija, forma, kalendar
 	Name  string `json:"name"`
 	Count int    `json:"count"` // records in the collection, upcoming bookings in the calendar
+	Mine  bool   `json:"mine"`  // 0.39.0: the builder made it (ticked at first); the rest was there before
+}
+
+// gFreeName (0.39.0): the name for the builder's own collection or form: base
+// when there is none, or when it is the builder's own; otherwise base-2, base-3…
+func (n *Node) gFreeName(kind, base string, made []string) string {
+	exists := func(name string) bool {
+		if kind == "forma" {
+			for _, f := range n.savedForms() {
+				if f.Name == name {
+					return true
+				}
+			}
+			return false
+		}
+		_, ok := n.data.Records(name)
+		return ok
+	}
+	for i := 1; i < 100; i++ {
+		name := base
+		if i > 1 {
+			name = fmt.Sprintf("%s-%d", base, i)
+		}
+		if !exists(name) || contains(made, kind+":"+name) {
+			return name
+		}
+	}
+	return base
+}
+
+// gPubState (0.39.0): "" when the site is not on the network, "builder" when it
+// is published from the builder (its exported folder or its own), "folder" when
+// from another folder; and that folder
+func (n *Node) gPubState() (string, string) {
+	n.mu.Lock()
+	dir, pub := n.settings.SiteDir, n.settings.LastPublished > 0 && !n.settings.Unpublished
+	n.mu.Unlock()
+	if !pub || dir == "" {
+		return "", ""
+	}
+	if filepath.Clean(dir) == filepath.Clean(n.gDir()) || n.gLinked(dir) {
+		return "builder", dir
+	}
+	return "folder", dir
+}
+
+func gPubRefusal(state, dir string) string {
+	if state == "builder" {
+		return tr("ovaj sajt je objavljen iz graditelja; za drugi šablon napravi nov sajt u Mobi (ili ga prvo ukloni sa mreže na Objavi)", "this site is published from the builder; for another template make a new site in Moba (or first take it off the network under Publish)")
+	}
+	return tr("na ovom sajtu je već objavljen sajt iz foldera "+dir+"; nov sajt napravi kao poseban sajt u Mobi (ili postojeći prvo ukloni sa mreže na Objavi)", "a site from the folder "+dir+" is already published here; make the new one as a separate site in Moba (or first take the present one off the network under Publish)")
 }
 
 // gDeleteList: the collections, forms and calendars of this site that exist
@@ -35,7 +87,7 @@ func (n *Node) gDeleteList(s GSite) []gDelItem {
 			return
 		}
 		seen[kind+"|"+name] = true
-		out = append(out, gDelItem{kind, name, count})
+		out = append(out, gDelItem{kind, name, count, s.Tracked && contains(s.Made, kind+":"+name)})
 	}
 	colls := map[string]bool{}
 	for _, c := range n.data.Collections() {
@@ -94,6 +146,9 @@ func (n *Node) deleteGSite(chosen []gDelItem) error {
 	s, ok := n.loadGSite()
 	if !ok {
 		return errors.New(tr("sajt iz graditelja ne postoji", "there is no site from the builder"))
+	}
+	if st, dir := n.gPubState(); st == "builder" { // 0.39.0: not the site that is on the network
+		return errors.New(gPubRefusal(st, dir))
 	}
 	allowed := map[string]bool{}
 	for _, x := range n.gDeleteList(s) {
@@ -168,7 +223,8 @@ func (n *Node) apiGBuilderDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		writeJSON(w, map[string]any{"items": n.gDeleteList(s), "folder": s.Folder})
+		pst, _ := n.gPubState()
+		writeJSON(w, map[string]any{"items": n.gDeleteList(s), "folder": s.Folder, "tracked": s.Tracked, "locked": pst == "builder"})
 	case http.MethodPost:
 		var req struct {
 			Items []gDelItem `json:"items"`

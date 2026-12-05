@@ -360,7 +360,8 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 		for _, f := range gFonts {
 			fonts = append(fonts, map[string]string{"id": f.ID, "name": f.Name})
 		}
-		out := map[string]any{"kinds": kinds, "styles": styles, "fonts": fonts, "forms": forms, "calendars": cals, "collections": colls, "types": gSectionTypes,
+		pst, pdir := n.gPubState()
+		out := map[string]any{"pub": map[string]string{"state": pst, "dir": pdir}, "kinds": kinds, "styles": styles, "fonts": fonts, "forms": forms, "calendars": cals, "collections": colls, "types": gSectionTypes,
 			"active": n.builderActive(), "other_dir": dir != "" && !n.builderActive(), "dir": n.gDir()}
 		if ok {
 			out["site"] = s
@@ -393,15 +394,23 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if req.Add != "" {
-			name, err := n.ensureGPart(req.Add)
+			cur, _ := n.loadGSite()
+			name, err := n.ensureGPart(req.Add, &cur)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
+			}
+			if cur.Kind != "" {
+				n.saveGSite(cur)
 			}
 			writeJSON(w, map[string]any{"ok": true, "kolekcija": name})
 			return
 		}
 		if req.Start != "" {
+			if st, dir := n.gPubState(); st != "" { // 0.39.0: a published site keeps its template
+				http.Error(w, gPubRefusal(st, dir), http.StatusConflict)
+				return
+			}
 			s, err := n.startGSite(req.Start)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
@@ -419,9 +428,9 @@ func (n *Node) apiGBuilder(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		s.Folder = ""
+		s.Folder, s.Made, s.Tracked = "", nil, false
 		if cur, ok := n.loadGSite(); ok {
-			s.Folder = cur.Folder // the export folder is set by the export only
+			s.Folder, s.Made, s.Tracked = cur.Folder, cur.Made, cur.Tracked // set by the server only
 		}
 		if err := n.saveGSite(s); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -449,36 +458,52 @@ func (n *Node) startGSite(kind string) (GSite, error) {
 		return GSite{}, errors.New(tr("nepoznata delatnost", "unknown kind of business"))
 	}
 	s := newGSite(k.ID)
+	s.Tracked = true
+	// 0.39.0: the builder never takes over a collection or a form of the same name
+	// that is not its own (the site published from a folder may use it): it makes
+	// its own (usluge-2, upit-2) and remembers it
+	rename := map[string]string{}
 	if k.Collection != "" {
-		if recs, ok := n.data.Records(k.Collection); !ok || len(recs) == 0 {
-			if err := n.data.EnsureCollection(k.Collection, modePublic, []string{"naziv", "opis", "cena", "kategorija", "slika"}); err != nil {
+		name := n.gFreeName("kolekcija", k.Collection, s.Made)
+		if err := n.data.EnsureCollection(name, modePublic, []string{"naziv", "opis", "cena", "kategorija", "slika"}); err != nil {
+			return s, err
+		}
+		for _, r := range k.Records {
+			if _, err := n.data.Upsert(name, "", r); err != nil {
 				return s, err
-			}
-			for _, r := range k.Records {
-				if _, err := n.data.Upsert(k.Collection, "", r); err != nil {
-					return s, err
-				}
 			}
 		}
+		s.Made = append(s.Made, "kolekcija:"+name)
+		rename["kolekcija:"+k.Collection] = name
 	}
-	if k.ID == "smestaj" {
-		n.data.EnsureCollection(gBusyCollection, modePrivate, []string{"od", "do", "napomena"})
+	if k.ID == "smestaj" { // the busy days have a fixed name (the page reads them by it)
+		if _, ok := n.data.Records(gBusyCollection); !ok {
+			n.data.EnsureCollection(gBusyCollection, modePrivate, []string{"od", "do", "napomena"})
+			s.Made = append(s.Made, "kolekcija:"+gBusyCollection)
+		}
 	}
-	for _, x := range s.Sections { // 0.36.0: the parts with a list of their own (the portfolio's works)
+	for i, x := range s.Sections { // 0.36.0: the parts with a list of their own (the portfolio's works)
 		if _, ok := gPartCollections[x.Type]; ok && x.F["kolekcija"] == x.Type {
-			if _, err := n.ensureGPart(x.Type); err != nil {
+			name, err := n.ensureGPart(x.Type, &s)
+			if err != nil {
 				return s, err
 			}
+			s.Sections[i].F["kolekcija"] = name
 		}
 	}
 	if k.Form != nil {
-		have := false
-		for _, f := range n.savedForms() {
-			have = have || f.Name == k.Form.Name
+		f := *k.Form
+		f.Name = n.gFreeName("forma", k.Form.Name, s.Made)
+		if _, err := n.SaveForm(f); err != nil {
+			return s, err
 		}
-		if !have {
-			if _, err := n.SaveForm(*k.Form); err != nil {
-				return s, err
+		s.Made = append(s.Made, "forma:"+f.Name)
+		rename["forma:"+k.Form.Name] = f.Name
+	}
+	for i := range s.Sections {
+		for _, key := range []string{"kolekcija", "forma"} {
+			if v, ok := rename[key+":"+s.Sections[i].F[key]]; ok {
+				s.Sections[i].F[key] = v
 			}
 		}
 	}
@@ -545,35 +570,40 @@ var gWorkExamples = []map[string]string{
 
 // ensureGPart (0.33.0): the collection a part with its own list uses (made once;
 // questions get two examples, people and reviews none: only real ones)
-func (n *Node) ensureGPart(typ string) (string, error) {
+func (n *Node) ensureGPart(typ string, s *GSite) (string, error) {
 	fields, ok := gPartCollections[typ]
 	if !ok {
 		return "", errors.New(tr("ovaj deo nema svoju kolekciju", "this part has no collection of its own"))
 	}
-	_, existed := n.data.Records(typ)
+	name := typ
+	if s.Tracked { // 0.39.0: its own, or a new one beside one that is not
+		name = n.gFreeName("kolekcija", typ, s.Made)
+	}
+	_, existed := n.data.Records(name)
 	if !existed {
-		if err := n.data.EnsureCollection(typ, modePublic, fields); err != nil {
+		if err := n.data.EnsureCollection(name, modePublic, fields); err != nil {
 			return "", err
 		}
+		s.Made = append(s.Made, "kolekcija:"+name)
 		if typ == "pitanja" {
 			for _, r := range gFAQExamples {
-				n.data.Upsert(typ, "", r)
+				n.data.Upsert(name, "", r)
 			}
 		}
 		if typ == "blog" {
 			for _, r := range gBlogExamples {
-				n.data.Upsert(typ, "", r)
+				n.data.Upsert(name, "", r)
 			}
 		}
 		if typ == "radovi" {
 			for _, r := range gWorkExamples {
-				n.data.Upsert(typ, "", r)
+				n.data.Upsert(name, "", r)
 			}
 		}
 	} else {
-		n.ensureFields(typ, fields)
+		n.ensureFields(name, fields)
 	}
-	return typ, nil
+	return name, nil
 }
 
 // apiGBuilderExport (0.33.0): POST {dir}: the site as plain files in a folder of

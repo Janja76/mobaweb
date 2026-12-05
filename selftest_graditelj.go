@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -26,12 +27,42 @@ func (t *selfTest) builderSite() error {
 	defer func() {
 		n.mu.Lock()
 		n.settings.SiteDir, n.settings.SEOBiz = prevDir, prevBiz
+		n.settings.Unpublished = false
 		n.saveSettings()
 		n.mu.Unlock()
+		n.data.DeleteCollection("usluge")
 		n.Publish(prevDir)
 	}()
-	if _, err := n.startGSite("frizer"); err != nil {
-		return err
+	// 0.39.0: the owner's site from a folder is on the network: no template here
+	start := func(kind string) int {
+		rec := httptest.NewRecorder()
+		n.apiGBuilder(rec, httptest.NewRequest("POST", "/api/graditelj", strings.NewReader(`{"start":"`+kind+`"}`)))
+		return rec.Code
+	}
+	if st, _ := n.gPubState(); st != "folder" || start("frizer") != http.StatusConflict {
+		return fmt.Errorf("šablon na objavljenom sajtu iz foldera: %s", st)
+	}
+	setOff := func(off bool) {
+		n.mu.Lock()
+		n.settings.Unpublished = off
+		n.mu.Unlock()
+	}
+	setOff(true) // as if taken off the network
+	// a collection of the owner's own with the template's name: the builder makes its own beside it
+	n.data.EnsureCollection("usluge", modePublic, []string{"naziv", "cena"})
+	n.data.Upsert("usluge", "", map[string]string{"naziv": "Moja usluga", "cena": "1 din"})
+	if c := start("frizer"); c != 200 {
+		return fmt.Errorf("šablon posle uklanjanja sa mreže: %d", c)
+	}
+	gs, _ := n.loadGSite()
+	coll := ""
+	for _, x := range gs.Sections {
+		if x.Type == "usluge" {
+			coll = x.F["kolekcija"]
+		}
+	}
+	if coll != "usluge-2" || !contains(gs.Made, "kolekcija:usluge-2") || contains(gs.Made, "kolekcija:usluge") {
+		return fmt.Errorf("sopstvena kolekcija graditelja: %q %v", coll, gs.Made)
 	}
 	exp := filepath.Join(t.root, "izvoz-sajta")
 	export := func(dir string) *httptest.ResponseRecorder {
@@ -84,7 +115,7 @@ func (t *selfTest) builderSite() error {
 		return errors.New("oznaka povezanog foldera je na sajtu")
 	}
 	// a new price in the Data: the linked folder is made again, the page follows by itself
-	if _, err := n.data.Upsert("usluge", "", map[string]string{"naziv": "Pletenice", "cena": "2.222 din", "kategorija": "Šišanje"}); err != nil {
+	if _, err := n.data.Upsert(coll, "", map[string]string{"naziv": "Pletenice", "cena": "2.222 din", "kategorija": "Šišanje"}); err != nil {
 		return err
 	}
 	n.dataChanged()
@@ -117,6 +148,11 @@ func (t *selfTest) builderSite() error {
 	if len(g.Site) == 0 || strings.Contains(string(g.Site), "063 111 222") {
 		return errors.New("opis sajta u panelu: " + string(g.Site))
 	}
+	// 0.39.0: published from the builder: no other template, no deleting
+	if st, _ := n.gPubState(); st != "builder" || start("restoran") != http.StatusConflict || n.deleteGSite(nil) == nil {
+		return fmt.Errorf("objavljen sajt iz graditelja nije zaključan: %s", st)
+	}
+	setOff(true)
 	// 0.34.0: delete the site with its collection (something not of the site is refused)
 	var list struct {
 		Items []gDelItem `json:"items"`
@@ -126,7 +162,7 @@ func (t *selfTest) builderSite() error {
 	json.Unmarshal(rec.Body.Bytes(), &list)
 	has := false
 	for _, x := range list.Items {
-		has = has || (x.Kind == "kolekcija" && x.Name == "usluge" && x.Count > 0)
+		has = has || (x.Kind == "kolekcija" && x.Name == coll && x.Count > 0 && x.Mine)
 	}
 	if !has {
 		return errors.New("brisanje: nema kolekcije usluge u spisku: " + rec.Body.String())
@@ -137,15 +173,18 @@ func (t *selfTest) builderSite() error {
 		return errors.New("brisanje tuđe kolekcije")
 	}
 	rec = httptest.NewRecorder()
-	n.apiGBuilderDelete(rec, httptest.NewRequest("POST", "/api/graditelj/obrisi", strings.NewReader(`{"items":[{"kind":"kolekcija","name":"usluge"}]}`)))
+	n.apiGBuilderDelete(rec, httptest.NewRequest("POST", "/api/graditelj/obrisi", strings.NewReader(`{"items":[{"kind":"kolekcija","name":"`+coll+`"}]}`)))
 	if rec.Code != 200 {
 		return fmt.Errorf("brisanje: %d %s", rec.Code, rec.Body.String())
 	}
 	if _, ok := n.loadGSite(); ok {
 		return errors.New("sajt iz graditelja nije obrisan")
 	}
-	if _, ok := n.data.Records("usluge"); ok {
-		return errors.New("kolekcija usluge nije obrisana")
+	if _, ok := n.data.Records(coll); ok {
+		return errors.New("kolekcija graditelja nije obrisana")
+	}
+	if recs, ok := n.data.Records("usluge"); !ok || len(recs) != 1 { // the owner's own stays
+		return errors.New("vlasnikova kolekcija usluge nije ostala")
 	}
 	if _, err := os.Stat(filepath.Join(exp, gLinkFile)); err == nil {
 		return errors.New("folder je i dalje povezan")
@@ -164,7 +203,7 @@ func (t *selfTest) builderSite() error {
 	if !strings.Contains(string(renderGSite(ps, n.gInputFor(n.withBiz(ps), false))["index.html"]), `class="works"`) {
 		return errors.New("portfolio: radovi nisu na stranici")
 	}
-	if err := n.deleteGSite([]gDelItem{{Kind: "kolekcija", Name: "radovi"}, {Kind: "kolekcija", Name: "usluge"}, {Kind: "forma", Name: "saradnja"}}); err != nil {
+	if err := n.deleteGSite([]gDelItem{{Kind: "kolekcija", Name: "radovi"}, {Kind: "kolekcija", Name: "usluge-2"}, {Kind: "forma", Name: "saradnja"}}); err != nil {
 		return fmt.Errorf("portfolio: brisanje: %v", err)
 	}
 	if _, ok := n.data.Records("radovi"); ok {

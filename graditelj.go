@@ -30,6 +30,10 @@ type GSite struct {
 	// 0.34.0: the typefaces (gFonts; empty: the style's), and the folder the site was exported to
 	Font   string `json:"font,omitempty"`
 	Folder string `json:"folder,omitempty"`
+	// 0.39.0: what the builder made itself ("kolekcija:usluge", "forma:upit"); only
+	// that is offered (ticked) for deleting. Tracked: a site made since 0.39.0
+	Made    []string `json:"made,omitempty"`
+	Tracked bool     `json:"tracked,omitempty"`
 	// from "Business details for Google" (withBiz): one place for both, not kept here
 	Name     string     `json:"-"`
 	Phone    string     `json:"-"`

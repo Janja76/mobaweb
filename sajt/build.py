@@ -513,6 +513,10 @@ C["price"] = {
 # Važnije novosti, najnovije prvo: (datum, verzija, naslov sr, tekst sr, naslov en, tekst en).
 # Uz svaku važniju izmenu ovde dodaj red na vrh.
 NEWS = [
+    ("2026-12-05", "0.39.0", "Graditelj čuva objavljeni sajt",
+     "Kad je sajt već objavljen, graditelj ne menja njegov šablon, nego jednim klikom pravi nov sajt u Mobi, sa svojom adresom, podacima i formama. Podaci i forme dva sajta se više ne mešaju, a brisanje sajta iz graditelja briše samo ono što je on napravio.",
+     "The builder keeps a published site safe",
+     "When a site is already published, the builder does not change its template; with one click it makes a new site in Moba, with its own address, data and forms. The data and forms of two sites no longer mix, and deleting a site from the builder deletes only what the builder made."),
     ("2026-12-04", "0.37.0", "Graditelj: blog",
      "U graditelju sada možeš da vodiš blog: tekstove pišeš u Podacima, najnoviji su na početnoj, a svaki dobija svoju stranicu, na latinici, ćirilici i engleskom. Blog može da se doda svakom sajtu, a postoji i šablon za lični sajt.",
      "Builder: blog",

@@ -206,7 +206,7 @@ func runSelfTest(keep, verbose bool, quick ...bool) int {
 	t.step("zdravlje za nadzor: /_moba/zdravlje kaže samo ok ili problem (disk, sertifikat, kopija), razlog je u upravljanju", t.publicHealth)
 	t.step("Search Console: ključ servisnog naloga u upravljanju (nikad prikazan ni u kopiji), dnevno preuzimanje po sajtu, sitemap, izveštaj za vlasnika; sopstveni domen: vlasnikov Google nalog, svojstvo domena, odvezivanje opoziva pristup", t.searchConsole)
 	t.step("preusmerenja: stara adresa vodi na stranicu sajta (301) i kad je vlasnik ugašen, samo unutar sajta, bez lanaca i petlji, stranica koja postoji ima prednost, kapija odbija neispravan spisak", t.redirects)
-	t.step("graditelj sajta: delatnost sa primerom, izvoz tek sa nalogom, objava izvezenog foldera na latinici i ćirilici, povezani folder prati cenu iz Podataka, brisanje sajta sa kolekcijom, portfolio sa primerima radova, blog sa stranicom za svaki tekst, povratak na folder", t.builderSite)
+	t.step("graditelj sajta: šablon zaključan na objavljenom sajtu, sopstvena kolekcija pored vlasnikove, delatnost sa primerom, izvoz tek sa nalogom, objava izvezenog foldera na latinici i ćirilici, povezani folder prati cenu iz Podataka, brisanje sajta sa kolekcijom, portfolio sa primerima radova, blog sa stranicom za svaki tekst, povratak na folder", t.builderSite)
 	t.step("uklanjanje sajta sa mreže (vlasnik)", t.unpublish)
 	t.step("komšija briše kopiju uklonjenog sajta", t.neighbourDrops)
 	t.step("ponovna objava posle uklanjanja", t.republish)
@@ -2271,7 +2271,7 @@ func (t *selfTest) panelTabs() error {
 		// 0.19.1: nothing shrinks on scroll, the content takes the whole width, other sites right under the current one, the SEO report
 		{"main>section{max-width:none}", "sadržaj ne zauzima celu širinu"},
 		{"if(SITES.length){m.appendChild(mk('div','sitesH',", "sajtovi u Mobi nisu odmah ispod tekućeg sajta"}, {"g.innerHTML=icon('swap');it.appendChild(g)", "drugi sajtovi nemaju znak za prelazak"},
-		{"pdf.onclick=()=>seoPrint(r,stt)", "SEO analiza ne može da se izveze u PDF"}, {"html.printing #seoPrint,html.printing #seoPrint *{visibility:visible!important}", "SEO izveštaj se ne vidi pri štampi"},
+		{"pdf.onclick=()=>{try{seoPrint(r,stt)}", "SEO analiza ne može da se izveze u PDF"}, {"html.printing #seoPrint,html.printing #seoPrint *{visibility:visible!important}", "SEO izveštaj se ne vidi pri štampi"},
 		{".ovch{height:clamp(120px,calc(100vh - 525px),420px)}", "Pregled ne staje na ekran"},
 		// 0.20.1: on a phone nothing goes past the right edge, and the top bar stays sticky (clip, not a scroll container)
 		{"body{overflow-x:hidden;overflow-x:clip}", "telo panela pravi okvir za pomeranje (traka se ne lepi na telefonu)"}, {`<div class="row mtools"`, "alatke poruka ne prelaze u novi red"},

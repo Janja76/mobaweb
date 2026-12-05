@@ -1,4 +1,4 @@
-# 🤝 Moba 0.38.0
+# 🤝 Moba 0.39.0
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -495,6 +495,8 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
 
 ## Graditelj sajta (0.31.0)
+
+**0.39.0:** graditelj i objavljen sajt. `gPubState`: kad je na sajtu objavljen sajt iz drugog foldera, graditelj ne nudi šablone (i `{start}` vraća 409), nego „Napravi nov sajt u Mobi“ (`/api/sajtovi/novi`, pa se graditelj otvori na novom sajtu); kad je objavljen iz graditelja, promena šablona i brisanje su zaključani (i na serveru), a uređivanje radi. Posle „Ukloni sajt sa mreže“ sve se otključa. Graditelj pamti šta je napravio (`GSite.Made`, `Tracked`; panel ih ne može menjati): u prozoru za brisanje je unapred označeno samo to, ostalo nosi napomenu. Kolekcija ili forma istog imena koja nije njegova ostaje netaknuta, a graditelj pravi svoju (`usluge-2`, `upit-2`; `gFreeName`). U Podacima i Formama oznaka „iz graditelja“. Objava pita kad folder iz graditelja zamenjuje sajt objavljen iz drugog foldera. PDF izveštaj SEO analize: greška se sada prikaže umesto da se ništa ne desi.
 
 **0.38.0 (kapija i Moba):** telefon: kapija preskače sajt iste Mobe koji još nije objavljen (ranije je jedan neobjavljen sajt na nalogu blokirao telefon za sve, „sajt još nije objavljen na kapiji“), a Moba u zahtev stavlja samo objavljene sajtove (radi i sa starijom kapijom). Kapija odgovara na `/.well-known/traffic-advice` (Chrome-ov privatni prefetch iz Google pretrage sme da učita stranicu unapred; ranije je to bila greška 404). Statistika: grafikon se crta u veličini svog okvira (visina 140–220 px) i ponovo pri promeni širine prozora. Poruke: na početku nijedan filter nije izabran (vide se sve), klik na izabran filter ga poništava; dugme „Sve“ je uklonjeno.
 
