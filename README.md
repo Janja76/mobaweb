@@ -1,4 +1,4 @@
-# 🤝 Moba 0.37.0
+# 🤝 Moba 0.37.1
 
 **Sajt:** [mobaweb.net](https://mobaweb.net) · **Kod:** [github.com/Janja76/mobaweb](https://github.com/Janja76/mobaweb) · **Licenca:** [FSL-1.1-ALv2](LICENSE) (vidi „Licenca“) · **Bezbednost:** [SECURITY.md](SECURITY.md)
 
@@ -495,6 +495,8 @@ Kapija ograničava samo posete sajtovima (`loadshed.go`). Ograničenja su: po ad
 `TAJNE.md` (u paketu za server) je spisak tajni servera bez vrednosti: šta je gde, šta mora u menadžer lozinki, minimalna prava ključeva, promena i šta kad tajna procuri ili se izgubi. `sudo bash instaliraj.sh tajne` pokazuje prava i starost, a `nov-cloudflare-token`, `nova-lozinka-kopija` i `nov-kljuc-upravljanja` menjaju tajnu uz proveru i vraćanje stare ako nova ne radi. `moba-provera` traži vrednosti tajni u dnevniku sistema (30 dana) i javi samo vrstu tajne.
 
 ## Graditelj sajta (0.31.0)
+
+**0.37.1:** prazan sajt nije mogao da se obriše niti da se izabere druga delatnost: spisak za brisanje je bio `null` (sajt ne koristi ništa), pa je prozor pucao. Sada je prazan spisak `[]`, a panel podnosi i `null`; selftest proverava brisanje praznog sajta.
 
 **0.37.0:** blog (`graditelj_blog.go`): deo **Blog** iz kolekcije `blog` (naslov, datum, uvod, tekst, slika, adresa i engleska polja) i delatnost „Blog / lični sajt“ (stil Čitko, forma „poruka“). Na početnoj su najnoviji tekstovi (`broj`: 3–12, „Svi tekstovi“ kad ih ima više), svaki tekst dobija `blog/<adresa>/` (adresa od naslova, ili polje `adresa`; iste adrese dobiju -2, -3…), `blog/` je spisak svih; sve na latinici, ćirilici i engleskom, sa `BlogPosting` za Google, `og:type=article` i vezama na prethodni i sledeći tekst. Datum kao 2026-12-04 ili 4.12.2026. U tekstu: prazan red pasus, „## “ podnaslov, „- “ spisak. Povezani folder briše stranice tekstova kojih više nema. Pregled u panelu prati veze unutar sajta (otvara stranice tekstova).
 

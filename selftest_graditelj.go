@@ -167,6 +167,18 @@ func (t *selfTest) builderSite() error {
 	if _, ok := n.data.Records("radovi"); ok {
 		return errors.New("portfolio: radovi nisu obrisani")
 	}
+	// 0.37.1: the empty site uses nothing: the list is empty (not null), and it can be deleted
+	if _, err := n.startGSite("prazno"); err != nil {
+		return err
+	}
+	rec = httptest.NewRecorder()
+	n.apiGBuilderDelete(rec, httptest.NewRequest("GET", "/api/graditelj/obrisi", nil))
+	if !strings.Contains(rec.Body.String(), `"items":[]`) {
+		return errors.New("prazan sajt: spisak za brisanje: " + rec.Body.String())
+	}
+	if err := n.deleteGSite(nil); err != nil {
+		return fmt.Errorf("prazan sajt: brisanje: %v", err)
+	}
 	// 0.37.0: the blog: a page for each post in the exported folder; a post taken out
 	// of the Data, its page goes at the next export
 	if _, err := n.startGSite("blog"); err != nil {

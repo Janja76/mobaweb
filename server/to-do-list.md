@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.37.0**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.37.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -67,6 +67,10 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Ćirilica i engleski: ЋИР/EN na stranici teksta vode na isti tekst u drugoj verziji.
 - [ ] Izvezi u folder i objavi: stranice tekstova su na sajtu (npr. …/blog/primer-kako-se-pise-tekst/); obriši tekst u Podacima, posle osvežavanja njegove stranice više nema.
 - [ ] Deo Blog može da se doda i drugoj delatnosti (+ Novi deo), npr. restoranu za novosti.
+
+**0.37.1:**
+
+- [ ] Prazan sajt: „Obriši ovaj sajt“ otvara prozor (bez spiska, jer ništa nije napravljeno) i briše ga; promena delatnosti iz praznog sajta takođe radi.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -211,6 +215,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.37.1** Graditelj: prazan sajt može da se obriše i da se pređe na drugu delatnost.
 - **0.37.0** Graditelj: blog (deo i delatnost; stranica za svaki tekst i spisak svih, na latinici, ćirilici i engleskom; podnaslovi i spiskovi u tekstu).
 - **0.36.1** Graditelj: „Portfolio“ se zove „Atelje (slikar, fotograf)“, sa primerima za slikara i fotografa.
 - **0.36.0** Graditelj: portfolio (delatnost i deo Radovi sa filterom po kategoriji, primeri radova, izbor fotografije iz Podataka).

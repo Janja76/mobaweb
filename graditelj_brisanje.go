@@ -28,7 +28,7 @@ type gDelItem struct {
 
 // gDeleteList: the collections, forms and calendars of this site that exist
 func (n *Node) gDeleteList(s GSite) []gDelItem {
-	var out []gDelItem
+	out := []gDelItem{} // an empty list, not null: the empty site uses nothing (0.37.1)
 	seen := map[string]bool{}
 	add := func(kind, name string, count int) {
 		if name == "" || seen[kind+"|"+name] {

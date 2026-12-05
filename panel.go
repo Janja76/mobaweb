@@ -2136,7 +2136,7 @@ $('gbDel').onclick=async()=>{if(await gbDelete(''))loadGB()};
 // only one of the three cards open (also where <details name> is not known)
 document.querySelectorAll('.gbacc').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)document.querySelectorAll('.gbacc').forEach(o=>{if(o!==d)o.open=false})}));
 // 0.34.0: delete the site, and tick what goes with it (the collections, forms and calendars it uses)
-async function gbDelete(next){let L;try{const r=await fetch('/api/graditelj/obrisi');if(!r.ok)throw new Error((await r.text()).trim());L=await r.json()}catch(e){await modal(e.message,{cancel:false});return false}
+async function gbDelete(next){let L;try{const r=await fetch('/api/graditelj/obrisi');if(!r.ok)throw new Error((await r.text()).trim());L=await r.json();L.items=L.items||[]}catch(e){await modal(e.message,{cancel:false});return false}
  return new Promise(res=>{const box=mk('div','gbpick hdlg gbdlg');const kn=next?((GB.kinds||[]).find(x=>x.ID===next)||{}).Name:'';
   box.appendChild(mk('b','',next?T('Nova delatnost: ','New kind of business: ')+kn:T('Obriši ovaj sajt','Delete this site')));
   box.appendChild(mk('div','muted',(next?T('Za novu delatnost trenutni sajt se briše. ','For a new kind of business the current site is deleted. '):'')+T('Briše se opis sajta (tekst, delovi, boje) i fotografije dodate u graditelju. Podaci o firmi za Google ostaju. ','The description of the site (text, parts, colours) and the photos added in the builder are deleted. The business details for Google stay. ')+(L.folder?T('Folder u koji je sajt izvezen ('+L.folder+') ostaje, ali više nije povezan sa graditeljem.','The folder the site was exported to ('+L.folder+') stays, but is no longer linked to the builder.'):'')));
