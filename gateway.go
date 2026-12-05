@@ -1062,6 +1062,12 @@ func (g *Gateway) serveSiteHost(w http.ResponseWriter, r *http.Request, id, base
 		serveBookWidget(w, r)
 		return
 	}
+	if p == "/.well-known/traffic-advice" { // 0.38.0: Chrome's private prefetch (Google search) may load pages ahead
+		w.Header().Set("Content-Type", "application/trafficadvice+json")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write([]byte(`[{"user_agent":"prefetch-proxy","fraction":1.0}]`))
+		return
+	}
 	if p == "/_forma.js" {
 		g.serveFormJS(w, r, id)
 		return

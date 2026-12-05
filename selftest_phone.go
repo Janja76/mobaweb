@@ -260,6 +260,30 @@ func (t *selfTest) phoneFlow() error {
 // phoneParts (0.18.0): the encryption both ways, a long message shortened to
 // fit, a removed site, the check of push addresses.
 func (t *selfTest) phoneParts() error {
+	// 0.38.0: a site of the same Moba not published yet does not stop the phone for the others
+	fresh, err := loadOrCreateIdentity(filepath.Join(t.root, "neobjavljen"))
+	if err != nil {
+		return err
+	}
+	ask := func(ids ...*Identity) int {
+		var reqs []OwnerReq
+		for _, id := range ids {
+			reqs = append(reqs, signOwnerReqWhat(id, "phone-list:", time.Now().Unix()))
+		}
+		b, _ := json.Marshal(map[string]any{"action": "list", "reqs": reqs})
+		resp, err := stClient.Post(t.gwURL+"/_moba/api/owner/phone", "application/json", bytes.NewReader(b))
+		if err != nil {
+			return 0
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if c := ask(t.owner.id, fresh); c != 200 {
+		return fmt.Errorf("telefon sa jednim neobjavljenim sajtom: %d", c)
+	}
+	if c := ask(fresh); c != http.StatusConflict {
+		return fmt.Errorf("telefon samo za neobjavljen sajt: %d", c)
+	}
 	ua, _ := ecdh.P256().GenerateKey(rand.Reader)
 	sec := make([]byte, 16)
 	rand.Read(sec)

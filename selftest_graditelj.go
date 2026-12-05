@@ -77,6 +77,9 @@ func (t *selfTest) builderSite() error {
 	if err := expectPage(t, 200, "font/woff2", t.site(), "/"); err != nil { // the typeface is preloaded
 		return err
 	}
+	if err := expectPage(t, 200, `"prefetch-proxy"`, t.site(), "/.well-known/traffic-advice"); err != nil { // 0.38.0
+		return err
+	}
 	if a, err := t.page(t.site(), "/"+gLinkFile); err == nil && a.code == 200 {
 		return errors.New("oznaka povezanog foldera je na sajtu")
 	}

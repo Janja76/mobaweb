@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.37.1**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.38.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.38.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.39.0.
 
 ---
 
@@ -71,6 +71,13 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 **0.37.1:**
 
 - [ ] Prazan sajt: „Obriši ovaj sajt“ otvara prozor (bez spiska, jer ništa nije napravljeno) i briše ga; promena delatnosti iz praznog sajta takođe radi.
+
+**0.38.0 (kapija i Moba — nadogradi i server):**
+
+- [ ] Telefon: sa tri sajta na nalogu (jedan neobjavljen) podešavanje telefona više ne javlja „sajt još nije objavljen na kapiji“; probno obaveštenje stiže, poruke sa oba objavljena sajta stižu.
+- [ ] Statistika: grafikon poseta se vidi ceo, bez pomeranja; promeni širinu prozora, prilagodi se.
+- [ ] Poruke: na početku nijedno dugme nije izabrano i vide se sve poruke; klik na „Za obradu“ filtrira, ponovni klik vraća sve.
+- [ ] https://greendecornm.mobaweb.rs/.well-known/traffic-advice vraća mali JSON (ne više 404); u statistici broj grešaka 404 više ne raste zbog toga.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -215,6 +222,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.38.0** Telefon radi i kad jedan sajt na nalogu nije objavljen (kapija + Moba); grafikon statistike staje u ekran; Poruke bez izabranog filtera na početku; traffic-advice za Chrome.
 - **0.37.1** Graditelj: prazan sajt može da se obriše i da se pređe na drugu delatnost.
 - **0.37.0** Graditelj: blog (deo i delatnost; stranica za svaki tekst i spisak svih, na latinici, ćirilici i engleskom; podnaslovi i spiskovi u tekstu).
 - **0.36.1** Graditelj: „Portfolio“ se zove „Atelje (slikar, fotograf)“, sa primerima za slikara i fotografa.

@@ -23,7 +23,15 @@ func (n *Node) phoneCall(action, id string) (json.RawMessage, error) {
 	var reqs []OwnerReq
 	t := time.Now().Unix()
 	for _, x := range all {
-		reqs = append(reqs, signOwnerReqWhat(x.id, "phone-"+action+":"+id, t))
+		x.mu.Lock()
+		pub := x.settings.LastPublished > 0
+		x.mu.Unlock()
+		if pub || len(all) == 1 { // 0.38.0: a site not published yet would stop the request for all
+			reqs = append(reqs, signOwnerReqWhat(x.id, "phone-"+action+":"+id, t))
+		}
+	}
+	if len(reqs) == 0 {
+		return nil, errors.New(tr("nijedan sajt još nije objavljen; telefon se povezuje posle prve objave", "no site is published yet; the phone is connected after the first publish"))
 	}
 	b, _ := json.Marshal(map[string]any{"action": action, "id": id, "reqs": reqs})
 	resp, err := n.client.Post(n.gw()+"/_moba/api/owner/phone", "application/json", bytes.NewReader(b))

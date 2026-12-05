@@ -1242,7 +1242,8 @@ function fmtD(d,long){const x=new Date(d+'T12:00:00');return x.toLocaleDateStrin
 function kvList(el,items,empty){el.textContent='';if(!items||!items.length){const li=document.createElement('li');li.className='muted';li.textContent=empty;el.appendChild(li);return}
  const mx=items[0].n||1;items.forEach(i=>{const li=document.createElement('li');const r=document.createElement('div');r.className='r';const k=document.createElement('span');k.className='k';k.textContent=i.k==='…'?T('(ostalo)','(other)'):(i.t||(i.k==='/'?T('Početna strana','Home page'):i.k));k.title=i.k;if(i.t||i.k==='/'){k.classList.add('tt');const pth=document.createElement('span');pth.className='pth';pth.textContent=' '+i.k;k.appendChild(pth)}
  const v=document.createElement('span');v.className='v';v.textContent=i.n;r.append(k,v);const b=document.createElement('div');b.className='b';b.style.width=Math.max(2,i.n/mx*100)+'%';li.append(r,b);el.appendChild(li)})}
-function drawChart(days){const el=$('stChart');el.textContent='';const W=600,H=150,P=22,n=days.length,bw=W/n,mx=Math.max(1,...days.map(d=>d.views));
+let chartDays=null;addEventListener('resize',()=>{clearTimeout(drawChart.t);drawChart.t=setTimeout(()=>{if(chartDays&&$('stChart').offsetParent)drawChart(chartDays)},150)});
+function drawChart(days){chartDays=days;const el=$('stChart');el.textContent='';const W=Math.max(320,Math.round(el.clientWidth||600)),H=Math.min(220,Math.max(140,Math.round(W*.16))),P=22,n=days.length,bw=W/n,mx=Math.max(1,...days.map(d=>d.views));
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+(H+P));svg.setAttribute('role','img');
  const tot=days.reduce((a,d)=>a+d.views,0);svg.setAttribute('aria-label',T('Posete po danima, ukupno ','Visits per day, total ')+tot);
  const mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e};
@@ -2646,11 +2647,11 @@ async function loadMsgs(){
   const g=mk('button','sm',T('Otvori Rezervacije','Open Bookings'));g.onclick=()=>showTab('book');d.appendChild(g);bb.appendChild(d)}
  const groups={todo:ok.filter(m=>mTodo(m)||OPENM.has(m.id)),orders:ok.filter(m=>m.order),plain:ok.filter(m=>!m.order),all:ok,spam:spam};
  {const no=ok.filter(m=>m.order&&mTodo(m)).length;txt($('navOrd'),no?String(no):'')}
- if(!MSGF||(MSGF==='spam'&&!spam.length))MSGF=groups.todo.length?'todo':'all';
+ if(MSGF==='spam'&&!spam.length)MSGF=''; // 0.38.0: at first nothing is chosen: all the messages
  const ch=$('msgChips');ch.textContent='';
- [['todo',T('Za obradu','To do')],['orders',T('Porudžbine','Orders')],['plain',T('Poruke','Messages')],['all',T('Sve','All')],['spam',T('Neželjeno','Unwanted')]].forEach(([k,l])=>{
+ [['todo',T('Za obradu','To do')],['orders',T('Porudžbine','Orders')],['plain',T('Poruke','Messages')],['spam',T('Neželjeno','Unwanted')]].forEach(([k,l])=>{
   if(k==='spam'&&!spam.length)return;if(k==='orders'&&!groups.orders.length)return;
-  const b=mk('button',MSGF===k?'on':'');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(MSGF===k));b.append(document.createTextNode(l),mk('b','',String(groups[k].length)));b.onclick=()=>{if(MSGF!==k)OPENM.clear();MSGF=k;loadMsgs()};ch.appendChild(b)}); // an opened message stays in its list until another filter is chosen
+  const b=mk('button',MSGF===k?'on':'');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(MSGF===k));b.append(document.createTextNode(l),mk('b','',String(groups[k].length)));b.onclick=()=>{OPENM.clear();MSGF=MSGF===k?'':k;loadMsgs()};ch.appendChild(b)}); // the chosen one again: back to all // an opened message stays in its list until another filter is chosen
  $('spamSw').hidden=true;
  txt($('msgHint'),ok.length?(ok.length+T(' poruka',' messages')+(books.length?T(' (rezervacije su u kartici Rezervacije)',' (bookings are in the Bookings tab)'):'')):T('Još nema poruka.','No messages yet.'));
  const list=(MSGF==='todo'||MSGF==='orders')?sortDue(groups[MSGF]):(groups[MSGF]||ok),box=$('msgs');box.textContent='';

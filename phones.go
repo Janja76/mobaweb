@@ -652,11 +652,14 @@ func (g *Gateway) handleOwnerPhone(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusForbidden)
 			return
 		}
-		if g.store.Get(site) == nil {
-			http.Error(w, tr("sajt još nije objavljen na kapiji", "the site is not published on the gateway yet"), http.StatusConflict)
-			return
+		if g.store.Get(site) == nil { // 0.38.0: a site of the same Moba not published yet does not stop the others
+			continue
 		}
 		sites = append(sites, site)
+	}
+	if len(sites) == 0 {
+		http.Error(w, tr("sajt još nije objavljen na kapiji", "the site is not published on the gateway yet"), http.StatusConflict)
+		return
 	}
 	switch req.Action {
 	case "cmds", "ack", "seed":
