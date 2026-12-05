@@ -45,7 +45,7 @@ EMAIL_DEFAULT="admin@$MAIN"
 # GL: domen na kom kapija sada stvarno radi (pre prelaska na dva domena to je još DOMAIN)
 GL=$DOMAIN
 [[ -f /etc/moba/Caddyfile ]] && grep -q "^$MAIN {" /etc/moba/Caddyfile 2>/dev/null && GL=$MAIN
-VERSION="0.39.0"
+VERSION="0.39.1"
 # Caddy: dozvoljene verzije i otisci izvornog koda (h1, kao u go.sum). Od 0.29.2 Caddy
 # dolazi u potpisanom paketu (caddy/caddy-linux-amd64, napravljen pri izdanju od ovih
 # verzija); samo paket bez njega preuzima sa caddyserver.com, koji ne nudi zadatu verziju.

@@ -2515,7 +2515,7 @@ function redirBtns(ul,items,after){if(!ul||!items)return;[...ul.children].forEac
  const has=redirOf(p);if(has){r.insertBefore(mk('span','rdto','→ '+has.to),r.lastChild);return}
  const b=mk('button','ghost sm rdb',T('Preusmeri na…','Redirect to…'));b.onclick=async()=>{if(await redirDialog(p)&&after)after()};r.insertBefore(b,r.lastChild)})}
 async function loadSEO(){const box=$('seoBox');await loadRedirs();let r;try{const x=await fetch('/api/seo');if(!x.ok)throw new Error((await x.text()).trim());r=await x.json()}catch(e){box.className='msg err';txt(box,e.message);return}
- box.className='';box.textContent='';const rep=r.report;
+ box.className='';box.textContent='';const rep=r.report;if(rep){rep.pages=rep.pages||[];rep.top=rep.top||[];rep.site=rep.site||[];rep.pages.forEach(pg=>pg.issues=pg.issues||[])} // 0.39.1: an older Moba sent null for a page without findings
  if(!rep){box.appendChild(mk('div','muted',T('Prvo izaberi folder sajta (kartica Sajt), pa ovde vidiš šta Google nalazi na stranicama.','First choose the site’s folder (Site tab); then you see here what Google finds on the pages.')));seoBiz(box,r.biz||{});return}
  const sm=mk('div','seosum');const sc=mk('div','seosc '+(rep.score>=90?'ok':rep.score>=70?'mid':'bad'));sc.append(document.createTextNode(String(rep.score)),mk('small','','/100'));
  const st=mk('div','');st.appendChild(mk('b','',rep.score>=90?T('Tehnički je sve u redu.','Technically all is well.'):rep.score>=70?T('Ima par stvari koje vredi popraviti.','A few things are worth fixing.'):T('Google teško razume ove stranice.','Google has a hard time with these pages.')));

@@ -1,6 +1,6 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.39.0**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.39.1**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
@@ -85,7 +85,10 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 - [ ] Na novom sajtu izaberi šablon, izvezi i objavi: promena šablona i „Obriši ovaj sajt“ su sivi, uz objašnjenje; tekst, delovi i boje se menjaju normalno.
 - [ ] U Podacima i Formama pored kolekcija i formi graditelja piše „iz graditelja“.
 - [ ] „Obriši ovaj sajt“ na neobjavljenom sajtu iz graditelja: unapred je označeno samo ono što je napravio graditelj; kod sajta iz starije verzije ništa nije označeno, uz napomenu.
-- [ ] SEO analiza → Izvezi PDF na sajtu sa jednom primedbom (noindex): ako ne radi, sada izađe poruka sa greškom; pošalji mi je.
+
+**0.39.1:**
+
+- [ ] SEO analiza na sajtu sa jednom primedbom (noindex): vide se i „Brzina stranica“ i spisak stranica, a „Izvezi PDF“ otvara prozor za štampu sa izveštajem.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -230,6 +233,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.39.1** SEO analiza i PDF izveštaj rade i kad neka stranica nema nijedan nalaz.
 - **0.39.0** Graditelj: objavljen sajt zadržava šablon (nov sajt u Mobi jednim klikom), graditelj pamti šta je napravio i ne preuzima tuđe kolekcije i forme, oznaka „iz graditelja“, pitanje na Objavi.
 - **0.38.0** Telefon radi i kad jedan sajt na nalogu nije objavljen (kapija + Moba); grafikon statistike staje u ekran; Poruke bez izabranog filtera na početku; traffic-advice za Chrome.
 - **0.37.1** Graditelj: prazan sajt može da se obriše i da se pređe na drugu delatnost.

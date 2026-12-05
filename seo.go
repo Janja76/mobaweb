@@ -501,7 +501,18 @@ func seoAudit(dir string) (*SEOReport, error) {
 		return a.Code < b.Code
 	})
 	sort.SliceStable(rep.Pages, func(i, j int) bool { return rep.Pages[i].Score < rep.Pages[j].Score })
+	seoNoNull(rep)
 	return rep, nil
+}
+
+// seoNoNull (0.39.1): a page without findings has an empty list, not null (the
+// panel and the PDF report went through it and stopped)
+func seoNoNull(rep *SEOReport) {
+	for i := range rep.Pages {
+		if rep.Pages[i].Issues == nil {
+			rep.Pages[i].Issues = []SEOIssue{}
+		}
+	}
 }
 
 // genericLinkText: a link whose text says nothing about where it leads.
