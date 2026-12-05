@@ -273,7 +273,7 @@ function renderHome(){
  const today=V.length?V[V.length-1].n:0,kb=A.reduce((s,a)=>s+(a.kb||0),0),att=cnt(attention);
  {const bc=$('brokenCard'),bl=S.broken||[];bc.hidden=!bl.length;bc.textContent='';if(bl.length){bc.appendChild(mk('b','','Oštećeni fajlovi na kapiji (kapija ih ne prepisuje)'));bl.forEach(f=>bc.appendChild(mk('div','',f.name+' · kopija: '+(f.copy||'—')+' · '+dt(f.at))));bc.appendChild(mk('div','sub','Vrati rezervnu kopiju (UPUTSTVO, „Vraćanje iz kopije“) ili, ako taj fajl nije važan, premesti ga i ponovo pokreni kapiju.'))}}
  const k=$('kpis');k.textContent='';
- k.append(kpi('globe',nf(A.length),'Sajtova'),kpi('pc',nf(S.nodes),'Povezanih računara · ukupno '+nf(S.total_nodes||0)),kpi('bell',nf(att),'Traži pažnju',att>0),kpi('eye',nf(today),'Prikaza danas · ukupno '+nf(S.total_views||0)),kpi('disk',kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB','Zauzeto na kapiji'));
+ k.append(kpi('globe',nf(A.length),'Sajtova'),kpi('pc',nf(S.computers!=null?S.computers:S.nodes),'Povezanih računara · sajtova '+nf(S.nodes)+' · upisanih sajtova '+nf(S.total_nodes||0)+(S.total_computers!=null?' (na '+nf(S.total_computers)+' računara)':'')),kpi('bell',nf(att),'Traži pažnju',att>0),kpi('eye',nf(today),'Prikaza danas · ukupno '+nf(S.total_views||0)),kpi('disk',kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB','Zauzeto na kapiji'));
  const tot=V.reduce((s,d)=>s+d.n,0);$('vTot').textContent='ukupno '+nf(tot);
  if(V.length>1)linePlot($('vPlot'),V);
  const tb=mk('table');const hr=mk('tr');hr.append(mk('th','','Dan'),mk('th','','Prikaza'));tb.appendChild(hr);V.slice().reverse().forEach(d=>{const tr=mk('tr');tr.append(mk('td','',dayLabel(d.day)),mk('td','num',nf(d.n)));tb.appendChild(tr)});$('vTable').textContent='';$('vTable').appendChild(tb);

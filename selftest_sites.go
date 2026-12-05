@@ -137,6 +137,31 @@ func (t *selfTest) moreSitesInOneMoba() error {
 	if x.settings.Replicate {
 		return errors.New("drugi sajt nudi prostor komšijama")
 	}
+	// 0.40.0: both sites send the same mark of the installation; the gateway counts one computer
+	if a, b := first.installID(), x.installID(); a == "" || a != b {
+		return fmt.Errorf("oznaka instalacije: %q %q", a, b)
+	}
+	go first.tunnelLoop()
+	go x.tunnelLoop()
+	if err := until(20*time.Second, "oba sajta na kapiji kao jedan računar", func() bool {
+		t.g.mu.RLock()
+		defer t.g.mu.RUnlock()
+		n := 0
+		for s := range t.g.sessions {
+			if s.install == first.installID() {
+				n++
+			}
+		}
+		return n == 2
+	}); err != nil {
+		return err
+	}
+	t.g.mu.RLock()
+	nsess, comps := len(t.g.sessions), t.g.onlineComputersLocked()
+	t.g.mu.RUnlock()
+	if comps != nsess-1 {
+		return fmt.Errorf("računari na kapiji: %d za %d sajtova", comps, nsess)
+	}
 	// the language is the computer's: set on another site, it lands on the first
 	defer setUILang("sr")
 	if code, _ := call("POST", "/api/settings", `{"lang":"en","replicate":true}`, true); code != 200 {

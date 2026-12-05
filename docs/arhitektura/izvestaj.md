@@ -1,6 +1,6 @@
 # Izveštaj o projektu Moba
 
-Stanje: 5. 12. 2026, verzija 0.39.1. Arhitektura: [`README.md`](README.md).
+Stanje: 6. 12. 2026, verzija 0.40.0. Arhitektura: [`README.md`](README.md).
 
 ## Ukratko
 
@@ -12,14 +12,14 @@ Najveći rizici nisu tehnički nego organizacioni: jedan operater i jedan izdava
 
 | | |
 |---|---|
-| Kod programa | 186 Go fajlova, oko 54.600 redova, od toga oko 13.200 redova provera |
+| Kod programa | 188 Go fajlova, oko 54.800 redova, od toga oko 13.300 redova provera |
 | Spoljne Go biblioteke | 0 (samo standardna biblioteka, Go 1.27) |
 | Skripte servera | 4 skripte, oko 2.200 redova (instalacija, provera, paket, nadzor) i OpenTofu kod za Cloudflare |
 | Program | jedan izvršni fajl oko 20 MB; Windows, Linux (amd64, arm64), macOS (Apple i Intel) |
 | Selftest | 113 koraka, uključuje nagli prekid (kill -9), pun disk, oštećene fajlove, opterećenje, dva domena, oporavak |
-| Go testovi | 54 |
+| Go testovi | 55 |
 | Provere pre izdanja | gofmt, go vet, testovi, shellcheck, traženje tajni u kodu; na GitHub-u još staticcheck, govulncheck, gosec, gitleaks i selftest |
-| Izdanja | od 0.10.0 do 0.39.1; svako je u repou (`Janja76/mobaweb`) |
+| Izdanja | od 0.10.0 do 0.40.0; svako je u repou (`Janja76/mobaweb`) |
 | Panel | 9 kartica, srpski i engleski |
 
 Brojke o korisnicima (broj naloga, sajtova, poseta, zauzeće diska) su na stranici za upravljanje i u `sudo moba-provera`. Ovde se ne prepisuju, jer zastarevaju za jedan dan.

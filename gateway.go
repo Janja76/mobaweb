@@ -97,6 +97,7 @@ type session struct {
 	remote   string
 	city     string
 	hasCity  bool
+	install  string // 0.40.0: the Moba installation (one computer may run several sites)
 	since    time.Time
 	agent    string
 	version  string // the node's Moba version
@@ -184,8 +185,11 @@ func newGateway(cfg gwConfig) (*Gateway, error) {
 		g.accounts.mu.Unlock()
 	}
 	for _, x := range g.accounts.List() { // computers that joined before the counter existed
-		g.totals.Seen(x.Site)
+		g.totals.Seen(x.Site, "")
 	}
+	// 0.40.0: a site with no account and no copy here (deleted, or never published)
+	// leaves the count; one in use is counted again when it connects after this start
+	g.totals.Prune(func(site string) bool { _, ok := g.accounts.Get(site); return ok || g.store.Get(site) != nil }, 0)
 	if g.adminKey, err = loadAdminKey(cfg.dataDir); err != nil {
 		return nil, err
 	}
@@ -510,7 +514,7 @@ func (g *Gateway) handshake(fc *frameConn, remote string) (*session, error) {
 		return nil, fmt.Errorf("odbijen protokol %d (%s)", h.Proto, h.Version)
 	}
 	s := &session{
-		fc: fc, site: siteIDFromPub(pub), remote: remote, since: time.Now(), agent: h.Agent, version: h.Version, city: h.City, hasCity: h.HasCity,
+		fc: fc, site: siteIDFromPub(pub), remote: remote, since: time.Now(), agent: h.Agent, version: h.Version, city: h.City, hasCity: h.HasCity, install: cleanInstall(h.Install),
 		replicas: map[string]bool{}, pending: map[uint32]chan []byte{}, closed: make(chan struct{}),
 	}
 	for _, r := range h.Replicas {
@@ -534,7 +538,7 @@ func (g *Gateway) register(s *session) {
 	}
 	g.owners[s.site] = s
 	g.sessions[s] = struct{}{}
-	g.totals.Seen(s.site)
+	g.totals.Seen(s.site, s.install)
 	if s.hasCity {
 		g.totals.SetCity(s.site, s.city)
 	}

@@ -1,12 +1,12 @@
 # Moba: lista zadataka
 
-Poslednja izmena: 3. 12. 2026, uz verziju **0.39.1**
+Poslednja izmena: 3. 12. 2026, uz verziju **0.40.0**
 
 Ovde je sve o čemu smo razgovarali, a što još nije urađeno. Novi zadaci se upisuju ovde ako se ne urade odmah. Lista se ažurira i isporučuje uz svaku novu verziju.
 
 Oznake: **[MJ]** radiš ti ili odlučuješ ti · **[C]** radim ja, kad kažeš „kreni"
 
-Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.40.0.
+Brojevi verzija (od 26. 11. 2026): **mali** (0.14.1) za ispravke i sitnice; **srednji** (0.14.0) za novu funkciju ili promenu posle koje treba nadograditi i kapiju i Mobu; **veliki** (1.0.0) kad Moba izađe iz probnog izdanja. Sledeće izdanje sa novom funkcijom je 0.41.0.
 
 ---
 
@@ -89,6 +89,13 @@ Sve do **0.26.1** je pregledano (2. 12.), i podešavanje Search Console-a je ura
 **0.39.1:**
 
 - [ ] SEO analiza na sajtu sa jednom primedbom (noindex): vide se i „Brzina stranica“ i spisak stranica, a „Izvezi PDF“ otvara prozor za štampu sa izveštajem.
+
+**0.40.0 (kapija i Moba — nadogradi i server):**
+
+- [ ] Upravljanje → prva kartica: „Povezanih računara“ (sa sva tri tvoja sajta na jednom računaru: 1), uz „sajtova N · upisanih sajtova M (na K računara)“. Tačno je tek kad se nadogradi Moba; stara Moba se broji kao poseban računar po sajtu.
+- [ ] „Upisanih sajtova“ više ne broji obrisane sajtove (posle nadogradnje servera broj bi trebalo da padne sa 7).
+- [ ] mobaweb.net, početna: brojač „računara je u mreži“.
+- [ ] `sudo moba-provera`: kod nove SSH adrese piše „PROMENA u odnosu na stanje prihvaćeno … u …“ i „(prva prijava: …)“ uz adresu.
 
 **0.32.0 (graditelj: radno vreme, boje, slike, traka):**
 
@@ -233,6 +240,7 @@ Predlozi iz revizije 1. 12. koji nisu hitni; radimo ih kad kažeš.
 
 ## Urađeno po verzijama
 
+- **0.40.0** Kapija broji računare (oznaka instalacije iz Mobe), a ukupan broj sajtova bez obrisanih; jasnija poruka o novim SSH adresama u proveri servera.
 - **0.39.1** SEO analiza i PDF izveštaj rade i kad neka stranica nema nijedan nalaz.
 - **0.39.0** Graditelj: objavljen sajt zadržava šablon (nov sajt u Mobi jednim klikom), graditelj pamti šta je napravio i ne preuzima tuđe kolekcije i forme, oznaka „iz graditelja“, pitanje na Objavi.
 - **0.38.0** Telefon radi i kad jedan sajt na nalogu nije objavljen (kapija + Moba); grafikon statistike staje u ekran; Poruke bez izabranog filtera na početku; traffic-advice za Chrome.

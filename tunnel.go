@@ -57,6 +57,7 @@ type Hello struct {
 	Version  string   `json:"version"` // node's Moba version
 	City     string   `json:"city,omitempty"`
 	HasCity  bool     `json:"has_city,omitempty"` // this node knows about cities (0.9.9+)
+	Install  string   `json:"install,omitempty"`  // 0.40.0: random mark of the Moba installation (all its sites send the same)
 }
 
 type Announce struct {

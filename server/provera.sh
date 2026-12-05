@@ -72,6 +72,8 @@ snimak() { # piše trenutno stanje u folder $1, jedan fajl po celini
   local J; J="$(journalctl -q --no-pager -o short-iso --since "60 days ago" 2>/dev/null)"
   if [[ -n "$J" ]]; then
     sed -nE 's/^[^ ]+ .*sshd\[[0-9]+\]: Accepted [a-z-]+ for ([^ ]+) from ([^ ]+) .*/\2 \1/p' <<<"$J" | sort -u > "$o/ssh-adrese"
+    # 0.39.2: kada je bila prva prijava sa svake adrese (za poruku o novoj adresi; ne poredi se)
+    sed -nE 's/^([^ ]+) .*sshd\[[0-9]+\]: Accepted [a-z-]+ for ([^ ]+) from ([^ ]+) .*/\3 \2 \1/p' <<<"$J" | awk '!v[$1" "$2]++ {print $1" "$2" "$3}' > "$o/ssh-prvi"
     sed -nE 's/^([^ ]+) .*login\[[0-9]+\]: ROOT LOGIN ON ([^ ]+).*/\1 root \2/p; s/^([^ ]+) .*login\[[0-9]+\]: LOGIN ON ([^ ]+) BY ([^ ]+).*/\1 \3 \2/p' <<<"$J" | sort -u > "$o/konzola"
   else
     last -iw 2>/dev/null | awk '$2 ~ /^pts/ && $3 ~ /[0-9]+\.[0-9]+|:/ {print $3" "$1}' | sort -u > "$o/ssh-adrese"
@@ -134,6 +136,8 @@ bezbednost() {
     rm -rf "$N"; return
   fi
   local S=$SP/stanje izmena=0 c
+  # 0.39.2: „30. 11. 2026. u 13:47“ (kada je stanje poslednji put zapisano ili prihvaćeno)
+  zapisano_kad() { local z; z=$(cat $SP/zapisano 2>/dev/null); date -d "$z" '+%-d. %-m. %Y. u %H:%M' 2>/dev/null || echo "$z"; }
   if [[ "$AK" == "posle-instalacije" ]]; then # samo Mobine stavke (cron/tajmeri moba*, portovi moba/caddy)
     { grep -v moba "$S/cron"; grep moba "$N/cron"; } | sort -u > "$S/cron.n" && mv "$S/cron.n" "$S/cron"
     { grep -vE '^(moba|caddy) ' "$S/portovi"; grep -E '^(moba|caddy) ' "$N/portovi"; } | sort -u > "$S/portovi.n" && mv "$S/portovi.n" "$S/portovi"
@@ -144,10 +148,15 @@ bezbednost() {
   for c in kljucevi korisnici sudo cron portovi ssh-adrese konzola; do
     touch "$S/$c"
     local d
-    if [[ $c == ssh-adrese || $c == konzola ]]; then d=$(comm -13 "$S/$c" "$N/$c" | sed "s/^/      + /") # novo je važno; stare prijave ispadaju iz dnevnika
+    if [[ $c == ssh-adrese ]]; then # 0.39.2: uz novu adresu i vreme prve prijave sa nje
+      d=$(comm -13 "$S/$c" "$N/$c" | while read -r ip ko; do
+        t=$(awk -v a="$ip" -v k="$ko" '$1==a && $2==k {print $3; exit}' "$N/ssh-prvi" 2>/dev/null)
+        [[ -n "$t" ]] && t=" (prva prijava: $(date -d "$t" '+%-d. %-m. %Y. u %H:%M' 2>/dev/null || echo "$t"))"
+        echo "      + $ip $ko$t"; done)
+    elif [[ $c == konzola ]]; then d=$(comm -13 "$S/$c" "$N/$c" | sed "s/^/      + /") # novo je važno; stare prijave ispadaju iz dnevnika
     else d=$(razlika "$c" "$S/$c" "$N/$c"); fi
     if [[ -z "$d" ]]; then ok "${IME[$c]}: bez promene"
-    else ${NIVO[$c]} "${IME[$c]}: PROMENA od $(cat $SP/zapisano 2>/dev/null)"; echo "$d"; izmena=1; fi
+    else ${NIVO[$c]} "${IME[$c]}: PROMENA u odnosu na stanje prihvaćeno $(zapisano_kad)"; echo "$d"; izmena=1; fi
   done
   # javno slušaju samo sshd, caddy i moba
   local jav; jav=$(awk '$2 !~ /^(127\.|\[::1\]|::1|localhost|\[?fe80)/ && $1 !~ /^(sshd|caddy|moba|systemd-resolve|chronyd|dhclient|systemd-network|ntpd)$/ {print $1" "$2}' "$N/portovi" | sort -u | tr '\n' ';')

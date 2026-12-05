@@ -473,6 +473,7 @@ func (g *Gateway) purgeSite(site string) error {
 	g.bookings.Forget(site)
 	g.phones.dropSite(site)
 	g.names.Release(site)
+	g.totals.Forget(site) // 0.40.0
 	err := g.accounts.Delete(site)
 	g.mu.RLock()
 	if s := g.owners[site]; s != nil {
@@ -785,10 +786,10 @@ func (g *Gateway) adminState(w http.ResponseWriter) {
 		}
 		rows = append(rows, r)
 	}
-	nodes := len(g.sessions)
+	nodes, comps := len(g.sessions), g.onlineComputersLocked()
 	g.mu.RUnlock()
-	tv, tn := g.totals.Get()
-	writeJSON(w, map[string]any{"contacts": g.contacts.List(), "total_views": tv, "total_nodes": tn, "views": views, "accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase(), "broken": brokenView(g.dataDir)}) // broken: 0.23.0, damaged files
+	tv, tn, tc := g.totals.Get()
+	writeJSON(w, map[string]any{"contacts": g.contacts.List(), "total_views": tv, "total_nodes": tn, "computers": comps, "total_computers": tc, "views": views, "accounts": rows, "policy": pol, "nodes": nodes, "now": now, "version": version, "base": g.getBase(), "broken": brokenView(g.dataDir)}) // broken: 0.23.0, damaged files
 }
 
 func (g *Gateway) adminAccount(w http.ResponseWriter, r *http.Request) {

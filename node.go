@@ -621,7 +621,7 @@ func (n *Node) runTunnel() error {
 	}
 	sig := ed25519.Sign(n.id.Priv, append([]byte(tunnelProto+"\n"), ch.Nonce...))
 	hb, _ := json.Marshal(Hello{PubKey: n.id.PubB64(), Sig: base64.StdEncoding.EncodeToString(sig),
-		Replicas: n.replicaList(), Agent: "moba/" + version, Proto: protocolVersion, Version: version, City: n.city(), HasCity: true})
+		Replicas: n.replicaList(), Agent: "moba/" + version, Proto: protocolVersion, Version: version, City: n.city(), HasCity: true, Install: n.installID()})
 	if err := fc.write(fHello, 0, hb); err != nil {
 		return err
 	}

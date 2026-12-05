@@ -23,8 +23,11 @@ type Totals struct {
 	mu    sync.Mutex
 	path  string
 	Views int64             `json:"views"` // pages shown, ever
-	Nodes map[string]int64  `json:"nodes"` // every computer that ever connected → first seen
+	Nodes map[string]int64  `json:"nodes"` // every site that connected (0.40.0: and still exists) → first seen
 	City  map[string]string `json:"city"`  // computer → city chosen by its owner (for the map)
+	// 0.40.0: site → the Moba installation it runs in (sent by Moba 0.40.0+): the
+	// sites of one computer count as one computer
+	Inst  map[string]string `json:"inst,omitempty"`
 	dirty bool
 }
 
@@ -42,6 +45,9 @@ func openTotals(dataDir string, st *Stats) *Totals {
 	}
 	if t.Nodes == nil {
 		t.Nodes = map[string]int64{}
+	}
+	if t.Inst == nil {
+		t.Inst = map[string]string{}
 	}
 	if t.City == nil {
 		t.City = map[string]string{}
@@ -76,13 +82,62 @@ func (t *Totals) View() {
 	t.mu.Unlock()
 }
 
-func (t *Totals) Seen(site string) {
+func (t *Totals) Seen(site, install string) {
 	t.mu.Lock()
 	if t.Nodes[site] == 0 {
 		t.Nodes[site] = time.Now().Unix()
 		t.dirty = true
 	}
+	if install != "" && t.Inst[site] != install {
+		t.Inst[site] = install
+		t.dirty = true
+	}
 	t.mu.Unlock()
+}
+
+// Forget (0.40.0): a site deleted from the gateway is no longer counted
+func (t *Totals) Forget(site string) {
+	t.mu.Lock()
+	if _, ok := t.Nodes[site]; ok {
+		delete(t.Nodes, site)
+		delete(t.Inst, site)
+		delete(t.City, site)
+		t.dirty = true
+	}
+	t.mu.Unlock()
+}
+
+// Prune (0.40.0): sites that never published (no account) and were first seen
+// long ago; one that is still in use is counted again at its next connection
+func (t *Totals) Prune(keep func(site string) bool, older time.Duration) int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	n, limit := 0, time.Now().Add(-older).Unix()
+	for site, first := range t.Nodes {
+		if first <= limit && !keep(site) {
+			delete(t.Nodes, site)
+			delete(t.Inst, site)
+			delete(t.City, site)
+			n++
+		}
+	}
+	if n > 0 {
+		t.dirty = true
+	}
+	return n
+}
+
+// computersLocked: the sites, with the sites of one installation counted once
+func (t *Totals) computersLocked() int {
+	seen := map[string]bool{}
+	for site := range t.Nodes {
+		k := "s:" + site
+		if in := t.Inst[site]; in != "" {
+			k = "i:" + in
+		}
+		seen[k] = true
+	}
+	return len(seen)
 }
 
 // SetCity records the city a computer's owner chose ("" = do not show).
@@ -120,14 +175,15 @@ func (t *Totals) Cities() []string {
 	return out
 }
 
-func (t *Totals) Get() (views int64, nodes int) {
+// Get: pages shown, the sites there are, and the computers they run on (0.40.0)
+func (t *Totals) Get() (views int64, sites, computers int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.Views, len(t.Nodes)
+	return t.Views, len(t.Nodes), t.computersLocked()
 }
 
 func (g *Gateway) handlePublic(w http.ResponseWriter) {
-	views, nodes := g.totals.Get()
+	views, _, nodes := g.totals.Get() // nodes: computers (0.40.0)
 	sites := 0
 	for _, m := range g.store.List() {
 		if !g.offline(m.Manifest.Site) && !g.blocked(m.Manifest.Site) {
@@ -135,7 +191,7 @@ func (g *Gateway) handlePublic(w http.ResponseWriter) {
 		}
 	}
 	g.mu.RLock()
-	online := len(g.sessions)
+	online := g.onlineComputersLocked()
 	g.mu.RUnlock()
 	w.Header().Set("Cache-Control", "public, max-age=60")
 	writeJSON(w, map[string]any{"sites": sites, "nodes": nodes, "online": online, "views": views})
